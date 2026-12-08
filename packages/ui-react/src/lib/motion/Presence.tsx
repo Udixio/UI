@@ -177,7 +177,7 @@ function registryOf(
  * <ul>
  *   <Presence>
  *     {items.map((item) => (
- *       <Motion key={item.id} as="li" name="inbox reflow">{item.text}</Motion>
+ *       <Motion key={item.id} as="li" presence="fade" layout>{item.text}</Motion>
  *     ))}
  *   </Presence>
  * </ul>
@@ -186,7 +186,7 @@ function registryOf(
  * @example
  * ```tsx
  * // A single conditional child: it enters when it appears, and leaves once its exit has played.
- * <Presence>{open && <Motion key="panel" name="slide">…</Motion>}</Presence>
+ * <Presence>{open && <Motion key="panel" presence="rise">…</Motion>}</Presence>
  * ```
  *
  * @devx

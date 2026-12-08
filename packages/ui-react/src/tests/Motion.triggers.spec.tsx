@@ -100,8 +100,7 @@ describe('Motion with triggers', () => {
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-rise"
-        restoreFocus={() => target}
+        presence={{ enter: 'triggers-rise', restoreFocus: () => target }}
       />,
     );
     const card = byId(container, 'card');
@@ -112,16 +111,14 @@ describe('Motion with triggers', () => {
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-rise"
-        restoreFocus={() => target}
+        presence={{ enter: 'triggers-rise', restoreFocus: () => target }}
       />,
     );
     rerender(
       <Motion
         as="div"
         data-testid="card"
-        presence="triggers-rise"
-        restoreFocus={() => target}
+        presence={{ enter: 'triggers-rise', restoreFocus: () => target }}
       />,
     );
     expect(attachmentsOf(card)[0]).toBe(attachment);
@@ -331,38 +328,6 @@ describe('Motion with triggers', () => {
     act(() => root?.unmount());
     container.remove();
   });
-
-  it('a change of name rebinds the legacy motion, and keeps the attachment and a hover in flight', async () => {
-    const controls = createRef<MotionControls>();
-    const { container, rerender } = render(
-      <Motion
-        as="div"
-        data-testid="card"
-        name={{ verb: 'layout' }}
-        hover="triggers-lift"
-        motionRef={controls}
-      />,
-    );
-    const card = byId(container, 'card');
-    await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
-    expect(controls.current?.getBinding('layout')).toBeDefined();
-    const [attachment] = attachmentsOf(card);
-    const hover = getBinding(card, 'hover');
-    card.dispatchEvent(new Event('pointerenter'));
-    expect(hover?.active).toBe(true);
-    rerender(
-      <Motion
-        as="div"
-        data-testid="card"
-        hover="triggers-lift"
-        motionRef={controls}
-      />,
-    );
-    expect(controls.current?.getBinding('layout')).toBeUndefined();
-    expect(attachmentsOf(card)[0]).toBe(attachment);
-    expect(getBinding(card, 'hover')).toBe(hover);
-    expect(hover?.active).toBe(true);
-  });
 });
 
 describe('useMotion object form', () => {
@@ -416,18 +381,6 @@ describe('useMotion object form', () => {
       ),
     ).toHaveLength(1);
     warn.mockRestore();
-  });
-
-  it('useMotion({ verb: "layout" }) is the form of today: a spec is the first argument', () => {
-    let controls: UseMotionReturn<HTMLDivElement> | undefined;
-    function Probe() {
-      controls = useMotion<HTMLDivElement>({ verb: 'layout' });
-      return <div ref={controls.ref} data-testid="legacy" />;
-    }
-    render(<Probe />);
-    expect(controls?.mounted).toBe(true);
-    expect(controls?.getBinding('layout')).toBeDefined();
-    expect(controls?.binding('hover')).toBeUndefined();
   });
 });
 
@@ -532,33 +485,6 @@ describe('Motion with the triggers and the target of step 5a', () => {
     expect(attachmentsOf(card)[0]).toBe(attachment);
     expect(getBinding(card, 'state-b')?.active).toBe(true);
     expect(getBinding(card, 'state-a')?.active).toBe(false);
-  });
-
-  it('a change of state without states plays the listed motion again, as play() does', async () => {
-    const controls = createRef<MotionControls>();
-    const { container, rerender } = render(
-      <Motion
-        as="div"
-        data-testid="card"
-        name="triggers-emphasis"
-        state={1}
-        motionRef={controls}
-      />,
-    );
-    byId(container, 'card');
-    await waitFor(() => expect(controls.current?.getBinding()).toBeDefined());
-    const before = controls.current?.getBinding()?.handle ?? null;
-    rerender(
-      <Motion
-        as="div"
-        data-testid="card"
-        name="triggers-emphasis"
-        state={2}
-        motionRef={controls}
-      />,
-    );
-    expect(controls.current?.getBinding()?.handle).not.toBe(before);
-    expect(controls.current?.getBinding()?.handle).not.toBeNull();
   });
 
   it('motionRef.play({ trigger }) replays the trigger and returns the handle of the attachment', async () => {
@@ -1152,4 +1078,13 @@ describe('a split text that React renders again', () => {
       expect(lyric.querySelectorAll('[data-udx-split]')).toHaveLength(1);
     }
   });
+});
+
+describe('a play asked while its name is not defined yet (carried by Task 24c)', () => {
+  it.todo(
+    'what is asked of a motion not defined yet is honoured once it is defined',
+  );
+  it.todo(
+    'a play asked before its name is defined plays once the motion is defined',
+  );
 });

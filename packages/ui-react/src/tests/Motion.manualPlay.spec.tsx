@@ -46,4 +46,15 @@ describe('Motion play(source) on an element with no trigger', () => {
     unmount();
     expect(attachmentsOf(plain)).toHaveLength(0);
   });
+
+  it('play() with no argument plays nothing: its handle is cancelled, and it attaches nothing', async () => {
+    const controls = createRef<MotionControls>();
+    const { container } = render(
+      <Motion as="div" data-testid="plain" motionRef={controls} />,
+    );
+    const plain = byId(container, 'plain');
+    const handle = controls.current?.play();
+    expect(await handle?.finished).toBe('cancelled');
+    expect(attachmentsOf(plain)).toHaveLength(0);
+  });
 });

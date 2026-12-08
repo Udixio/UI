@@ -19630,18 +19630,18 @@
         "type": "ReactNode",
         "description": ""
       },
-      "description": "Renders an element that holds a motion of `@udixio/motion`: `name` is what `useMotion` takes, and the element is `as` (a\n`div` by default) with the props it takes. The motion binds to that element, and a `gesture` binds to the same element, so\none element can hold a presence, a layout and a gesture without merging refs. `present` plays the entry and the exit of\nan element that stays in the DOM, `hidden` while absent; a `Presence` removes a child that leaves, once its exit has played.",
+      "description": "Renders an element that holds motions of `@udixio/motion`: its triggers are the props (`presence`, `hover`, `layout`...), and the\nelement is `as` (a `div` by default) with the props it takes. The triggers bind to that element, and a `gesture` binds to the same\nelement, so one element can hold a presence, a layout and a gesture without merging refs. `present` plays the entry and the exit of\nan element that stays in the DOM, `hidden` while absent; a `Presence` removes a child that leaves, once its exit has played.",
       "tags": {
-        "devx": "- `state` and `motionRef` play the motions as `useMotion` does: `play(kind?)` plays the binding of a kind, or without one\n  the first listed motion that is not a presence.\n- Inside a `Presence`, the presence is the child's: a child that is removed plays its exit before it leaves.\n- Transient UI (toasts, dialogs, list items) is rendered conditionally, in a `Presence`; navigation and content take\n  `present`, so that they stay in the DOM.\n- Without `present`, the element's own `hidden` prop is left to the author.",
-        "limitations": "- `name` is the motion of the element, so the element's own `name` attribute cannot be set with this component: a `ref` sets\n  it.\n- The element must take a `ref` that is a DOM element, as with `useMotion`."
+        "devx": "- `motionRef`'s `play({ trigger })` replays a trigger that replays, such as `change`; a change of `state` plays nothing.\n- Inside a `Presence`, the presence is the child's: a child that is removed plays its exit before it leaves.\n- Transient UI (toasts, dialogs, list items) is rendered conditionally, in a `Presence`; navigation and content take\n  `present`, so that they stay in the DOM.\n- Without `present`, the element's own `hidden` prop is left to the author.",
+        "limitations": "- The element must take a `ref` that is a DOM element, as with `useMotion`."
       },
       "examples": [
-        "<Motion as=\"li\" name=\"rise\">{title}</Motion>",
-        "// A submenu that stays in the DOM, hidden while closed: its links are in the server HTML.\n<Motion as=\"ul\" name=\"fade\" present={open}>{links}</Motion>",
+        "<Motion as=\"li\" presence=\"rise\">{title}</Motion>",
+        "// A submenu that stays in the DOM, hidden while closed: its links are in the server HTML.\n<Motion as=\"ul\" presence=\"fade\" present={open}>{links}</Motion>",
         "// A card that is only dragged: it holds a gesture and no motion.\n<Motion gesture=\"drag-card\">{title}</Motion>",
-        "// A row that follows its neighbours, and is reordered by a drag or by the keyboard.\n<Motion\n  as=\"li\"\n  name=\"reflow\"\n  gesture=\"reorder-row\"\n  onMotionReorder={(event) => {\n    event.preventDefault();\n    move(event.detail.from, event.detail.to);\n  }}\n>\n  {label}\n</Motion>",
-        "// A panel whose width changes: the change of `state` moves it once the new width is applied.\n<Motion name=\"reflow\" state={wide} style={{ width: wide ? 480 : 240 }} />",
-        "// A replay from a control: `motionRef` gives the controls, `ref` the element.\nconst controls = useRef<MotionControls>(null);\n<Motion name=\"press\" motionRef={controls}>…</Motion>\n<Button label=\"Replay\" onClick={() => controls.current?.play()} />",
+        "// A row that follows its neighbours, and is reordered by a drag or by the keyboard.\n<Motion\n  as=\"li\"\n  layout\n  gesture=\"reorder-row\"\n  onMotionReorder={(event) => {\n    event.preventDefault();\n    move(event.detail.from, event.detail.to);\n  }}\n>\n  {label}\n</Motion>",
+        "// A panel whose width changes: the change of its width moves it once the new width is applied.\n<Motion layout={{ watch: wide }} style={{ width: wide ? 480 : 240 }} />",
+        "// A replay from a control: `motionRef` gives the controls, `ref` the element.\nconst controls = useRef<MotionControls>(null);\n<Motion change={{ motion: 'dip', watch: count }} motionRef={controls}>…</Motion>\n<Button label=\"Replay\" onClick={() => controls.current?.play({ trigger: 'change' })} />",
         "// The steps of a sequence bound on the section by `useMotionSequence('intro')`.\n<section ref={intro.ref}>\n  <Motion as=\"h2\" sequenceStep=\"title\">{title}</Motion>\n  <Motion as=\"p\" sequenceStep=\"body\">{body}</Motion>\n</section>"
       ],
       "group": "react",
@@ -19664,19 +19664,11 @@
       "members": [
         {
           "name": "play",
-          "type": "(what?: MotionKind | MotionSource | TriggerReplay, options?: ManualPlayOptions,) => MotionHandle | undefined",
+          "type": "(what?: MotionSource | TriggerReplay, options?: ManualPlayOptions,) => MotionHandle | undefined",
           "optional": false,
           "readonly": false,
           "default": null,
-          "description": "Plays a motion of the element and returns its handle. Without an argument, or with a kind (`presence`, `emphasis`,\n`layout`, `view`, `loop`), the legacy binding of that kind: without an argument, the first listed motion that is not a\npresence. An emphasis replays, a reveal replays from its first frame, a layout compares and moves now, a loop resumes.\nA scrub follows the scroll and a presence is shown or hidden with `present`: their `play()` plays nothing and returns\nundefined, reported in development. With a motion (a name, a definition or a spec), it is the manual play of the\nelement's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned\n(undefined only while the element is not rendered). With `{ trigger }`, it replays the motion of a trigger that replays,\nsuch as `change`, and returns the handle of that replay."
-        },
-        {
-          "name": "getBinding",
-          "type": "(kind?: MotionKind) => MotionBinding | undefined",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "The core binding of a kind (handle: pause, reverse, seek), once bound. Without a kind, the one `play()` without a kind\nplays: the first listed motion that is not a presence, else the presence."
+          "description": "Plays a motion of the element now and returns its handle. With a motion (a name, a definition or a spec), it is the manual play\nof the element's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned\n(undefined only while the element is not rendered). With `{ trigger }`, it replays the motion of a trigger that replays, such as\n`change`, and returns the handle of that replay. Without an argument it plays nothing: its handle is cancelled, as the attachment's\nis for a motion with nothing to play."
         },
         {
           "name": "binding",
@@ -19709,14 +19701,6 @@
       ],
       "members": [
         {
-          "name": "name",
-          "type": "MotionSource | readonly MotionSource[]",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "The motion of the element: a defined name, a definition, or a list of them. A string of names separated by spaces is\nseveral names, so `name=\"inbox reflow\"` holds a presence and a layout. One motion of each kind: of two names of one\nkind, the first listed is bound and the other is ignored, reported in development. Optional: an element that holds only\na gesture takes none."
-        },
-        {
           "name": "present",
           "type": "boolean",
           "optional": true,
@@ -19726,11 +19710,11 @@
         },
         {
           "name": "state",
-          "type": "unknown",
+          "type": "Live['state']",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. So\n`<Motion name=\"reflow\" state={wide} style={{ width }}>` moves once the new width is applied. With `states`, the value\nnames the app states that are active, and a change plays nothing: each state's motion runs while it is listed."
+          "description": "The app states of the element: a name, a list of names (its falsy entries name none), or null. Each state listed in `states`\nplays its motion while it is listed. A change of this value plays nothing by itself: a replay is `play({ trigger })` of\n`motionRef`."
         },
         {
           "name": "motionRef",
@@ -19738,7 +19722,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The controls of the element's motions: `play(what?)`, `getBinding(kind?)` and `binding(trigger)`, as `useMotion` returns\nthem. `ref` stays the element."
+          "description": "The controls of the element's motions: `play(what?)` and `binding(trigger)`, as `useMotion` returns them. `ref` stays the\nelement."
         },
         {
           "name": "sequenceStep",
@@ -19877,36 +19861,12 @@
           "description": "Called when a transition of the element ends, with the `motion-end` event dispatched on the rendered element."
         },
         {
-          "name": "settled",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "true when hydrating server content",
-          "description": "Treats the element as already in place: no entry. Default: true when hydrating server content."
-        },
-        {
           "name": "shared",
           "type": "string",
           "optional": true,
           "readonly": false,
           "default": null,
           "description": "The shared identity of the element: a layout motion morphs from the place of another element that held the same key."
-        },
-        {
-          "name": "paused",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the\nauthor too. Ignored without a loop."
-        },
-        {
-          "name": "restoreFocus",
-          "type": "UseMotionOptions['restoreFocus'] | false",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Where focus goes when an exit starts, or a swipe of `gesture` flies out, with focus inside the element (WCAG 2.4.3): an\nelement, or a function that gives one then. `false` leaves focus where it is. Without it, an exit keeps the element\nfocusable until focus leaves it, and a swipe sends focus to the next sibling with the same gesture, else the previous\none, else the parent."
         },
         {
           "name": "gesture",
@@ -20040,8 +20000,8 @@
         "limitations": "- The exits exist in the browser only: a server render shows the current children.\n- Only a `Motion` reports its exit to the Presence. A child whose motion is run by a `useMotion` hook instead leaves at once,\n  without its exit."
       },
       "examples": [
-        "<ul>\n  <Presence>\n    {items.map((item) => (\n      <Motion key={item.id} as=\"li\" name=\"inbox reflow\">{item.text}</Motion>\n    ))}\n  </Presence>\n</ul>",
-        "// A single conditional child: it enters when it appears, and leaves once its exit has played.\n<Presence>{open && <Motion key=\"panel\" name=\"slide\">…</Motion>}</Presence>"
+        "<ul>\n  <Presence>\n    {items.map((item) => (\n      <Motion key={item.id} as=\"li\" presence=\"fade\" layout>{item.text}</Motion>\n    ))}\n  </Presence>\n</ul>",
+        "// A single conditional child: it enters when it appears, and leaves once its exit has played.\n<Presence>{open && <Motion key=\"panel\" presence=\"rise\">…</Motion>}</Presence>"
       ],
       "group": "react",
       "need": "/motion/presence",
@@ -20088,7 +20048,6 @@
       "source": "packages/ui-react/src/lib/hooks/useMotion.ts",
       "kind": "function",
       "signatures": [
-        "useMotion<T extends MotionElement = HTMLElement>(source: MotionSource | readonly MotionSource[], options?: UseMotionOptions): UseMotionReturn<T>",
         "useMotion<T extends MotionElement = HTMLElement>(options: UseMotionTriggers): UseMotionReturn<T>"
       ],
       "params": [
@@ -20104,18 +20063,18 @@
         "type": "UseMotionReturn<T>",
         "description": ""
       },
-      "description": "Connects a React element to one or more named motions of `@udixio/motion`, and to its triggers.\n\nThe hook holds no animation logic: it binds the element through the core\n(`motionsWhenDefined` for the named motions, `attach` for the triggers), tells both when `present` changes, keeps the\nelement rendered until its exits have finished, and calls `play()` when `state` changes. Several sources, a list or names\nseparated by spaces, bind each of them to the element, one per kind, so one element can hold a presence and a layout.\nRender the element while `mounted` is true and put `ref` on it.\n\nIts object form takes the triggers instead of the first argument: `useMotion({ presence, hover, press, scroll, triggers,\npresent })`. A change of a trigger prop updates the element, which is not attached again; a change of `name` or `shared`\nbinds the legacy motions again and leaves the attachment as it is.",
+      "description": "Connects a React element to one or more triggers of `@udixio/motion`, given as the props of the object.\n\nThe hook holds no animation logic: it binds the element through the core (`attach`), tells the attachment when `present`\nchanges, and keeps the element rendered until its exits have finished. Render the element while `mounted` is true and put\n`ref` on it. A change of a trigger prop updates the element, which is not attached again.",
       "tags": {
-        "devx": "- `mounted` stays true while an exit plays, so the element is removed only\n  once the exit has finished. Do not unmount it yourself on `present`.\n- An element rendered with `hidden={!present}` stays in the DOM, as in HTML:\n  when `present` turns false it stays displayed while its exit plays, then\n  `hidden` hides it and its neighbours make room; when it turns true, the\n  entry plays. Use it for navigation and content, whose links and text must\n  be in the server HTML; render transient UI with `mounted`.\n- Each change of `state` calls `play()` without a kind: the first listed\n  motion that is not a presence plays, a layout included. Only `appear`\n  and `disappear` have a presence: when `present` turns false, any other\n  motion is removed at once, without an exit.\n- Hydrated server content is treated as already in place, so the first\n  attach plays no entry; a later remount plays it.\n- An element carries one motion of each kind: of two sources of one kind,\n  such as `['fade', 'slide']`, the first listed is bound and the other is\n  ignored, reported in development. Define one motion whose keyframes do both.",
-        "limitations": "- The element must accept a `ref` that is a DOM element. A component that\n  does not forward its ref cannot be animated.\n- The motion is bound to the element itself, not to its children."
+        "devx": "- `mounted` stays true while an exit plays, so the element is removed only once the exit has finished. Do not unmount it yourself\n  on `present`.\n- An element rendered with `hidden={!present}` stays in the DOM, as in HTML: when `present` turns false it stays displayed while\n  its exit plays, then `hidden` hides it and its neighbours make room; when it turns true, the entry plays. Use it for navigation\n  and content, whose links and text must be in the server HTML; render transient UI with `mounted`.\n- Hydrated server content is treated as already in place, so the first attach plays no entry; a later remount plays it. A presence\n  given with `enterOnAttach: false` keeps the same rule for an element that is not hydrated.\n- A replay is `play({ trigger })` on the controls; a change of `state` plays nothing.",
+        "limitations": "- The element must accept a `ref` that is a DOM element. A component that does not forward its ref cannot be animated.\n- The motion is bound to the element itself, not to its children."
       },
       "examples": [
-        "function Sheet({ open }: { open: boolean }) {\n  const panel = useMotion('slide', { present: open });\n  return panel.mounted && <div ref={panel.ref}>…</div>;\n}",
-        "// A submenu that stays in the DOM, hidden while closed: its links are in the server HTML.\nfunction Submenu({ open }: { open: boolean }) {\n  const menu = useMotion('fade', { present: open });\n  return <ul ref={menu.ref} hidden={!open}>…</ul>;\n}",
+        "function Sheet({ open }: { open: boolean }) {\n  const panel = useMotion({ presence: 'slide', present: open });\n  return panel.mounted && <div ref={panel.ref}>…</div>;\n}",
+        "// A submenu that stays in the DOM, hidden while closed: its links are in the server HTML.\nfunction Submenu({ open }: { open: boolean }) {\n  const menu = useMotion({ presence: 'fade', present: open });\n  return <ul ref={menu.ref} hidden={!open}>…</ul>;\n}",
         "// A card that enters with a presence, and lifts on hover.\nconst card = useMotion({ presence: 'rise', hover: 'lift', present });",
-        "// A list item that enters and leaves, and moves when its neighbours change.\nconst item = useMotion(['fade', 'reflow'], { present });",
-        "// A thumbnail and its detail share a key: the detail morphs out of the thumbnail.\nconst detail = useMotion('reflow', { shared: `pic-${id}` });",
-        "// A spinner that turns while loading and holds still otherwise: a loop pauses by itself out of view.\nconst spinner = useMotion('rotate', { paused: !loading });"
+        "// A list item that enters and leaves, and moves when its neighbours change.\nconst item = useMotion({ presence: 'fade', layout: true, present });",
+        "// A thumbnail and its detail share a key: the detail morphs out of the thumbnail.\nconst detail = useMotion({ layout: true, shared: `pic-${id}` });",
+        "// A spinner that turns while loading and holds still otherwise: a loop pauses by itself out of view.\nconst spinner = useMotion({ loop: { motion: 'rotate', paused: !loading } });"
       ],
       "group": "react",
       "need": "/motion/emphasis",
@@ -20310,19 +20269,11 @@
         },
         {
           "name": "state",
-          "type": "unknown",
+          "type": "Live['state']",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. An\nemphasis replays, a reveal replays from its first frame, a layout compares and moves (so `state={wide}` with an inline\nwidth moves the element once the new width is applied), a loop resumes."
-        },
-        {
-          "name": "settled",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "true when hydrating server content",
-          "description": "Treat the element as already in place: no entry. Default: true when hydrating server content."
+          "description": "The app states of the element, as the `states` trigger reads them: a name, a list of names (its falsy entries name none), or\nnull. A change of it plays nothing by itself: each state listed in `states` plays its motion while it is listed."
         },
         {
           "name": "shared",
@@ -20330,23 +20281,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The shared identity of the element: a layout motion morphs from the place of another element that held the same key.\nA change of it binds the element again."
-        },
-        {
-          "name": "paused",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the\nauthor too. Ignored without a loop."
-        },
-        {
-          "name": "restoreFocus",
-          "type": "BindOptions['restoreFocus']",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Where focus goes when an exit starts with focus inside the element (WCAG 2.4.3): an element, or a function that gives one\nwhen the exit starts. Read when the element is attached, so pass a function to name an element that renders later."
+          "description": "The shared identity of the element: a layout motion morphs from the place of another element that held the same key. A change\nof it is read by the attachment, which is not attached again."
         }
       ],
       "description": "The options of `useMotion`, and the props `Motion` passes to it.",
@@ -20529,14 +20464,6 @@
       ],
       "members": [
         {
-          "name": "name",
-          "type": "MotionSource | readonly MotionSource[]",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "The legacy motions of the element: a defined name, a definition, or a list of them, as `useMotion`'s first argument."
-        },
-        {
           "name": "onMotionStart",
           "type": "(event: MotionStartEvent) => void",
           "optional": true,
@@ -20553,7 +20480,7 @@
           "description": "Called when a transition of the element ends, with the `motion-end` event dispatched on it."
         }
       ],
-      "description": "The options of `useMotion`'s object form: the triggers of `attach`, and the options every form takes.",
+      "description": "The options of `useMotion`: the triggers of `attach`, and the options every form takes.",
       "tags": {},
       "examples": [],
       "group": "react",

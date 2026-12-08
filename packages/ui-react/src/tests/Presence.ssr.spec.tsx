@@ -11,7 +11,7 @@ describe('Presence and Motion (server rendering)', () => {
       <ul>
         <Presence>
           {['a', 'b'].map((id) => (
-            <Motion key={id} as="li" name="fade">
+            <Motion key={id} as="li" presence="fade">
               {id}
             </Motion>
           ))}
@@ -28,7 +28,7 @@ describe('Presence and Motion (server rendering)', () => {
 
   it('renders a Motion that is not present hidden, with its content in the server HTML', () => {
     const html = renderToString(
-      <Motion as="nav" name="fade" present={false}>
+      <Motion as="nav" presence="fade" present={false}>
         <a href="/docs">Docs</a>
       </Motion>,
     );
@@ -38,7 +38,7 @@ describe('Presence and Motion (server rendering)', () => {
 
   it('renders a Motion with its element, its props and its children', () => {
     const html = renderToString(
-      <Motion as="p" name="rise" className="note">
+      <Motion as="p" presence="rise" className="note">
         Saved
       </Motion>,
     );

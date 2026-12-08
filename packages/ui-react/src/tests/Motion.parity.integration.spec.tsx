@@ -594,6 +594,35 @@ describe("A8: the start and end events reach the adapter's own listener, once", 
   });
 });
 
+describe('A12: a state change plays nothing: only the app states read it', () => {
+  it('a state that is not a name of states plays nothing, and the name listed plays its motion', async () => {
+    const starts: string[] = [];
+    const view = (state: string) => (
+      <Motion
+        as="div"
+        data-testid="el"
+        states={{ open: 'parity-lift' }}
+        state={state}
+        onMotionStart={(event: MotionStartEvent) =>
+          starts.push(event.detail.trigger)
+        }
+      />
+    );
+    const { rerender } = render(view('other'));
+    const element = screen.getByTestId('el');
+    await act(async () => {});
+    rerender(view('closed'));
+    await act(async () => {});
+    expect(getBinding(element, 'state-open')).toBeUndefined();
+    expect(starts).toEqual([]);
+    rerender(view('open'));
+    await waitFor(() =>
+      expect(getBinding(element, 'state-open')?.active).toBe(true),
+    );
+    expect(starts).toEqual(['state-open']);
+  });
+});
+
 describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {
   it("play({ trigger: 'change' }) returns a handle and replays; binding('change') is the core's getBinding", async () => {
     const controls = createRef<MotionControls>();
