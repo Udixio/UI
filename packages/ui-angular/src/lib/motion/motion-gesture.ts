@@ -97,8 +97,7 @@ export class MotionGesture implements OnDestroy {
   /**
    * Where focus goes when a swipe flies out with focus inside the host (WCAG 2.4.3): an element, or a function that gives one
    * then; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else the
-   * previous one, else the parent. Read when the swipe flies out. The same input as `udxMotion`'s, so one binding serves an
-   * exit and a swipe.
+   * previous one, else the parent. Read when the swipe flies out. An exit of a presence takes its own `restoreFocus`.
    */
   readonly restoreFocus = input<GestureOptions['restoreFocus']>(undefined, { alias: 'udxMotionRestoreFocus' });
   /** Emits the release of a drag, once it has come to rest; its `detail` is the offset `{ x, y }` it came to rest at. */

@@ -79,7 +79,7 @@ let nextSideSheetId = 0;
   standalone: true,
   imports: [IconButton, Divider],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // A modal sheet moves its panel to a portal: its host has no box to give (`none`), so `udxMotion` on it binds nothing and
+  // A modal sheet moves its panel to a portal: its host has no box to give (`none`), so a motion on it binds nothing and
   // development points to its `motion` input. A standard sheet's panel is its box.
   host: {
     class: '[&:not([hidden])]:contents',

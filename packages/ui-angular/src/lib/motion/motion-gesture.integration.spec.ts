@@ -6,6 +6,7 @@ import { MotionGesture } from './motion-gesture';
 
 // Nothing is mocked here: the gesture runs through the real binding.
 defineGesture('ng-drag-real', { type: 'drag', bounds: 'none', alternative: 'arrows' });
+defineGesture('ng-dismiss-real', { type: 'swipe', alternative: 'action' });
 
 @Component({
   standalone: true,
@@ -33,6 +34,25 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
 })
 class BoxSwapDragHost {
   swapped = false;
+}
+
+/** A list of two swipeable rows, and a button outside it that a swipe of the first row sends focus to. */
+@Component({
+  standalone: true,
+  imports: [MotionGesture],
+  template: `
+    <button data-testid="elsewhere" #elsewhere type="button">Elsewhere</button>
+    <ul>
+      <li data-testid="row" tabindex="0" udxMotionGesture="ng-dismiss-real" [udxMotionRestoreFocus]="elsewhere">One</li>
+      <li data-testid="next" tabindex="0" udxMotionGesture="ng-dismiss-real">Two</li>
+    </ul>
+  `,
+})
+class SwipeFocusHost {}
+
+/** A key pressed on an element, as the browser delivers it. */
+function key(el: Element, value: string): void {
+  el.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true }));
 }
 
 /** A pointer event of `type` at `x` on an element. jsdom has no PointerEvent, so a MouseEvent carries the pointer fields. */
@@ -70,6 +90,21 @@ describe('MotionGesture (Angular directive, real binding)', () => {
 
     expect(getGesture(box)?.offset).toEqual({ x: 50, y: 0 });
     pointer(box, 'pointerup', 60);
+    fixture.destroy();
+  });
+
+  it('a swipe that flies out with focus inside sends focus to the restoreFocus the gesture was given', () => {
+    const fixture = TestBed.createComponent(SwipeFocusHost);
+    fixture.detectChanges();
+    const row = fixture.nativeElement.querySelector('[data-testid="row"]') as HTMLElement;
+    const elsewhere = fixture.nativeElement.querySelector('[data-testid="elsewhere"]') as HTMLElement;
+    const next = fixture.nativeElement.querySelector('[data-testid="next"]') as HTMLElement;
+
+    row.focus();
+    key(row, 'Delete');
+
+    expect(document.activeElement).toBe(elsewhere);
+    expect(document.activeElement).not.toBe(next);
     fixture.destroy();
   });
 });

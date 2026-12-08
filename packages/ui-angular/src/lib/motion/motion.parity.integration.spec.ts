@@ -7,7 +7,6 @@ import {
   defineMotion,
   defineTrigger,
   getBinding,
-  getMotion,
   isMotionDevelopment,
   triggerNamesOf,
   type MotionEndEvent,
@@ -33,10 +32,6 @@ defineTrigger('parity-broken', {
 defineMotion('parity-lift', { keyframes: { scale: 1.04 } });
 defineMotion('parity-dip', { keyframes: { scale: 0.96 } });
 defineMotion('parity-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
-defineMotion('parity-emphasis', {
-  verb: 'emphasize',
-  keyframes: [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }],
-});
 defineMotion('shake', {
   verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 1.02 }, { scale: 1 }],
@@ -44,12 +39,6 @@ defineMotion('shake', {
 defineMotion('parity-pulse', {
   verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
-});
-
-// The legacy writing's presence: `udxMotion` with the `appear` verb is a presence motion.
-defineMotion('parity-fade', {
-  verb: 'appear',
-  keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 
 // The core reports what it cannot check in development, on the console. jsdom has no Web Animations API, so no play reaches its
@@ -160,11 +149,14 @@ class TriggersHost {
   imports: [Motion],
   template: `<div
     data-testid="el"
-    udxMotion="parity-emphasis"
+    [udxPresence]="none"
     [udxMotionStagger]="'normal'"
   ></div>`,
 })
-class TargetOnlyHost {}
+class TargetOnlyHost {
+  // A presence with no motion: the directive is matched, and nothing attaches.
+  readonly none = undefined;
+}
 
 @Component({
   standalone: true,
@@ -190,13 +182,12 @@ class WatchHost {
   template: `
     <div
       data-testid="with-states"
-      udxMotion="parity-emphasis"
       [udxMotionStates]="states"
       [udxMotionState]="state()"
     ></div>
     <div
       data-testid="without-states"
-      udxMotion="parity-emphasis"
+      [udxPresence]="none"
       [udxMotionState]="state()"
     ></div>
   `,
@@ -204,14 +195,19 @@ class WatchHost {
 class StateReplayHost {
   readonly states = { a: 'parity-lift', b: 'parity-dip' };
   readonly state = signal<string>('a');
+  // A presence with no motion: the directive is matched, and nothing attaches.
+  readonly none = undefined;
 }
 
 @Component({
   standalone: true,
   imports: [Motion],
-  template: `<div data-testid="el" udxMotion="parity-emphasis"></div>`,
+  template: `<div data-testid="el" [udxPresence]="none"></div>`,
 })
-class LegacyOnlyHost {}
+class ManualPlayHost {
+  // A presence with no motion: the directive is matched, and nothing attaches.
+  readonly none = undefined;
+}
 
 // A hover on the element and a hover on a child of it: each has its own events, and the element relays only its own.
 @Component({
@@ -238,7 +234,7 @@ function motionOf<T>(fixture: ComponentFixture<T>): Motion {
   return fixture.debugElement.query(By.directive(Motion)).injector.get(Motion);
 }
 
-// A server render: a present element, an absent one, and a legacy motion, which the server marks as present.
+// A server render: a present element, and an absent one, which the server marks and hides.
 @Component({
   standalone: true,
   imports: [Motion],
@@ -249,7 +245,6 @@ function motionOf<T>(fixture: ComponentFixture<T>): Motion {
       udxPresence="parity-rise"
       [udxMotionPresent]="false"
     ></div>
-    <div data-testid="legacy" udxMotion="parity-fade"></div>
   `,
 })
 class ServerHost {}
@@ -366,9 +361,8 @@ class CardPresenceHost {
     <button #origin data-testid="origin" type="button">Origin</button>
     <div
       data-testid="el"
-      udxPresence="parity-rise"
+      [udxPresence]="{ enter: 'parity-rise', restoreFocus: origin }"
       [udxMotionPresent]="shown()"
-      [udxMotionRestoreFocus]="origin"
     >
       <input data-testid="field" />
     </div>
@@ -376,28 +370,6 @@ class CardPresenceHost {
 })
 class RestoreFocusHost {
   readonly shown = signal(true);
-}
-
-// The legacy writing (a presence motion under `udxMotion`) and the new one (`udxPresence`) on one element.
-@Component({
-  standalone: true,
-  imports: [Motion],
-  template: `
-    @if (shown()) {
-      <div
-        data-testid="el"
-        udxMotion="parity-fade"
-        udxPresence="parity-rise"
-        (udxMotionStart)="starts.push($event)"
-        (udxMotionEnd)="ends.push($event)"
-      ></div>
-    }
-  `,
-})
-class BothWritingsHost {
-  readonly shown = signal(true);
-  readonly starts: MotionStartEvent[] = [];
-  readonly ends: MotionEndEvent[] = [];
 }
 
 // A presence in an `@if`: removed, it leaves after its exit.
@@ -604,17 +576,13 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       const absent = root.querySelector(
         '[data-testid="absent"]',
       ) as HTMLElement;
-      const legacy = root.querySelector(
-        '[data-testid="legacy"]',
-      ) as HTMLElement;
       expect(present.getAttribute('data-motion-phase')).toBe('rest');
       expect(present.hasAttribute('hidden')).toBe(false);
       expect(absent.hasAttribute('hidden')).toBe(true);
       expect(absent.hasAttribute('data-motion-phase')).toBe(false);
-      expect(legacy.getAttribute('data-motion-presence')).toBe('present');
       expect(
-        [present, absent, legacy].map((element) => attachmentsOf(element)),
-      ).toEqual([[], [], []]);
+        [present, absent].map((element) => attachmentsOf(element)),
+      ).toEqual([[], []]);
       fixture.destroy();
     });
 
@@ -741,42 +709,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     });
   });
 
-  describe('the old and the new writing, the leave, the focus and the controls', () => {
-    it('the old and the new writing on one element: the leave waits for both, and a presence given both ways is the new one', async () => {
-      const fixture = TestBed.createComponent(BothWritingsHost);
-      renderNow(fixture);
-      // The legacy presence gives way to the new one, which the core reports in development: the test expects that report, and only it.
-      const gaveWay = reports.filter((report) =>
-        report.includes('"parity-fade" ignored'),
-      );
-      expect(gaveWay).toHaveLength(1);
-      reports.splice(
-        0,
-        reports.length,
-        ...reports.filter((report) => !gaveWay.includes(report)),
-      );
-      const element = elementOf(fixture);
-      await waitFor(() => element.getAttribute('data-motion-phase') === 'rest');
-      const events = recordMotionEvents(element);
-      fixture.componentInstance.shown.set(false);
-      renderNow(fixture);
-      expect(element.isConnected).toBe(true);
-      await waitFor(() => !element.isConnected);
-      // Only the new writing's presence exits: its exit has ended while the element was still connected, before it left.
-      expect(
-        events.map(({ event, connected }) => [
-          event.type,
-          event.detail.phase,
-          event.detail.trigger,
-          connected,
-        ]),
-      ).toEqual([
-        ['motion-start', 'exit', 'presence', true],
-        ['motion-end', 'exit', 'presence', true],
-      ]);
-      fixture.destroy();
-    });
-
+  describe('the leave, the focus and the controls', () => {
     it('after the exit the element has no attachment, whether the directive is destroyed before or after the leave', async () => {
       const removed = TestBed.createComponent(PresenceLeaveHost);
       renderNow(removed);
@@ -809,7 +742,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       fixture.destroy();
     });
 
-    it("udxMotionRestoreFocus is the presence's restoreFocus", async () => {
+    it("the presence's restoreFocus is where focus goes when its exit starts with focus inside", async () => {
       const fixture = TestBed.createComponent(RestoreFocusHost);
       renderNow(fixture);
       const origin = fixture.nativeElement.querySelector(
@@ -827,13 +760,12 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       fixture.destroy();
     });
 
-    it("play() and play('layout') still play the legacy binding; a play of a motion attaches an element with no trigger", () => {
-      const fixture = TestBed.createComponent(LegacyOnlyHost);
+    it('play() with nothing to play plays nothing; play(motion) attaches an element with no trigger and plays it', () => {
+      const fixture = TestBed.createComponent(ManualPlayHost);
       renderNow(fixture);
       const element = elementOf(fixture);
       const directive = motionOf(fixture);
-      expect(directive.play()).toBeDefined();
-      expect(directive.play('layout')).toBeUndefined();
+      expect(directive.play()).toBeUndefined();
       expect(attachmentsOf(element)).toHaveLength(0);
       expect(directive.play('parity-lift')).toBeDefined();
       expect(attachmentsOf(element)).toHaveLength(1);
@@ -1074,7 +1006,7 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     fixture.destroy();
   });
 
-  it('with udxMotionStates a change of udxMotionState replays nothing; without, it replays the listed motion', () => {
+  it('with udxMotionStates a state change moves the states, and without them a state binds nothing', () => {
     const fixture = TestBed.createComponent(StateReplayHost);
     renderNow(fixture);
     const withStates = fixture.nativeElement.querySelector(
@@ -1083,22 +1015,14 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
     const withoutStates = fixture.nativeElement.querySelector(
       '[data-testid="without-states"]',
     ) as HTMLElement;
-    expect(getMotion(withStates, 'emphasis')?.handle ?? null).toBeNull();
-    expect(getMotion(withoutStates, 'emphasis')?.handle ?? null).toBeNull();
+    expect(getBinding(withStates, 'state-a')?.active).toBe(true);
+    expect(attachmentsOf(withoutStates)).toHaveLength(0);
 
     fixture.componentInstance.state.set('b');
     renderNow(fixture);
-    expect(getMotion(withStates, 'emphasis')?.handle ?? null).toBeNull();
-    expect(getMotion(withoutStates, 'emphasis')?.handle ?? null).not.toBeNull();
-    fixture.destroy();
-  });
-
-  it('udxMotion alone binds as before and attaches nothing', () => {
-    const fixture = TestBed.createComponent(LegacyOnlyHost);
-    renderNow(fixture);
-    const element = elementOf(fixture);
-    expect(getMotion(element, 'emphasis')).toBeDefined();
-    expect(attachmentsOf(element)).toHaveLength(0);
+    expect(getBinding(withStates, 'state-b')?.active).toBe(true);
+    expect(getBinding(withStates, 'state-a')?.active).toBe(false);
+    expect(attachmentsOf(withoutStates)).toHaveLength(0);
     fixture.destroy();
   });
 });
@@ -1656,6 +1580,62 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
     expect(cover.isConnected).toBe(true);
     await waitFor(() => !cover.isConnected);
     expect(attachmentsOf(cover)).toHaveLength(0);
+    fixture.destroy();
+  });
+});
+
+// An element with the udxMotion attribute alone: Motion has no source input, so no directive takes it.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div data-testid="el" udxMotion="fade"></div>`,
+})
+class BareAttributeHost {}
+
+describe('Motion has no source, settled, paused or top restoreFocus input', () => {
+  it('Motion has no settled, paused or restoreFocus member', () => {
+    const fixture = TestBed.createComponent(TargetOnlyHost);
+    fixture.detectChanges();
+    const directive = fixture.debugElement
+      .query(By.directive(Motion))
+      .injector.get(Motion);
+    // @ts-expect-error settled is not a member of Motion: it is presence's enterOnAttach
+    expect(directive.settled).toBeUndefined();
+    // @ts-expect-error paused is not a member of Motion: it is loop's paused
+    expect(directive.paused).toBeUndefined();
+    // @ts-expect-error restoreFocus is not a member of Motion: it is presence's restoreFocus
+    expect(directive.restoreFocus).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('an udxMotion attribute alone instantiates no Motion directive', () => {
+    const fixture = TestBed.createComponent(BareAttributeHost);
+    renderNow(fixture);
+    expect(fixture.debugElement.query(By.directive(Motion))).toBeNull();
+    expect(attachmentsOf(elementOf(fixture))).toHaveLength(0);
+    fixture.destroy();
+  });
+
+  it('a state that is not a name of its states plays nothing', async () => {
+    const fixture = TestBed.createComponent(TriggersHost);
+    const host = fixture.componentInstance;
+    host.states.set({ a: 'parity-lift', b: 'parity-dip' });
+    host.state.set('missing');
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    await settle();
+    expect(getBinding(element, 'state-missing')).toBeUndefined();
+    expect(host.starts).toHaveLength(0);
+    // The core reports the unknown name once, in development: the test expects that report, and only it.
+    const unknown = reports.filter((report) =>
+      report.includes('"missing" is not in states'),
+    );
+    expect(unknown).toHaveLength(1);
+    reports.splice(
+      0,
+      reports.length,
+      ...reports.filter((report) => !unknown.includes(report)),
+    );
     fixture.destroy();
   });
 });
