@@ -1,13 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { attachmentsOf, getBinding } from './attach.js';
+import { attach, attachmentsOf, getBinding } from './attach.js';
 import { getMotion } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
 import './engine-entry.js';
 import './presets.js';
+import { defineGesture } from './gesture.js';
+import { getGesture } from './gesture-binding.js';
+import { loadGestures } from './feature-loader.js';
+import { revert } from './scope-entry.js';
 import { defineTrigger } from './trigger.js';
+import { defineValue } from './value.js';
+import { getValue } from './value-binding.js';
+
+// The gestures module loads before the first test: the gesture attribute binds it at once.
+await loadGestures();
+
+defineGesture('ct-card', {
+  type: 'drag',
+  bounds: 'none',
+  alternative: 'arrows',
+});
+defineGesture('ct-dismiss', { type: 'swipe', alternative: 'action' });
+defineValue('ct-state', { source: 'state', range: [0, 100], timing: 'none' });
+defineValue('ct-other', { source: 'state', range: [0, 100], timing: 'none' });
 
 // The engine and the attributes entry are loaded by the imports above, as a page that reads its markup has them once it is hydrated: the
 // scanner is then ready in the task of an insertion. A page that inserts before they land is in connect-triggers.cold.browser.spec.ts.
@@ -79,6 +97,28 @@ function markup(html: string): HTMLElement {
   const template = document.createElement('template');
   template.innerHTML = html;
   return template.content.firstElementChild as HTMLElement;
+}
+
+/** A pointer event of `type` on an element, held by the primary button. */
+function gesturePointer(
+  el: Element,
+  type: 'pointerdown' | 'pointermove' | 'pointerup',
+  x: number,
+  y: number,
+): void {
+  el.dispatchEvent(
+    new PointerEvent(type, {
+      pointerId: 1,
+      isPrimary: true,
+      pointerType: 'mouse',
+      button: 0,
+      buttons: type === 'pointerup' ? 0 : 1,
+      clientX: x,
+      clientY: y,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 const nextFrame = () =>
@@ -777,5 +817,183 @@ describe('the markup of every built-in trigger, and of the target (spec §3.10, 
     expect(
       items.map((item) => item.getAnimations()[0]?.effect?.getTiming().delay),
     ).toEqual([0, 100, 200]);
+  });
+});
+
+describe('the scanner of the gesture and value attributes, and of the lifetime of the scan (spec §5.2 keeps them)', () => {
+  it('binds the gesture named by data-motion-gesture, and a pointer drag follows the pointer', () => {
+    const el = markup(
+      '<div data-motion-gesture="ct-card" style="width:100px;height:100px"></div>',
+    );
+    root.append(el);
+    connect();
+    const binding = getGesture(el);
+    expect(binding?.type).toBe('drag');
+    const { left, top } = el.getBoundingClientRect();
+    gesturePointer(el, 'pointerdown', left + 10, top + 50);
+    gesturePointer(el, 'pointermove', left + 60, top + 50);
+    expect(binding?.offset).toEqual({ x: 50, y: 0 });
+    gesturePointer(el, 'pointerup', left + 60, top + 50);
+  });
+
+  it('binds a gesture on an element inserted after the scan', async () => {
+    connect();
+    const el = markup('<div data-motion-gesture="ct-dismiss"></div>');
+    root.append(el);
+    await until(() => getGesture(el) !== undefined);
+    expect(getGesture(el)?.type).toBe('swipe');
+  });
+
+  it('waits for an undefined gesture name, and binds it once defineGesture defines it', () => {
+    const el = markup('<div data-motion-gesture="ct-gesture-later"></div>');
+    root.append(el);
+    connect();
+    expect(getGesture(el)).toBeUndefined();
+    defineGesture('ct-gesture-later', { type: 'swipe', alternative: 'action' });
+    expect(getGesture(el)?.type).toBe('swipe');
+  });
+
+  it('destroys the gesture the scanner bound when the element is removed, and gives back its touch-action', async () => {
+    const el = markup('<div data-motion-gesture="ct-card"></div>');
+    root.append(el);
+    connect();
+    expect(el.style.touchAction).toBe('none');
+    el.remove();
+    await nextFrame();
+    expect(getGesture(el)).toBeUndefined();
+    expect(el.style.touchAction).toBe('');
+    expect(el.hasAttribute('tabindex')).toBe(false);
+  });
+
+  it('binds the new gesture when data-motion-gesture changes, and unbinds it when the attribute is removed', async () => {
+    const el = markup('<div data-motion-gesture="ct-card"></div>');
+    root.append(el);
+    connect();
+    const first = getGesture(el);
+    expect(first).toBeDefined();
+    el.dataset.motionGesture = 'ct-dismiss';
+    await nextFrame();
+    expect(getGesture(el)?.type).toBe('swipe');
+    expect(getGesture(el)).not.toBe(first);
+    el.removeAttribute('data-motion-gesture');
+    await nextFrame();
+    expect(getGesture(el)).toBeUndefined();
+  });
+
+  it('binds each data-motion-value at connect and writes its variable, with no spring waiting', () => {
+    const el = markup('<div data-motion-value="ct-state"></div>');
+    root.append(el);
+    connect();
+    expect(getValue(el, 'ct-state')).toBeDefined();
+    expect(el.style.getPropertyValue('--udx-motion-value-ct-state')).toBe('0');
+  });
+
+  it('waits for an undefined value name, and binds it as soon as defineValue defines it', () => {
+    const el = markup('<div data-motion-value="ct-value-later"></div>');
+    root.append(el);
+    connect();
+    expect(getValue(el, 'ct-value-later')).toBeUndefined();
+    defineValue('ct-value-later', {
+      source: 'state',
+      range: [0, 100],
+      timing: 'none',
+    });
+    expect(getValue(el, 'ct-value-later')).toBeDefined();
+    expect(el.style.getPropertyValue('--udx-motion-value-ct-value-later')).toBe(
+      '0',
+    );
+  });
+
+  it('destroys the values it bound when the element is removed', async () => {
+    const el = markup('<div data-motion-value="ct-state"></div>');
+    root.append(el);
+    connect();
+    el.remove();
+    await nextFrame();
+    expect(getValue(el, 'ct-state')).toBeUndefined();
+    expect(el.style.getPropertyValue('--udx-motion-value-ct-state')).toBe('');
+  });
+
+  it('rebinds the values of an element when data-motion-value changes, and destroys the previous ones', async () => {
+    const el = markup('<div data-motion-value="ct-state"></div>');
+    root.append(el);
+    connect();
+    const previous = getValue(el, 'ct-state');
+    el.dataset.motionValue = 'ct-other';
+    await nextFrame();
+    expect(previous).toBeDefined();
+    expect(getValue(el, 'ct-state')).toBeUndefined();
+    expect(getValue(el, 'ct-other')).toBeDefined();
+    expect(el.style.getPropertyValue('--udx-motion-value-ct-state')).toBe('');
+  });
+
+  it('destroys every binding on disconnect and ignores later insertions', async () => {
+    const el = markup('<p data-motion-presence="trig-rise">x</p>');
+    root.append(el);
+    connect();
+    await until(() => attachmentsOf(el).length === 1);
+    disconnect?.();
+    disconnect = undefined;
+    expect(attachmentsOf(el)).toHaveLength(0);
+    const late = markup('<p data-motion-presence="trig-rise">y</p>');
+    root.append(late);
+    await nextFrame();
+    expect(attachmentsOf(late)).toHaveLength(0);
+    expect(late.getAnimations()).toHaveLength(0);
+  });
+
+  it('keeps the binding of a node moved within the root and starts no animation', async () => {
+    const el = markup('<p data-motion-presence="trig-rise">x</p>');
+    root.append(el);
+    connect();
+    await until(() => attachmentsOf(el).length === 1);
+    const [binding] = attachmentsOf(el);
+    const section = document.createElement('section');
+    root.append(section);
+    section.append(el);
+    await nextFrame();
+    await nextFrame();
+    expect(attachmentsOf(el)[0]).toBe(binding);
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('revert stops the connection that covers the root: a later change is not bound, and a new connection binds it again', async () => {
+    const section = document.createElement('section');
+    root.append(section);
+    const target = markup('<p data-motion-presence="trig-rise">x</p>');
+    section.append(target);
+    connect();
+    await until(() => attachmentsOf(target).length === 1);
+    revert(section);
+    expect(attachmentsOf(target)).toHaveLength(0);
+    target.setAttribute('data-motion-hover', 'trig-lift');
+    await nextFrame();
+    expect(attachmentsOf(target)).toHaveLength(0);
+    disconnect = connectMotion({ root: section });
+    await until(() => attachmentsOf(target)[0]?.binding('hover') !== undefined);
+  });
+
+  it('revert stops a connection rooted inside the reverted root, which binds nothing after that', async () => {
+    const section = document.createElement('section');
+    root.append(section);
+    const target = document.createElement('p');
+    section.append(target);
+    disconnect = connectMotion({ root: section });
+    revert(root);
+    target.setAttribute('data-motion-presence', 'trig-rise');
+    await nextFrame();
+    expect(attachmentsOf(target)).toHaveLength(0);
+  });
+
+  it('keeps a binding made by hand when its element leaves the root', async () => {
+    connect();
+    const el = markup('<p data-motion-presence="trig-rise">x</p>');
+    root.append(el);
+    await until(() => attachmentsOf(el).length === 1);
+    const hand = attach(el, { hover: 'trig-lift' });
+    el.remove();
+    await nextFrame();
+    expect(attachmentsOf(el)).toContain(hand);
+    hand.detach();
   });
 });
