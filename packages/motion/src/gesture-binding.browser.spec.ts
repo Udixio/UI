@@ -4,6 +4,7 @@ import { motion, getMotion, type MotionBinding } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineGesture } from './gesture.js';
 import { gesture, getGesture, type GestureBinding } from './gesture-binding.js';
+import { attach, getBinding, type Attachment } from './attach.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import { reflow } from './presets.js';
 
@@ -11,13 +12,18 @@ import { reflow } from './presets.js';
 await loadLayoutEngine();
 
 defineGesture('gb-card', { type: 'drag', alternative: 'arrows' });
-defineGesture('gb-card-free', { type: 'drag', bounds: 'none', alternative: 'arrows' });
+defineGesture('gb-card-free', {
+  type: 'drag',
+  bounds: 'none',
+  alternative: 'arrows',
+});
 defineGesture('gb-dismiss', { type: 'swipe', alternative: 'action' });
 defineGesture('gb-dismiss-remove', { type: 'swipe', afterFlyOut: 'remove' });
 defineGesture('gb-row', { type: 'reorder', alternative: 'grab' });
 defineGesture('gb-row-x', { type: 'reorder', axis: 'x', alternative: 'grab' });
 
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 /** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
 async function until(done: () => boolean, cap = 240): Promise<boolean> {
@@ -45,6 +51,7 @@ let clock = 1000;
 let page: HTMLElement;
 let bindings: GestureBinding[];
 let layouts: MotionBinding[];
+let attached: Attachment[];
 
 beforeEach(() => {
   clock = 1000;
@@ -53,19 +60,25 @@ beforeEach(() => {
   document.body.append(page);
   bindings = [];
   layouts = [];
+  attached = [];
 });
 
 afterEach(() => {
   for (const binding of bindings) binding.destroy();
   for (const layout of layouts) layout.destroy();
+  for (const each of attached) each.detach();
   page.remove();
   delete document.documentElement.dataset.motionPolicy;
   vi.restoreAllMocks();
 });
 
 /** Bind a gesture on an element, and remember the binding so that cleanup destroys it. */
-function bind(el: HTMLElement, name: string): GestureBinding {
-  const binding = gesture(el, name);
+function bind(
+  el: HTMLElement,
+  name: string,
+  options: { boxless?: boolean } = {},
+): GestureBinding {
+  const binding = gesture(el, name, options);
   bindings.push(binding);
   return binding;
 }
@@ -102,7 +115,12 @@ function column(count: number): { list: HTMLElement; items: HTMLElement[] } {
   return { list, items };
 }
 
-function pointer(el: Element, type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', x: number, y: number): void {
+function pointer(
+  el: Element,
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
+  x: number,
+  y: number,
+): void {
   const held = type === 'pointerdown' || type === 'pointermove';
   el.dispatchEvent(
     new PointerEvent(type, {
@@ -120,20 +138,28 @@ function pointer(el: Element, type: 'pointerdown' | 'pointermove' | 'pointerup' 
 }
 
 function key(el: Element, name: string, init: KeyboardEventInit = {}): void {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...init }));
+  el.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    }),
+  );
 }
 
 /** The details of the events of `type` that reach the element, in order. */
 function listen<T>(el: Element, type: string): T[] {
   const seen: T[] = [];
-  el.addEventListener(type, event => {
+  el.addEventListener(type, (event) => {
     seen.push((event as CustomEvent<T>).detail);
   });
   return seen;
 }
 
 /** The text of the shared live region, once a reorder is bound. */
-const announced = (): string | null => document.querySelector('[data-udx-motion-live]')?.textContent ?? null;
+const announced = (): string | null =>
+  document.querySelector('[data-udx-motion-live]')?.textContent ?? null;
 
 /** Grab the card at its left and throw it: a slow move, a fast one (100 px in 50 ms), then the release. */
 function throwCard(el: HTMLElement): void {
@@ -225,7 +251,14 @@ it('ends a drag when the pointer is released outside the element', async () => {
   clock = 1200;
   pointer(el, 'pointermove', left + 60, top + 50);
   // The pointer has left the element, and is released on the page: the drag ends there.
-  document.body.dispatchEvent(new PointerEvent('pointerup', { pointerId: 1, isPrimary: true, pointerType: 'mouse', bubbles: true }));
+  document.body.dispatchEvent(
+    new PointerEvent('pointerup', {
+      pointerId: 1,
+      isPrimary: true,
+      pointerType: 'mouse',
+      bubbles: true,
+    }),
+  );
   expect(el.hasAttribute('data-motion-dragging')).toBe(false);
   expect(await settle(binding)).toBe(true);
   expect(ends).toEqual([{ x: 50, y: 0 }]);
@@ -242,14 +275,22 @@ it('keeps a reorder going when the browser drops the pointer capture of a moved 
   pointer(second, 'pointermove', start.left + 10, start.top + 70);
   expect(moves).toEqual([{ from: 1, to: 2 }]);
   // Moving an item in the DOM can drop its pointer capture: the drag goes on, and the item passes the next neighbour too.
-  second.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }));
+  second.dispatchEvent(
+    new PointerEvent('lostpointercapture', { pointerId: 1, bubbles: true }),
+  );
   clock = 1150;
   pointer(second, 'pointermove', start.left + 10, start.top + 115);
   expect(moves).toEqual([
     { from: 1, to: 2 },
     { from: 2, to: 3 },
   ]);
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 4', 'Item 2', 'Item 5']);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 4',
+    'Item 2',
+    'Item 5',
+  ]);
   pointer(second, 'pointerup', start.left + 10, start.top + 115);
 });
 
@@ -348,7 +389,7 @@ it('removes a swiped element from the DOM once it has flown out, with afterFlyOu
 it('keeps a remove swipe in the DOM when a listener cancels it, and springs it back', async () => {
   const el = card(stage(800, 200), 200, 100);
   const binding = bind(el, 'gb-dismiss-remove');
-  el.addEventListener('motion-swipe', event => event.preventDefault());
+  el.addEventListener('motion-swipe', (event) => event.preventDefault());
   const { left, top } = el.getBoundingClientRect();
   clock = 1000;
   pointer(el, 'pointerdown', left + 10, top + 50);
@@ -397,7 +438,7 @@ it('springs a slow swipe of 20 % back to rest, without motion-swipe', async () =
 it('lets a listener cancel the swipe, and then springs the element back', async () => {
   const el = card(stage(800, 200), 200, 100);
   const binding = bind(el, 'gb-dismiss');
-  el.addEventListener('motion-swipe', event => event.preventDefault());
+  el.addEventListener('motion-swipe', (event) => event.preventDefault());
   const { left, top } = el.getBoundingClientRect();
   clock = 1000;
   pointer(el, 'pointerdown', left + 10, top + 50);
@@ -431,18 +472,28 @@ it('moves a dragged item past the middle of its neighbour, and keeps it under th
   clock = 1100;
   pointer(second, 'pointermove', start.left + 10, start.top + 70);
   expect(moves).toEqual([{ from: 1, to: 2 }]);
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+    'Item 4',
+    'Item 5',
+  ]);
   // The pointer moved 50 px: the item is 50 px below where it started, though its place in the list changed.
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 50))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 50)),
+  ).toBeLessThanOrEqual(1);
   pointer(second, 'pointerup', start.left + 10, start.top + 70);
   expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 40))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
+  ).toBeLessThanOrEqual(1);
 });
 
 it('leaves the order alone when the move is prevented, and does not ask again while it stays past the middle', async () => {
   const { list, items } = column(5);
   const second = items[1];
-  list.addEventListener('motion-reorder', event => event.preventDefault());
+  list.addEventListener('motion-reorder', (event) => event.preventDefault());
   const moves = listen(list, 'motion-reorder');
   const start = second.getBoundingClientRect();
   clock = 1000;
@@ -452,17 +503,28 @@ it('leaves the order alone when the move is prevented, and does not ask again wh
   clock = 1150;
   pointer(second, 'pointermove', start.left + 10, start.top + 75);
   expect(moves).toHaveLength(1);
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5']);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 55))).toBeLessThanOrEqual(1);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 2',
+    'Item 3',
+    'Item 4',
+    'Item 5',
+  ]);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 55)),
+  ).toBeLessThanOrEqual(1);
   pointer(second, 'pointerup', start.left + 10, start.top + 75);
   expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
-  expect(Math.abs(second.getBoundingClientRect().top - start.top)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - start.top),
+  ).toBeLessThanOrEqual(1);
 });
 
 it('reorders with the keyboard: Space grabs, arrows move, Escape cancels, Space drops, and each step is announced', () => {
   const { list, items } = column(5);
   const second = items[1];
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   second.focus();
   key(second, ' ');
   expect(announced()).toBe('Grabbed. Position 2 of 5.');
@@ -483,21 +545,26 @@ it('reorders with the keyboard: Space grabs, arrows move, Escape cancels, Space 
 });
 
 /** A task after the current one: where a framework's scheduler renders a state change made in an event. */
-const nextTask = () => new Promise<void>(resolve => setTimeout(resolve, 0));
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-const sleep = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /**
  * A list rendered by a framework: each reorder step is prevented, and the state moves the item in a later task, as React,
  * Angular and Svelte render a state change. The render moves the stepped item itself, as a keyed list does.
  */
 function renderedByState(list: HTMLElement): void {
-  list.addEventListener('motion-reorder', event => {
+  list.addEventListener('motion-reorder', (event) => {
     event.preventDefault();
-    const { from, to } = (event as CustomEvent<{ from: number; to: number }>).detail;
+    const { from, to } = (event as CustomEvent<{ from: number; to: number }>)
+      .detail;
     setTimeout(() => {
       const children = [...list.children];
-      list.insertBefore(children[from], to > from ? (children[to].nextSibling ?? null) : children[to]);
+      list.insertBefore(
+        children[from],
+        to > from ? (children[to].nextSibling ?? null) : children[to],
+      );
     }, 0);
   });
 }
@@ -509,9 +576,10 @@ function renderedByState(list: HTMLElement): void {
 function renderedInBatches(list: HTMLElement): void {
   const state = Array.from(list.children);
   let render: ReturnType<typeof setTimeout> | undefined;
-  list.addEventListener('motion-reorder', event => {
+  list.addEventListener('motion-reorder', (event) => {
     event.preventDefault();
-    const { from, to } = (event as CustomEvent<{ from: number; to: number }>).detail;
+    const { from, to } = (event as CustomEvent<{ from: number; to: number }>)
+      .detail;
     state.splice(to, 0, ...state.splice(from, 1));
     render ??= setTimeout(() => {
       render = undefined;
@@ -524,12 +592,16 @@ function renderedInBatches(list: HTMLElement): void {
  * A list rendered by a framework, with its render late: each reorder step is prevented and applied to the state at once, and
  * the DOM follows the state a microtask, a task, or 30 ms later, as a framework's scheduler renders it.
  */
-function renderedWhen(list: HTMLElement, when: 'microtask' | 'task' | 'late'): void {
+function renderedWhen(
+  list: HTMLElement,
+  when: 'microtask' | 'task' | 'late',
+): void {
   const state = Array.from(list.children);
   let pending = false;
-  list.addEventListener('motion-reorder', event => {
+  list.addEventListener('motion-reorder', (event) => {
     event.preventDefault();
-    const { from, to } = (event as CustomEvent<{ from: number; to: number }>).detail;
+    const { from, to } = (event as CustomEvent<{ from: number; to: number }>)
+      .detail;
     state.splice(to, 0, ...state.splice(from, 1));
     if (pending) return;
     pending = true;
@@ -547,7 +619,8 @@ it('moves an item rendered by state one place past one neighbour, and keeps it u
   const second = items[1];
   renderedByState(list);
   const moves = listen<{ from: number; to: number }>(list, 'motion-reorder');
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   const start = second.getBoundingClientRect();
   clock = 1000;
   pointer(second, 'pointerdown', start.left + 10, start.top + 20);
@@ -556,16 +629,22 @@ it('moves an item rendered by state one place past one neighbour, and keeps it u
   await nextTask();
   // Rendered in its new slot, the item is re-based there: it is still drawn 50 px below where it started, under the pointer.
   expect(order()).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 50))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 50)),
+  ).toBeLessThanOrEqual(1);
   clock = 1150;
   pointer(second, 'pointermove', start.left + 10, start.top + 75);
   await nextTask();
   expect(moves).toEqual([{ from: 1, to: 2 }]);
   expect(order()).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 55))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 55)),
+  ).toBeLessThanOrEqual(1);
   pointer(second, 'pointerup', start.left + 10, start.top + 75);
   expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 40))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
+  ).toBeLessThanOrEqual(1);
 });
 
 it('moves an item rendered by state one place when the pointer moves on before the render', async () => {
@@ -581,13 +660,23 @@ it('moves an item rendered by state one place when the pointer moves on before t
   clock = 1120;
   pointer(second, 'pointermove', start.left + 10, start.top + 75);
   await nextTask();
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 55))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 55)),
+  ).toBeLessThanOrEqual(1);
   clock = 1150;
   pointer(second, 'pointermove', start.left + 10, start.top + 78);
   await nextTask();
   expect(moves).toEqual([{ from: 1, to: 2 }]);
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 58))).toBeLessThanOrEqual(1);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+    'Item 4',
+    'Item 5',
+  ]);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 58)),
+  ).toBeLessThanOrEqual(1);
   pointer(second, 'pointerup', start.left + 10, start.top + 78);
 });
 
@@ -601,7 +690,13 @@ it('announces the position an item rendered by state ends at, when the keys come
   key(second, ' ');
   await nextTask();
   await nextFrame();
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+    'Item 4',
+    'Item 5',
+  ]);
   expect(announced()).toBe('Dropped. Position 3 of 5.');
 });
 
@@ -629,7 +724,8 @@ it('composes two keyboard steps pressed before the render: the second starts whe
   const second = items[1];
   renderedInBatches(list);
   const moves = listen<{ from: number; to: number }>(list, 'motion-reorder');
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   second.focus();
   key(second, ' ');
   key(second, 'ArrowDown');
@@ -652,7 +748,8 @@ it('Escape walks every keyboard step of a grab back, when each step is rendered 
   const second = items[1];
   renderedInBatches(list);
   const moves = listen<{ from: number; to: number }>(list, 'motion-reorder');
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   second.focus();
   key(second, ' ');
   for (let step = 0; step < 3; step++) {
@@ -677,7 +774,8 @@ it('Escape cancels the steps pressed before the render, and says the place the i
   const second = items[1];
   renderedInBatches(list);
   const moves = listen<{ from: number; to: number }>(list, 'motion-reorder');
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   second.focus();
   key(second, ' ');
   key(second, 'ArrowDown');
@@ -703,7 +801,8 @@ it('Escape cancels the steps pressed before the render, and says the place the i
 it('Escape walks back every keyboard step the binding moved itself', () => {
   const { list, items } = column(5);
   const second = items[1];
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   second.focus();
   key(second, ' ');
   key(second, 'ArrowDown');
@@ -719,9 +818,10 @@ it('Escape walks back every keyboard step the binding moved itself', () => {
 it('says nothing when a prevented step expires after two frames, and says not moved a second after the key when nothing moves the item', async () => {
   const { list, items } = column(5);
   const second = items[1];
-  list.addEventListener('motion-reorder', event => event.preventDefault());
+  list.addEventListener('motion-reorder', (event) => event.preventDefault());
   const moves = listen<{ from: number; to: number }>(list, 'motion-reorder');
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   second.focus();
   key(second, ' ');
   key(second, 'ArrowDown');
@@ -742,7 +842,7 @@ it('says nothing when a prevented step expires after two frames, and says not mo
 it('says a keyboard step that the list renders within two frames as Moved, with the place it ends at', async () => {
   const { list, items } = column(5);
   const second = items[1];
-  list.addEventListener('motion-reorder', event => event.preventDefault());
+  list.addEventListener('motion-reorder', (event) => event.preventDefault());
   second.focus();
   key(second, ' ');
   key(second, 'ArrowDown');
@@ -760,7 +860,7 @@ it('says a keyboard step that the list renders within two frames as Moved, with 
 it('announces a render that comes after the two frames as moved, and the grab goes on', async () => {
   const { list, items } = column(5);
   const second = items[1];
-  list.addEventListener('motion-reorder', event => event.preventDefault());
+  list.addEventListener('motion-reorder', (event) => event.preventDefault());
   second.focus();
   key(second, ' ');
   key(second, 'ArrowDown');
@@ -779,37 +879,65 @@ it('announces a render that comes after the two frames as moved, and the grab go
 });
 
 for (const when of ['microtask', 'task', 'late'] as const) {
-  const label = when === 'microtask' ? 'a microtask' : when === 'task' ? 'a task' : '30 ms later';
-  it('announces each keyboard step once the list renders it, and Escape too, when the render comes ' + label, async () => {
-    const { list, items } = column(5);
-    const second = items[1];
-    renderedWhen(list, when);
-    const order = () => Array.from(list.children).map(child => child.textContent);
-    const wait = when === 'late' ? 60 : 20;
-    second.focus();
-    key(second, ' ');
-    expect(announced()).toBe('Grabbed. Position 2 of 5.');
-    const steps: [string, string, string[]][] = [
-      ['ArrowDown', 'Moved. Position 3 of 5.', ['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']],
-      ['ArrowDown', 'Moved. Position 4 of 5.', ['Item 1', 'Item 3', 'Item 4', 'Item 2', 'Item 5']],
-      ['ArrowUp', 'Moved. Position 3 of 5.', ['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']],
-    ];
-    for (const [name, text, dom] of steps) {
-      key(second, name);
+  const label =
+    when === 'microtask'
+      ? 'a microtask'
+      : when === 'task'
+        ? 'a task'
+        : '30 ms later';
+  it(
+    'announces each keyboard step once the list renders it, and Escape too, when the render comes ' +
+      label,
+    async () => {
+      const { list, items } = column(5);
+      const second = items[1];
+      renderedWhen(list, when);
+      const order = () =>
+        Array.from(list.children).map((child) => child.textContent);
+      const wait = when === 'late' ? 60 : 20;
+      second.focus();
+      key(second, ' ');
+      expect(announced()).toBe('Grabbed. Position 2 of 5.');
+      const steps: [string, string, string[]][] = [
+        [
+          'ArrowDown',
+          'Moved. Position 3 of 5.',
+          ['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5'],
+        ],
+        [
+          'ArrowDown',
+          'Moved. Position 4 of 5.',
+          ['Item 1', 'Item 3', 'Item 4', 'Item 2', 'Item 5'],
+        ],
+        [
+          'ArrowUp',
+          'Moved. Position 3 of 5.',
+          ['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5'],
+        ],
+      ];
+      for (const [name, text, dom] of steps) {
+        key(second, name);
+        await sleep(wait);
+        expect(order()).toEqual(dom);
+        expect(announced()).toBe(text);
+        expect(document.activeElement).toBe(second);
+      }
+      key(second, 'Escape');
       await sleep(wait);
-      expect(order()).toEqual(dom);
-      expect(announced()).toBe(text);
-      expect(document.activeElement).toBe(second);
-    }
-    key(second, 'Escape');
-    await sleep(wait);
-    expect(order()).toEqual(['Item 1', 'Item 2', 'Item 3', 'Item 4', 'Item 5']);
-    expect(announced()).toBe('Cancelled. Position 2 of 5.');
-    key(second, ' ');
-    expect(announced()).toBe('Grabbed. Position 2 of 5.');
-    key(second, ' ');
-    expect(announced()).toBe('Dropped. Position 2 of 5.');
-  });
+      expect(order()).toEqual([
+        'Item 1',
+        'Item 2',
+        'Item 3',
+        'Item 4',
+        'Item 5',
+      ]);
+      expect(announced()).toBe('Cancelled. Position 2 of 5.');
+      key(second, ' ');
+      expect(announced()).toBe('Grabbed. Position 2 of 5.');
+      key(second, ' ');
+      expect(announced()).toBe('Dropped. Position 2 of 5.');
+    },
+  );
 }
 
 it('nudges a focused drag with the arrows, 16 px or 64 px with Shift, and clamps it to its parent', () => {
@@ -888,12 +1016,20 @@ it('binds one gesture per element, and throws for a name that is not defined', (
   expect(() => first.reset()).not.toThrow();
   second.destroy();
   expect(getGesture(el)).toBeUndefined();
-  expect(() => gesture(el, 'gb-never-defined')).toThrow('Unknown gesture "gb-never-defined"');
+  expect(() => gesture(el, 'gb-never-defined')).toThrow(
+    'Unknown gesture "gb-never-defined"',
+  );
 });
 
 /** Whether an element is moving on its translate: a layout move animates it. */
 function movingOnTranslate(element: HTMLElement): boolean {
-  return element.getAnimations().some(animation => (animation.effect as KeyframeEffect).getKeyframes().some(frame => frame.translate != null));
+  return element
+    .getAnimations()
+    .some((animation) =>
+      (animation.effect as KeyframeEffect)
+        .getKeyframes()
+        .some((frame) => frame.translate != null),
+    );
 }
 
 /** A microtask later: the layout observer has read the mutations made before it. */
@@ -901,8 +1037,12 @@ const tick = () => Promise.resolve();
 
 /** Resolve once no animation under the page is still playing, the moves that a finished one starts included. */
 async function settleAnimations(): Promise<void> {
-  const playing = () => page.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running');
-  while (playing().length > 0) await Promise.allSettled(playing().map(animation => animation.finished));
+  const playing = () =>
+    page
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running');
+  while (playing().length > 0)
+    await Promise.allSettled(playing().map((animation) => animation.finished));
 }
 
 it('sets touch-action when the gesture is bound, from its axis, and gives the previous value back on destroy', () => {
@@ -944,7 +1084,7 @@ it('reorders along a row in right-to-left text: ArrowRight moves an item towards
   list.dir = 'rtl';
   list.style.cssText = 'display:flex;width:300px';
   page.append(list);
-  const items = [1, 2, 3].map(n => {
+  const items = [1, 2, 3].map((n) => {
     const item = document.createElement('div');
     item.style.cssText = 'width:40px;height:40px';
     item.textContent = `Item ${n}`;
@@ -952,10 +1092,13 @@ it('reorders along a row in right-to-left text: ArrowRight moves an item towards
     bind(item, 'gb-row-x');
     return item;
   });
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   const second = items[1];
   // The premise: the first item of a right-to-left row is the rightmost one.
-  expect(items[0].getBoundingClientRect().left).toBeGreaterThan(second.getBoundingClientRect().left);
+  expect(items[0].getBoundingClientRect().left).toBeGreaterThan(
+    second.getBoundingClientRect().left,
+  );
   second.focus();
   key(second, ' ');
   key(second, 'ArrowRight');
@@ -972,7 +1115,10 @@ it('reorders along a row in right-to-left text: ArrowRight moves an item towards
 });
 
 /** A column of `count` cards, each 40 px high, each bound to `name`, in a container that holds them. */
-function cards(count: number, name = 'gb-dismiss'): { list: HTMLElement; items: HTMLElement[] } {
+function cards(
+  count: number,
+  name = 'gb-dismiss',
+): { list: HTMLElement; items: HTMLElement[] } {
   const list = document.createElement('div');
   list.style.cssText = 'display:flex;flex-direction:column;width:200px';
   page.append(list);
@@ -1049,7 +1195,7 @@ it('leaves focus alone when it is not inside the swiped element', () => {
 
 it('a listener that prevents the swipe also keeps focus where it is', () => {
   const { items } = cards(3);
-  items[1].addEventListener('motion-swipe', event => event.preventDefault());
+  items[1].addEventListener('motion-swipe', (event) => event.preventDefault());
   items[1].focus();
   key(items[1], 'Delete');
   expect(document.activeElement).toBe(items[1]);
@@ -1070,7 +1216,9 @@ it('sends focus to restoreFocus, an element or a function, and keeps it in place
     });
     first.focus();
     key(first, 'Delete');
-    expect(document.activeElement).toBe(restoreFocus === false ? first : elsewhere);
+    expect(document.activeElement).toBe(
+      restoreFocus === false ? first : elsewhere,
+    );
     void second;
   }
 });
@@ -1129,7 +1277,11 @@ it('a keyboard move during a drag release replaces the release, and motion-drage
  * Five items, each with a layout motion, the second one dragged down past the third and still held. The layout observer
  * has read the DOM move when this resolves; `start` is where the second item was before the drag.
  */
-async function passNeighbour(): Promise<{ second: HTMLElement; third: HTMLElement; start: DOMRect }> {
+async function passNeighbour(): Promise<{
+  second: HTMLElement;
+  third: HTMLElement;
+  start: DOMRect;
+}> {
   const { list, items } = column(5);
   for (const item of items) layouts.push(motion(item, reflow));
   const [, second, third] = items;
@@ -1139,7 +1291,13 @@ async function passNeighbour(): Promise<{ second: HTMLElement; third: HTMLElemen
   clock = 1100;
   pointer(second, 'pointermove', start.left + 10, start.top + 70);
   await tick();
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+    'Item 4',
+    'Item 5',
+  ]);
   return { second, third, start };
 }
 
@@ -1151,8 +1309,12 @@ it('reorders past a neighbour with a layout motion: the neighbour flies to its n
   expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
   await settleAnimations();
   // The neighbour took the place of the dragged item, and the dragged item the place of the neighbour.
-  expect(Math.abs(third.getBoundingClientRect().top - start.top)).toBeLessThanOrEqual(1);
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 40))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(third.getBoundingClientRect().top - start.top),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
+  ).toBeLessThanOrEqual(1);
 });
 
 it('gives the dragged item no layout flight while it is dragged past a neighbour, nor when it is let go', async () => {
@@ -1169,7 +1331,9 @@ it('gives the dragged item no layout flight while it is dragged past a neighbour
   // The release spring has brought the element to translate 0, in its new place.
   expect(getGesture(second)!.offset).toEqual({ x: 0, y: 0 });
   expect(getMotion(second, 'layout')!.handle).toBeNull();
-  expect(Math.abs(second.getBoundingClientRect().top - (start.top + 40))).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
+  ).toBeLessThanOrEqual(1);
 });
 
 it('gives a drag nudged from the keyboard no layout flight, and its neighbours still fly', async () => {
@@ -1183,7 +1347,11 @@ it('gives a drag nudged from the keyboard no layout flight, and its neighbours s
     return el;
   };
   const [nudged, gone, next] = [box(), box(), box()];
-  layouts.push(motion(nudged, reflow), motion(gone, reflow), motion(next, reflow));
+  layouts.push(
+    motion(nudged, reflow),
+    motion(gone, reflow),
+    motion(next, reflow),
+  );
   const binding = bind(nudged, 'gb-card');
   key(nudged, 'ArrowRight');
   expect(binding.offset.x).toBe(16);
@@ -1198,7 +1366,11 @@ it('gives a drag nudged from the keyboard no layout flight, and its neighbours s
 });
 
 /** A host with no box (`data-motion-box="child"`), and in it the box that a test swaps for another one. */
-function boxedHost(parent: HTMLElement, width = 100, height = 100): { host: HTMLElement; box: HTMLElement } {
+function boxedHost(
+  parent: HTMLElement,
+  width = 100,
+  height = 100,
+): { host: HTMLElement; box: HTMLElement } {
   const host = document.createElement('div');
   host.dataset.motionBox = 'child';
   parent.append(host);
@@ -1296,7 +1468,8 @@ it('carries the pointer capture of a held element to its new box, so a mouse dra
   const { host, box } = boxedHost(frame);
   const binding = bind(host, 'gb-card');
   const landing = document.createElement('div');
-  landing.style.cssText = 'position:absolute;left:180px;top:40px;width:20px;height:20px;background:#444';
+  landing.style.cssText =
+    'position:absolute;left:180px;top:40px;width:20px;height:20px;background:#444';
   frame.append(landing);
   const next = replacementBox();
   const gained: number[] = [];
@@ -1347,7 +1520,13 @@ it('reorders a held element whose box is swapped at once, while the pointer goes
   clock = 1100;
   pointer(next, 'pointermove', start.left + 10, start.top + 70);
   expect(moves).toEqual([{ from: 1, to: 2 }]);
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 2', 'Item 4', 'Item 5']);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+    'Item 4',
+    'Item 5',
+  ]);
   pointer(next, 'pointerup', start.left + 10, start.top + 70);
   expect(getGesture(next)).toBe(binding);
 });
@@ -1373,7 +1552,11 @@ it('moves the focus of a keyboard grab to the new box of an element with no box,
   expect(document.activeElement).toBe(next);
   expect(next.hasAttribute('data-motion-dragging')).toBe(true);
   key(next, 'ArrowDown');
-  expect(Array.from(list.children).map(child => child.textContent)).toEqual(['Item 1', 'Item 3', 'Item 2']);
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+  ]);
   expect(announced()).toBe('Moved. Position 3 of 3.');
   key(next, ' ');
   expect(next.hasAttribute('data-motion-dragging')).toBe(false);
@@ -1381,7 +1564,8 @@ it('moves the focus of a keyboard grab to the new box of an element with no box,
 
 it('the HTML scanner keeps the gesture of an element with no box when its box is swapped, and moves the new box', async () => {
   const frame = stage(300, 200);
-  frame.innerHTML = '<div data-motion-gesture="gb-card-free" data-motion-box="child"><div></div></div>';
+  frame.innerHTML =
+    '<div data-motion-gesture="gb-card-free" data-motion-box="child"><div></div></div>';
   const host = frame.firstElementChild as HTMLElement;
   const box = host.firstElementChild as HTMLElement;
   box.style.cssText = 'width:100px;height:100px;background:#888';
@@ -1404,4 +1588,194 @@ it('the HTML scanner keeps the gesture of an element with no box when its box is
   } finally {
     disconnect();
   }
+});
+
+// Declared hosts: a host with no box, whose box is its first element child, or the child it marks. The gesture moves the box.
+
+/** A host declared with no box by `how` (its style, its option or its attribute), around one box of 200 by 80 px. */
+function declaredHost(how: 'style' | 'option' | 'attribute'): {
+  host: HTMLElement;
+  box: HTMLElement;
+} {
+  const host = document.createElement('span');
+  host.style.display = 'contents';
+  if (how === 'attribute') host.dataset.motionBox = 'child';
+  host.innerHTML =
+    '<article style="display:block;width:200px;height:80px">Weekly report</article>';
+  page.append(host);
+  return { host, box: host.querySelector('article')! };
+}
+
+for (const how of ['style', 'option', 'attribute'] as const) {
+  it(`declared by its ${how}: a drag puts its listeners, touch-action and tabindex on the box, and moves the box`, () => {
+    const { host, box } = declaredHost(how);
+    const binding = bind(host, 'gb-card-free', { boxless: how === 'option' });
+    expect(getGesture(host)).toBe(binding);
+    expect(getGesture(box)).toBe(binding);
+    expect(box.style.touchAction).toBe('none');
+    expect(box.getAttribute('tabindex')).toBe('0');
+    expect(host.hasAttribute('tabindex')).toBe(false);
+    expect(host.style.touchAction).toBe('');
+    box.focus();
+    expect(document.activeElement).toBe(box);
+    key(box, 'ArrowRight');
+    expect(binding.offset.x).toBe(16);
+    expect(box.style.translate).toMatch(/^16px( 0px)?$/);
+    expect(host.style.translate).toBe('');
+    binding.destroy();
+    expect(box.hasAttribute('tabindex')).toBe(false);
+    expect(box.style.touchAction).toBe('');
+    expect(box.style.translate).toBe('');
+    expect(getGesture(host)).toBeUndefined();
+    expect(getGesture(box)).toBeUndefined();
+  });
+}
+
+it('a pointer drag on the box of a declared host moves the box, and its events reach the host', () => {
+  const { host, box } = declaredHost('attribute');
+  const binding = bind(host, 'gb-card-free');
+  const ends = listen<{ x: number; y: number }>(host, 'motion-dragend');
+  document.documentElement.dataset.motionPolicy = 'reduce';
+  const { left, top } = box.getBoundingClientRect();
+  clock = 1000;
+  pointer(box, 'pointerdown', left + 10, top + 10);
+  pointer(box, 'pointermove', left + 40, top + 10);
+  expect(box.style.translate).toMatch(/^30px( 0px)?$/);
+  pointer(box, 'pointerup', left + 40, top + 10);
+  expect(ends).toHaveLength(1);
+  expect(binding.offset.x).toBeGreaterThanOrEqual(30);
+});
+
+it('a swipe of a declared host flies its box out and hides the host from assistive technology', async () => {
+  const { host, box } = declaredHost('attribute');
+  const binding = bind(host, 'gb-dismiss');
+  document.documentElement.dataset.motionPolicy = 'reduce';
+  const swipes = listen<{ direction: string }>(host, 'motion-swipe');
+  box.focus();
+  key(box, 'Delete');
+  expect(swipes).toEqual([{ direction: 'end' }]);
+  await nextFrame();
+  expect(host.getAttribute('aria-hidden')).toBe('true');
+  expect(box.hasAttribute('aria-hidden')).toBe(false);
+  expect(getComputedStyle(box).opacity).toBe('0');
+  expect(binding.offset.x).toBeGreaterThan(200);
+  binding.reset();
+  expect(host.hasAttribute('aria-hidden')).toBe(false);
+});
+
+it('a reorder of declared hosts moves the hosts in their list, measured by their boxes, and keeps focus on the box', () => {
+  const list = document.createElement('div');
+  list.style.cssText = 'display:flex;flex-direction:column;width:200px';
+  page.append(list);
+  const hosts = Array.from({ length: 3 }, (_, index) => {
+    const host = document.createElement('span');
+    host.style.display = 'contents';
+    host.dataset.motionBox = 'child';
+    host.innerHTML = `<div style="height:40px">Item ${index + 1}</div>`;
+    list.append(host);
+    bind(host, 'gb-row');
+    return host;
+  });
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
+  const second = hosts[1].firstElementChild as HTMLElement;
+  second.focus();
+  key(second, ' ');
+  key(second, 'ArrowDown');
+  expect(order()).toEqual(['Item 1', 'Item 3', 'Item 2']);
+  expect(list.children[2]).toBe(hosts[1]);
+  expect(document.activeElement).toBe(second);
+  key(second, ' ');
+  expect(announced()).toBe('Dropped. Position 3 of 3.');
+});
+
+/** A layout trigger attached to `el`, detached by cleanup. */
+function layoutOf(el: HTMLElement): Attachment {
+  const attachment = attach(el, { layout: true });
+  attached.push(attachment);
+  return attachment;
+}
+
+/** The layout flight of `el`: its handle, null while no flight runs. */
+const flightOf = (el: HTMLElement) => getBinding(el, 'layout')?.handle ?? null;
+
+/** The column of `passNeighbour`, each item with the layout trigger instead of the motion. */
+async function passNeighbourAttached(): Promise<{
+  second: HTMLElement;
+  third: HTMLElement;
+  start: DOMRect;
+}> {
+  const { list, items } = column(5);
+  for (const item of items) layoutOf(item);
+  const [, second, third] = items;
+  const start = second.getBoundingClientRect();
+  clock = 1000;
+  pointer(second, 'pointerdown', start.left + 10, start.top + 20);
+  clock = 1100;
+  pointer(second, 'pointermove', start.left + 10, start.top + 70);
+  await tick();
+  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
+    'Item 1',
+    'Item 3',
+    'Item 2',
+    'Item 4',
+    'Item 5',
+  ]);
+  return { second, third, start };
+}
+
+it('reorders past a neighbour with a layout motion: the neighbour flies to its new place (attach)', async () => {
+  const { second, third, start } = await passNeighbourAttached();
+  expect(movingOnTranslate(third)).toBe(true);
+  expect(flightOf(third)).not.toBeNull();
+  pointer(second, 'pointerup', start.left + 10, start.top + 70);
+  expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
+  await settleAnimations();
+  expect(
+    Math.abs(third.getBoundingClientRect().top - start.top),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
+  ).toBeLessThanOrEqual(1);
+});
+
+it('gives the dragged item no layout flight while it is dragged past a neighbour, nor when it is let go (attach)', async () => {
+  const { second, start } = await passNeighbourAttached();
+  expect(flightOf(second)).toBeNull();
+  expect(movingOnTranslate(second)).toBe(false);
+  pointer(second, 'pointerup', start.left + 10, start.top + 70);
+  await tick();
+  expect(flightOf(second)).toBeNull();
+  expect(movingOnTranslate(second)).toBe(false);
+  expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
+  await settleAnimations();
+  expect(getGesture(second)!.offset).toEqual({ x: 0, y: 0 });
+  expect(flightOf(second)).toBeNull();
+  expect(
+    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
+  ).toBeLessThanOrEqual(1);
+});
+
+it('gives a drag nudged from the keyboard no layout flight, and its neighbours still fly (attach)', async () => {
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;width:600px;height:100px';
+  page.append(row);
+  const box = (): HTMLElement => {
+    const el = document.createElement('div');
+    el.style.cssText = 'flex:none;width:100px;height:100px;background:#888';
+    row.append(el);
+    return el;
+  };
+  const [nudged, gone, next] = [box(), box(), box()];
+  for (const el of [nudged, gone, next]) layoutOf(el);
+  const binding = bind(nudged, 'gb-card');
+  key(nudged, 'ArrowRight');
+  expect(binding.offset.x).toBe(16);
+  await tick();
+  gone.remove();
+  await tick();
+  expect(flightOf(next)).not.toBeNull();
+  expect(flightOf(nudged)).toBeNull();
+  expect(movingOnTranslate(nudged)).toBe(false);
+  expect(nudged.getAnimations()).toHaveLength(0);
 });
