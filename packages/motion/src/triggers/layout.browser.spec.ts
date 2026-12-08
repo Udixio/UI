@@ -1,3 +1,4 @@
+import '../axis-split-entry.js';
 import {
   afterEach,
   beforeAll,
@@ -16,13 +17,12 @@ import {
 } from '../attach.js';
 import { type MotionHandle } from '../contract.js';
 import { defineMotion } from '../define-motion.js';
-import { loadLayoutEngine } from '../layout-loader.js';
+import { loadLayoutEngine, layoutEngine } from '../layout-loader.js';
 import { animateStyle } from '../animate.js';
 import { springOffset, springVelocity, type SpringParams } from '../spring.js';
 import { springParams } from '../tokens.js';
 import { isFlying, retarget } from '../layout.js';
 import { ownOf } from '../layout/measure.js';
-import '../axis-split-entry.js';
 import { type SpringRef } from '../motion-spec.js';
 import { expectNoJump, type Sample } from '../test-utils/no-jump.js';
 import { readOnce, readSampled, readsAnimationsLive } from '../test-utils/sample-clock.js';
@@ -3486,3 +3486,16 @@ it('A9 a split that starts during a flight neither jumps nor loses the state', a
 
 });
 
+
+describe('carried from layout-loader.browser.spec.ts: the engine loads once', () => {
+  it('loadLayoutEngine() called again resolves at once, and keeps the same engine', async () => {
+    const first = loadLayoutEngine();
+    const second = loadLayoutEngine();
+    await expect(first).resolves.toBeUndefined();
+    await expect(second).resolves.toBeUndefined();
+    const engine = layoutEngine();
+    expect(engine).toBeDefined();
+    await loadLayoutEngine();
+    expect(layoutEngine()).toBe(engine);
+  });
+});

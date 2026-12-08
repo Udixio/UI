@@ -1,13 +1,26 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { attach, getBinding, type Attachment, type Target } from './attach.js';
-import type { MotionHandle } from './contract.js';
+import {
+  attach,
+  getBinding,
+  type Attachment,
+  type Target,
+} from './attach.js';
+import { type MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import { textModule } from './feature-loader.js';
 import { easingFnOf } from './layout/flight.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import { motionManifest } from './manifest.js';
-import type { SpringRef } from './motion-spec.js';
+import { type SpringRef } from './motion-spec.js';
 import { rise } from './presets.js';
 import { getMotionRuntime } from './runtime.js';
 import { sharedOf } from './shared-registry.js';
@@ -1110,4 +1123,199 @@ it('[Step 8a-4] the progress the layout reads from an easing is the progress the
   probe.remove();
 });
 
+});
+
+describe('carried from stagger.browser.spec.ts: the cascade of the entries that start together', () => {
+  let root: HTMLElement;
+  const attachedHere: Attachment[] = [];
+
+  beforeEach(() => {
+    root = document.createElement('div');
+    document.body.append(root);
+  });
+
+  afterEach(() => {
+    for (const attachment of attachedHere.splice(0)) attachment.detach();
+    root.remove();
+    delete document.documentElement.dataset.motionPolicy;
+  });
+
+  defineMotion('stagger-cascade-rise', {
+    keyframes: [
+      { opacity: 0, y: 16 },
+      { opacity: 1, y: 0 },
+    ],
+  });
+
+  /** Attaches a presence with a cascade of `normal` to an element, and remembers it so that cleanup detaches it. */
+  function enter(item: HTMLElement, settled = false): Attachment {
+    const attachment = attach(
+      item,
+      {
+        presence: {
+          enter: 'stagger-cascade-rise',
+          exit: 'stagger-cascade-rise',
+          enterOnAttach: !settled,
+        },
+        stagger: 'normal',
+      },
+      { development: true },
+    );
+    attachedHere.push(attachment);
+    return attachment;
+  }
+
+  /** The handle of the presence of an element: its entry, or its exit, once it has started. */
+  const presenceHandle = (item: HTMLElement): MotionHandle =>
+    getBinding(item, 'presence')?.handle as MotionHandle;
+
+  /** A list of `count` boxes, 20px high, one above the other, in its own container. */
+  function list(count: number, left = 0): HTMLElement[] {
+    const container = document.createElement('div');
+    container.style.cssText = `position: absolute; top: 0; left: ${left}px; width: 120px;`;
+    root.append(container);
+    return Array.from({ length: count }, () => {
+      const item = document.createElement('div');
+      item.style.height = '20px';
+      container.append(item);
+      return item;
+    });
+  }
+
+  /** The delay of the first animation of an element, in milliseconds. */
+  function delayOf(element: Element): number | undefined {
+    return element.getAnimations()[0]?.effect?.getTiming().delay;
+  }
+
+  it('cascades ten entries by visual order, capped at 400 ms, although bound in reverse order', async () => {
+    const items = list(10);
+    for (const item of [...items].reverse()) enter(item);
+    await Promise.resolve();
+    expect(items.map(delayOf)).toEqual([0, 50, 100, 150, 200, 250, 300, 350, 400, 400]);
+  });
+
+  it('runs two lists bound in the same task as two independent cascades', async () => {
+    const left = list(5, 0);
+    const right = list(5, 200);
+    for (const [index, item] of left.entries()) {
+      enter(item);
+      enter(right[index]);
+    }
+    await Promise.resolve();
+    expect(left.map(delayOf)).toEqual([0, 50, 100, 150, 200]);
+    expect(right.map(delayOf)).toEqual([0, 50, 100, 150, 200]);
+  });
+
+  it('starts a lone entry at once', async () => {
+    const item = list(1)[0];
+    enter(item);
+    await Promise.resolve();
+    expect(delayOf(item)).toBe(0);
+  });
+
+  it('starts every entry at once under reduced motion', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const items = list(4);
+    for (const item of items) enter(item);
+    await Promise.resolve();
+    expect(items.map(delayOf)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('creates no animation when cancelled before the cascade runs, and finishes cancelled', async () => {
+    const item = list(1)[0];
+    enter(item);
+    const handle = presenceHandle(item);
+    handle.cancel();
+    await Promise.resolve();
+    expect(item.getAnimations()).toHaveLength(0);
+    await expect(handle.finished).resolves.toBe('cancelled');
+  });
+
+  it('holds the first keyframe during the delay of an entry that is not carried', async () => {
+    const items = list(10);
+    for (const item of items) enter(item);
+    await Promise.resolve();
+    expect(getComputedStyle(items[9]).opacity).toBe('0');
+  });
+
+  it('keeps the current opacity during the delay of a carried entry', async () => {
+    const items = list(3);
+    const attachments = items.map((item) => enter(item, true));
+    for (const attachment of attachments) void attachment.setPresent(false);
+    await Promise.resolve();
+    const current = getComputedStyle(items[2]).opacity;
+    for (const attachment of attachments) void attachment.setPresent(true);
+    await Promise.resolve();
+    expect(delayOf(items[2])).toBe(100);
+    expect(getComputedStyle(items[2]).opacity).toBe(current);
+  });
+
+  it('cascades five exits by visual order and sets inert on all of them at once', async () => {
+    const items = list(5);
+    const attachments = items.map((item) => enter(item, true));
+    for (const attachment of attachments) void attachment.setPresent(false);
+    expect(items.every((item) => item.hasAttribute('inert'))).toBe(true);
+    await Promise.resolve();
+    expect(items.map(delayOf)).toEqual([0, 50, 100, 150, 200]);
+  });
+
+  it('cascades leaving and arriving entries of one definition apart', async () => {
+    const items = list(10);
+    const leaving = items.slice(0, 5).map((item) => enter(item, true));
+    for (const attachment of leaving) void attachment.setPresent(false);
+    for (const item of items.slice(5)) enter(item);
+    await Promise.resolve();
+    expect(items.slice(0, 5).map(delayOf)).toEqual([0, 50, 100, 150, 200]);
+    expect(items.slice(5).map(delayOf)).toEqual([0, 50, 100, 150, 200]);
+  });
+
+  it('cascades inline specs with equal structure together, as one definition', async () => {
+    const items = list(3);
+    for (const item of items) {
+      attachedHere.push(
+        attach(
+          item,
+          {
+            presence: {
+              enter: {
+                keyframes: [
+                  { opacity: 0, y: 16 },
+                  { opacity: 1, y: 0 },
+                ],
+              },
+            },
+            stagger: 'normal',
+          },
+          { development: true },
+        ),
+      );
+    }
+    await Promise.resolve();
+    expect(items.map(delayOf)).toEqual([0, 50, 100]);
+  });
+
+  it('ends every entry of a ten-entry cascade in its end frame', async () => {
+    const items = list(10);
+    const handles = items.map((item) => {
+      enter(item);
+      return presenceHandle(item);
+    });
+    await Promise.all(handles.map((handle) => handle.finished));
+    for (const item of items) {
+      expect(getComputedStyle(item).opacity).toBe('1');
+      expect(['none', '0px', '0px 0px']).toContain(getComputedStyle(item).translate);
+    }
+  });
+
+  it.each<[number, number[]]>([
+    [0.5, [0, 25, 50, 75, 100, 125, 150, 175, 200, 200]],
+    [1, [0, 50, 100, 150, 200, 250, 300, 350, 400, 400]],
+    [2, [0, 100, 200, 300, 400, 500, 600, 700, 800, 800]],
+  ])('scales the step and the cap of a cascade by the motion scale %s', async (scale, expected) => {
+    root.style.setProperty('--udx-motion-scale', String(scale));
+    const items = list(10);
+    for (const item of items) enter(item);
+    await Promise.resolve();
+    expect(items.map((item) => presenceHandle(item).delay)).toEqual(expected);
+  });
 });
