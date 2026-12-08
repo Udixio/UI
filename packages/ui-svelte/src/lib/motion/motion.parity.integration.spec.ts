@@ -16,14 +16,12 @@ import {
   claimsOf,
   defineTrigger,
   getBinding,
-  getMotion,
   loadLayoutEngine,
   triggerNamesOf,
   type Target,
   type Triggers,
 } from '@udixio/motion';
 import { motion } from './motion.attachment.svelte';
-import LegacyFixture from './motion.fixture.svelte';
 import Extras from './motion.parity.extras.fixture.svelte';
 import Fixture from './motion.parity.fixture.svelte';
 
@@ -1140,31 +1138,6 @@ describe('motion(what, live) with the real core', () => {
       });
     });
 
-    it('the old and the new writing on one element: transition:presence waits for the new presence, and the old one is refused', async () => {
-      render(Fixture, {
-        props: {
-          triggers: {},
-          transient: { presence: 'fade' },
-          oldWriting: 'slide',
-        },
-      });
-      flushSync();
-      toggleTransient();
-      const transient = screen.getByTestId('transient');
-      await vi.waitFor(() =>
-        expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
-      );
-      expect(getMotion(transient, 'presence')).toBeUndefined();
-
-      // The exit waits for the new presence: the element is in the page while it plays, and leaves once it has.
-      toggleTransient();
-      expect(getBinding(transient, 'presence')?.active).toBe(false);
-      expect(transient.isConnected).toBe(true);
-      await vi.waitFor(() => expect(transient.isConnected).toBe(false), {
-        timeout: 3000,
-      });
-    });
-
     it('a first argument that changes with present follows the presence, on the attachment it keeps', async () => {
       const ends = eventsOf('motion-end');
       const { rerender } = render(Fixture, {
@@ -1262,30 +1235,6 @@ describe('motion(what, live) with the real core', () => {
     expect(getComputedStyle(card).display).toBe('none');
   });
 
-  it("keeps motion('fade') on the old writing: the core marks it present, and it attaches nothing", async () => {
-    render(LegacyFixture, { props: { source: 'fade' } });
-    flushSync();
-    const box = boxOf();
-
-    await vi.waitFor(() =>
-      expect(box).toHaveAttribute('data-motion-presence', 'present'),
-    );
-    expect(attachmentsOf(box)).toHaveLength(0);
-  });
-
-  it('keeps a spec with keyframes on the old writing too', async () => {
-    render(LegacyFixture, {
-      props: {
-        source: { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }] },
-      },
-    });
-    flushSync();
-    const box = boxOf();
-
-    await vi.waitFor(() => expect(getMotion(box, 'presence')).toBeDefined());
-    expect(attachmentsOf(box)).toHaveLength(0);
-  });
-
   it('a bare loop attaches and plays, and a live paused change holds and plays it without a new binding', async () => {
     // The fixture gives the loop its live `paused` at each run: a bare motion takes it as `{ motion, paused }`.
     const { rerender } = render(Fixture, {
@@ -1320,4 +1269,40 @@ describe('motion(what, live) with the real core', () => {
 
     expect(attachment).toBeTypeOf('function');
   });
+
+  it('a state that is not a name of its states plays nothing', async () => {
+    const starts = eventsOf('motion-start');
+    render(Fixture, {
+      props: { triggers: { states: { open: 'fade' } }, state: 'missing' },
+    });
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(attachmentsOf(box)).toHaveLength(1));
+
+    expect(getBinding(box, 'state-missing')).toBeUndefined();
+    expect(starts.seen.filter(({ target }) => target === box)).toHaveLength(0);
+  });
+
+  it('types: motion takes its triggers, and a name, settled, paused or restoreFocus is not written', () => {
+    // @ts-expect-error a motion name is not the first argument: the triggers are
+    motion('fade');
+    // @ts-expect-error settled is a presence option, not a value of the getter
+    motion({ presence: 'fade' }, () => ({ settled: true }));
+    // @ts-expect-error paused belongs to the loop trigger, not to the top of the getter
+    motion({ loop: 'spin' }, () => ({ paused: true }));
+    // @ts-expect-error restoreFocus is a presence option, not a value of the getter
+    motion({ presence: 'fade' }, () => ({ restoreFocus: null }));
+    expect(motion({ presence: 'fade' })).toBeTypeOf('function');
+  });
+
+  // Carried to Task 24c, in the triggers writing (the tables of the old Svelte spec files say which row each one is).
+  it.todo(
+    'a presence set while its name waits is honoured once the name lands: its exit plays then, and a transition waits for it (Task 24c, F-4)',
+  );
+  it.todo(
+    'a change asked while its name waits is honoured once the name lands, and a repeated wait plays once (Task 24c, F-5)',
+  );
+  it.todo(
+    'a changed split text is cut again at rest, and its replay moves its new words (Task 24c, F-split-2)',
+  );
 });

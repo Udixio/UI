@@ -41,7 +41,7 @@ See `docs/component-authoring.md` at the repository root for the authoring stand
 `motion` and `presence` come from `@udixio/ui-svelte`: they bind `@udixio/motion` to an element through `{@attach}`. The first argument
 takes the triggers of the element (`{ presence: 'fade', hover: 'lift' }`); the optional second is a getter for the values that change apart
 from them (`present`, `state`, `change: { watch }`, `layout: { watch }`, `loop: { paused }`, `onStart`, `onEnd`), and a change of the getter
-updates the element in place. The legacy writing, `motion('fade', () => ({ present }))`, keeps working.
+updates the element in place.
 
 - An element that stays in the DOM is rendered with `hidden={!open}`, so its content is in the server HTML. `present` follows `hidden` as in
   HTML: the exit plays while the element is still displayed, and then `hidden` hides it. An element absent when it attaches is hidden at once,

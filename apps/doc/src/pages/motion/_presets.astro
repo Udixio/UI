@@ -62,13 +62,13 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
     <Fragment slot="html">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: put its name in <code>data-motion</code> and it plays. Define your own with <code>defineMotion()</code>.</Fragment>
     <Fragment slot="react">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: render an element as a <code>&lt;Motion&gt;</code> with its name. Define your own with <code>defineMotion()</code>.</Fragment>
     <Fragment slot="angular">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: put its name in <code>udxMotion</code>. Define your own with <code>defineMotion()</code>.</Fragment>
-    <Fragment slot="svelte">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: attach <code>motion()</code> with its name. Define your own with <code>defineMotion()</code>.</Fragment>
+    <Fragment slot="svelte">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: attach <code>motion()</code> with the trigger that plays it. Define your own with <code>defineMotion()</code>.</Fragment>
   </ForFramework>
 
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead href="#name-a-preset" link="Name a preset">
-      <Fragment slot="title"><ApiName html={'data-motion="fade"'} react={'<Motion name="fade">'} angular={'udxMotion="fade"'} svelte={"motion('fade')"} /></Fragment>
+      <Fragment slot="title"><ApiName html={'data-motion="fade"'} react={'<Motion name="fade">'} angular={'udxMotion="fade"'} svelte={"motion({ presence: 'fade' })"} /></Fragment>
       <Fragment slot="when">the motion you need is one of the presets below, and its timing suits you.</Fragment>
       <Fragment slot="because">it needs no definition: importing <code>@udixio/motion/presets</code> defines it, and its name is the same in every framework.</Fragment>
     </Choice>
@@ -108,8 +108,8 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
       <p>For an emphasis, bind <code>[udxMotionState]</code> to a value: each change of the value replays the emphasis. Put it on the component's own tag, <code>&lt;udx-button udxMotion="press"&gt;</code>.</p>
     </Fragment>
     <Fragment slot="svelte">
-      <p>Attach <code>&#123;&#64;attach motion('fade')&#125;</code>, and add <code>transition:presence</code> to the element inside an <code>&#123;#if&#125;</code> block.</p>
-      <p>For an emphasis, pass <code>state</code> in the options of <code>motion()</code>: each change of the value replays the emphasis. Attach it to the component itself, <code>&lt;Button &#123;&#64;attach motion('press', () =&gt; (&#123; state: saves &#125;))&#125; /&gt;</code>.</p>
+      <p>Attach <code>&#123;&#64;attach motion({ presence: 'fade' })&#125;</code>, and add <code>transition:presence</code> to the element inside an <code>&#123;#if&#125;</code> block.</p>
+      <p>For an emphasis, give <code>motion()</code> the value it watches, as <code>change</code>: each change of the value replays the motion. Attach it to the component itself, <code>&lt;Button &#123;&#64;attach motion(&#123; change: 'dip' &#125;, () =&gt; (&#123; change: &#123; watch: saves &#125; &#125;))&#125; /&gt;</code>.</p>
     </Fragment>
   </ForFramework>
   <MotionUsage name="motion-presets" live={false} />

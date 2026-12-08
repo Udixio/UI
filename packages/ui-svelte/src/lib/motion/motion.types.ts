@@ -1,77 +1,9 @@
 import type {
-  BindOptions,
   GestureOptions,
   Live,
   MotionEndEvent,
   MotionStartEvent,
 } from '@udixio/motion';
-
-/**
- * Options of the `motion` attachment. They are read through a getter, so a
- * change is followed without re-binding the element.
- */
-export interface MotionAttachmentOptions {
-  /**
-   * Whether the element is shown. The element stays in the DOM: `false` plays its exit, the element staying displayed until
-   * the exit has finished, then `hidden` hides it; `true` removes `hidden` and plays its entry, as for an HTML element with
-   * `hidden` and `data-motion`. An element absent when the attachment binds is `hidden` at once, with no exit. The server
-   * runs no attachment: write `hidden={!open}` on the element too, so that the server HTML is hidden while its content
-   * stays indexable. While it stays `true`, the element's own `hidden` is left to the author. Defaults to `true`.
-   *
-   * @example
-   * ```svelte
-   * <ul hidden={!open} {@attach motion('fade', () => ({ present: open }))}>…</ul>
-   * ```
-   */
-  present?: boolean;
-  /**
-   * Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. An
-   * emphasis replays, a reveal replays from its first frame, a layout compares and moves once the new style is applied, a
-   * loop resumes.
-   *
-   * @example
-   * ```svelte
-   * <div style:width="{wide ? 480 : 240}px" {@attach motion('reflow', () => ({ state: wide }))}>…</div>
-   * ```
-   */
-  state?: unknown;
-  /**
-   * Skips the entry of an element that is already present. Unset, the attachment settles the content the page had before it
-   * (server markup that Svelte hydrates) and plays the entry of an element that a script inserts. Server markup in a declarative
-   * shadow root counts as inserted, so its entry replays: pass `settled: true` there. `false` plays the entry anyway.
-   */
-  settled?: boolean;
-  /**
-   * The shared identity of the element: a layout motion morphs from the place of another element that held the same key.
-   * It is read when the attachment binds, so a later change does not bind the element again.
-   *
-   * @example
-   * ```svelte
-   * <img {@attach motion('reflow', () => ({ shared: `pic-${id}` }))} />
-   * ```
-   */
-  shared?: string;
-  /**
-   * Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the
-   * author too. Ignored without a loop.
-   *
-   * @example
-   * ```svelte
-   * <span {@attach motion('rotate', () => ({ paused: !loading }))}></span>
-   * ```
-   */
-  paused?: boolean;
-  /**
-   * Where focus goes when an exit starts with focus inside the element (WCAG 2.4.3): an element, or a function that gives one when
-   * the exit starts. It is read when the attachment binds, as `shared` is, so a function names an element rendered later.
-   *
-   * @example
-   * ```svelte
-   * <div {@attach motion('fade', () => ({ restoreFocus: () => opener }))}>…</div>
-   * ```
-   */
-  restoreFocus?: BindOptions['restoreFocus'];
-}
 
 /**
  * What changes on an element of the `motion` attachment, read through its getter: each key is under the name of the trigger it belongs to,

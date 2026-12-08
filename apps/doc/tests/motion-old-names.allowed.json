@@ -149,13 +149,11 @@
     ],
     "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
-    "apps/doc/src/examples/svelte/motion-presets.svelte": ["motion-string"],
     "apps/doc/src/lib/motion-facts.ts": ["old-api"],
     "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
     "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
     "apps/doc/src/pages/motion/_presets.astro": [
       "data-motion",
-      "motion-string",
       "name-prop",
       "old-preset",
       "udx-motion",
@@ -473,7 +471,7 @@
     "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
     "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
     "packages/tailwind/README.md": ["data-motion", "old-css", "old-preset"],
-    "packages/ui-svelte/README.md": ["motion-string", "old-preset"],
+    "packages/ui-svelte/README.md": ["old-preset"],
     "apps/doc/src/components/motion/MotionOptions.astro": ["spec-field"]
   }
 }

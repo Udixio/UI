@@ -6,7 +6,6 @@
 <script lang="ts">
   import type {
     MotionEndEvent,
-    MotionSource,
     MotionStartEvent,
     Target,
     Triggers,
@@ -29,7 +28,6 @@
     onStart,
     onEnd,
     transient = FADE_PRESENCE,
-    oldWriting,
     panelOpen = true,
     authorEnter,
     withCard = false,
@@ -46,7 +44,6 @@
     onStart?: (event: MotionStartEvent) => void;
     onEnd?: (event: MotionEndEvent) => void;
     transient?: Triggers & Target;
-    oldWriting?: MotionSource;
     panelOpen?: boolean;
     authorEnter?: boolean;
     withCard?: boolean;
@@ -81,7 +78,6 @@
   <div
     data-testid="transient"
     {@attach motion(transient)}
-    {@attach motion(oldWriting ?? [])}
     transition:presence
   ></div>
 {/if}
