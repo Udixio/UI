@@ -12,6 +12,7 @@ import {
   type Attached,
   type Attachment,
   type Binding,
+  deferredHandle,
   type Live,
   type ManualPlayOptions,
   type MotionElement,
@@ -59,7 +60,8 @@ export interface MotionControls {
    * Plays a motion of the element now and returns its handle. With a motion (a name, a definition or a spec), it is the manual play
    * of the element's attachment: an element with no trigger is attached by this first call, with no entry, so the handle is returned
    * (undefined only while the element is not rendered). With `{ trigger }`, it replays the motion of a trigger that replays, such as
-   * `change`, and returns the handle of that replay. Without an argument it plays nothing, and returns undefined.
+   * `change`, and returns the handle of that replay. Without an argument it plays nothing: its handle is cancelled, as the attachment's
+   * is for a motion with nothing to play.
    */
   play: (
     what?: MotionSource | TriggerReplay,
@@ -421,8 +423,12 @@ export function useMotion<T extends MotionElement = HTMLElement>(
       what?: MotionSource | TriggerReplay,
       playOptions?: ManualPlayOptions,
     ): MotionHandle | undefined => {
-      // Without a motion or a trigger there is nothing to play.
-      if (what === undefined) return undefined;
+      // Without a motion or a trigger there is nothing to play: the handle is cancelled, as `Attachment.play` gives for that.
+      if (what === undefined) {
+        const { handle } = deferredHandle();
+        handle.cancel();
+        return handle;
+      }
       // A replay of a trigger is the attachment's own: an element that has no attachment has nothing to replay.
       if (isTriggerReplay(what)) return attached.current?.play(what);
       // A manual play on an element with no trigger attaches it, with no entry, on this first call: its handle is the attachment's.

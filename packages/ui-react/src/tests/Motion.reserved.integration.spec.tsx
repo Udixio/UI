@@ -34,20 +34,20 @@ const reported = (
     .filter((message) => message.includes(text));
 
 describe('a component holds the kinds it animates (step B)', () => {
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper (see the report).
+  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
   it.todo(
     'Snackbar: a presence on it is ignored, the wrapper carries no presence, and development names Snackbar once',
   );
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper (see the report).
+  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
   it.todo('Snackbar: another kind still binds, an emphasis on its panel');
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper (see the report).
+  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
   it.todo(
     'SideSheet (standard): a presence on its panel is ignored, and development names SideSheet',
   );
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper (see the report).
+  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
   it.todo(
     'Menu: the surface of an open ContextMenu holds its presence, and a presence bound on it is ignored',
   );
@@ -67,7 +67,7 @@ describe('a component with no box to give (step E)', () => {
     ).toBe('none');
   });
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper (see the report).
+  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
   it.todo(
     'Tooltip: the wrapper is marked none, its anchor does not move, and development points to the motion prop',
   );

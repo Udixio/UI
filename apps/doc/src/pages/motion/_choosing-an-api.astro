@@ -267,12 +267,12 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         <Choice href="/motion/presence" link="Presence">
           <Fragment slot="title">&lt;Motion&gt;</Fragment>
           <Fragment slot="when">you can render the element through it: an HTML element with <code>&lt;Motion as="li"&gt;</code>, a Udixio component with <code>&lt;Motion as=&#123;Button&#125;&gt;</code>, and above all inside a <code>&lt;Presence&gt;</code>.</Fragment>
-          <Fragment slot="because">it renders the element itself: no ref to pass, a <code>gesture</code> on the same element, and <code>&lt;Presence&gt;</code> plays its exit. <code>&lt;Presence&gt;</code> only sees <code>&lt;Motion&gt;</code> children. Its <code>motionRef</code> gives <code>play()</code> and <code>getBinding()</code>; its <code>ref</code> stays the element's, or the component's.</Fragment>
+          <Fragment slot="because">it renders the element itself: no ref to pass, a <code>gesture</code> on the same element, and <code>&lt;Presence&gt;</code> plays its exit. <code>&lt;Presence&gt;</code> only sees <code>&lt;Motion&gt;</code> children. Its <code>motionRef</code> gives <code>play()</code> and <code>binding()</code>; its <code>ref</code> stays the element's, or the component's.</Fragment>
         </Choice>
         <Choice href="/motion/presence" link="Presence">
           <Fragment slot="title">useMotion()</Fragment>
           <Fragment slot="when">you already render an HTML element, or you need <code>mounted</code> in your code.</Fragment>
-          <Fragment slot="because">it returns a <code>ref</code> to put on any element, and the same controls as <code>motionRef</code>: <code>play()</code> and <code>getBinding()</code>. Without <code>&lt;Presence&gt;</code>, render the element while <code>mounted</code> is true.</Fragment>
+          <Fragment slot="because">it returns a <code>ref</code> to put on any element, and the same controls as <code>motionRef</code>: <code>play()</code> and <code>binding()</code>. Without <code>&lt;Presence&gt;</code>, render the element while <code>mounted</code> is true.</Fragment>
         </Choice>
       </Choices>
       <p>
