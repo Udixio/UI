@@ -134,6 +134,49 @@ export async function animatingWithin(figure, selector, ms) {
   );
 }
 
+/**
+ * Watches the animations of the element matched by `selector` from the call until `ms` has passed: start it before the trigger and
+ * await it after. Resolves with each animation of the part itself, as its keyframe properties and its end time (ms); a descendant's
+ * (a menu item's colour, a control's ripple) is not the component's motion and is not read. Nothing is paused or changed. An animation
+ * is seen from the poll that finds it, so one that starts after the trigger is seen whatever its length.
+ */
+export async function watchAnimations(figure, selector, ms) {
+  const handle = await figure.elementHandle();
+  return handle.evaluate(
+    (element, { selector, limit }) =>
+      new Promise((resolve) => {
+        const seen = new Map();
+        const started = performance.now();
+        const look = () => {
+          const part = element.querySelector(selector);
+          for (const animation of part?.getAnimations() ?? []) {
+            if (seen.has(animation)) continue;
+            const keyframes = animation.effect?.getKeyframes() ?? [];
+            const properties = [
+              ...new Set(keyframes.flatMap((frame) => Object.keys(frame))),
+            ]
+              .filter(
+                (name) =>
+                  !['offset', 'easing', 'composite', 'computedOffset'].includes(
+                    name,
+                  ),
+              )
+              .sort();
+            seen.set(animation, {
+              properties,
+              endTime: animation.effect.getComputedTiming().endTime,
+            });
+          }
+          if (performance.now() - started > limit)
+            return resolve([...seen.values()]);
+          setTimeout(look, 2);
+        };
+        look();
+      }),
+    { selector, limit: ms },
+  );
+}
+
 /** The number of animations the element matched by `selector` runs now (0 when it is not in the figure). */
 export async function runningIn(figure, selector) {
   const handle = await figure.elementHandle();

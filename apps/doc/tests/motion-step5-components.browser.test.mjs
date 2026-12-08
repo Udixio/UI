@@ -20,6 +20,7 @@ import {
   hydrated,
   readComponent,
   runningIn,
+  watchAnimations,
 } from './components-readings.mjs';
 
 const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
@@ -37,6 +38,11 @@ const writing = process.env.MOTION_COMPONENTS_BASELINE === 'write';
  * so this clock wait is by design; the other waits of the file are for an animation of the component.
  */
 const QUIET_MS = 1200;
+/**
+ * How long an animation is watched after its trigger, in ms. A play starts within a frame of its trigger, so a toggle that animates is
+ * seen whatever its length; the window only bounds the wait for an absence.
+ */
+const WATCH_MS = 1500;
 
 /**
  * Whether the component is in its shown state, read from its own DOM: the Snackbar's live region, the Badge's label (hidden with the
@@ -247,17 +253,24 @@ for (const name of browsers) {
                 component + ' in ' + reading + ' shows',
               );
             } else {
+              // Watched from before each trigger, as the plays are. The reduced form of a toggle is its end at once (the snackbar's
+              // presence names `reduced: 'end'`, and the page's sentence says "at once, with no fade"), so no animation runs at all.
+              const watchedOpen = watchAnimations(figure, surface, WATCH_MS);
               await trigger(page, component, figure, 'open');
               assert.ok(
                 await settles(shown, true),
                 component + ' in ' + reading + ' is open under reduced motion',
               );
-              await page.waitForTimeout(QUIET_MS);
-              assert.equal(
-                await runningIn(figure, surface),
-                0,
-                component + ' in ' + reading + ' runs no animation on open',
+              // A zero-length change is an instant write, which plays nothing: only a play with a duration counts.
+              assert.deepEqual(
+                (await watchedOpen).filter((play) => play.endTime > 0),
+                [],
+                component +
+                  ' in ' +
+                  reading +
+                  ' runs no animation on open under reduced motion',
               );
+              const watchedClose = watchAnimations(figure, surface, WATCH_MS);
               await trigger(page, component, figure, 'close');
               assert.ok(
                 await settles(shown, false),
@@ -265,6 +278,14 @@ for (const name of browsers) {
                   ' in ' +
                   reading +
                   ' is closed under reduced motion',
+              );
+              assert.deepEqual(
+                (await watchedClose).filter((play) => play.endTime > 0),
+                [],
+                component +
+                  ' in ' +
+                  reading +
+                  ' runs no animation on close under reduced motion',
               );
             }
             await page.waitForTimeout(QUIET_MS);
