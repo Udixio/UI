@@ -1,0 +1,92 @@
+---
+// Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (the /motion/fixtures/
+// filter of astro.config.ts, and noindex): the step 5c components (spec §8, D11), in the React, Angular and Svelte readings. Each figure
+// is an island, hydrated on load (a display: contents island is not reported as in view, and the menu's never hydrated on view); its sentence says what the component does under reduced motion. The browser test is
+// tests/motion-step5-components.browser.test.mjs, and the baseline of its readings is tests/fixtures/step5-components-baseline.json.
+import MotionPage from '@/components/MotionPage.astro';
+import { FIXTURE_COMPONENTS, type FixtureComponent } from '@/components/motion/step5-components';
+import { MotionFixtureStep5ComponentsReact } from '@/examples/react/motion-fixture-step5-components.tsx';
+import { MotionFixtureStep5ComponentsAngular } from '@/examples/angular/motion-fixture-step5-components.ts';
+import MotionFixtureStep5ComponentsSvelte from '@/examples/svelte/motion-fixture-step5-components.svelte';
+
+/** The title and the reduced-motion sentence of each component. */
+const TEXT: Record<FixtureComponent, { title: string; reduced: string }> = {
+  snackbar: {
+    title: 'Snackbar',
+    reduced: 'Under reduced motion, the message appears and leaves at once, with no slide and no fade.',
+  },
+  badge: {
+    title: 'Badge',
+    reduced: 'Under reduced motion, the badge appears and disappears at once, with no scale.',
+  },
+  menu: {
+    title: 'Menu',
+    reduced: 'Under reduced motion, the menu opens and closes at once, with no scale and no fade.',
+  },
+  'circular-progress': {
+    title: 'Circular progress',
+    reduced: 'Under reduced motion, the spinner stays a static frame: no rotation runs.',
+  },
+  'linear-progress': {
+    title: 'Linear progress',
+    reduced: 'Under reduced motion, the bar stays a static frame: no sweep runs.',
+  },
+};
+
+const panel = 'rounded-xl border border-outline-variant bg-surface-container-low p-6';
+const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant pt-6 first:border-t-0 first:pt-0';
+---
+
+<MotionPage
+  title="Fixture: the components, step 5c/8"
+  description="Test fixture, not linked from the navigation: the Snackbar, Badge, Menu and progress indicators in the React, Angular and Svelte readings, at step 5c/8."
+  docSidebar={false}
+  noindex
+>
+  <header class="not-prose mb-10 max-w-[64ch]" data-pagefind-ignore="all">
+    <p class="text-label-large uppercase tracking-[0.1em] text-primary">Test fixture</p>
+    <h1 class="mt-2 text-headline-large text-on-surface md:text-display-small">The components, step 5c/8</h1>
+    <p class="mt-4 text-body-large text-on-surface-variant">
+      Each column shows the same five components in one framework. Each figure has its control and a sentence on what it does under reduced motion.
+    </p>
+  </header>
+
+  <div class="not-prose grid gap-6 lg:grid-cols-3" data-pagefind-ignore="all">
+    <section class={panel} aria-labelledby="step5c-react">
+      <h2 id="step5c-react" class="mb-6 text-title-large text-on-surface">React</h2>
+      <div class="flex flex-col gap-6">
+        {FIXTURE_COMPONENTS.map((component) => (
+          <figure data-step5c={component} data-step5c-reading="react" class={figure}>
+            <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
+            <MotionFixtureStep5ComponentsReact component={component} client:load />
+            <p data-step5c-reduced class="text-body-small text-on-surface-variant">{TEXT[component].reduced}</p>
+          </figure>
+        ))}
+      </div>
+    </section>
+    <section class={panel} aria-labelledby="step5c-angular">
+      <h2 id="step5c-angular" class="mb-6 text-title-large text-on-surface">Angular</h2>
+      <div class="flex flex-col gap-6">
+        {FIXTURE_COMPONENTS.map((component) => (
+          <figure data-step5c={component} data-step5c-reading="angular" class={figure}>
+            <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
+            <MotionFixtureStep5ComponentsAngular component={component} client:load />
+            <p data-step5c-reduced class="text-body-small text-on-surface-variant">{TEXT[component].reduced}</p>
+          </figure>
+        ))}
+      </div>
+    </section>
+    <section class={panel} aria-labelledby="step5c-svelte">
+      <h2 id="step5c-svelte" class="mb-6 text-title-large text-on-surface">Svelte</h2>
+      <div class="flex flex-col gap-6">
+        {FIXTURE_COMPONENTS.map((component) => (
+          <figure data-step5c={component} data-step5c-reading="svelte" class={figure}>
+            <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
+            <MotionFixtureStep5ComponentsSvelte component={component} client:load />
+            <p data-step5c-reduced class="text-body-small text-on-surface-variant">{TEXT[component].reduced}</p>
+          </figure>
+        ))}
+      </div>
+    </section>
+  </div>
+</MotionPage>
