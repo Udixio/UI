@@ -18,7 +18,7 @@
 </script>
 
 {#if withControls}
-  <Button label="Save" href={buttonHref} {@attach motion({ press: 'press' })} />
+  <Button label="Save" href={buttonHref} {@attach motion({ press: 'dip' })} />
   <TextField label="Code" {@attach motion({ change: 'shake' })} />
 {/if}
 
