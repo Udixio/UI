@@ -1162,3 +1162,454 @@ describe('presence: the hidden attribute, and a host with no box (spec §3.5, §
     );
   });
 });
+
+defineMotion('pres-sink', { keyframes: [{ y: 0 }, { y: 24 }] });
+defineMotion('pres-slide-fade', {
+  keyframes: [
+    { opacity: 1, y: 0 },
+    { opacity: 0, y: 24 },
+  ],
+});
+defineMotion('pres-scale-in', {
+  keyframes: [
+    { scale: 0.9, opacity: 0 },
+    { scale: 1, opacity: 1 },
+  ],
+});
+
+/** Resolves once the entry of the element has ended: the element is at rest. */
+async function entryEnded(el: HTMLElement): Promise<void> {
+  await getBinding(el, 'presence')?.handle?.finished;
+}
+
+describe('presence: the holds, the focus and the calls of an exit (carried from the bind spec)', () => {
+  it('an absent element writes its exit last keyframe at its full distance, where a hidden appear begins: under a motion scale of 0.5 it is still 24px lower', () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '0.5');
+    attached(
+      attach(el, {
+        presence: { enter: 'pres-rise', exit: 'pres-sink' },
+        present: false,
+      }),
+    );
+    expect(translateOf(el)).toEqual({ x: 0, y: 24 });
+  });
+
+  it('an element server-rendered at rest attaches with no entry, and nothing is written inline', () => {
+    const el = element();
+    el.dataset.motionPhase = 'rest';
+    el.style.opacity = '0.5';
+    attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.opacity).toBe('0.5');
+    expect(el.style.translate).toBe('');
+    expect(el.dataset.motionPhase).toBe('rest');
+  });
+
+  it('gives focus back in the same task that an entry cancels an exit: inert is gone when setPresent(true) returns', async () => {
+    const el = element();
+    el.tabIndex = -1;
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    await entryEnded(el);
+    const exit = att.setPresent(false);
+    const enter = att.setPresent(true);
+    expect(el.hasAttribute('inert')).toBe(false);
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    expect(await exit).toBe('cancelled');
+    expect(await enter).toBe('finished');
+  });
+
+  it('under reduced motion, an entry that meets an exit gives focus back in the same task', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    el.tabIndex = -1;
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    await entryEnded(el);
+    const exit = att.setPresent(false);
+    expect(el.hasAttribute('inert')).toBe(true);
+    const enter = att.setPresent(true);
+    expect(el.hasAttribute('inert')).toBe(false);
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    await exit;
+    expect(await enter).toBe('finished');
+  });
+
+  it('gives focus back at once to an element present again after its exit has ended', async () => {
+    const el = element();
+    el.tabIndex = -1;
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    await entryEnded(el);
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(el.hasAttribute('inert')).toBe(true);
+    const enter = att.setPresent(true);
+    expect(el.hasAttribute('inert')).toBe(false);
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    expect(await enter).toBe('finished');
+  });
+
+  it('under reduced motion, gives focus back at once to an element present again after its exit has ended', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    el.tabIndex = -1;
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    await entryEnded(el);
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(el.hasAttribute('inert')).toBe(true);
+    const enter = att.setPresent(true);
+    expect(el.hasAttribute('inert')).toBe(false);
+    el.focus();
+    expect(document.activeElement).toBe(el);
+    expect(await enter).toBe('finished');
+  });
+
+  it('reads a restoreFocus function when the exit starts, not when it is attached', async () => {
+    const back = outsideProbe();
+    const restore = vi.fn(() => back);
+    const el = element();
+    const att = attached(
+      attach(el, {
+        presence: {
+          enter: 'pres-rise',
+          exit: 'pres-fade-out',
+          restoreFocus: restore,
+        },
+      }),
+    );
+    await entryEnded(el);
+    focusedButton(el);
+    expect(restore).not.toHaveBeenCalled();
+    const exit = att.setPresent(false);
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(back);
+    expect(await exit).toBe('finished');
+  });
+
+  it('gives a non-focusable restoreFocus target a tabindex of -1 for the move, and takes it back once focus leaves', async () => {
+    const dest = outsideProbe('div');
+    const el = element();
+    const att = attached(
+      attach(el, {
+        presence: {
+          enter: 'pres-rise',
+          exit: 'pres-fade-out',
+          restoreFocus: dest,
+        },
+      }),
+    );
+    await entryEnded(el);
+    focusedButton(el);
+    const exit = att.setPresent(false);
+    expect(document.activeElement).toBe(dest);
+    expect(dest.getAttribute('tabindex')).toBe('-1');
+    dest.blur();
+    expect(dest.hasAttribute('tabindex')).toBe(false);
+    expect(await exit).toBe('finished');
+  });
+
+  it('keeps the tabindex of a restoreFocus target that has one', async () => {
+    const dest = outsideProbe('div');
+    dest.setAttribute('tabindex', '-1');
+    const el = element();
+    const att = attached(
+      attach(el, {
+        presence: {
+          enter: 'pres-rise',
+          exit: 'pres-fade-out',
+          restoreFocus: dest,
+        },
+      }),
+    );
+    await entryEnded(el);
+    focusedButton(el);
+    const exit = att.setPresent(false);
+    expect(document.activeElement).toBe(dest);
+    dest.blur();
+    expect(dest.getAttribute('tabindex')).toBe('-1');
+    expect(await exit).toBe('finished');
+  });
+
+  it('leaves focus where it is when an exit starts with focus outside the element, and sets inert at once', async () => {
+    const back = outsideProbe();
+    const outside = outsideProbe();
+    const el = element();
+    const att = attached(
+      attach(el, {
+        presence: {
+          enter: 'pres-rise',
+          exit: 'pres-fade-out',
+          restoreFocus: back,
+        },
+      }),
+    );
+    await entryEnded(el);
+    outside.focus();
+    const exit = att.setPresent(false);
+    expect(document.activeElement).toBe(outside);
+    expect(el.hasAttribute('inert')).toBe(true);
+    expect(await exit).toBe('finished');
+  });
+
+  it('a second exit with focus inside an element that has no restoreFocus warns no more', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const att = attached(
+      attach(
+        el,
+        { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } },
+        { development: true },
+      ),
+    );
+    await entryEnded(el);
+    focusedButton(el);
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(messagesWith(warn, 'restoreFocus')).toHaveLength(1);
+    await att.setPresent(true);
+    focusedButton(el);
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(messagesWith(warn, 'restoreFocus')).toHaveLength(1);
+  });
+
+  it('an entry during the wait for focus ends the wait: inert is not set when focus later leaves', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const outside = outsideProbe();
+    const att = attached(
+      attach(
+        el,
+        { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } },
+        { development: true },
+      ),
+    );
+    await entryEnded(el);
+    focusedButton(el);
+    const exit = att.setPresent(false);
+    const enter = att.setPresent(true);
+    expect(await exit).toBe('cancelled');
+    outside.focus();
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(await enter).toBe('finished');
+  });
+
+  it('detaching during the wait for focus leaves no inert and no phase behind', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const outside = outsideProbe();
+    const att = attach(
+      el,
+      { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } },
+      { development: true },
+    );
+    await entryEnded(el);
+    focusedButton(el);
+    void att.setPresent(false);
+    att.detach();
+    outside.focus();
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.hasAttribute('data-motion-phase')).toBe(false);
+  });
+
+  it('a presence with only an exit shows its element at once on its entry, and plays its exit', async () => {
+    const el = element();
+    const att = attached(
+      attach(el, { presence: { exit: 'pres-fade-out' }, present: false }),
+    );
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(await att.setPresent(true)).toBe('finished');
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(el.dataset.motionPhase).toBe('rest');
+    const leaving = att.setPresent(false);
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    expect(await leaving).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('0');
+    expect(el.dataset.motionPhase).toBe('exit');
+  });
+
+  it("play({ trigger: 'presence' }) plays nothing: it is cancelled, and reported once per element", async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const att = attached(attach(el, { presence: 'pres-rise' }));
+    await entryEnded(el);
+    expect(await att.play({ trigger: 'presence' }).finished).toBe('cancelled');
+    att.play({ trigger: 'presence' });
+    expect(messagesWith(warn, '"presence"')).toHaveLength(1);
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('detaching while absent releases the exited frame it wrote', () => {
+    const el = element();
+    const att = attach(el, {
+      presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
+      present: false,
+    });
+    expect(getComputedStyle(el).opacity).toBe('0');
+    att.detach();
+    expect(el.style.opacity).toBe('');
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.hasAttribute('data-motion-phase')).toBe(false);
+  });
+
+  it('detaching removes the phase it wrote, whatever the author wrote over the mark, and keeps the author value', () => {
+    const el = element();
+    const att = attach(el, {
+      presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
+      present: false,
+    });
+    expect(el.dataset.motionPhase).toBe('exit');
+    el.setAttribute('data-motion-presence', 'rise');
+    att.detach();
+    expect(el.hasAttribute('data-motion-phase')).toBe(false);
+    expect(el.getAttribute('data-motion-presence')).toBe('rise');
+  });
+
+  it('detaching removes an inert it set, and keeps one the author set', () => {
+    const kept = element();
+    kept.setAttribute('inert', '');
+    const keptAttachment = attach(kept, {
+      presence: 'pres-rise',
+      present: false,
+    });
+    keptAttachment.detach();
+    expect(kept.hasAttribute('inert')).toBe(true);
+    const set = element();
+    const setAttachment = attach(set, {
+      presence: 'pres-rise',
+      present: false,
+    });
+    expect(set.hasAttribute('inert')).toBe(true);
+    setAttachment.detach();
+    expect(set.hasAttribute('inert')).toBe(false);
+  });
+
+  it('lands ten alternating presence toggles in one task on the last state', async () => {
+    const el = element();
+    const att = attached(
+      attach(el, { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } }),
+    );
+    await entryEnded(el);
+    let last!: Promise<'finished' | 'cancelled'>;
+    for (let i = 0; i < 10; i++) last = att.setPresent(i % 2 === 1);
+    expect(await last).toBe('finished');
+    expect(el.style.opacity).toBe('');
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('under reduced motion an absent element hides its opacity only, and an exit fades in place and leaves no inline translate behind', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const att = attached(
+      attach(el, {
+        presence: { enter: 'pres-slide-fade', exit: 'pres-slide-fade' },
+        present: false,
+      }),
+    );
+    expect(getComputedStyle(el).opacity).toBe('0');
+    expect(translateOf(el)).toEqual({ x: 0, y: 0 });
+    expect(el.style.translate).toBe('');
+    expect(await att.setPresent(true)).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(translateOf(el)).toEqual({ x: 0, y: 0 });
+    const leaving = att.setPresent(false);
+    for (let frame = 0; frame < 3; frame++) {
+      await nextFrame();
+      expect(translateOf(el)).toEqual({ x: 0, y: 0 });
+    }
+    expect(await leaving).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('0');
+    expect(el.style.translate).toBe('');
+  });
+
+  it('an exit keeps its element in place: it stays where it is, and its neighbours do not move', async () => {
+    const column = document.createElement('div');
+    root.append(column);
+    const items = [0, 1, 2].map(() => {
+      const item = document.createElement('div');
+      item.style.height = '40px';
+      item.style.marginBottom = '8px';
+      column.append(item);
+      return item;
+    });
+    const [first, second, third] = items as [
+      HTMLElement,
+      HTMLElement,
+      HTMLElement,
+    ];
+    const att = attached(
+      attach(first, {
+        presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
+      }),
+    );
+    await entryEnded(first);
+    const before = items.map((item) => item.getBoundingClientRect().top);
+    const leaving = att.setPresent(false);
+    expect(first.getBoundingClientRect().top).toBeCloseTo(before[0] ?? 0, 0);
+    expect(second.getAnimations()).toHaveLength(0);
+    expect(third.getAnimations()).toHaveLength(0);
+    expect(translateOf(second)).toEqual({ x: 0, y: 0 });
+    expect(translateOf(third)).toEqual({ x: 0, y: 0 });
+    expect(await leaving).toBe('finished');
+    items.forEach((item, index) =>
+      expect(item.getBoundingClientRect().top).toBeCloseTo(
+        before[index] ?? 0,
+        0,
+      ),
+    );
+  });
+
+  it('an entry releases every inline value it wrote: no inline opacity, translate or scale at rest', async () => {
+    const el = element();
+    attached(attach(el, { presence: 'pres-scale-in' }));
+    await entryEnded(el);
+    expect(el.style.opacity).toBe('');
+    expect(el.style.translate).toBe('');
+    expect(el.style.scale).toBe('');
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(getComputedStyle(el).scale).toBe('none');
+  });
+
+  it('a detached presence is inert: its setPresent resolves cancelled and nothing is written', async () => {
+    const el = element();
+    const att = attach(el, {
+      presence: { enter: 'pres-rise', exit: 'pres-fade-out' },
+    });
+    await entryEnded(el);
+    att.detach();
+    expect(await att.setPresent(false)).toBe('cancelled');
+    expect(await att.play({ keyframes: { x: 10 } }).finished).toBe('cancelled');
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.opacity).toBe('');
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.hasAttribute('data-motion-phase')).toBe(false);
+  });
+
+  it('reverse() on the handle of a presence ends on its first keyframe', () => {
+    const el = element();
+    attached(attach(el, { presence: 'pres-rise' }));
+    for (const animation of el.getAnimations()) {
+      animation.pause();
+      animation.currentTime =
+        Number(animation.effect?.getTiming().duration) / 2;
+    }
+    getBinding(el, 'presence')!.handle!.reverse();
+    for (const animation of el.getAnimations()) animation.finish();
+    expect(opacityOf(el)).toBe(0);
+    expect(translateOf(el).y).toBeCloseTo(24, 0);
+  });
+});
