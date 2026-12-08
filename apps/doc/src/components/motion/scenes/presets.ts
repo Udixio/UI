@@ -1,56 +1,56 @@
 /**
- * The presets wall: pressing a tile replays its preset. An appear preset exits and enters again, its elements together, so
- * that a cascade staggers them; an emphasis replays on each change of the specimen's data-motion-state; reflow moves the pill to the
- * other end of its row; reveal plays again with play(). The scrub tile is a link, and the three loops run by themselves.
- * The readout names the preset pressed last. Markup: `Presets.astro`.
+ * The presets wall: pressing a tile replays its preset through the trigger it is written for. A presence tile exits and
+ * enters again, its elements together, so that a trace draws again; a change tile plays its motion again with
+ * `play({ trigger: 'change' })`. The parallax moves as its own container scrolls, and the three loops run by themselves.
+ * The readout names the attribute of the preset pressed last. Markup: `Presets.astro`.
  */
-import { getMotion } from '@udixio/motion';
+import { attachmentsOf } from '@udixio/motion';
+
+/** The attachments of the presence elements of a tile. */
+function presenceAttachments(tile: HTMLElement) {
+  return [
+    ...tile.querySelectorAll<HTMLElement>('[data-motion-presence]'),
+  ].flatMap((element) => [...attachmentsOf(element)]);
+}
 
 export function mount(root: HTMLElement): () => void {
   const readout = root.querySelector<HTMLElement>('[data-presets-readout]');
 
-  // The exits of every element start together, then their entries, in one task, so the cascade staggers them.
-  const replay = async (tile: HTMLElement) => {
-    const presences = [
-      ...tile.querySelectorAll<HTMLElement>('[data-motion]'),
-    ].flatMap((element) => {
-      const binding = getMotion(element, 'presence');
-      return binding ? [binding] : [];
-    });
-    await Promise.all(presences.map((binding) => binding.setPresent(false)));
-    for (const binding of presences) void binding.setPresent(true);
+  // The exits of every element of the tile start together, then their entries, in one task.
+  const replayPresence = async (tile: HTMLElement) => {
+    const attachments = presenceAttachments(tile);
+    await Promise.all(
+      attachments.map((attachment) => attachment.setPresent(false)),
+    );
+    for (const attachment of attachments) void attachment.setPresent(true);
+  };
+
+  // The change tile plays its motion again, now, through the trigger's own replay.
+  const replayChange = (tile: HTMLElement) => {
+    for (const element of tile.querySelectorAll<HTMLElement>(
+      '[data-motion-change]',
+    )) {
+      for (const attachment of attachmentsOf(element)) {
+        void attachment.play({ trigger: 'change' });
+      }
+    }
   };
 
   const onClick = (event: MouseEvent) => {
     const target = event.target instanceof Element ? event.target : null;
     if (!target) return;
     const tile = target.closest<HTMLElement>('[data-preset-tile]');
-    if (!tile || tile.tagName === 'A') return;
+    if (!tile) return;
     const name = tile.dataset.presetTile ?? '';
-    const verb = tile.dataset.verb;
-    if (readout) readout.textContent = `data-motion="${name}"`;
-    switch (verb) {
-      case 'appear':
-        void replay(tile);
+    const trigger = tile.dataset.trigger;
+    if (readout) readout.textContent = `data-motion-${trigger}="${name}"`;
+    switch (trigger) {
+      case 'presence':
+        void replayPresence(tile);
         break;
-      case 'emphasize': {
-        const specimen = tile.querySelector<HTMLElement>('[data-motion]');
-        if (specimen)
-          specimen.dataset.motionState = String(
-            Number(specimen.dataset.motionState ?? 0) + 1,
-          );
+      case 'change':
+        replayChange(tile);
         break;
-      }
-      case 'layout':
-        tile
-          .querySelector<HTMLElement>('[data-preset-row]')
-          ?.toggleAttribute('data-end');
-        break;
-      case 'reveal': {
-        const specimen = tile.querySelector<HTMLElement>('[data-motion]');
-        if (specimen) getMotion(specimen)?.play();
-        break;
-      }
     }
   };
   root.addEventListener('click', onClick);

@@ -352,19 +352,12 @@
       "exports": [
         "blink",
         "breathe",
-        "cascade",
         "dip",
-        "draw",
         "fade",
         "grow",
         "parallax",
-        "press",
-        "reflow",
         "rise",
-        "rotate",
-        "scale",
         "shake",
-        "slide",
         "spin",
         "trace"
       ]
@@ -774,22 +767,15 @@
           "title": "Presets (@udixio/motion/presets)",
           "symbols": [
             "api-fade",
-            "api-slide",
-            "api-scale",
-            "api-grow",
             "api-rise",
-            "api-cascade",
-            "api-draw",
+            "api-grow",
             "api-trace",
-            "api-press",
             "api-dip",
             "api-shake",
-            "api-reflow",
             "api-parallax",
-            "api-rotate",
+            "api-spin",
             "api-breathe",
-            "api-blink",
-            "api-spin"
+            "api-blink"
           ]
         },
         {
@@ -924,6 +910,7 @@
             "api-pressTrigger",
             "api-PressOptions",
             "api-PressStart",
+            "api-press",
             "api-focusTrigger",
             "api-FocusOptions",
             "api-StateOptions",
@@ -3583,9 +3570,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const blink: MotionRef<'blink', LegacySpec>"
+        "const blink: MotionRef<'blink', VerblessSpec>"
       ],
-      "type": "MotionRef<'blink', LegacySpec>",
+      "type": "MotionRef<'blink', VerblessSpec>",
       "description": "Looping: one dim flash per second, under the three flashes a second of WCAG 2.3.1.",
       "tags": {},
       "examples": [],
@@ -3657,9 +3644,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const breathe: MotionRef<'breathe', LegacySpec>"
+        "const breathe: MotionRef<'breathe', VerblessSpec>"
       ],
-      "type": "MotionRef<'breathe', LegacySpec>",
+      "type": "MotionRef<'breathe', VerblessSpec>",
       "description": "Looping: swells to 104% and back in one second.",
       "tags": {},
       "examples": [],
@@ -3807,26 +3794,6 @@
       "group": "play",
       "need": null,
       "tier": "advanced"
-    },
-    "api-cascade": {
-      "id": "api-cascade",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/presets"
-      ],
-      "name": "cascade",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
-      "signatures": [
-        "const cascade: MotionRef<'cascade', LegacySpec>"
-      ],
-      "type": "MotionRef<'cascade', LegacySpec>",
-      "description": "A list entering together: each item fades in while rising 24px, one step after the previous one.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/lists",
-      "tier": "essential"
     },
     "api-ChangeOptions": {
       "id": "api-ChangeOptions",
@@ -5476,12 +5443,12 @@
         "const dip: MotionRef<'dip', VerblessSpec>"
       ],
       "type": "MotionRef<'dip', VerblessSpec>",
-      "description": "Pressed feedback: dips to 96% while the press holds.",
+      "description": "Pressed feedback: dips to 96% while a press holds it.",
       "tags": {},
       "examples": [],
       "group": "define",
       "need": "/motion/emphasis",
-      "tier": "advanced"
+      "tier": "essential"
     },
     "api-dispatchMotionEnd": {
       "id": "api-dispatchMotionEnd",
@@ -5677,26 +5644,6 @@
       "group": "triggers",
       "need": null,
       "tier": "advanced"
-    },
-    "api-draw": {
-      "id": "api-draw",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/presets"
-      ],
-      "name": "draw",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
-      "signatures": [
-        "const draw: MotionRef<'draw', LegacySpec>"
-      ],
-      "type": "MotionRef<'draw', LegacySpec>",
-      "description": "Entering a path or a basic shape: its stroke is drawn from nothing to the whole shape.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/svg",
-      "tier": "essential"
     },
     "api-DrivenClaim": {
       "id": "api-DrivenClaim",
@@ -6133,10 +6080,10 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const fade: MotionRef<'fade', LegacySpec>"
+        "const fade: MotionRef<'fade', VerblessSpec>"
       ],
-      "type": "MotionRef<'fade', LegacySpec>",
-      "description": "Entering content: fades in.",
+      "type": "MotionRef<'fade', VerblessSpec>",
+      "description": "Fades in, or out.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -6914,12 +6861,12 @@
         "const grow: MotionRef<'grow', VerblessSpec>"
       ],
       "type": "MotionRef<'grow', VerblessSpec>",
-      "description": "Entering content: fades in while growing from 80%.",
+      "description": "Fades in while growing from 80%.",
       "tags": {},
       "examples": [],
       "group": "define",
       "need": "/motion/presets",
-      "tier": "advanced"
+      "tier": "essential"
     },
     "api-handBackAim": {
       "id": "api-handBackAim",
@@ -9840,7 +9787,7 @@
           "description": ""
         },
         {
-          "name": "slide",
+          "name": "rise",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -9848,23 +9795,7 @@
           "description": ""
         },
         {
-          "name": "cascade",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "scale",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "draw",
+          "name": "grow",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -9880,7 +9811,7 @@
           "description": ""
         },
         {
-          "name": "press",
+          "name": "dip",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -9888,15 +9819,7 @@
           "description": ""
         },
         {
-          "name": "reflow",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "rise",
+          "name": "shake",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -9905,14 +9828,6 @@
         },
         {
           "name": "parallax",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "rotate",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -9937,30 +9852,6 @@
         },
         {
           "name": "blink",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "shake",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "grow",
-          "type": "true",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "dip",
           "type": "true",
           "optional": false,
           "readonly": false,
@@ -10990,10 +10881,10 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const parallax: MotionRef<'parallax', LegacySpec>"
+        "const parallax: MotionRef<'parallax', VerblessSpec>"
       ],
-      "type": "MotionRef<'parallax', LegacySpec>",
-      "description": "Scrolling: drifts from 48px below its place to 48px above it, across the viewport.",
+      "type": "MotionRef<'parallax', VerblessSpec>",
+      "description": "Scrolling: drifts from 48px below its place to 48px above it, as its container scrolls.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -12193,8 +12084,7 @@
       "id": "api-press",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/presets"
+        "@udixio/motion"
       ],
       "name": "press",
       "source": "packages/motion/src/press.ts",
@@ -12232,15 +12122,8 @@
       "description": "Starts a press on an element: a primary pointer down on it, or, unless `keyboard` is false, Enter or Space pressed while it has\nfocus. `onStart` receives the starting event and may return a callback that runs when the press ends (the pointer is released or\ncancelled, or the key is released or the element loses focus). A press does not start while one is active on the element. Returns\nthe function that detaches the element: a press in progress is then dropped without its callback.",
       "tags": {},
       "examples": [],
-      "variants": [
-        {
-          "entry": "@udixio/motion/presets",
-          "source": "packages/motion/src/presets.ts",
-          "description": "Pressed feedback: dips to 96% and returns."
-        }
-      ],
-      "group": "define",
-      "need": "/motion/emphasis",
+      "group": "triggers",
+      "need": null,
       "tier": "essential"
     },
     "api-PressOptions": {
@@ -12986,26 +12869,6 @@
       "group": "define",
       "need": "/motion/accessibility",
       "tier": "advanced"
-    },
-    "api-reflow": {
-      "id": "api-reflow",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/presets"
-      ],
-      "name": "reflow",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
-      "signatures": [
-        "const reflow: MotionRef<'reflow', LegacySpec>"
-      ],
-      "type": "MotionRef<'reflow', LegacySpec>",
-      "description": "Layout: the element moves to its new place and size when the layout changes.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/layout",
-      "tier": "essential"
     },
     "api-registerAxisProperties": {
       "id": "api-registerAxisProperties",
@@ -13971,34 +13834,14 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const rise: MotionRef<'rise', LegacySpec>"
+        "const rise: MotionRef<'rise', VerblessSpec>"
       ],
-      "type": "MotionRef<'rise', LegacySpec>",
-      "description": "Entering the viewport: fades in while rising 24px.",
+      "type": "MotionRef<'rise', VerblessSpec>",
+      "description": "Fades in while rising 24px, or fades out while sinking.",
       "tags": {},
       "examples": [],
       "group": "define",
-      "need": "/motion/reveal",
-      "tier": "essential"
-    },
-    "api-rotate": {
-      "id": "api-rotate",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/presets"
-      ],
-      "name": "rotate",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
-      "signatures": [
-        "const rotate: MotionRef<'rotate', LegacySpec>"
-      ],
-      "type": "MotionRef<'rotate', LegacySpec>",
-      "description": "Looping: turns a full turn in one second.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/loop",
+      "need": "/motion/presence",
       "tier": "essential"
     },
     "api-runScenario": {
@@ -14224,26 +14067,6 @@
       "group": "triggers",
       "need": null,
       "tier": "advanced"
-    },
-    "api-scale": {
-      "id": "api-scale",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/presets"
-      ],
-      "name": "scale",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
-      "signatures": [
-        "const scale: MotionRef<'scale', LegacySpec>"
-      ],
-      "type": "MotionRef<'scale', LegacySpec>",
-      "description": "Entering content: fades in while growing from 80%.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
-      "tier": "essential"
     },
     "api-Scenario": {
       "id": "api-Scenario",
@@ -15167,9 +14990,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const shake: MotionRef<'shake', LegacySpec>"
+        "const shake: MotionRef<'shake', VerblessSpec>"
       ],
-      "type": "MotionRef<'shake', LegacySpec>",
+      "type": "MotionRef<'shake', VerblessSpec>",
       "description": "Emphasis: shakes sideways by 6px, then settles, to signal a refused action.",
       "tags": {},
       "examples": [],
@@ -15229,26 +15052,6 @@
       "need": "/motion/shared-elements",
       "tier": "advanced"
     },
-    "api-slide": {
-      "id": "api-slide",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/presets"
-      ],
-      "name": "slide",
-      "source": "packages/motion/src/presets.ts",
-      "kind": "constant",
-      "signatures": [
-        "const slide: MotionRef<'slide', LegacySpec>"
-      ],
-      "type": "MotionRef<'slide', LegacySpec>",
-      "description": "Entering content: fades in while rising 24px.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presence",
-      "tier": "essential"
-    },
     "api-SPATIAL_PROPERTIES": {
       "id": "api-SPATIAL_PROPERTIES",
       "package": "@udixio/motion",
@@ -15282,12 +15085,12 @@
         "const spin: MotionRef<'spin', VerblessSpec>"
       ],
       "type": "MotionRef<'spin', VerblessSpec>",
-      "description": "Looping: turns a full turn in one second at a linear pace, with no verb: a `loop` trigger plays it (spec §3.8).",
+      "description": "Looping: turns a full turn in one second at a linear pace.",
       "tags": {},
       "examples": [],
       "group": "define",
       "need": "/motion/loop",
-      "tier": "advanced"
+      "tier": "essential"
     },
     "api-SplitBy": {
       "id": "api-SplitBy",
@@ -17616,12 +17419,12 @@
         "const trace: MotionRef<'trace', VerblessSpec>"
       ],
       "type": "MotionRef<'trace', VerblessSpec>",
-      "description": "Drawing a path or a basic shape: its stroke goes from nothing to the whole shape, measured from the shape itself.",
+      "description": "Draws a path or a basic shape: its stroke goes from nothing to the whole shape, measured from the shape itself.",
       "tags": {},
       "examples": [],
       "group": "define",
       "need": "/motion/svg",
-      "tier": "advanced"
+      "tier": "essential"
     },
     "api-trackLayout": {
       "id": "api-trackLayout",

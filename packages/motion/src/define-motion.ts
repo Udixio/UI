@@ -59,22 +59,15 @@ export type MotionSource = MotionName | MotionRef | Readonly<MotionSpec>;
  */
 export interface MotionRegistry {
   fade: true;
-  slide: true;
-  cascade: true;
-  scale: true;
-  draw: true;
-  trace: true;
-  press: true;
-  reflow: true;
   rise: true;
+  grow: true;
+  trace: true;
+  dip: true;
+  shake: true;
   parallax: true;
-  rotate: true;
   spin: true;
   breathe: true;
   blink: true;
-  shake: true;
-  grow: true;
-  dip: true;
 }
 
 /** A motion name: one of the registered names, or any string, so that the names that are not registered keep working. */
