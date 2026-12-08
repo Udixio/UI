@@ -195,6 +195,7 @@ class WatchHost {
 class StateReplayHost {
   readonly states = { a: 'parity-lift', b: 'parity-dip' };
   readonly state = signal<string>('a');
+  // A presence with no motion: the directive is matched, and nothing attaches.
   readonly none = undefined;
 }
 
@@ -204,6 +205,7 @@ class StateReplayHost {
   template: `<div data-testid="el" [udxPresence]="none"></div>`,
 })
 class ManualPlayHost {
+  // A presence with no motion: the directive is matched, and nothing attaches.
   readonly none = undefined;
 }
 
@@ -1582,7 +1584,7 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
   });
 });
 
-// An element with the old attribute alone: the old model's source is gone, so no directive takes it.
+// An element with the udxMotion attribute alone: Motion has no source input, so no directive takes it.
 @Component({
   standalone: true,
   imports: [Motion],
@@ -1590,7 +1592,22 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
 })
 class BareAttributeHost {}
 
-describe("the old model's inputs are gone: no source, no settled, no paused, no top restoreFocus", () => {
+describe('Motion has no source, settled, paused or top restoreFocus input', () => {
+  it('Motion has no settled, paused or restoreFocus member', () => {
+    const fixture = TestBed.createComponent(TargetOnlyHost);
+    fixture.detectChanges();
+    const directive = fixture.debugElement
+      .query(By.directive(Motion))
+      .injector.get(Motion);
+    // @ts-expect-error settled is not a member of Motion: it is presence's enterOnAttach
+    expect(directive.settled).toBeUndefined();
+    // @ts-expect-error paused is not a member of Motion: it is loop's paused
+    expect(directive.paused).toBeUndefined();
+    // @ts-expect-error restoreFocus is not a member of Motion: it is presence's restoreFocus
+    expect(directive.restoreFocus).toBeUndefined();
+    fixture.destroy();
+  });
+
   it('an udxMotion attribute alone instantiates no Motion directive', () => {
     const fixture = TestBed.createComponent(BareAttributeHost);
     renderNow(fixture);
