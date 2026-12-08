@@ -24,8 +24,10 @@ describe('a press on a Udixio component, with no wrapper (trial)', () => {
     }
   };
 
-  // The press is bound on the host: when the button is swapped for a link, the same binding moves to the link, which is the box now.
-  it('follows the root when udx-button renders a link in place of its button', async () => {
+  // The press is bound on the host, which keeps its binding when the button is swapped for a link. The box follow, which moves the claims
+  // of the trigger to the link, is proven in Chromium (attach.browser.spec.ts): jsdom has no layout and no WAAPI, and the press state is
+  // carried on the host, so the binding reads the same whatever the box is.
+  it('keeps the press binding of the host when udx-button renders a link in place of its button', async () => {
     const fixture = TestBed.createComponent(ButtonHost);
     fixture.detectChanges();
     TestBed.flushEffects();
