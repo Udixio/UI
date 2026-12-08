@@ -133,3 +133,122 @@ describe('Motion (Angular directive): the flow of a presence', () => {
     fixture.destroy();
   });
 });
+
+// jsdom has no Web Animations API. An animation finishes once its duration has passed, on the real clock, and then calls its `onfinish`,
+// which is how Angular lets an element leave. `animate` and the animation are browser APIs outside the repository, so they are the only
+// things stubbed.
+function timedAnimation(duration: number): EventTarget & {
+  playState: string;
+  onfinish: (() => void) | null;
+} {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let resolve: () => void = () => undefined;
+  const finished = new Promise<void>((done) => {
+    resolve = done;
+  });
+  const animation = Object.assign(new EventTarget(), {
+    finished,
+    onfinish: null as (() => void) | null,
+    playbackRate: 1,
+    currentTime: 0,
+    startTime: 0,
+    effect: null,
+    playState: 'running',
+    play: () => undefined,
+    pause: () => undefined,
+    reverse: () => undefined,
+    finish: () => {
+      clearTimeout(timer);
+      resolve();
+      animation.onfinish?.();
+    },
+    cancel: () => {
+      clearTimeout(timer);
+      animation.playState = 'idle';
+    },
+    commitStyles: () => undefined,
+    persist: () => undefined,
+  });
+  timer = setTimeout(() => {
+    animation.playState = 'finished';
+    resolve();
+    animation.onfinish?.();
+  }, duration);
+  return animation;
+}
+
+/** The effect of an animation, for the probe of the easings that the engine makes before it animates: each easing is accepted. */
+class TimedEffect {
+  constructor(
+    _target: Element,
+    _frames: unknown,
+    private readonly timing: { easing?: string },
+  ) {}
+
+  getTiming(): { easing: string } {
+    return { easing: this.timing.easing ?? 'linear' };
+  }
+}
+
+// A release presence on an element that `@if` removes: Angular keeps the element in the page until the directive lets it leave.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `@if (open()) {
+    <div data-testid="box" [udxPresence]="presence"></div>
+  }`,
+})
+class RemovedReleasingHost {
+  readonly open = signal(true);
+  readonly presence = { enter: 'angular-flow-rise', flow: 'release' } as const;
+}
+
+describe('Motion (Angular directive): the flow of a presence that @if removes', () => {
+  beforeEach(() => {
+    // Angular runs a leave (`animate.leave`) only with animations on: TestBed turns them off by default, and then removes the element at once.
+    TestBed.configureTestingModule({ animationsEnabled: true });
+    Object.defineProperty(window, 'KeyframeEffect', {
+      configurable: true,
+      value: TimedEffect,
+    });
+    Object.defineProperty(Element.prototype, 'animate', {
+      configurable: true,
+      value: (
+        _keyframes: unknown,
+        options?: { delay?: number; duration?: number },
+      ) =>
+        timedAnimation(
+          Number(options?.delay ?? 0) + Number(options?.duration ?? 0),
+        ),
+    });
+  });
+
+  afterEach(() => {
+    Reflect.deleteProperty(Element.prototype, 'animate');
+    Reflect.deleteProperty(window, 'KeyframeEffect');
+  });
+
+  it('flow release takes the removed element out of the flow as its exit starts, and Angular keeps it in the page until the exit has played', async () => {
+    const fixture = TestBed.createComponent(RemovedReleasingHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const box = fixture.nativeElement.querySelector(
+      '[data-testid="box"]',
+    ) as HTMLElement;
+    expect(box.style.position).toBe('');
+
+    // Angular hands the element to the directive, which starts the exit: a macrotask later the exit is under way.
+    fixture.componentInstance.open.set(false);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(box.isConnected).toBe(true);
+    expect(box.style.position).toBe('absolute');
+
+    for (let waited = 0; box.isConnected && waited < 200; waited++) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(box.isConnected).toBe(false);
+    fixture.destroy();
+  });
+});

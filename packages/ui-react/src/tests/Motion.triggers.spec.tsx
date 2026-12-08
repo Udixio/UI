@@ -353,6 +353,30 @@ describe('a presence with its flow', () => {
     );
     await waitFor(() => expect(released.style.position).toBe('absolute'));
   });
+
+  it('flow release takes a child that a Presence removes out of the flow as its exit starts, and keeps it until the exit has played', async () => {
+    const releasedChild = (open: boolean) => (
+      <Presence>
+        {open && (
+          <Motion
+            key="released"
+            as="div"
+            data-testid="released"
+            presence={{ enter: 'triggers-rise', flow: 'release' }}
+          />
+        )}
+      </Presence>
+    );
+    const { container, rerender } = render(releasedChild(true));
+    const element = byId(container, 'released');
+    await waitFor(() => expect(getBinding(element, 'presence')).toBeDefined());
+    expect(element.style.position).toBe('');
+
+    rerender(releasedChild(false));
+    expect(element.isConnected).toBe(true);
+    await waitFor(() => expect(element.style.position).toBe('absolute'));
+    await waitFor(() => expect(element.isConnected).toBe(false));
+  });
 });
 
 describe('useMotion object form', () => {
