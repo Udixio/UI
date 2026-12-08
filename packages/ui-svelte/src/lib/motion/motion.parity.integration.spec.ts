@@ -24,6 +24,7 @@ import {
 } from '@udixio/motion';
 import { motion } from './motion.attachment.svelte';
 import LegacyFixture from './motion.fixture.svelte';
+import Extras from './motion.parity.extras.fixture.svelte';
 import Fixture from './motion.parity.fixture.svelte';
 
 type Written = Triggers & Target;
@@ -822,8 +823,8 @@ describe('motion(what, live) with the real core', () => {
     });
 
     it('a removed item of a keyed each keeps its place while its staggered exit plays', async () => {
-      const { container, rerender } = render(Fixture, {
-        props: { triggers: {}, items: [{ id: 1 }, { id: 2 }] },
+      const { container, rerender } = render(Extras, {
+        props: { items: [{ id: 1 }, { id: 2 }] },
       });
       flushSync();
       const itemOf = (id: number) =>
@@ -832,10 +833,36 @@ describe('motion(what, live) with the real core', () => {
         expect(getBinding(itemOf(1)!, 'presence')).toBeDefined(),
       );
 
-      await rerender({ triggers: {}, items: [{ id: 2 }] });
+      await rerender({ items: [{ id: 2 }] });
       flushSync();
       expect(itemOf(1)).not.toBeNull();
       await vi.waitFor(() => expect(itemOf(1)).toBeNull(), { timeout: 3000 });
+    });
+
+    it('a changed text bound with split is cut again at rest: its pieces are the new words, once its entry has played', async () => {
+      const { rerender } = render(Extras, {
+        props: { lyric: 'Every word arrives' },
+      });
+      flushSync();
+      const lyric = screen.getByTestId('lyric');
+      const piecesOf = () =>
+        Array.from(
+          lyric.querySelectorAll('[data-udx-piece]'),
+          (piece) => piece.textContent,
+        );
+      await vi.waitFor(() =>
+        expect(piecesOf()).toEqual(['Every', 'word', 'arrives']),
+      );
+
+      await rerender({ lyric: 'The light comes in slowly' });
+      flushSync();
+      await vi.waitFor(() =>
+        expect(piecesOf()).toEqual(['The', 'light', 'comes', 'in', 'slowly']),
+      );
+      expect(lyric.querySelector('[data-udx-split-source]')?.textContent).toBe(
+        'The light comes in slowly',
+      );
+      expect(lyric.querySelectorAll('[data-udx-split]')).toHaveLength(1);
     });
 
     describe('A3: an element removed plays its exit before it leaves; coming back cancels it', () => {
@@ -1201,21 +1228,19 @@ describe('motion(what, live) with the real core', () => {
   });
 
   it('a press on Button reaches its button, and follows the root when Button renders a link', async () => {
-    const { rerender } = render(Fixture, {
-      props: { triggers: {}, withControls: true },
-    });
+    const { rerender } = render(Extras, { props: { withControls: true } });
     flushSync();
     const button = screen.getByRole('button', { name: 'Save' });
     await vi.waitFor(() => expect(getBinding(button, 'press')).toBeDefined());
 
-    await rerender({ triggers: {}, withControls: true, buttonHref: '/docs' });
+    await rerender({ withControls: true, buttonHref: '/docs' });
     flushSync();
     const link = screen.getByRole('link', { name: 'Save' });
     await vi.waitFor(() => expect(getBinding(link, 'press')).toBeDefined());
   });
 
   it('a change on TextField is bound to its root once, and not to its input', async () => {
-    render(Fixture, { props: { triggers: {}, withControls: true } });
+    render(Extras, { props: { withControls: true } });
     flushSync();
     const input = screen.getByRole('textbox');
     const root = input.closest('fieldset')!.parentElement!;

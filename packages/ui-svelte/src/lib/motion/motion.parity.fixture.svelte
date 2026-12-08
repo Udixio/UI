@@ -11,9 +11,7 @@
     Target,
     Triggers,
   } from '@udixio/motion';
-  import Button from '../button/Button.svelte';
   import Card from '../card/Card.svelte';
-  import TextField from '../text-field/TextField.svelte';
   import { motion, presence } from './motion.attachment.svelte';
 
   // The props are read where they are used, never spread: a new triggers object is a new first argument, so the attachment
@@ -36,9 +34,6 @@
     authorEnter,
     withCard = false,
     cardOpen,
-    items = [],
-    withControls = false,
-    buttonHref,
   }: {
     triggers: Triggers & Target;
     second?: Triggers & Target;
@@ -56,9 +51,6 @@
     authorEnter?: boolean;
     withCard?: boolean;
     cardOpen?: boolean;
-    items?: { id: number }[];
-    withControls?: boolean;
-    buttonHref?: string;
   } = $props();
 
   // A click shows the transient element; a second click removes it through its exit.
@@ -114,14 +106,3 @@
     Body
   </Card>
 {/if}
-
-{#if withControls}
-  <Button label="Save" href={buttonHref} {@attach motion({ press: 'press' })} />
-  <TextField label="Code" {@attach motion({ change: 'shake' })} />
-{/if}
-
-<ol data-testid="items">
-  {#each items as item (item.id)}
-    <li data-item={item.id} {@attach motion({ presence: 'fade', stagger: 'normal' })} transition:presence>{item.id}</li>
-  {/each}
-</ol>
