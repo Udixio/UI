@@ -136,18 +136,13 @@ libraries rely on.
 
 ### Motion per breakpoint
 
-`motion-[name]` sets `--udx-motion`, the motion an element plays at each
-trigger in place of its own. `motion-none` turns its motion off. Every variant
-applies, so the motion can change by breakpoint:
+`motion-none` turns an element's motion off, with any variant, so the motion can change by breakpoint:
 
 ```html
-<div data-motion="slide" class="md:motion-[fade]"></div>
+<div data-motion-presence="rise" class="md:motion-enter-[fade]"></div>
 ```
 
-Here the element slides in on small screens and fades in from `md` up: both are presences. The name goes
-in brackets, as motion names are not theme values. `md:[--udx-motion:fade]`
-still works and means the same. A name that `@udixio/motion` does not define
-as a motion of the same kind is ignored, and the element keeps its own motion: a reveal such as `rise` cannot become a presence such as `fade`.
+Here the element rises in on small screens, and from `md` up it plays `fade` on entering instead, a motion the app defines. The name goes in brackets, as motion names are not theme values. A name that `@udixio/motion` does not define is reported once in development, and the element's own motion plays.
 
 To change one trigger only, use `motion-<trigger>-[name]` or `motion-<trigger>-none`, where the trigger is `enter`, `exit`, `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` or `loop`. They set `--udx-motion-<trigger>`, so `md:motion-in-view-none` turns the in-view motion off from `md` up. `motion-layout-none` turns the layout motion off.
 

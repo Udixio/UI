@@ -20,26 +20,20 @@ export const MOTION_VARIABLE_WORDS = [
 ] as const;
 
 /**
- * `motion-[name]` and `motion-none`: set `--udx-motion`, the motion an element
- * plays at each trigger in place of its own (see `@udixio/motion`, "Motion per
- * breakpoint"). A matched utility, so every variant applies:
- * `md:motion-[fade]`, `hover:motion-none`.
+ * `motion-none`: sets `--udx-motion` to `none`, the switch of an element's
+ * motion (see `@udixio/motion`, "Motion per breakpoint"). A static utility, so
+ * every variant applies: `md:motion-none`, `hover:motion-none`.
  *
  * `motion-<trigger>-[name]` and `motion-<trigger>-none` set the variable of one
  * trigger (`--udx-motion-<trigger>`), one per word of
  * `MOTION_VARIABLE_WORDS`; `motion-layout-none` turns the layout motion off.
  *
- * The name is written as given. A name the motion package does not define of
- * the same kind is ignored at runtime, so nothing is checked here. Motion names
- * are not theme values, hence the arbitrary form only.
+ * The name is written as given: a name the motion package does not define is
+ * reported at runtime, so nothing is checked here. Motion names are not theme
+ * values, hence the arbitrary form only.
  */
 export const motionName = plugin(
   ({ matchUtilities, addUtilities }: PluginAPI) => {
-    matchUtilities(
-      { motion: (name: string) => ({ '--udx-motion': name }) },
-      { values: { none: 'none' } },
-    );
-
     for (const word of MOTION_VARIABLE_WORDS) {
       matchUtilities(
         {
@@ -52,6 +46,7 @@ export const motionName = plugin(
     }
 
     addUtilities({
+      '.motion-none': { '--udx-motion': 'none' },
       '.motion-layout-none': { '--udx-motion-layout': 'none' },
     });
   },

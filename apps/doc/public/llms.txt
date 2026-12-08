@@ -59,7 +59,7 @@ The component and data pages are also available as markdown: append `.md` to the
 - [Tokens](https://ui.udixio.fr/motion/tokens.md): springs, durations, easings, distances and the document scale.
 - [Presets](https://ui.udixio.fr/motion/presets.md): defineMotion, the six verbs and the presets.
 - [Accessibility](https://ui.udixio.fr/motion/accessibility.md): the reduced-motion policy and what each verb shows under it; focus, pause and reading.
-- [Per breakpoint](https://ui.udixio.fr/motion/per-breakpoint.md): a different motion per breakpoint with the trigger utilities `motion-<trigger>-[name]` and `motion-<trigger>-none`; `motion-none` is the live switch of the generic motion, and `motion-[name]` the legacy writing, which sets `--udx-motion`.
+- [Per breakpoint](https://ui.udixio.fr/motion/per-breakpoint.md): a different motion per breakpoint with the trigger utilities `motion-<trigger>-[name]` and `motion-<trigger>-none`; `motion-none` is the live switch of the generic motion.
 - [Loading and weight](https://ui.udixio.fr/motion/loading-and-weight.md): what each import path weighs and when it loads, and the browser support of each feature.
 - [API reference](https://ui.udixio.fr/motion/api.md): every export, grouped by task, with signatures, options and defaults.
 - [Glossary](https://ui.udixio.fr/motion/glossary.md): the words of the library and their meaning.

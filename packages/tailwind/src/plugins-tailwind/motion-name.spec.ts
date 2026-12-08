@@ -52,12 +52,10 @@ describe('motion-<trigger>-[name] and motion-<trigger>-none', () => {
   });
 });
 
-describe('motion-[name] and motion-none', () => {
-  it('sets --udx-motion to the named motion', async () => {
-    const css = await build(['motion-[fade-on-view]']);
-    expect(css).toMatch(
-      /\.motion-\\\[fade-on-view\\\]\s*\{\s*--udx-motion: fade-on-view;/,
-    );
+describe('motion-none', () => {
+  it('generates no rule for the removed motion-[name]', async () => {
+    const css = await build(['motion-[fade]']);
+    expect(css).not.toContain('--udx-motion');
   });
 
   it('sets --udx-motion to none', async () => {
@@ -66,9 +64,9 @@ describe('motion-[name] and motion-none', () => {
   });
 
   it('applies under a breakpoint variant', async () => {
-    const css = await build(['md:motion-[fade]']);
+    const css = await build(['md:motion-none']);
     expect(css).toMatch(
-      /@media \(width >= 48rem\)\s*\{\s*\.md\\:motion-\\\[fade\\\]\s*\{\s*--udx-motion: fade;/,
+      /@media \(width >= 48rem\)\s*\{\s*\.md\\:motion-none\s*\{\s*--udx-motion: none;/,
     );
   });
 
@@ -79,7 +77,7 @@ describe('motion-[name] and motion-none', () => {
     );
   });
 
-  it('takes only the bracketed or none form, a bare name is not a utility', async () => {
+  it('takes no bare name, which is not a utility', async () => {
     const css = await build(['motion-fade']);
     expect(css).not.toContain('--udx-motion');
   });

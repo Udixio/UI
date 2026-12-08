@@ -470,7 +470,6 @@
     "docs/motion/research/R9-tournoi/votes/tour3-J5.md": ["old-preset"],
     "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
     "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
-    "packages/tailwind/README.md": ["data-motion", "old-css", "old-preset"],
     "packages/ui-svelte/README.md": ["old-preset"],
     "apps/doc/src/components/motion/MotionOptions.astro": ["spec-field"]
   }
