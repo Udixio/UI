@@ -7,6 +7,7 @@ import MotionPage from '@/components/MotionPage.astro';
 import { ElementTrace } from '@/components/motion/ElementTrace';
 import Step5Figure from '@/components/motion/Step5Figure.astro';
 import { GateFeedback } from '@/components/motion/GateFeedback';
+import { AppendedItems, OverlayProbe, TravelReact } from '@/components/motion/Step5Probes';
 import {
   ChangeReact,
   FocusReact,
@@ -169,6 +170,31 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         </Fragment>
       </Step5Figure>
 
+      <section aria-labelledby="probes-title" data-step5-probes class="flex flex-col gap-8 rounded-3xl bg-surface-container-low p-6 md:p-8">
+        <div class="flex flex-col gap-2">
+          <h2 id="probes-title" class="text-title-large text-on-surface">Probes of the new model</h2>
+          <p class="max-w-[60ch] text-body-medium text-on-surface-variant">
+            Three checks that the figures above do not make: an item added after the first commit and the items of the server HTML, a panel
+            re-rendered during its entry, and the travel of a presence at three time factors, in React and in HTML.
+          </p>
+        </div>
+        <AppendedItems client:load />
+        <OverlayProbe client:load />
+        <div class="grid gap-6 md:grid-cols-2">
+          <div class="flex flex-col gap-4 self-start">
+            <p class="text-label-large text-on-surface-variant">React</p>
+            <TravelReact client:load />
+          </div>
+          <div class="flex flex-col gap-4 self-start">
+            <p class="text-label-large text-on-surface-variant">HTML</p>
+            <div data-step5-probe="travel-html" class="flex flex-col items-start gap-6">
+              <button type="button" class={CONTROL} data-step5-control="travel-html">Show the card</button>
+              <div class={TILE} data-motion-presence="step5-rise-120" hidden data-step5-target="travel-html">Card</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="overall-title" class="flex flex-col gap-4 rounded-3xl bg-surface-container-low p-6 md:p-8">
         <h2 id="overall-title" class="text-title-large text-on-surface">Overall</h2>
         <p class="max-w-[60ch] text-body-medium text-on-surface-variant">
@@ -226,6 +252,16 @@ const STAGGER_LAST = targetName('stagger', 'html', 'last');
         layoutRow.firstElementChild === layoutBox ? LAYOUT_BUTTON.back : LAYOUT_BUTTON.front;
     });
   }
+
+  // The travel probe, HTML reading: its button shows and hides the card, which its presence enters and exits.
+  const travelButton = document.querySelector<HTMLButtonElement>("[data-step5-control='travel-html']");
+  const travelCard = targetNamed('travel-html');
+  travelButton?.addEventListener('click', () => {
+    if (!travelCard || !travelButton) return;
+    const showing = travelCard.hidden;
+    travelCard.hidden = !showing;
+    travelButton.textContent = showing ? 'Hide the card' : 'Show the card';
+  });
 
   // The change and split readings: each click writes the next value of the one it watches.
   for (const name of ['change-html', 'split-html']) {
