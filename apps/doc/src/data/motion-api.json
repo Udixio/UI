@@ -12113,6 +12113,14 @@
           "description": "Whether the attachment is present, read as it is when it is used: true unless it was given `present: false`."
         },
         {
+          "name": "shownByHand",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Records that the element was shown by hand, through its `hidden` attribute: the attachment is present from now on, so that a box bound\nlater is bound present too. The presence trigger calls it when it shows the element itself."
+        },
+        {
           "name": "enterOnAttach",
           "type": "boolean",
           "optional": false,

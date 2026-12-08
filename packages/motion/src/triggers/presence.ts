@@ -286,6 +286,16 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     return outcome;
   }
 
+  /**
+   * Shows an element that its author shows by removing its `hidden` attribute, as HTML does, while the presence has it absent: this is
+   * `setPresent(true)`, and the attachment is told, so that a box bound later is present too. `setPresentByHidden` sets the presence present
+   * with the removal it makes, so only a removal made by hand reaches here absent.
+   */
+  function showByHand(): void {
+    first.shownByHand();
+    void setPresent(true);
+  }
+
   /** Removes the presence: its play ends, its hold and its `inert` are released, and its phase is removed. No exit plays. */
   function dispose(): void {
     if (stopped) return;
@@ -313,7 +323,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       endHold();
       // Hidden while its exit plays: the exit's end tells the layout, as the legacy hidden presence does.
       if (leaving !== null) return;
-    }
+    } else if (!present) showByHand();
     announce();
   });
   watchHidden.observe(element, {

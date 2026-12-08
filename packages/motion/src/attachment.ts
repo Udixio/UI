@@ -544,6 +544,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     return {
       ...runtimeOf(slot),
       present: () => presentWanted,
+      shownByHand: () => {
+        presentWanted = true;
+        syncHold();
+      },
       enterOnAttach:
         !slot.waited && !slot.late && slot.options.enterOnAttach !== false,
     };
