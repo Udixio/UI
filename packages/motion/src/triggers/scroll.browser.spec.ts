@@ -688,3 +688,20 @@ describe('the measure follows the element, its size and its own window (spec §3
     }
   });
 });
+
+// Carried from the old scrub spec (Task 12): a scroll motion has no handle to pause, play or reverse from script.
+describe('scroll: the binding has no handle (Task 12)', () => {
+  it('a scroll motion has no handle, so no script pauses or reverses it', () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const attachment = attach(el, {
+      scroll: { motion: 'scroll-parallax', range: 'cover' },
+    });
+    try {
+      expect(getBinding(el, 'scroll')?.handle ?? null).toBeNull();
+    } finally {
+      attachment.detach();
+      el.remove();
+    }
+  });
+});

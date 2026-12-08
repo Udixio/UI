@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readAxisBase } from './axis-base.js';
 import { channelsOf, readKeyframes, type MotionFrames } from './keyframes.js';
+import { animateStyle } from './animate.js';
 import { canAnimate, holdKeyframe, playPlan, reversePlay } from './player.js';
 import { planTiming, type TimingPlan } from './timing-plan.js';
 
@@ -607,6 +608,92 @@ describe('playPlan in the browser', () => {
     loop.handle.seek(0);
     loop.handle.play();
     expect(await loop.handle.finished).toBe('finished');
+  });
+
+  it('a motion scaled to 0.5 keeps its distance: an appear starts 24px lower, and ends at rest', async () => {
+    const element = mount();
+    const { handle } = play(
+      element,
+      readKeyframes([
+        { opacity: 0, y: 24 },
+        { opacity: 1, y: 0 },
+      ]),
+      { scale: 0.5 },
+    );
+    handle.pause();
+    handle.seek(0);
+    expect(getComputedStyle(element).translate).toBe('0px 24px');
+    handle.seek(handle.duration);
+    handle.play();
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(element).translate).toMatch(/^(none|0px( 0px)?)$/);
+  });
+
+  it('a string x beside a number y is written as written: -50% stays a percentage and 8px stays px', () => {
+    const element = mount();
+    const { handle } = play(
+      element,
+      readKeyframes([
+        { x: '-50%', y: 8 },
+        { x: '-50%', y: 8 },
+      ]),
+    );
+    handle.pause();
+    handle.seek(0);
+    expect(getComputedStyle(element).translate).toBe('-50% 8px');
+    handle.cancel();
+  });
+
+  it('at rest an appear releases its scale, so that the stylesheet of the author sets it', async () => {
+    const rule = document.createElement('style');
+    rule.textContent = '.at-rest-q4 { scale: 1.05; }';
+    document.head.append(rule);
+    const element = mount();
+    element.classList.add('at-rest-q4');
+    const handle = animateStyle(
+      element,
+      [
+        { opacity: 0, scale: 0.9 },
+        { opacity: 1, scale: 1 },
+      ],
+      { timing: { duration: 100, easing: 'linear' }, atEnd: 'release' },
+    );
+    expect(await handle.finished).toBe('finished');
+    expect(element.style.scale).toBe('');
+    expect(parseFloat(getComputedStyle(element).scale)).toBeCloseTo(1.05);
+    rule.remove();
+  });
+
+  it('a play in an iframe is read and written in the document of its element, and keeps an animation the element already has', async () => {
+    const iframe = document.createElement('iframe');
+    document.body.append(iframe);
+    try {
+      const doc = iframe.contentDocument!;
+      const element = doc.createElement('div');
+      doc.body.append(element);
+      const existing = element.animate([{ opacity: 1 }, { opacity: 1 }], {
+        duration: 10000,
+      });
+      const { handle } = play(
+        element,
+        readKeyframes([{ opacity: 0 }, { opacity: 1 }]),
+      );
+      expect(element.getAnimations()).toHaveLength(2);
+      handle.pause();
+      handle.seek(handle.duration / 2);
+      const opacity = Number(
+        iframe.contentWindow!.getComputedStyle(element).opacity,
+      );
+      expect(opacity).toBeGreaterThan(0);
+      expect(opacity).toBeLessThan(1);
+      handle.seek(handle.duration);
+      handle.play();
+      expect(await handle.finished).toBe('finished');
+      expect(element.getAnimations()).toContain(existing);
+      existing.cancel();
+    } finally {
+      iframe.remove();
+    }
   });
 
   it('throws under the development checks for a list with no keyframe, or a keyframe with no property', () => {

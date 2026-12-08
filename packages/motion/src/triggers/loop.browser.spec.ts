@@ -14,6 +14,7 @@ import {
   vi,
 } from 'vitest';
 import { userEvent } from 'vitest/browser';
+import { animateStyle } from '../animate.js';
 import {
   attach,
   getBinding,
@@ -713,3 +714,364 @@ describe('the loop trigger: its handle, out of view, reduced motion and detach',
     expect(el.getAnimations()).toHaveLength(0);
   });
 });
+
+// Tests carried over from the old loop specs (Task 12): the motion scale, the flashes, the views that clip a loop, a band, and a manual play.
+defineMotion('loop-band', {
+  keyframes: [{ x: '0%' }, { x: '-50%' }],
+  timing: { duration: 20000, easing: 'linear' },
+});
+
+defineMotion('loop-clipped-thumb', {
+  keyframes: [{ x: 0 }, { x: 240 }],
+  timing: { duration: 4000, easing: 'linear' },
+});
+
+const STRIP = 200;
+
+/** A track of two strips, each as wide as the box that clips it: the band, in the page. */
+function band(): { track: HTMLElement; strips: [HTMLElement, HTMLElement] } {
+  const track = document.createElement('div');
+  track.style.cssText = 'display: flex; width: max-content;';
+  const strip = (): HTMLElement => {
+    const el = document.createElement('div');
+    el.style.cssText = `width: ${STRIP}px; height: 20px; flex: none;`;
+    return el;
+  };
+  const strips: [HTMLElement, HTMLElement] = [strip(), strip()];
+  track.append(...strips);
+  page.append(track);
+  return { track, strips };
+}
+
+/** A spacer of 200vh: an element placed after one is out of view at load, and scrollable to the top of the view. */
+function spacer(): HTMLElement {
+  const block = document.createElement('div');
+  block.style.height = '200vh';
+  return block;
+}
+
+/** A track of 200 px that clips its content, with a 40 px thumb placed entirely outside it, to the left. */
+function clippedTrack(): { track: HTMLElement; thumb: HTMLElement } {
+  const track = document.createElement('div');
+  track.style.cssText =
+    'position: relative; width: 200px; height: 8px; overflow: hidden;';
+  const thumb = document.createElement('div');
+  thumb.style.cssText =
+    'position: absolute; top: 0; left: -60px; width: 40px; height: 8px;';
+  track.append(thumb);
+  return { track, thumb };
+}
+
+/** The track between two spacers: out of view at load, and scrollable to the top of the viewport. */
+function trackBetweenSpacers(track: HTMLElement): void {
+  page.append(spacer(), track, spacer());
+}
+
+describe('the loop trigger: the motion scale, the flashes, the clipping views and a manual play', () => {
+  it('the motion scale does not change the distances of a loop: at 0.5, a spin still turns a full turn in its first iteration', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '0.5');
+    attached(el, { loop: spin });
+    await twoFrames();
+    const [animation] = el.getAnimations();
+    animation.pause();
+    // Just before the end of the first iteration: at the end itself, the second iteration starts from 0.
+    animation.currentTime = (timingOf(el).duration as number) - 1;
+    expect(Math.abs(rotationOf(el) - 360)).toBeLessThanOrEqual(1);
+  });
+
+  it('the motion scale shortens the cycle of a flash: 600 ms at 0.5 is faster than three a second, and is reported', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '0.5');
+    attached(
+      el,
+      {
+        loop: {
+          motion: {
+            keyframes: [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
+            timing: { duration: 600, easing: 'linear' },
+          },
+          paused: false,
+        },
+      },
+      { development: true },
+    );
+    expect(flashReports(warn)).toHaveLength(1);
+  });
+
+  it('a loop of one frame that changes the opacity of its element is reported when it flashes more than three times a second', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    attached(
+      el,
+      {
+        loop: {
+          motion: {
+            keyframes: [{ opacity: 0.3 }],
+            timing: { duration: 200, easing: 'linear' },
+          },
+          paused: false,
+        },
+      },
+      { development: true },
+    );
+    expect(flashReports(warn)).toHaveLength(1);
+  });
+
+  it('a loop whose opacity holds is not reported, whatever its cycle', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    attached(
+      el,
+      {
+        loop: {
+          motion: {
+            keyframes: [
+              { opacity: 0.5, rotate: 0 },
+              { opacity: 0.5, rotate: 90 },
+            ],
+            timing: { duration: 100, easing: 'linear' },
+          },
+          paused: false,
+        },
+      },
+      { development: true },
+    );
+    expect(flashReports(warn)).toHaveLength(0);
+  });
+
+  it('a loop whose element starts clipped out of its track plays while the track is in view', async () => {
+    const { track, thumb } = clippedTrack();
+    trackBetweenSpacers(track);
+    scrollToTop(track);
+    attached(thumb, { loop: { motion: 'loop-clipped-thumb', paused: false } });
+    await twoFrames();
+    expect(thumb.getAnimations()).toHaveLength(1);
+    expect(playStateOf(thumb)).toBe('running');
+    const before = thumb.getAnimations()[0].currentTime;
+    await twoFrames();
+    expect(thumb.getAnimations()[0].currentTime as number).toBeGreaterThan(
+      before as number,
+    );
+  });
+
+  it('a loop whose element starts clipped pauses while its track is out of view, and plays again when the track comes into view', async () => {
+    const { track, thumb } = clippedTrack();
+    trackBetweenSpacers(track);
+    attached(thumb, { loop: { motion: 'loop-clipped-thumb', paused: false } });
+    await twoFrames();
+    expect(playStateOf(thumb)).toBe('paused');
+    scrollToTop(track);
+    await twoFrames();
+    expect(playStateOf(thumb)).toBe('running');
+    window.scrollTo(0, 0);
+    await twoFrames();
+    expect(playStateOf(thumb)).toBe('paused');
+  });
+
+  it('a loop clipped by a transformed box that is its containing block is in view while that box is', async () => {
+    const track = document.createElement('div');
+    track.style.cssText =
+      'height: 8px; width: 200px; overflow: hidden; transform: translateZ(0);';
+    const thumb = document.createElement('div');
+    thumb.style.cssText =
+      'position: absolute; top: 0; left: -60px; width: 40px; height: 8px;';
+    track.append(thumb);
+    trackBetweenSpacers(track);
+    scrollToTop(track);
+    attached(thumb, { loop: { motion: 'loop-clipped-thumb', paused: false } });
+    await twoFrames();
+    expect(playStateOf(thumb)).toBe('running');
+  });
+
+  it('a body that clips horizontally does not clip its loops: its overflow reaches the viewport', async () => {
+    document.body.style.overflowX = 'hidden';
+    try {
+      const item = document.createElement('div');
+      item.style.height = '20px';
+      page.append(spacer(), item, spacer());
+      attached(item, { loop: spin });
+      await twoFrames();
+      expect(playStateOf(item)).toBe('paused');
+      scrollToTop(item);
+      await twoFrames();
+      expect(playStateOf(item)).toBe('running');
+    } finally {
+      document.body.style.overflowX = '';
+    }
+  });
+
+  it('a loop in a scroll container keeps its own box: scrolled out of the container it pauses, and plays when scrolled back', async () => {
+    const scroller = document.createElement('div');
+    scroller.style.cssText = 'height: 40px; overflow: auto;';
+    const content = document.createElement('div');
+    content.style.cssText = 'height: 100px;';
+    const item = document.createElement('div');
+    item.style.cssText = 'height: 20px;';
+    scroller.append(content, item);
+    page.append(scroller);
+    attached(item, { loop: spin });
+    await twoFrames();
+    expect(playStateOf(item)).toBe('paused');
+    scroller.scrollTop = 100;
+    await twoFrames();
+    expect(playStateOf(item)).toBe('running');
+  });
+
+  it('a fixed loop element is in view on its own box, though the box that holds it is out of view', async () => {
+    const track = document.createElement('div');
+    track.style.cssText = 'height: 20px; overflow: hidden;';
+    const item = document.createElement('div');
+    item.style.cssText =
+      'position: fixed; top: 0; left: 0; width: 20px; height: 20px;';
+    track.append(item);
+    page.append(spacer(), track, spacer());
+    attached(item, { loop: spin });
+    await twoFrames();
+    expect(playStateOf(item)).toBe('running');
+  });
+
+  it('an absolutely positioned loop element is clipped by its containing block, not by a clipping box between them', async () => {
+    const frame = document.createElement('div');
+    frame.style.cssText = 'position: relative; height: 400px;';
+    const clip = document.createElement('div');
+    clip.style.cssText = 'height: 20px; overflow: hidden;';
+    const item = document.createElement('div');
+    item.style.cssText =
+      'position: absolute; top: 300px; left: 0; width: 20px; height: 20px;';
+    clip.append(item);
+    frame.append(clip);
+    page.append(spacer(), frame, spacer());
+    attached(item, { loop: spin });
+    // The top of the frame is 200 px above the viewport: the clip is out of view, the element 100 px below its top.
+    window.scrollTo(
+      0,
+      frame.getBoundingClientRect().top + window.scrollY + 200,
+    );
+    await twoFrames();
+    expect(playStateOf(item)).toBe('running');
+  });
+
+  it('a loop in an absolutely positioned box that escapes a clipping ancestor is not clipped by it', async () => {
+    const frame = document.createElement('div');
+    frame.style.cssText = 'position: relative; height: 400px;';
+    const clip = document.createElement('div');
+    clip.style.cssText = 'height: 20px; overflow: hidden;';
+    const escaped = document.createElement('div');
+    escaped.style.cssText = 'position: absolute; top: 300px; left: 0;';
+    const item = document.createElement('div');
+    item.style.cssText = 'width: 20px; height: 20px;';
+    escaped.append(item);
+    clip.append(escaped);
+    frame.append(clip);
+    page.append(spacer(), frame, spacer());
+    attached(item, { loop: spin });
+    window.scrollTo(
+      0,
+      frame.getBoundingClientRect().top + window.scrollY + 200,
+    );
+    await twoFrames();
+    expect(playStateOf(item)).toBe('running');
+  });
+
+  it('a loop given paused, whose motion is not defined yet, starts paused once the name arrives', async () => {
+    const el = element();
+    const attachment = attached(el, {
+      loop: { motion: 'loop-paused-later', paused: true },
+    });
+    expect(getBinding(el, 'loop')).toBeUndefined();
+    defineMotion('loop-paused-later', {
+      keyframes: { rotate: 360 },
+      timing: { duration: 1000, easing: 'linear' },
+    });
+    await twoFrames();
+    expect(el.getAnimations()).toHaveLength(1);
+    expect(playStateOf(el)).toBe('paused');
+    getBinding(el, 'loop')!.handle!.play();
+    expect(playStateOf(el)).toBe('running');
+    attachment.detach();
+  });
+
+  it('a band of x -50% travels half its own width over one cycle, linearly', async () => {
+    const { track } = band();
+    attached(track, { loop: { motion: 'loop-band', paused: false } });
+    await twoFrames();
+    const [animation] = track.getAnimations();
+    seek(animation, 0);
+    const start = leftOf(track);
+    const ownWidth = track.getBoundingClientRect().width;
+    expect(ownWidth).toBe(2 * STRIP);
+    seek(animation, 10000);
+    expect(Math.abs(start - leftOf(track) - ownWidth / 4)).toBeLessThan(0.5);
+    seek(animation, 19999);
+    expect(Math.abs(start - leftOf(track) - ownWidth / 2)).toBeLessThan(0.5);
+  });
+
+  it('a band restarts without a jump: the strip that ends one cycle is where the next one starts', async () => {
+    const { track, strips } = band();
+    attached(track, { loop: { motion: 'loop-band', paused: false } });
+    await twoFrames();
+    const [animation] = track.getAnimations();
+    seek(animation, 19999);
+    const endingOnSecond = leftOf(strips[1]);
+    seek(animation, 20001);
+    const startingOnFirst = leftOf(strips[0]);
+    expect(Math.abs(endingOnSecond - startingOnFirst)).toBeLessThan(0.5);
+  });
+
+  it('a band is paused and played from its handle, which a loop with a percentage honours', async () => {
+    const { track } = band();
+    attached(track, { loop: { motion: 'loop-band', paused: false } });
+    await twoFrames();
+    const [animation] = track.getAnimations();
+    expect(animation.playState).toBe('running');
+    getBinding(track, 'loop')!.handle!.pause();
+    expect(animation.playState).toBe('paused');
+    getBinding(track, 'loop')!.handle!.play();
+    expect(animation.playState).toBe('running');
+  });
+
+  it('under reduced motion a band does not run: it stays at its start', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    const { track } = band();
+    attached(track, { loop: { motion: 'loop-band', paused: false } });
+    await twoFrames();
+    expect(track.getAnimations()).toHaveLength(0);
+    expect(getComputedStyle(track).translate).toBe('none');
+  });
+
+  it('a manual play on the scale of a loop is listed above the loop: its value shows while it runs', async () => {
+    defineMotion('loop-q4-pulse', {
+      keyframes: [{ scale: 1 }, { scale: 1.1 }],
+      timing: { duration: 1000, easing: 'linear' },
+    });
+    const el = element();
+    attached(el, { loop: { motion: 'loop-q4-pulse', paused: false } });
+    await twoFrames();
+    const play = animateStyle(
+      el,
+      { scale: 2 },
+      { timing: { duration: 1000, easing: 'linear' } },
+    );
+    play.pause();
+    play.seek(500);
+    // The loop shows at most 1.1: the value of the play, half-way from its start to 2, is above it.
+    expect(scaleOf(el)).toBeGreaterThan(1.3);
+  });
+  it('the blink preset runs one cycle per second, for ever, as a loop', () => {
+    const el = element();
+    attached(el, { loop: 'blink' });
+    expect(timingOf(el).duration).toBe(1000);
+    expect(timingOf(el).iterations).toBe(Infinity);
+  });
+});
+
+/** The horizontal position of an element, in px. */
+const leftOf = (el: HTMLElement): number => el.getBoundingClientRect().left;
+
+/** Pauses the animation, and sets it to a time of its cycle, in ms. */
+function seek(animation: Animation, time: number): void {
+  animation.pause();
+  animation.currentTime = time;
+}

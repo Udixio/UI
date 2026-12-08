@@ -4,7 +4,7 @@
  * `play({ trigger: 'change' })` replays the play (ruling 22: its handle reverses).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { attach, type Attachment } from '../attach.js';
+import { attach, getBinding, type Attachment } from '../attach.js';
 import { getMotion, motion } from '../bind.js';
 import { defineMotion } from '../define-motion.js';
 import { reserveMotion } from '../slots.js';
@@ -356,5 +356,23 @@ describe('detach during a play (C6)', () => {
     ]);
     expect(el.getAnimations()).toHaveLength(0);
     expect(translateX(el)).toBe(0);
+  });
+});
+
+// X2 (Task 12): the reverse of a change's play ends on its first keyframe, as the in-view one does.
+describe('change: the reverse of the handle ends on the first keyframe (X2)', () => {
+  it('reverse() on the handle of a change play ends on its first keyframe', () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { change: { motion: 'change-slide', watch: 0 } }),
+    );
+    attachment.play({ trigger: 'change' });
+    const handle = getBinding(el, 'change')!.handle!;
+    handle.pause();
+    handle.seek(500);
+    handle.reverse();
+    handle.seek(0);
+    expect(translateX(el)).toBeCloseTo(0, 0);
+    expect(getComputedStyle(el).opacity).toBe('1');
   });
 });
