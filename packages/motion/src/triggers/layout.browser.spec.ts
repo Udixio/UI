@@ -325,6 +325,59 @@ describe('the layout trigger flies an element when its box moves (spec §3.9)', 
     );
   });
 
+  it('[Y3] a change of shared while attached: the element flies from the box of the holder of its new key, not of the old', async () => {
+    page(
+      '<div class="list" id="list"><div class="thumb" id="old"></div><div class="thumb" id="new"></div></div><div class="detail" id="detail"><div class="card" id="b"></div></div>',
+      `
+        .list { position: absolute; left: 0; top: 0; width: 200px; height: 200px; }
+        .detail { position: absolute; left: 300px; top: 0; width: 400px; height: 300px; }
+        .thumb { position: absolute; top: 0; width: 60px; height: 40px; }
+        #old { left: 0; }
+        #new { left: 150px; }
+        .card { width: 300px; height: 200px; }
+      `,
+    );
+    const b = byId('b');
+    const attachment = keep(
+      attach(b, { layout: true, shared: 'y3-old' }, { development: true }),
+    );
+    // Two holders leave, one under each key; the element is not moved by either.
+    const old = byId('old');
+    const oldFrom = rectOf(old);
+    const oldHolder = keep(
+      attach(old, { layout: true, shared: 'y3-old' }, { development: true }),
+    );
+    oldHolder.detach();
+    old.remove();
+    const neu = byId('new');
+    const newFrom = rectOf(neu);
+    const newHolder = keep(
+      attach(neu, { layout: true, shared: 'y3-new' }, { development: true }),
+    );
+    newHolder.detach();
+    neu.remove();
+    expect(Math.abs(newFrom.left - oldFrom.left)).toBeGreaterThan(100);
+
+    // The element takes the new key: its flight starts from the box the holder of that key left, not from the old one.
+    attachment.update({ layout: true, shared: 'y3-new' });
+    await Promise.resolve();
+    const flight = flightOf(b);
+    expectNear(rectOf(b), newFrom, 1);
+    expect(Math.abs(rectOf(b).left - oldFrom.left)).toBeGreaterThan(100);
+    await flight.finished;
+    const detail = byId('detail');
+    expectNear(
+      rectOf(b),
+      {
+        left: rectOf(detail).left,
+        top: rectOf(detail).top,
+        width: 300,
+        height: 200,
+      },
+      0.5,
+    );
+  });
+
   it('a change of timing or of interrupt attaches the layout again, a change of watch does not, and the new timing reaches the flight', async () => {
     page(
       '<div class="row" id="row"><div class="box" id="s"></div><div class="box" id="a"></div><div class="box" id="b"></div></div>',
