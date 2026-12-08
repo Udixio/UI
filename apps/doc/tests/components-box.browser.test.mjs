@@ -126,7 +126,7 @@ for (const name of browsers) {
           .click();
         await page.waitForTimeout(30);
         // The host carries the state (the wrapper, the Angular host, the Svelte Card's root), its box the pixels.
-        const leaving = appear.locator('[data-motion-presence="exiting"]');
+        const leaving = appear.locator('[data-motion-phase="exit"]');
         assert.equal(
           await leaving.count(),
           1,
@@ -153,9 +153,9 @@ for (const name of browsers) {
         // Removed (React, Angular) or hidden (Svelte, whose Card stays) once its exit has played.
         await page.waitForFunction(
           (part) =>
-            [
-              ...document.querySelectorAll(`${part} [data-motion-presence]`),
-            ].every((el) => el.hidden || el.closest('[hidden]')),
+            [...document.querySelectorAll(`${part} [data-motion-phase]`)].every(
+              (el) => el.hidden || el.closest('[hidden]'),
+            ),
           `[data-fixture="${framework}"] [data-fixture-part="appear"]`,
           { timeout: 5000 },
         );
@@ -163,9 +163,7 @@ for (const name of browsers) {
           .getByRole('button', { name: 'Show the card', exact: true })
           .click();
         await page.waitForTimeout(30);
-        const card = appear
-          .locator('[data-motion-presence]:not([inert])')
-          .first();
+        const card = appear.locator('[data-motion-phase]:not([inert])').first();
         assert.equal(
           await card.evaluate((el) => el.textContent.includes('Weekly report')),
           true,
@@ -389,7 +387,7 @@ for (const name of browsers) {
         assert.equal(await details.isVisible(), true, `${framework}: opened`);
         const opened = await host.evaluate((el) => ({
           hidden: el.hidden,
-          presence: el.getAttribute('data-motion-presence'),
+          presence: el.getAttribute('data-motion-phase'),
           inert: el.hasAttribute('inert'),
         }));
         assert.deepEqual(
@@ -398,22 +396,22 @@ for (const name of browsers) {
           `${framework}: the host is shown`,
         );
         assert.ok(
-          ['entering', 'present'].includes(opened.presence),
+          ['enter', 'rest'].includes(opened.presence),
           `${framework}: the host carries the presence (${opened.presence})`,
         );
         const box = await boxOf(host);
         const entry = await animations(box);
         assert.ok(
-          entry.own.length > 0 || opened.presence === 'present',
+          entry.own.length > 0 || opened.presence === 'rest',
           `${framework}: the box plays the entry (${entry.own})`,
         );
         assert.equal(
-          await box.evaluate((el) => el.hasAttribute('data-motion-presence')),
+          await box.evaluate((el) => el.hasAttribute('data-motion-phase')),
           framework === 'svelte',
           `${framework}: the state is on the host`,
         );
         await page.waitForFunction(
-          (el) => el.getAttribute('data-motion-presence') === 'present',
+          (el) => el.getAttribute('data-motion-phase') === 'rest',
           host,
           { timeout: 5000 },
         );
@@ -425,12 +423,12 @@ for (const name of browsers) {
         await page.waitForTimeout(30);
         const closing = await host.evaluate((el) => ({
           hidden: el.hidden,
-          presence: el.getAttribute('data-motion-presence'),
+          presence: el.getAttribute('data-motion-phase'),
           inert: el.hasAttribute('inert'),
         }));
         assert.deepEqual(
           closing,
-          { hidden: true, presence: 'exiting', inert: true },
+          { hidden: true, presence: 'exit', inert: true },
           `${framework}: the host is hidden, exiting and inert`,
         );
         const exit = await animations(box);
@@ -514,7 +512,7 @@ test('fixture: the Angular server render marks the Snackbar and not the host wit
   };
   assert.match(
     tag('udx-snackbar'),
-    /data-motion-presence="present"/,
+    /data-motion-phase="rest"/,
     'the server marks the Snackbar',
   );
   const menu = tag('udx-context-menu');
@@ -525,7 +523,7 @@ test('fixture: the Angular server render marks the Snackbar and not the host wit
   );
   assert.doesNotMatch(
     menu,
-    /data-motion-presence/,
+    /data-motion-phase/,
     'the server does not mark the host with no box to give',
   );
 });

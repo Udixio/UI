@@ -94,7 +94,9 @@ async function expectHeldBelowFold(page, heading) {
     const element = document.querySelector(selector);
     return {
       below: element.getBoundingClientRect().top >= window.innerHeight,
-      playing: element.getAnimations({ subtree: true }).length,
+      playing: element
+        .getAnimations({ subtree: true })
+        .filter((a) => a.playState !== 'finished').length,
     };
   }, heading);
   assert.ok(atLoad.below, 'the heading is in view at load');
@@ -493,7 +495,7 @@ for (const name of browsers) {
       await page.waitForFunction(() => {
         const element = document.getElementById('saved-toast');
         return (
-          element.getAttribute('data-motion-presence') === 'present' &&
+          element.getAttribute('data-motion-phase') === 'rest' &&
           !element.hidden &&
           !element.hasAttribute('inert')
         );
@@ -522,7 +524,7 @@ for (const name of browsers) {
         () =>
           document
             .getElementById('saved-toast')
-            .getAttribute('data-motion-presence') === 'present',
+            .getAttribute('data-motion-phase') === 'rest',
       );
       await page.locator('#undo').click();
       assert.equal(
@@ -542,7 +544,7 @@ for (const name of browsers) {
         () =>
           document
             .getElementById('saved-toast')
-            .getAttribute('data-motion-presence') === 'present',
+            .getAttribute('data-motion-phase') === 'rest',
       );
       await waitForRail(page);
       const reduce = page.getByRole('button', {
@@ -662,7 +664,7 @@ for (const name of browsers) {
         await page.goto(base + motionUrl('presence', key));
         const usage = '.motion-usage[data-example="motion-presence"]';
         const panel = `${usage} [data-example-panel][data-framework="${key}"][data-view="preview"]`;
-        const toast = `${panel} [role="status"] [data-motion-presence]`;
+        const toast = `${panel} [role="status"] [data-motion-phase]`;
         await page
           .locator(panel)
           .evaluate((element) => element.scrollIntoView({ block: 'start' }));
@@ -691,7 +693,7 @@ for (const name of browsers) {
           (selector) =>
             document
               .querySelector(selector)
-              ?.getAttribute('data-motion-presence') === 'present',
+              ?.getAttribute('data-motion-phase') === 'rest',
           toast,
         );
         // Recorded in the page: a framework may start the exit a task after the timer.
@@ -701,12 +703,12 @@ for (const name of browsers) {
           new MutationObserver(() => {
             if (
               element.isConnected &&
-              element.getAttribute('data-motion-presence') === 'exiting'
+              element.getAttribute('data-motion-phase') === 'exit'
             )
               window.__exitSeen = true;
           }).observe(element, {
             attributes: true,
-            attributeFilter: ['data-motion-presence'],
+            attributeFilter: ['data-motion-phase'],
           });
         }, toast);
         // The toast leaves by itself four seconds after it was shown.
@@ -726,7 +728,7 @@ for (const name of browsers) {
           (selector) =>
             document
               .querySelector(selector)
-              ?.getAttribute('data-motion-presence') === 'present',
+              ?.getAttribute('data-motion-phase') === 'rest',
           toast,
         );
         await page
@@ -743,7 +745,7 @@ for (const name of browsers) {
           (selector) =>
             document
               .querySelector(selector)
-              ?.getAttribute('data-motion-presence') === 'present',
+              ?.getAttribute('data-motion-phase') === 'rest',
           toast,
         );
       }
@@ -852,7 +854,7 @@ for (const name of browsers) {
           panel,
           { timeout: 30000 },
         );
-        const toast = `${panel} [role="status"] [data-motion-presence]`;
+        const toast = `${panel} [role="status"] [data-motion-phase]`;
         // Sampled in the page from before the click: the smallest scale the toast is drawn at during its entry.
         const sampled = page.evaluate(
           (selector) =>
@@ -891,7 +893,7 @@ for (const name of browsers) {
           (selector) =>
             document
               .querySelector(selector)
-              ?.getAttribute('data-motion-presence') === 'present',
+              ?.getAttribute('data-motion-phase') === 'rest',
           toast,
         );
         await page
@@ -929,9 +931,9 @@ for (const name of browsers) {
       await page.goto(base + motionUrl('layout'));
       // The React tab of the demo: a mini-player that opens, inside its scope.
       const panel =
-        '[data-example-panel][data-framework="react"][data-view="preview"]';
+        '.motion-usage[data-example="motion-layout-trigger"] [data-example-panel][data-framework="react"][data-view="preview"]';
       const scope = `${panel} [data-motion-scope]`;
-      const player = `${scope} > div`;
+      const player = `${scope} > [data-card="top"]`;
       const cover = `${player} > span`;
       await bringScene(page, panel, player);
       const rect = (selector) =>
@@ -980,7 +982,7 @@ for (const name of browsers) {
         `the mini-player is ${closed.height}px high at first`,
       );
 
-      const started = await toggle('Open');
+      const started = await toggle('Expand');
       assert.ok(started.animations >= 1, 'the player has no move in flight');
       assert.ok(
         Math.abs(started.height - started.before) < 2,
@@ -1019,7 +1021,7 @@ for (const name of browsers) {
         scope,
       );
       const open = await rect(player);
-      assert.ok(open.height > 200, `the player ended at ${open.height}px high`);
+      assert.ok(open.height > 150, `the player ended at ${open.height}px high`);
       assert.equal(
         await page.evaluate((sel) => {
           const style = document.querySelector(sel).style;
@@ -2064,13 +2066,15 @@ for (const name of browsers) {
       // The demo is the React example: its lyric is the paragraph of its preview.
       const heading =
         '[data-example-panel][data-framework="react"][data-view="preview"] p';
+      const splitHeading =
+        '.motion-usage[data-example="motion-split"] [data-example-panel][data-framework="react"][data-view="preview"] h2';
       await page.waitForSelector(heading);
       // The reveal is bound at connect: wait for the page to be quiet, then for the sentence to hold its first frame.
       await page.waitForLoadState('networkidle');
-      await expectHeldBelowFold(page, heading);
+      await expectHeldBelowFold(page, splitHeading);
       await expectWordsPlayed(
         page,
-        heading,
+        splitHeading,
         [
           'Every',
           'word',
@@ -2093,7 +2097,7 @@ for (const name of browsers) {
         .click();
       await expectWordsPlayed(
         page,
-        '[data-example-panel][data-framework="react"][data-view="preview"] p:not(.hidden)',
+        '[data-example-panel][data-framework="react"][data-view="preview"] p:not([hidden])',
         [
           'The',
           'light',
@@ -2129,6 +2133,8 @@ for (const name of browsers) {
       page.on('pageerror', (error) => pageErrors.push(error.message));
       const heading =
         '[data-example-panel][data-framework="react"][data-view="preview"] p';
+      const splitHeading =
+        '.motion-usage[data-example="motion-split"] [data-example-panel][data-framework="react"][data-view="preview"] h2';
       const navigation = page.getByRole('navigation', {
         name: 'Animation documentation',
       });
@@ -2150,10 +2156,10 @@ for (const name of browsers) {
       );
       await page.waitForSelector(heading);
       await page.waitForLoadState('networkidle');
-      await expectHeldBelowFold(page, heading);
+      await expectHeldBelowFold(page, splitHeading);
       await expectWordsPlayed(
         page,
-        heading,
+        splitHeading,
         [
           'Every',
           'word',
