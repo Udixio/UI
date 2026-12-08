@@ -24,6 +24,7 @@ import { failedNamesOf } from './attachment-failures.js';
 import { cancelledHandle } from './compose.js';
 import { parallax } from './presets.js';
 import { claimsOf } from './claims.js';
+import { animateStyle } from './animate.js';
 import { defineMotion, type MotionSource } from './define-motion.js';
 import { defineTrigger, type StateTrigger } from './trigger.js';
 import { resolveWaapiTiming } from './timing-plan.js';
@@ -1819,5 +1820,297 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const reports = reportsOf(error, 'in-view');
     expect(reports).toHaveLength(1);
     expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
+  });
+});
+
+defineMotion('box-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
+
+describe('attach: the box of an element with no box (step C, spec §4.4)', () => {
+  let sheet: HTMLStyleElement;
+
+  beforeEach(() => {
+    sheet = document.createElement('style');
+    sheet.textContent = '.sheet-contents { display: contents; }';
+    document.head.append(sheet);
+  });
+
+  afterEach(() => {
+    sheet.remove();
+  });
+
+  /** An element with no box of its own (`display: contents`), under the root of the test. */
+  function boxlessElement(html = ''): HTMLElement {
+    const el = element('span');
+    el.style.display = 'contents';
+    el.innerHTML = html;
+    return el;
+  }
+
+  /** An element with no box by the stylesheet rule only, under the root of the test. */
+  function sheetElement(html = '', declare = false): HTMLElement {
+    const el = element('span');
+    el.className = 'sheet-contents';
+    if (declare) el.setAttribute('data-motion-box', 'child');
+    el.innerHTML = html;
+    return el;
+  }
+
+  /** Binds the entry of the test motion on an element, and keeps the attachment for cleanup. */
+  const entry = (
+    el: HTMLElement,
+    options?: { boxless?: boolean; development?: boolean },
+  ) => attached(attach(el, { presence: 'box-fade' }, options));
+
+  it('an element with a box is its own box, and a child marked data-motion-box does not take its motion', () => {
+    const div = element();
+    div.innerHTML = '<i></i><b data-motion-box></b>';
+    entry(div);
+    expect(div.getAnimations().length).toBeGreaterThan(0);
+    expect(div.querySelector('b')!.getAnimations()).toHaveLength(0);
+  });
+
+  it('an element with no box animates its first element child, and its binding is read from the element', () => {
+    const host = boxlessElement('<button type="button">Save</button>');
+    entry(host);
+    expect(
+      host.querySelector('button')!.getAnimations().length,
+    ).toBeGreaterThan(0);
+    expect(host.getAnimations()).toHaveLength(0);
+    expect(getBinding(host, 'presence')).toBeDefined();
+  });
+
+  it('a child with no box is read by the same rule: its first element child, or the child it marks', () => {
+    const chain = boxlessElement(
+      '<div style="display: contents"><a href="#x">x</a></div>',
+    );
+    entry(chain);
+    expect(chain.querySelector('a')!.getAnimations().length).toBeGreaterThan(0);
+    const marked = boxlessElement(
+      '<div style="display: contents"><i></i><b data-motion-box>box</b></div>',
+    );
+    entry(marked);
+    expect(marked.querySelector('b')!.getAnimations().length).toBeGreaterThan(
+      0,
+    );
+    expect(marked.querySelector('i')!.getAnimations()).toHaveLength(0);
+  });
+
+  it('data-motion-box marks the box of an element with no box over its first child', () => {
+    const marked = boxlessElement(
+      '<i aria-hidden="true"></i><div data-motion-box>root</div>',
+    );
+    entry(marked);
+    expect(marked.querySelector('div')!.getAnimations().length).toBeGreaterThan(
+      0,
+    );
+    expect(marked.querySelector('i')!.getAnimations()).toHaveLength(0);
+  });
+
+  it('the marker counts only on a direct child: a marked grandchild is not the box', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const nested = boxlessElement(
+      '<div><span data-motion-box>deep</span></div><p>second</p>',
+    );
+    entry(nested);
+    expect(nested.querySelector('div')!.getAnimations().length).toBeGreaterThan(
+      0,
+    );
+    expect(nested.querySelector('span')!.getAnimations()).toHaveLength(0);
+  });
+
+  it('the marker on the element itself changes nothing: the rule reads the children of an element with no box', () => {
+    const host = boxlessElement('<button type="button">Save</button>');
+    host.setAttribute('data-motion-box', '');
+    entry(host);
+    expect(
+      host.querySelector('button')!.getAnimations().length,
+    ).toBeGreaterThan(0);
+  });
+
+  it('development warns once per element with no box and several element children, none marked, naming the element', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const several = boxlessElement('<i aria-hidden="true"></i><div>root</div>');
+    several.id = 'toolbar';
+    entry(several);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const [message, reported] = warn.mock.calls[0];
+    expect(String(message)).toContain(
+      'several children: mark the box with data-motion-box',
+    );
+    expect(String(message)).toContain('<span#toolbar>');
+    expect(reported).toBe(several);
+    // Another element is reported on its own.
+    entry(boxlessElement('<i></i><b></b>'));
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it('no warning for one element child, a marked child, an element with a box, or text and comments around a child', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    entry(
+      boxlessElement(
+        'text <!-- note --><button type="button">Save</button> more text',
+      ),
+    );
+    entry(boxlessElement('<i></i><div data-motion-box>root</div>'));
+    const div = element();
+    div.innerHTML = '<i></i><b></b>';
+    entry(div);
+    entry(boxlessElement(''));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('no warning when the development checks are off', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      entry(boxlessElement('<i></i><b></b>'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('an element with no box and no child is its own box', () => {
+    const empty = boxlessElement('');
+    entry(empty);
+    expect(empty.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it('an entry on an element with no box plays on its child, and the element is marked enter then rest, its child not', async () => {
+    const card = boxlessElement('<article>card</article>');
+    const article = card.querySelector('article')!;
+    entry(card);
+    expect(article.getAnimations().length).toBeGreaterThan(0);
+    expect(card.dataset.motionPhase).toBe('enter');
+    await getBinding(card, 'presence')?.handle?.finished;
+    expect(card.dataset.motionPhase).toBe('rest');
+    expect(article.hasAttribute('data-motion-phase')).toBe(false);
+  });
+
+  it('a host with no box that the server marked at rest binds its box settled: no entry, the phase stays on the host', () => {
+    for (const declared of [false, true]) {
+      const card = declared
+        ? sheetElement('<article>card</article>', true)
+        : boxlessElement('<article>card</article>');
+      card.dataset.motionPhase = 'rest';
+      const article = card.querySelector('article')!;
+      entry(card);
+      expect(article.getAnimations()).toHaveLength(0);
+      expect(card.dataset.motionPhase).toBe('rest');
+      expect(article.hasAttribute('data-motion-phase')).toBe(false);
+    }
+  });
+
+  it('the three signals of an element with no box: its own style, the bind option, data-motion-box="child" on it', () => {
+    const optioned = sheetElement('<button type="button">Go</button>');
+    entry(optioned, { boxless: true });
+    expect(
+      optioned.querySelector('button')!.getAnimations().length,
+    ).toBeGreaterThan(0);
+    const marked = sheetElement('<a href="#x">x</a>', true);
+    entry(marked);
+    expect(marked.querySelector('a')!.getAnimations().length).toBeGreaterThan(
+      0,
+    );
+    const own = boxlessElement('<button type="button">Save</button>');
+    entry(own);
+    expect(own.querySelector('button')!.getAnimations().length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it('the own-style signal is display: contents itself, not a mention of contents elsewhere in the style', () => {
+    const other = element();
+    other.setAttribute('style', '--note: contents; display: block');
+    other.innerHTML = '<i></i>';
+    entry(other);
+    expect(other.getAnimations().length).toBeGreaterThan(0);
+    expect(other.querySelector('i')!.getAnimations()).toHaveLength(0);
+  });
+
+  it('data-motion-box: "child" on an element says its box is a child; on a child, any other value says "this is the box"', () => {
+    const chain = sheetElement(
+      '<i></i><div data-motion-box="child" class="sheet-contents"><b></b><em data-motion-box></em></div>',
+      true,
+    );
+    entry(chain);
+    expect(chain.querySelector('em')!.getAnimations().length).toBeGreaterThan(
+      0,
+    );
+    expect(chain.querySelector('b')!.getAnimations()).toHaveLength(0);
+    // An empty value on the element itself does not declare it: the element is its own box.
+    const div = element();
+    div.setAttribute('data-motion-box', '');
+    div.innerHTML = '<i></i>';
+    entry(div);
+    expect(div.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it('an element with no box by a stylesheet only, not declared, is its own box: development says to declare it, once', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const undeclared = sheetElement('<button type="button">Go</button>');
+    undeclared.id = 'wrap';
+    entry(undeclared);
+    expect(undeclared.getAnimations().length).toBeGreaterThan(0);
+    const reports = warn.mock.calls.filter(([message]) =>
+      String(message).includes('declare it'),
+    );
+    expect(reports).toHaveLength(1);
+    expect(String(reports[0][0])).toContain(
+      '<span#wrap.sheet-contents> has no box (display: contents): declare it so its motion goes to its box',
+    );
+    expect(reports[0][1]).toBe(undeclared);
+  });
+
+  it('no "declare it" warning for a declared element, an element with a box, or with the development checks off', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    entry(sheetElement('<b></b>', true));
+    entry(element());
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      entry(sheetElement('<b></b>'));
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it('a presence on the box and an animateStyle on another property of it run together', () => {
+    const div = element();
+    entry(div);
+    animateStyle(
+      div,
+      { borderRadius: '12px' },
+      { timing: { duration: 1000, easing: 'linear' } },
+    );
+    const shown = div
+      .getAnimations()
+      .map((animation) =>
+        Object.keys((animation.effect as KeyframeEffect).getKeyframes()[0]),
+      );
+    expect(shown).toHaveLength(2);
+    expect(shown.flat()).toEqual(
+      expect.arrayContaining(['opacity', 'borderRadius']),
+    );
+  });
+
+  it('production finds the box without reading the computed style', () => {
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    const read = vi.spyOn(window, 'getComputedStyle');
+    try {
+      attached(
+        attach(
+          sheetElement('<b></b>'),
+          { 'attach-ping': 'box-fade' },
+          { boxless: true },
+        ),
+      );
+      attached(
+        attach(boxlessElement('<b></b>'), { 'attach-ping': 'box-fade' }),
+      );
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
