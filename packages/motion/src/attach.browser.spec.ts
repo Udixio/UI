@@ -2139,3 +2139,62 @@ describe('attach: the box of an element with no box (spec §4.4)', () => {
     }
   });
 });
+/** Frames, `count` of them, for the attach block only. */
+async function rafFrames(count: number): Promise<void> {
+  for (let i = 0; i < count; i++)
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => resolve()),
+    );
+}
+
+describe('attach: the calls and the bindings of an element (carried from the bind spec)', () => {
+  it('getBinding forgets a binding once its attachment is detached', () => {
+    const el = element();
+    const attachment = attach(el, {
+      triggers: { 'attach-toggle': 'attach-lift' },
+    });
+    el.dispatchEvent(new Event('toggle-on'));
+    expect(getBinding(el, 'attach-toggle')).toBeDefined();
+    attachment.detach();
+    expect(getBinding(el, 'attach-toggle')).toBeUndefined();
+    expect(attachmentsOf(el)).toHaveLength(0);
+  });
+
+  it('attachmentsOf lists the attachments of an element in the order of their calls', () => {
+    const el = element();
+    const first = attached(
+      attach(el, { triggers: { 'attach-toggle': 'attach-lift' } }),
+    );
+    const second = attached(
+      attach(el, { triggers: { 'attach-ping': 'attach-pulse' } }),
+    );
+    const listed = attachmentsOf(el);
+    expect(listed).toHaveLength(2);
+    expect(listed[0]).toBe(first);
+    expect(listed[1]).toBe(second);
+  });
+
+  it('a presence set absent and back to present while its motion waits never hides the element: no exit, and it stays at rest', async () => {
+    const el = element();
+    const attachment = attached(attach(el, { presence: 'attach-later-back' }));
+    void attachment.setPresent(false);
+    void attachment.setPresent(true);
+    expect(el.hasAttribute('inert')).toBe(false);
+    const phases: string[] = [];
+    defineMotion('attach-later-back', {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+    expect(
+      await until(() => {
+        phases.push(el.dataset.motionPhase ?? 'none');
+        return getBinding(el, 'presence') !== undefined;
+      }),
+    ).toBe(true);
+    await rafFrames(3);
+    expect(phases).not.toContain('exit');
+    expect(el.hasAttribute('inert')).toBe(false);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.dataset.motionPhase).toBe('rest');
+    expect(getComputedStyle(el).opacity).toBe('1');
+  });
+});

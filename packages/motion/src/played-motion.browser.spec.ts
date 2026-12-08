@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { attach, type Attachment } from './attach.js';
 import { motion, type MotionBinding } from './bind.js';
@@ -639,4 +639,130 @@ it('a legacy binding still reads --udx-motion', async () => {
   binding.destroy();
   bindings.splice(bindings.indexOf(binding), 1);
   expect(el.getAnimations()).toHaveLength(0);
+});
+
+defineMotion('pl-sink', {
+  keyframes: [
+    { opacity: 1, y: 0 },
+    { opacity: 0, y: 24 },
+  ],
+});
+
+/** The vertical translate an element shows now, in pixels. */
+function translateYOf(el: HTMLElement): number {
+  return parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0') || 0;
+}
+
+describe('played motion: the plays and the variables of the bind spec (carried from it)', () => {
+  it('an event played twice in a row keeps one active batch: the second play replaces the first', async () => {
+    const el = element();
+    attached(
+      attach(el, { triggers: { 'pl-tap': 'pl-lift' } }, { development: true }),
+    );
+    el.dispatchEvent(new Event('pl-tap'));
+    const once = el.getAnimations().length;
+    el.dispatchEvent(new Event('pl-tap'));
+    expect(el.getAnimations()).toHaveLength(once);
+    expect(claimed(el)).toEqual(['scaleX', 'scaleY']);
+    await settled(el);
+  });
+
+  it('a play leaves nothing inline once it has ended', async () => {
+    const el = element();
+    attached(
+      attach(el, { triggers: { 'pl-tap': 'pl-lift' } }, { development: true }),
+    );
+    el.dispatchEvent(new Event('pl-tap'));
+    await settled(el);
+    expect(el.style.scale).toBe('');
+  });
+
+  it('a play asked before its name is defined plays once the name lands', async () => {
+    const el = element();
+    const starts: string[] = [];
+    el.addEventListener('motion-start', () => starts.push('start'));
+    const attachment = attached(attach(el, {}, { development: true }));
+    const handle = attachment.play('pl-later');
+    defineMotion('pl-later', { keyframes: { x: 30 } });
+    expect(await handle.finished).toBe('finished');
+    await frames(2);
+    expect(starts).toHaveLength(1);
+  });
+
+  it('detaching cancels a play waiting for its name: nothing plays when the name lands', async () => {
+    const el = element();
+    const attachment = attach(el, {}, { development: true });
+    const waiting = attachment.play('pl-gone');
+    attachment.detach();
+    expect(await waiting.finished).toBe('cancelled');
+    defineMotion('pl-gone', { keyframes: { x: 30 } });
+    await frames(3);
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.style.translate).toBe('');
+  });
+
+  it('--udx-motion-enter names the entry in place of the bound one, and leaves no field of the bound one behind', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(
+        el,
+        {
+          present: false,
+          presence: { enter: 'pl-rise', exit: 'pl-sink', enterOnAttach: false },
+        },
+        { development: true },
+      ),
+    );
+    expect(translateYOf(el)).toBeCloseTo(24, 0);
+    el.style.setProperty('--udx-motion-enter', 'pl-fade');
+    const entering = attachment.setPresent(true);
+    expect(claimed(el)).toEqual(['opacity']);
+    expect(await entering).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(getComputedStyle(el).translate).toBe('none');
+    expect(el.style.translate).toBe('');
+  });
+
+  it('a loop starts with the motion its variable names, and with the bound one once the variable is removed', () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-loop', 'pl-fade');
+    const first = attached(
+      attach(
+        el,
+        { loop: { motion: 'pl-rise', paused: false } },
+        { development: true },
+      ),
+    );
+    expect(claimed(el)).toEqual(['opacity']);
+    detach(first, el);
+    el.style.removeProperty('--udx-motion-loop');
+    const second = attached(
+      attach(
+        el,
+        { loop: { motion: 'pl-rise', paused: false } },
+        { development: true },
+      ),
+    );
+    expect(claimed(el)).toEqual(['opacity', 'y']);
+    detach(second, el);
+  });
+
+  it('detaching releases the inline fields an exit override wrote, the bound definitions and the named one', async () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-exit', 'pl-sink');
+    const attachment = attached(
+      attach(
+        el,
+        {
+          presence: { enter: 'pl-fade', exit: 'pl-fade', enterOnAttach: false },
+        },
+        { development: true },
+      ),
+    );
+    expect(await attachment.setPresent(false)).toBe('finished');
+    expect(translateYOf(el)).toBeCloseTo(24, 0);
+    detach(attachment, el);
+    expect(el.style.translate).toBe('');
+    expect(el.style.opacity).toBe('');
+  });
 });
