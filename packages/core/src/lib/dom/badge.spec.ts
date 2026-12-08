@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { getBinding } from '@udixio/motion';
 import {
   createBadgeAnchorController,
   createBadgeTransitionController,
@@ -51,7 +52,10 @@ describe('badge anchor controller', () => {
     host.style.position = 'absolute';
     document.body.appendChild(host);
 
-    const controller = createBadgeAnchorController({ host, badge: badgeElement() });
+    const controller = createBadgeAnchorController({
+      host,
+      badge: badgeElement(),
+    });
     controller.destroy();
 
     expect(host.style.position).toBe('absolute');
@@ -145,6 +149,7 @@ describe('badge transition controller', () => {
     expect(element.style.opacity).toBe('');
     expect(element.style.scale).toBe('');
     expect(element.hasAttribute('inert')).toBe(false);
+    expect(getBinding(element, 'presence')?.active).toBe(true);
   });
 
   it('scales and fades the badge out, and takes it out of painting once the exit has finished', async () => {
@@ -156,9 +161,13 @@ describe('badge transition controller', () => {
     }).setVisible(false);
 
     expect(element.style.opacity).toBe('0');
-    expect(element.style.scale).toBe('0');
+    // The engine writes the scale on both axes: "0 0" is the scale of 0.
+    expect(element.style.scale.split(' ').every((value) => value === '0')).toBe(
+      true,
+    );
     expect(element.hasAttribute('inert')).toBe(true);
     expect(element.style.visibility).toBe('');
+    expect(getBinding(element, 'presence')?.active).toBe(false);
 
     await flushMotion();
     expect(element.style.visibility).toBe('hidden');
@@ -176,11 +185,13 @@ describe('badge transition controller', () => {
     expect(element.style.visibility).toBe('hidden');
     expect(element.style.opacity).toBe('0');
     expect(element.hasAttribute('inert')).toBe(true);
+    expect(getBinding(element, 'presence')?.active).toBe(false);
 
     controller.setVisible(true, true);
     expect(element.style.visibility).toBe('');
     expect(element.style.opacity).not.toBe('0');
     expect(element.hasAttribute('inert')).toBe(false);
+    expect(getBinding(element, 'presence')?.active).toBe(true);
   });
 
   it('jumps to the end state when the user prefers reduced motion', () => {
@@ -194,11 +205,13 @@ describe('badge transition controller', () => {
     expect(element.style.visibility).toBe('');
     expect(element.style.opacity).not.toBe('0');
     expect(element.hasAttribute('inert')).toBe(false);
+    expect(getBinding(element, 'presence')?.active).toBe(true);
 
     controller.setVisible(false);
     expect(element.style.visibility).toBe('hidden');
     expect(element.style.opacity).toBe('0');
     expect(element.hasAttribute('inert')).toBe(true);
+    expect(getBinding(element, 'presence')?.active).toBe(false);
   });
 
   it('ends visible when shown again before the hide has finished', async () => {
@@ -215,6 +228,24 @@ describe('badge transition controller', () => {
     expect(element.style.visibility).toBe('');
     expect(element.style.opacity).toBe('');
     expect(element.hasAttribute('inert')).toBe(false);
+    expect(getBinding(element, 'presence')?.active).toBe(true);
+  });
+
+  it('a badge shown, hidden and shown again before the exit ends is visible at the end', async () => {
+    const element = document.createElement('span');
+    const controller = createBadgeTransitionController({
+      element,
+      reducedMotion: () => false,
+    });
+
+    controller.setVisible(true, true);
+    controller.setVisible(false);
+    controller.setVisible(true);
+    await flushMotion();
+
+    expect(element.style.visibility).toBe('');
+    expect(element.hasAttribute('inert')).toBe(false);
+    expect(getBinding(element, 'presence')?.active).toBe(true);
   });
 
   it('releases the badge on destroy, and a pending hide no longer hides it', async () => {
@@ -232,6 +263,7 @@ describe('badge transition controller', () => {
     expect(element.style.opacity).toBe('');
     expect(element.hasAttribute('inert')).toBe(false);
     expect(element.hasAttribute('data-motion-presence')).toBe(false);
+    expect(getBinding(element, 'presence')).toBeUndefined();
   });
 });
 

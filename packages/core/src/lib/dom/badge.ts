@@ -1,4 +1,9 @@
-import { motion, type MotionBinding, type MotionSpec } from '@udixio/motion';
+import {
+  attach,
+  seekToEnd,
+  type Attachment,
+  type VerblessSpec,
+} from '@udixio/motion';
 import type { BadgeMotion } from '../interfaces/badge.interface.js';
 import { resolveBoxElement } from './anchor-positioner.js';
 
@@ -99,8 +104,7 @@ export function createBadgeAnchorController({
 }
 
 /** The badge's show-hide motion: from nothing (faded, scaled to 0) to its full size. */
-export const badgeVisibility: MotionSpec = {
-  verb: 'appear',
+export const badgeVisibility: VerblessSpec = {
   keyframes: [
     { opacity: 0, scale: 0 },
     { opacity: 1, scale: 1 },
@@ -142,30 +146,34 @@ export function createBadgeTransitionController({
   motion: badgeMotion,
   reducedMotion = systemPrefersReducedMotion,
 }: BadgeTransitionOptions): BadgeTransitionController {
-  const spec: MotionSpec =
+  const spec: VerblessSpec =
     badgeMotion?.timing === undefined
       ? badgeVisibility
-      : ({ ...badgeVisibility, timing: badgeMotion.timing } as MotionSpec);
-  let binding: MotionBinding | undefined;
+      : { ...badgeVisibility, timing: badgeMotion.timing };
+  // Made once, on the first change: a badge that starts absent (its first change shows it) or present (an instant first change).
+  let attachment: Attachment | undefined;
   // Bumped by every change of state, so an exit that finishes after a newer
   // change does not hide the badge.
   let run = 0;
-
-  function bindAt(present: boolean): MotionBinding {
-    return motion(element, spec, { present, settled: true });
-  }
 
   return {
     setVisible(visible, instant = false) {
       const current = ++run;
       if (visible) element.style.visibility = '';
-      if (instant || reducedMotion()) {
-        binding = bindAt(visible);
+      const jump = instant || reducedMotion();
+      attachment ??= attach(element, {
+        presence: { enter: spec, enterOnAttach: false },
+        present: jump ? visible : !visible,
+      });
+      const change = attachment.setPresent(visible);
+      if (jump) {
+        // The change is taken to its end at once: the state shows with no animation.
+        const handle = attachment.binding('presence')?.handle;
+        if (handle) seekToEnd(handle);
         if (!visible) element.style.visibility = 'hidden';
         return;
       }
-      if (!binding) binding = bindAt(!visible);
-      binding.setPresent(visible).then((outcome) => {
+      void change.then((outcome) => {
         if (!visible && outcome === 'finished' && run === current) {
           element.style.visibility = 'hidden';
         }
@@ -173,8 +181,8 @@ export function createBadgeTransitionController({
     },
     destroy() {
       run++;
-      binding?.destroy();
-      binding = undefined;
+      attachment?.detach();
+      attachment = undefined;
     },
   };
 }
