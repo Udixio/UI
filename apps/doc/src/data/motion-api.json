@@ -1822,19 +1822,11 @@
       "source": "packages/ui-angular/src/lib/motion/motion.ts",
       "kind": "directive",
       "signatures": [
-        "@Directive({ selector: '[udxMotion], [udxPresence], [udxChange], [udxInView], [udxHover], [udxFocus], [udxPress], [udxScroll], [udxPointer], [udxLoop], [udxLayout], [udxMotionStates], [udxMotionTriggers]', exportAs: 'udxMotion' }) class Motion"
+        "@Directive({ selector: '[udxPresence], [udxChange], [udxInView], [udxHover], [udxFocus], [udxPress], [udxScroll], [udxPointer], [udxLoop], [udxLayout], [udxMotionStates], [udxMotionTriggers]', exportAs: 'udxMotion' }) class Motion"
       ],
-      "selector": "[udxMotion], [udxPresence], [udxChange], [udxInView], [udxHover], [udxFocus], [udxPress], [udxScroll], [udxPointer], [udxLoop], [udxLayout], [udxMotionStates], [udxMotionTriggers]",
+      "selector": "[udxPresence], [udxChange], [udxInView], [udxHover], [udxFocus], [udxPress], [udxScroll], [udxPointer], [udxLoop], [udxLayout], [udxMotionStates], [udxMotionTriggers]",
       "exportAs": "udxMotion",
       "inputs": [
-        {
-          "name": "udxMotion",
-          "property": "source",
-          "type": "MotionSource | readonly MotionSource[] | undefined",
-          "required": false,
-          "default": null,
-          "description": "The motion: the name of a defined motion, a definition, or a raw spec. A list of them, or names separated by spaces, binds one of each kind, the first listed. Optional: a trigger alone attaches the element."
-        },
         {
           "name": "udxMotionPresent",
           "property": "present",
@@ -1849,15 +1841,7 @@
           "type": "unknown",
           "required": false,
           "default": null,
-          "description": "A value whose change calls `play()` without a kind: the first listed motion that is not a presence plays."
-        },
-        {
-          "name": "udxMotionSettled",
-          "property": "settled",
-          "type": "boolean",
-          "required": false,
-          "default": "false",
-          "description": "Skips the entry of an element that is already present, such as after server rendering."
+          "description": "The app states that are active: a name, or a list of names. Each change moves the states of `udxMotionStates`, and replays nothing."
         },
         {
           "name": "udxMotionShared",
@@ -1865,23 +1849,7 @@
           "type": "string | undefined",
           "required": false,
           "default": null,
-          "description": "The shared identity: a layout motion morphs from the place of another element that held the same key. A change binds the element again."
-        },
-        {
-          "name": "udxMotionPaused",
-          "property": "paused",
-          "type": "boolean",
-          "required": false,
-          "default": "false",
-          "description": "Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the author too. Ignored without a loop."
-        },
-        {
-          "name": "udxMotionRestoreFocus",
-          "property": "restoreFocus",
-          "type": "BindOptions['restoreFocus'] | false",
-          "required": false,
-          "default": null,
-          "description": "Where focus goes when an exit starts with focus inside the element: an element, or a function that gives one then. Read when the element binds. `false`, for a swipe of `udxMotionGesture` that reads the same input, gives an exit no target."
+          "description": "The shared identity: a layout motion morphs from the place of another element that held the same key."
         },
         {
           "name": "udxPresence",
@@ -2032,27 +2000,22 @@
       ],
       "methods": [
         {
-          "name": "bindingOf",
-          "signature": "bindingOf(kind?: MotionKind): MotionBinding | undefined",
-          "description": "The core binding of a kind, once bound. Without a kind, the binding `play()` without a kind plays: the first listed motion that is\nnot a presence, else the presence."
-        },
-        {
           "name": "binding",
           "signature": "binding<K extends string>(trigger: K): Binding<K> | undefined",
           "description": "The core binding of a trigger of the element, once it is attached: undefined while the element holds no such trigger, and while the\ntrigger waits for its motion or its entry."
         },
         {
           "name": "play",
-          "signature": "play(what?: MotionKind | MotionSource | TriggerReplay, options?: ManualPlayOptions): MotionHandle | undefined",
-          "description": "Plays a motion of the element now and returns its handle. Nothing, or a kind word, plays the legacy binding of that kind (with\nnothing given, the first listed motion that is not a presence): an emphasis replays, a reveal replays from its first frame, a layout\ncompares and moves now, a loop resumes. A presence is shown or hidden with `[udxMotionPresent]`, so it plays nothing here. `{ trigger }`\nreplays a trigger of the element (such as `change`) through its attachment. A motion (a name, a definition or a spec) is a manual\nplay: an element with no attachment is attached first, with no entry, and plays it. When nothing bound matches while a listed name is\nnot defined yet, it returns undefined and plays once that motion is defined."
+          "signature": "play(what?: MotionSource | TriggerReplay, options?: ManualPlayOptions): MotionHandle | undefined",
+          "description": "Plays a motion of the element now and returns its handle. A motion (a name, a definition or a spec) is a manual play: an element with\nno attachment is attached first, with no entry, and plays it. `{ trigger }` replays a trigger of the element (such as `change`)\nthrough its attachment. A presence is shown or hidden with `[udxMotionPresent]`, so nothing is played without a motion or a trigger."
         }
       ],
-      "description": "Plays motions on the element it sits on, from `@udixio/motion`: a named motion with `udxMotion`, or the triggers of the element, each on\nits own input, which the core attaches and then updates in place.",
+      "description": "Plays motions on the element it sits on, from `@udixio/motion`: each trigger on its own input, which the core attaches and then updates\nin place.",
       "tags": {
         "status": "beta",
-        "devx": "- Give each trigger its input, named after it: `<li udxPresence=\"rise\" udxLayout udxMotionStagger=\"normal\">`, or\n  `<button udxPress=\"dip\" [udxHover]=\"{ keyframes: { y: -2 } }\">`. A value is a motion (a name, a definition or a spec), or the object\n  form with the options of its trigger. A change of an input updates the element in place: a hover held through it survives.\n- `udxChangeWatch` and `udxLayoutWatch` are the options that change alone: a change of the value they watch replays the change, or\n  re-plans the flight. Each joins the trigger it belongs to, so it binds nothing without that trigger.\n- `udxMotionStates` names the app states of the element, each with its motion, and `udxMotionState` the names that are active: a change\n  moves the states and replays nothing.\n- `udxMotionStagger` and `udxMotionSplit` are the target of the element: they are read with a trigger, and attach nothing on their own.\n- `(udxMotionStart)` and `(udxMotionEnd)` relay the `motion-start` and `motion-end` events the core dispatches on the element.\n- Until the old model goes (5c), `udxMotion` and the bindings below keep their meaning.\n- Put it on what enters and leaves: `@if (open()) { <div udxMotion=\"slide\">…</div> }`.\n  Angular keeps the element until the exit has played, then removes it.\n- For a node the template keeps in the DOM, bind `[udxMotionPresent]`: the\n  exit plays when it turns `false`, then `hidden` hides the node, and the\n  entry plays when it turns `true`, as for an HTML element with `hidden` and\n  `data-motion`. Navigation and content (menus, tab panels, accordions) take\n  it, so that their links and text are in the server HTML; transient UI\n  (toasts, dialogs, list items) goes in an `@if`.\n- Without `udxMotionStates`, bind `[udxMotionState]` to the value that changes: each change calls\n  `play()` without a kind, so the first listed motion that is not a presence\n  plays. `<button udxMotion=\"press\" [udxMotionState]=\"count()\">` replays the\n  press; `<div udxMotion=\"reflow\" [udxMotionState]=\"wide()\" [style.width.px]=\"wide() ? 480 : 240\">`\n  moves once the new width is rendered.\n- For a replay from a control, export the directive:\n  `<div udxMotion=\"press\" #m=\"udxMotion\">` and `(click)=\"m.play()\"`;\n  `m.play('layout')` plays the binding of a kind.\n- Several motions can share one element, as names separated by spaces or as a\n  list: `<li udxMotion=\"fade reflow\">` enters and leaves with its presence, and\n  follows its neighbours with its layout. One motion of each kind: of two names\n  of one kind, such as `\"fade slide\"`, the first listed is bound and the other is\n  ignored, reported in development.\n- A layout can share an identity with `[udxMotionShared]`: a thumbnail and its\n  detail that share `'pic-' + id` morph into each other, as in\n  `<img udxMotion=\"reflow\" [udxMotionShared]=\"'pic-' + id\">`.\n- A loop pauses by itself out of view. `[udxMotionPaused]` holds it for the\n  author too, as in `<span udxMotion=\"rotate\" [udxMotionPaused]=\"!loading()\">`.\n- On a Udixio component (`<udx-card udxMotion=\"fade\" [udxMotionPresent]=\"open()\">`),\n  the host carries the state and the component's root the pixels: `hidden`,\n  the presence mark and `inert` go on the host, the motion moves its root. The\n  host is declared with no box (`data-motion-box=\"child\"`) and is\n  `display: contents` by a class that yields to `[hidden]`, so an absent host\n  is hidden in the server HTML too. A host of your own takes the same two.\n- The directive holds no animation of its own: the motion is defined and\n  timed by `@udixio/motion`.",
-        "a11y": "- An exit keeps the element in the accessibility tree until it has played,\n  and the core makes it `inert` meanwhile.\n- With focus inside, an exit moves it to `[udxMotionRestoreFocus]` first, so\n  the focus is not lost (WCAG 2.4.3); without that target the element stays\n  focusable until focus leaves it.",
-        "limitations": "- Opened again while its exit plays, an `@if` element is a new element: Angular removes the leaving one, so that exit is cut, not reversed.\n- Angular destroys the directive when an `@if` removes its element, before the exit starts: the `(udxMotionStart)` and `(udxMotionEnd)` outputs do not relay that exit, and a `(motion-end)` binding in the template goes with the view. Read that exit on the element with `addEventListener`.\n- Content rendered by the server is marked present, so it does not replay its\n  entry on hydration; `udxMotionSettled` still skips the entry of other content.\n- A leave inside a child component's template follows Angular's own rule:\n  apply the directive on the child host in the parent template."
+        "devx": "- Give each trigger its input, named after it: `<li udxPresence=\"rise\" udxLayout udxMotionStagger=\"normal\">`, or\n  `<button udxPress=\"dip\" [udxHover]=\"{ keyframes: { y: -2 } }\">`. A value is a motion (a name, a definition or a spec), or the object\n  form with the options of its trigger. A change of an input updates the element in place: a hover held through it survives.\n- `udxChangeWatch` and `udxLayoutWatch` are the options that change alone: a change of the value they watch replays the change, or\n  re-plans the flight. Each joins the trigger it belongs to, so it binds nothing without that trigger.\n- `udxMotionStates` names the app states of the element, each with its motion, and `udxMotionState` the names that are active: a change\n  moves the states and replays nothing.\n- `udxMotionStagger` and `udxMotionSplit` are the target of the element: they are read with a trigger, and attach nothing on their own.\n- `(udxMotionStart)` and `(udxMotionEnd)` relay the `motion-start` and `motion-end` events the core dispatches on the element.\n- Put a presence on what enters and leaves: `@if (open()) { <div udxPresence=\"slide\">…</div> }`.\n  Angular keeps the element until the exit has played, then removes it.\n- For a node the template keeps in the DOM, bind `[udxMotionPresent]`: the\n  exit plays when it turns `false`, then `hidden` hides the node, and the\n  entry plays when it turns `true`, as for an HTML element with `hidden` and\n  `udxPresence`. Navigation and content (menus, tab panels, accordions) take\n  it, so that their links and text are in the server HTML; transient UI\n  (toasts, dialogs, list items) goes in an `@if`.\n- For a replay from a control, export the directive:\n  `<button udxChange=\"dip\" [udxChangeWatch]=\"count()\" #m=\"udxMotion\">` and `(click)=\"m.play({ trigger: 'change' })\"`. A motion\n  (a name, a definition or a spec) is a manual play of the element.\n- A layout can share an identity with `[udxMotionShared]`: a thumbnail and its\n  detail that share `'pic-' + id` morph into each other, as in\n  `<img udxLayout [udxMotionShared]=\"'pic-' + id\">`.\n- A loop pauses by itself out of view. Its `paused` holds it for the author too, as in\n  `<span [udxLoop]=\"{ motion: 'rotate', paused: loading() }\">`.\n- On a Udixio component (`<udx-card udxPresence=\"fade\" [udxMotionPresent]=\"open()\">`),\n  the host carries the state and the component's root the pixels: `hidden`,\n  the presence mark and `inert` go on the host, the motion moves its root. The\n  host is declared with no box (`data-motion-box=\"child\"`) and is\n  `display: contents` by a class that yields to `[hidden]`, so an absent host\n  is hidden in the server HTML too. A host of your own takes the same two.\n- The directive holds no animation of its own: the motion is defined and\n  timed by `@udixio/motion`.",
+        "a11y": "- An exit keeps the element in the accessibility tree until it has played,\n  and the core makes it `inert` meanwhile.\n- With focus inside, an exit moves it to the presence's `restoreFocus` first, so\n  the focus is not lost (WCAG 2.4.3); without that target the element stays\n  focusable until focus leaves it.",
+        "limitations": "- Opened again while its exit plays, an `@if` element is a new element: Angular removes the leaving one, so that exit is cut, not reversed.\n- Angular destroys the directive when an `@if` removes its element, before the exit starts: the `(udxMotionStart)` and `(udxMotionEnd)` outputs do not relay that exit, and a `(motion-end)` binding in the template goes with the view. Read that exit on the element with `addEventListener`.\n- Content rendered by the server is marked at rest, so it does not replay its\n  entry on hydration; `enterOnAttach: false` in a presence skips the entry of other content.\n- A leave inside a child component's template follows Angular's own rule:\n  apply the directive on the child host in the parent template."
       },
       "examples": [],
       "group": "angular",
@@ -2089,7 +2052,7 @@
           "type": "GestureOptions['restoreFocus']",
           "required": false,
           "default": null,
-          "description": "Where focus goes when a swipe flies out with focus inside the host (WCAG 2.4.3): an element, or a function that gives one\nthen; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else the\nprevious one, else the parent. Read when the swipe flies out. The same input as `udxMotion`'s, so one binding serves an\nexit and a swipe."
+          "description": "Where focus goes when a swipe flies out with focus inside the host (WCAG 2.4.3): an element, or a function that gives one\nthen; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else the\nprevious one, else the parent. Read when the swipe flies out. An exit of a presence takes its own `restoreFocus`."
         }
       ],
       "outputs": [
@@ -2185,7 +2148,7 @@
       "description": "Plays a named sequence of `@udixio/motion` on the element it sits on: its children that carry `data-motion-step` are\nits steps, and one handle plays the whole choreography.",
       "tags": {
         "status": "beta",
-        "devx": "- Bind it as `<section udxMotionSequence=\"hero\">`; read `handle` or call `play()` on the template reference\n  `#hero=\"udxMotionSequence\"` to replay it.\n- A change of the name binds the new sequence settled, as `udxMotion` does: call `play()` to replay it.",
+        "devx": "- Bind it as `<section udxMotionSequence=\"hero\">`; read `handle` or call `play()` on the template reference\n  `#hero=\"udxMotionSequence\"` to replay it.\n- A change of the name binds the new sequence settled: call `play()` to replay it.",
         "limitations": "- Server-rendered content replays its entry once the directive binds in the browser, unless\n  `udxMotionSequenceSettled` is set."
       },
       "examples": [],

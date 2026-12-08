@@ -74,7 +74,7 @@ function bindSequenceWhenDefined(
  * @devx
  * - Bind it as `<section udxMotionSequence="hero">`; read `handle` or call `play()` on the template reference
  *   `#hero="udxMotionSequence"` to replay it.
- * - A change of the name binds the new sequence settled, as `udxMotion` does: call `play()` to replay it.
+ * - A change of the name binds the new sequence settled: call `play()` to replay it.
  * @limitations
  * - Server-rendered content replays its entry once the directive binds in the browser, unless
  *   `udxMotionSequenceSettled` is set.
