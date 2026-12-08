@@ -68,13 +68,20 @@ export function AppendedItems() {
 }
 
 /**
- * G2: a panel that re-renders during its entry, with a restore target that changes with each render, and a parallax of its own. Its
- * ticks are the re-renders; the panel's motion and the parallax are the two animations the probe reads.
+ * G2 and O8: a panel that re-renders during its entry, with a parallax of its own, and a restore target that changes with each render:
+ * the earlier opener until the last re-render, then the latest one. Its ticks are the re-renders; the panel's motion and the parallax
+ * are the two animations the probe reads. The exit must move focus to the latest opener, the one its function returns when the exit starts.
  */
 export function OverlayProbe() {
   const [open, setOpen] = useState(false);
   const [ticks, setTicks] = useState(0);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const earlier = useRef<HTMLDivElement>(null);
+  const latest = useRef<HTMLDivElement>(null);
+  const restoreFocus = () =>
+    (ticks >= TICKS ? latest.current : earlier.current)?.querySelector(
+      'button',
+    ) ?? null;
 
   useEffect(() => {
     if (!open || ticks >= TICKS) return undefined;
@@ -93,9 +100,17 @@ export function OverlayProbe() {
           setOpen(true);
         }}
       />
+      <div className="flex gap-2">
+        <div ref={earlier} data-probe-part="earlier-opener">
+          <Button label="Earlier opener" size="small" variant="tonal" />
+        </div>
+        <div ref={latest} data-probe-part="latest-opener">
+          <Button label="Latest opener" size="small" variant="tonal" />
+        </div>
+      </div>
       <Motion
         id="probe-panel"
-        presence="rise"
+        presence={{ enter: 'rise', restoreFocus }}
         present={open}
         data-ticks={ticks}
         className={`${PANEL} w-full max-w-xs`}

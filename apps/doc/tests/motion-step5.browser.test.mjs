@@ -747,13 +747,17 @@ for (const name of browsers) {
             ends: 0,
             series: new Map(),
             runningAtLastTick: undefined,
+            seen: false,
+            done: false,
           };
           window.__probe = record;
           panel.addEventListener('motion-start', () => record.starts++);
           panel.addEventListener('motion-end', () => record.ends++);
-          const stopAt = performance.now() + 3000;
+          // The sampler runs until the panel's animations have ended (after it has seen one), or for a frame cap.
+          let frames = 0;
           const sample = () => {
-            for (const animation of panel.getAnimations()) {
+            const animations = panel.getAnimations();
+            for (const animation of animations) {
               if (!record.series.has(animation))
                 record.series.set(animation, []);
               record.series.get(animation).push(animation.currentTime);
@@ -762,11 +766,15 @@ for (const name of browsers) {
               panel.dataset.ticks === ticks &&
               record.runningAtLastTick === undefined
             ) {
-              record.runningAtLastTick = panel
-                .getAnimations()
-                .some((animation) => animation.playState === 'running');
+              record.runningAtLastTick = animations.some(
+                (animation) => animation.playState === 'running',
+              );
             }
-            if (performance.now() < stopAt) requestAnimationFrame(sample);
+            if (animations.length > 0) record.seen = true;
+            frames += 1;
+            if (record.seen && animations.length === 0) record.done = true;
+            if (!record.done && frames < 600) requestAnimationFrame(sample);
+            else record.done = true;
           };
           requestAnimationFrame(sample);
         }, String(PROBE_TICKS));
@@ -777,7 +785,11 @@ for (const name of browsers) {
           String(PROBE_TICKS),
           { timeout: 5000 },
         );
-        await page.waitForTimeout(3000);
+        await page.waitForFunction(
+          () => window.__probe.done && window.__probe.ends > 0,
+          null,
+          { timeout: 15000 },
+        );
         const record = await page.evaluate(() => {
           const series = [...window.__probe.series.values()];
           return {
@@ -820,6 +832,40 @@ for (const name of browsers) {
           true,
           'the scroll animation is the same object after the re-renders',
         );
+      } finally {
+        await page.close();
+      }
+    });
+
+    it('O8: an exit moves focus to the restoreFocus read after the last render, not the first one', async () => {
+      const page = await openProbes();
+      try {
+        const probe = page.locator('[data-step5-probe="overlay"]');
+        await probe.getByRole('button', { name: 'Open the panel' }).click();
+        await page.waitForFunction(
+          (ticks) =>
+            document.getElementById('probe-panel').dataset.ticks === ticks,
+          String(PROBE_TICKS),
+          { timeout: 5000 },
+        );
+        await probe.getByRole('button', { name: 'Close' }).click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('[data-probe-part="latest-opener"]')
+              ?.contains(document.activeElement),
+          null,
+          { timeout: 5000 },
+        );
+        const focus = await page.evaluate(() => ({
+          latest: document
+            .querySelector('[data-probe-part="latest-opener"]')
+            .contains(document.activeElement),
+          earlier: document
+            .querySelector('[data-probe-part="earlier-opener"]')
+            .contains(document.activeElement),
+        }));
+        assert.deepEqual(focus, { latest: true, earlier: false });
       } finally {
         await page.close();
       }
