@@ -45,7 +45,7 @@ import { Menu } from '../menu/menu';
     },
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // The menu is in the top layer and the trigger is the author's: the host has no box to give, so `udxMotion` on it binds
+  // The menu is in the top layer and the trigger is the author's: the host has no box to give, so a motion on it binds
   // nothing rather than moving the trigger. The menu animates its own open and close.
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'none' },
   template: `

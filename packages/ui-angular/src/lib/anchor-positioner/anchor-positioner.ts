@@ -42,7 +42,7 @@ import {
   selector: 'udx-anchor-positioner',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  // Its box is moved to `document.body`: the host has no box to give, so `udxMotion` on it binds nothing.
+  // Its box is moved to `document.body`: the host has no box to give, so a motion on it binds nothing.
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'none' },
   template: `
     @if (mounted()) {

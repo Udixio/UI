@@ -140,7 +140,7 @@ const hasTriggers = (triggers: Attached): boolean =>
  *   it, so that their links and text are in the server HTML; transient UI
  *   (toasts, dialogs, list items) goes in an `@if`.
  * - For a replay from a control, export the directive:
- *   `<button udxChange="press" [udxChangeWatch]="count()" #m="udxMotion">` and `(click)="m.play({ trigger: 'change' })"`. A motion
+ *   `<button udxChange="dip" [udxChangeWatch]="count()" #m="udxMotion">` and `(click)="m.play({ trigger: 'change' })"`. A motion
  *   (a name, a definition or a spec) is a manual play of the element.
  * - A layout can share an identity with `[udxMotionShared]`: a thumbnail and its
  *   detail that share `'pic-' + id` morph into each other, as in
