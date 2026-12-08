@@ -15,31 +15,24 @@ import Presets from '@/components/motion/scenes/Presets.astro';
 import { chipClass } from '@/components/motionDemo';
 import { glossaryHref } from '@/lib/motion-glossary';
 
+// The ten presets, with the trigger each is written for (the model's §2.5, column "Written for").
 const presets = [
-  ['fade', 'appear', 'Fades in.'],
-  ['slide', 'appear', 'Fades in while rising 24 px.'],
-  ['cascade', 'appear', 'A list entering together: each item fades in while rising 24 px, one step after the previous one (stagger normal).'],
-  ['scale', 'appear', 'Fades in while growing from 80 %.'],
-  ['draw', 'appear', 'Draws a path or a basic shape from nothing to its whole stroke (see SVG).'],
-  ['press', 'emphasize', 'Dips to 96 % and returns.'],
-  ['shake', 'emphasize', 'Shakes sideways by 6 px, then settles, to signal a refused action.'],
-  ['reflow', 'layout', 'Moves to the new place and size of the element when the layout changes.'],
-  ['rise', 'reveal', 'Fades in while rising 24 px, when it enters the view (stagger normal).'],
-  ['parallax', 'scrub', 'Drifts from 48 px below its place to 48 px above it, across the viewport.'],
-  ['rotate', 'loop', 'Turns a full turn in one second.'],
+  ['fade', 'presence, inView', 'Fades in, and out when it leaves.'],
+  ['rise', 'presence, inView', 'Fades in while rising 24 px.'],
+  ['grow', 'presence, inView', 'Fades in while growing from 80 %.'],
+  ['trace', 'presence, inView, or scroll on an SVG shape', 'Draws a path or a basic shape from nothing to its whole stroke (see SVG).'],
+  ['dip', 'a state: press, hover, or an app state', 'Scales to 96 % while the state holds it.'],
+  ['shake', 'change, or manual', 'Shakes sideways by 6 px, then settles, to signal a refused action.'],
+  ['parallax', 'scroll, over its container', 'Drifts from 48 px below its place to 48 px above it, as the container scrolls.'],
+  ['spin', 'loop', 'Turns a full turn in one second at a linear pace.'],
   ['breathe', 'loop', 'Swells to 104 % and back in one second.'],
   ['blink', 'loop', 'One dim flash each second.'],
-  ['grow', 'none', 'Fades in while growing from 80 %: it has no verb, so a state, a sequence or animateStyle() names it.'],
-  ['dip', 'none', 'Scales to 96 % while a state holds it, with no verb: the press names it.'],
-  ['trace', 'none', 'Draws a stroke from nothing to all of it, with no verb: a presence or a scroll names it (see SVG).'],
-  ['spin', 'none', 'Turns a full turn in one second at a linear pace. It has no verb: a loop trigger plays it.'],
 ];
 
 const defineCardEnter = `import { defineMotion } from '@udixio/motion';
 
-// A name, a verb and keyframes are enough: the timing is optional.
+// Keyframes are enough: the timing is optional, and a trigger plays the motion by its name.
 defineMotion('card-enter', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 24 },
     { opacity: 1, y: 0 },
@@ -51,7 +44,7 @@ const presetImports = `// Defines every preset: each one is then known by its na
 import '@udixio/motion/presets';
 
 // Or import only the presets you use, by name, as references.
-import { fade, slide, reflow } from '@udixio/motion/presets';`;
+import { fade, rise, dip } from '@udixio/motion/presets';`;
 ---
 <MotionPage
   slug="presets"
@@ -59,21 +52,21 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   description="The presets of @udixio/motion, defined by importing @udixio/motion/presets, and how to define a motion of your own with defineMotion."
 >
   <ForFramework as="span" slot="summary">
-    <Fragment slot="html">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: put its name in <code>data-motion</code> and it plays. Define your own with <code>defineMotion()</code>.</Fragment>
-    <Fragment slot="react">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: render an element as a <code>&lt;Motion&gt;</code> with its name. Define your own with <code>defineMotion()</code>.</Fragment>
-    <Fragment slot="angular">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: put its name in <code>udxMotion</code>. Define your own with <code>defineMotion()</code>.</Fragment>
+    <Fragment slot="html">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: name it in the attribute of the trigger that plays it. Define your own with <code>defineMotion()</code>.</Fragment>
+    <Fragment slot="react">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: give its name to the trigger of a <code>&lt;Motion&gt;</code>. Define your own with <code>defineMotion()</code>.</Fragment>
+    <Fragment slot="angular">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: name it in the trigger attribute of the element, such as <code>udxPresence</code>. Define your own with <code>defineMotion()</code>.</Fragment>
     <Fragment slot="svelte">A <DocLink href={glossaryHref('preset')}>preset</DocLink> is a motion that is already defined: attach <code>motion()</code> with the trigger that plays it. Define your own with <code>defineMotion()</code>.</Fragment>
   </ForFramework>
 
   <h2 id="when-to-use-it">When to use it</h2>
   <Choices size="compact">
     <Choice lead href="#name-a-preset" link="Name a preset">
-      <Fragment slot="title"><ApiName html={'data-motion="fade"'} react={'<Motion name="fade">'} angular={'udxMotion="fade"'} svelte={"motion({ presence: 'fade' })"} /></Fragment>
+      <Fragment slot="title"><ApiName html={'data-motion-presence="fade"'} react={'<Motion presence="fade">'} angular={'udxPresence="fade"'} svelte={"motion({ presence: 'fade' })"} /></Fragment>
       <Fragment slot="when">the motion you need is one of the presets below, and its timing suits you.</Fragment>
       <Fragment slot="because">it needs no definition: importing <code>@udixio/motion/presets</code> defines it, and its name is the same in every framework.</Fragment>
     </Choice>
     <Choice when="Prefer it when" title="defineMotion()" href="#define-a-motion-of-your-own" link="Define a motion of your own">
-      <Fragment slot="when">none of the presets fits: you need other <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, another timing, or a <DocLink href={glossaryHref('verb')}>verb</DocLink> of your own.</Fragment>
+      <Fragment slot="when">none of the presets fits: you need other <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink> or another timing.</Fragment>
       <Fragment slot="because">you name the motion yourself, and the validator checks its spec when you define it, in every build.</Fragment>
     </Choice>
     <Choice when="Prefer it when" code={false} title="Presence" href="/motion/presence" link="Presence">
@@ -84,8 +77,8 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
 
   <h2 id="play-the-presets">Play the presets</h2>
   <p>
-    Press a tile to replay its preset. <code>parallax</code> follows the scroll, so its tile opens Scroll instead. The three loop presets,
-    <code>rotate</code>, <code>breathe</code> and <code>blink</code>, run by themselves.
+    Press a tile to replay its preset: the presence tiles leave and come back, and the change tiles play again. <code>parallax</code> moves as
+    its own box scrolls, and the three loop presets, <code>spin</code>, <code>breathe</code> and <code>blink</code>, run by themselves.
   </p>
   <MotionStage scene="presets" label="Live example: the presets, one tile each" height={[856, 2096]}>
     <Presets />
@@ -93,22 +86,22 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   </MotionStage>
 
   <h2 id="name-a-preset">Name a preset in your framework</h2>
-  <p>The example shows a card that fades in and out, and a Save button that presses.</p>
+  <p>The example shows a card that fades in and out, and a Save button that dips when it is pressed.</p>
   <ForFramework>
     <Fragment slot="html">
-      <p>Put <code>data-motion</code> on the element, with the name of the preset: <code>data-motion="fade"</code> fades it in, and out when you hide it.</p>
-      <p>For an emphasis, change <code>data-motion-state</code> each time the element must replay: <code>data-motion="press"</code> plays on each change.</p>
+      <p>Put <code>data-motion-presence</code> on the element, with the name of the preset: <code>data-motion-presence="fade"</code> fades it in, and out when you hide it.</p>
+      <p>For an emphasis, use <code>data-motion-change</code>, and change <code>data-motion-change-watch</code> each time the element must replay: <code>data-motion-change="dip"</code> plays on each change.</p>
     </Fragment>
     <Fragment slot="react">
-      <p>Render the element as a <code>&lt;Motion name="fade"&gt;</code> inside a <code>&lt;Presence&gt;</code>: the element fades out before it leaves.</p>
-      <p>For an emphasis, pass a value that changes as <code>state</code>: <code>&lt;Motion as=&#123;Button&#125; name="press" state=&#123;saves&#125;&gt;</code> replays the press on each change, on the Button itself.</p>
+      <p>Render the element as a <code>&lt;Motion presence="fade"&gt;</code> inside a <code>&lt;Presence&gt;</code>: the element fades out before it leaves.</p>
+      <p>For an emphasis, pass the value it watches as <code>change</code>: <code>&lt;Motion as=&#123;Button&#125; change=&#123;&#123; motion: 'dip', watch: saves &#125;&#125;&gt;</code> plays the dip on each change, on the Button itself.</p>
     </Fragment>
     <Fragment slot="angular">
-      <p>Put <code>udxMotion="fade"</code> on the element, and show it with <code>&#64;if</code>.</p>
-      <p>For an emphasis, bind <code>[udxMotionState]</code> to a value: each change of the value replays the emphasis. Put it on the component's own tag, <code>&lt;udx-button udxMotion="press"&gt;</code>.</p>
+      <p>Put <code>udxPresence="fade"</code> on the element, and show it with <code>&#64;if</code>.</p>
+      <p>For an emphasis, put <code>udxChange="dip"</code> on the component's own tag, and bind <code>[udxChangeWatch]</code> to a value: each change of the value replays the dip.</p>
     </Fragment>
     <Fragment slot="svelte">
-      <p>Attach <code>&#123;&#64;attach motion({ presence: 'fade' })&#125;</code>, and add <code>transition:presence</code> to the element inside an <code>&#123;#if&#125;</code> block.</p>
+      <p>Attach <code>&#123;&#64;attach motion(&#123; presence: 'fade' &#125;)&#125;</code>, and add <code>transition:presence</code> to the element inside an <code>&#123;#if&#125;</code> block.</p>
       <p>For an emphasis, give <code>motion()</code> the value it watches, as <code>change</code>: each change of the value replays the motion. Attach it to the component itself, <code>&lt;Button &#123;&#64;attach motion(&#123; change: 'dip' &#125;, () =&gt; (&#123; change: &#123; watch: saves &#125; &#125;))&#125; /&gt;</code>.</p>
     </Fragment>
   </ForFramework>
@@ -117,18 +110,22 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
   <Code data-code={presetImports} data-language="ts" />
 
   <h2 id="the-presets">The presets</h2>
-  <p>Most presets are a motion with one verb. The four that have none, <code>grow</code>, <code>dip</code>, <code>trace</code> and <code>spin</code>, are named by a state, a presence, a scroll, a loop trigger or a call. The table gives what each one does. A spec without a verb takes the same forms of <code>x</code> and <code>y</code> as one with a verb: a <code>calc()</code> or a <code>var()</code> is refused in both.</p>
+  <p>
+    A preset is a motion with no trigger of its own: the trigger that plays it names it. The column "Written for" gives the trigger each one is
+    written for. A spec with no trigger takes the same forms of <code>x</code> and <code>y</code> as one with a trigger: a <code>calc()</code>
+    or a <code>var()</code> is refused.
+  </p>
   <div class="overflow-x-auto">
     <table>
-      <thead><tr><th>Preset</th><th>Verb</th><th>Effect</th></tr></thead>
+      <thead><tr><th>Preset</th><th>Written for</th><th>Effect</th></tr></thead>
       <tbody>
-        {presets.map(([name, verb, effect]) => <tr><td><code>{name}</code></td><td><code>{verb}</code></td><td>{effect}</td></tr>)}
+        {presets.map(([name, written, effect]) => <tr><td><code>{name}</code></td><td>{written}</td><td>{effect}</td></tr>)}
       </tbody>
     </table>
   </div>
   <p>
-    The values of the presets are not calibrated yet. Use <code>cascade</code> for a list that enters together, and <code>rise</code> for
-    elements that enter as they scroll into view: see <DocLink href="/motion/lists">Lists</DocLink> and <DocLink href="/motion/reveal">In view</DocLink>.
+    The values of the presets are not calibrated yet. For a list that enters together, give its items a stagger (see <DocLink href="/motion/lists">Lists</DocLink>),
+    and for elements that enter as they scroll into view, use <DocLink href="/motion/reveal">In view</DocLink>. The scroll of
     <code>parallax</code> is the subject of <DocLink href="/motion/scrub">Scroll</DocLink>, and the loops are on <DocLink href="/motion/loop">Loop</DocLink>.
   </p>
 
@@ -138,12 +135,8 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
     <code>card-enter</code>. Reserved names, such as <code>enter</code> or <code>exit</code>, are refused.
   </p>
   <Code data-code={defineCardEnter} data-language="ts" />
-  <p>The spec has three fields:</p>
+  <p>The spec has two fields:</p>
   <ul>
-    <li>
-      <code>verb</code> is one of the six verbs: <DocLink href="/motion/how-it-works#triggers">How it works</DocLink> lists them, with what triggers
-      each one and how it ends.
-    </li>
     <li>
       <code>keyframes</code> are the visual states, from the first to the last. Their fields are <code>opacity</code>, <code>x</code>,
       <code>y</code>, <code>scale</code>, <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>. <code>scale</code> scales
@@ -157,21 +150,22 @@ import { fade, slide, reflow } from '@udixio/motion/presets';`;
       <code>&#123; duration: 'duration.medium2', easing: 'easing.standard' &#125;</code>. It applies to every field of the motion.
     </li>
   </ul>
+  <p>A motion has no trigger of its own: a trigger, such as <code>presence</code> or <code>change</code>, plays it by its name. See <DocLink href="/motion/how-it-works#triggers">How it works</DocLink>.</p>
   <p>Defining a name again with the same spec returns the existing motion. Defining it with a different spec throws.</p>
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
     <Fact label="Timing">
       <p>
-        The fade and slide presets use the default springs: spatial for the movement, and effects for the fade. The rotate preset turns over
+        The fade, rise and grow presets use the default springs: spatial for the movement, and effects for the fade. The spin preset turns over
         the extra long linear curve.
       </p>
       <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects', 'duration.extraLong4', 'easing.linear']} />
     </Fact>
     <Fact label="Reduced motion">
       <p>
-        A preset follows the reduced-motion policy of its verb: an entry or an exit becomes a short fade, an emphasis applies its end frame, a
-        reveal shows at once, a scrub stays still and a loop does not play. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+        A preset follows the reduced-motion policy of its trigger: an entry or an exit becomes a short fade, a change applies its end frame, a
+        scroll stays still and a loop shows nothing. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
       </p>
     </Fact>
     <Fact label="Limits">

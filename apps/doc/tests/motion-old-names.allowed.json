@@ -110,19 +110,6 @@
     "apps/doc/src/components/ApiName.astro": ["old-api"],
     "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
     "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
-    "apps/doc/src/components/motion/scenes/Presets.astro": [
-      "old-preset",
-      "verb"
-    ],
-    "apps/doc/src/components/motion/scenes/presets.ts": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "apps/doc/src/components/motion/scenes/PresetSpecimen.astro": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/components/motion/step5-figures.ts": ["old-preset"],
     "apps/doc/src/components/motion/traceGeometry.ts": ["settled"],
     "apps/doc/src/components/preview/CarouselScene.tsx": ["old-preset"],
@@ -137,14 +124,9 @@
     "apps/doc/src/data/pages/theme/sub-themes.mdx": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-navigation.ts": ["old-preset"],
-    "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
     "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-presets.tsx": [
-      "name-prop",
       "old-preset"
     ],
     "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
@@ -152,13 +134,6 @@
     "apps/doc/src/lib/motion-facts.ts": ["old-api"],
     "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
     "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
-    "apps/doc/src/pages/motion/_presets.astro": [
-      "data-motion",
-      "name-prop",
-      "old-preset",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
     "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
     "apps/doc/src/pages/motion/loading-and-weight.astro": ["old-api"],

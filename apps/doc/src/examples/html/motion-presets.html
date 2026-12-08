@@ -1,7 +1,16 @@
-<!-- A preset needs no definition: it is named in data-motion. -->
-<div id="card" data-motion="fade">Fades in and out</div>
-<button type="button" id="toggle" aria-expanded="true" aria-controls="card">Hide</button>
-<button type="button" id="save" data-motion="press" data-motion-state="0">Save</button>
+<!-- A preset needs no definition: its trigger names it. -->
+<div id="card" data-motion-presence="fade">Fades in and out</div>
+<button type="button" id="toggle" aria-expanded="true" aria-controls="card">
+  Hide
+</button>
+<button
+  type="button"
+  id="save"
+  data-motion-change="dip"
+  data-motion-change-watch="0"
+>
+  Save
+</button>
 
 <script type="module">
   import { connectMotion } from '@udixio/motion';
@@ -20,8 +29,10 @@
     toggle.textContent = card.hidden ? 'Show' : 'Hide';
   });
 
-  // An emphasis replays each time data-motion-state changes.
+  // The new value of the watched attribute replays the dip.
   save.addEventListener('click', () => {
-    save.dataset.motionState = String(Number(save.dataset.motionState) + 1);
+    save.dataset.motionChangeWatch = String(
+      Number(save.dataset.motionChangeWatch) + 1,
+    );
   });
 </script>

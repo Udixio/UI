@@ -1,9 +1,8 @@
 ---
 /**
- * The specimen of one preset in the presets wall: the element that carries the preset in `data-motion`, sized and coloured
- * for its tile. `press`, `shake` and `reflow` read their state from the specimen (`data-motion-state`, the row's `data-end`); the
- * loops are plain presets that run by themselves. The parallax drifts in a window, behind a ground
- * that stays still, so that the drift reads against something fixed.
+ * The specimen of one preset in the presets wall: the element that carries the preset in its trigger's attribute, sized and
+ * coloured for its tile. A presence and a trace are replayed by their tile (presence, through setPresent); a change is replayed
+ * by play({ trigger: 'change' }); the parallax drifts as its own container scrolls, and the loops run by themselves.
  */
 
 type Props = {
@@ -12,41 +11,29 @@ type Props = {
 
 const { name } = Astro.props;
 ---
-{name === 'fade' && <span class="block size-12 rounded-2xl bg-primary" data-motion="fade"></span>}
-{name === 'slide' && <span class="block h-8 w-16 rounded-xl bg-tertiary" data-motion="slide"></span>}
-{name === 'cascade' && (
-  <span class="flex items-center gap-2">
-    <span class="block size-3 rounded-full bg-primary" data-motion="cascade"></span>
-    <span class="block size-3 rounded-full bg-primary" data-motion="cascade"></span>
-    <span class="block size-3 rounded-full bg-primary" data-motion="cascade"></span>
-  </span>
-)}
-{name === 'scale' && <span class="block size-12 rounded-xl bg-secondary" data-motion="scale"></span>}
-{name === 'draw' && (
+{name === 'fade' && <span class="block size-12 rounded-2xl bg-primary" data-motion-presence="fade"></span>}
+{name === 'rise' && <span class="block size-12 rounded-2xl bg-primary-container" data-motion-presence="rise"></span>}
+{name === 'grow' && <span class="block size-12 rounded-xl bg-secondary" data-motion-presence="grow"></span>}
+{name === 'trace' && (
   <svg viewBox="0 0 48 48" class="size-14 text-primary" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-    <path d="M8 25 L19 36 L40 13" data-motion="draw" />
+    <path d="M8 25 L19 36 L40 13" data-motion-presence="trace" />
   </svg>
 )}
-{name === 'press' && (
-  <span class="inline-grid h-10 place-items-center rounded-full bg-primary px-5 text-label-large text-on-primary" data-motion="press" data-motion-state="0">Save</span>
+{name === 'dip' && (
+  <span class="inline-grid h-10 place-items-center rounded-full bg-primary px-5 text-label-large text-on-primary" data-motion-change="dip" data-motion-change-watch="0">Save</span>
 )}
 {name === 'shake' && (
-  <span class="inline-grid h-10 w-24 place-items-center rounded-xl bg-surface-container-highest font-mono text-label-large text-on-surface" data-motion="shake" data-motion-state="0">0000</span>
+  <span class="inline-grid h-10 w-24 place-items-center rounded-xl bg-surface-container-highest font-mono text-label-large text-on-surface" data-motion-change="shake" data-motion-change-watch="0">0000</span>
 )}
-{name === 'reflow' && (
-  <span class="flex h-6 w-48 max-w-full items-center rounded-full bg-surface-container-highest p-0.5 data-[end]:justify-end" data-preset-row>
-    <span class="block size-5 rounded-full bg-primary" data-motion="reflow"></span>
-  </span>
-)}
-{name === 'rise' && <span class="block size-12 rounded-2xl bg-primary-container" data-motion="rise"></span>}
 {name === 'parallax' && (
-  <span class="relative block h-full w-48 max-w-full overflow-clip rounded-xl bg-surface-container-highest" aria-hidden="true">
-    <span class="absolute left-[calc(50%-1rem)] top-1.5 block size-8 rounded-full bg-tertiary" data-motion="parallax"></span>
-    <span class="absolute inset-x-0 bottom-0 block h-4 rounded-t-[50%] bg-surface-container"></span>
+  <span class="block h-full w-48 max-w-full overflow-y-auto rounded-xl bg-surface-container-highest" tabindex="0" role="group" aria-label="Scroll the track">
+    <span class="relative block h-24 w-full">
+      <span class="absolute left-[calc(50%-1rem)] top-4 block size-8 rounded-full bg-tertiary" data-motion-scroll="parallax" data-motion-scroll-range="cover"></span>
+    </span>
   </span>
 )}
-{name === 'rotate' && (
-  <span class="block size-10 rounded-full border-4 border-primary border-t-transparent" data-motion="rotate" aria-hidden="true"></span>
+{name === 'spin' && (
+  <span class="block size-10 rounded-full border-4 border-primary border-t-transparent" data-motion-loop="spin" aria-hidden="true"></span>
 )}
-{name === 'breathe' && <span class="block size-10 rounded-full bg-tertiary" data-motion="breathe" aria-hidden="true"></span>}
-{name === 'blink' && <span class="block size-4 rounded-full bg-error" data-motion="blink" aria-hidden="true"></span>}
+{name === 'breathe' && <span class="block size-10 rounded-full bg-tertiary" data-motion-loop="breathe" aria-hidden="true"></span>}
+{name === 'blink' && <span class="block size-4 rounded-full bg-error" data-motion-loop="blink" aria-hidden="true"></span>}
