@@ -15,6 +15,9 @@ import {
 } from '@udixio/motion';
 import { Button } from '../button/button';
 import { Card } from '../card/card';
+import { Chip } from '../chip/chip';
+import { IconButton } from '../icon-button/icon-button';
+import { TextField } from '../text-field/text-field';
 import { Motion } from './motion';
 
 // A trigger whose watch throws at its start: the failure that the core contains (ruling 16).
@@ -1122,6 +1125,479 @@ describe('a bare loop: it attaches and plays, and a live paused change holds and
     renderNow(fixture);
     expect(attachmentsOf(element)[0]).toBe(attachment);
     expect(getBinding(element, 'loop')).toBe(loop);
+    fixture.destroy();
+  });
+});
+
+// Behaviours of the presence, the layout, the split and the Udixio hosts, asserted on the new model.
+
+defineMotion('parity-handover', {
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+defineMotion('parity-split-line', {
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+
+// A cover and its player that share the key 'album', swapped by an `@if`: the holder keeps its exit while it plays.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    @if (open()) {
+      <div data-testid="el" udxLayout udxMotionShared="album"></div>
+    } @else {
+      <button
+        data-testid="cover"
+        type="button"
+        udxLayout
+        udxMotionShared="album"
+        [udxPresence]="coverPresence()"
+      ></button>
+    }
+  `,
+})
+class SharedSwapHost {
+  readonly open = signal(false);
+  readonly coverPresence = signal<string | undefined>(undefined);
+}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div
+    data-testid="el"
+    udxPresence="parity-rise"
+    udxMotionPresent="false"
+  ></div>`,
+})
+class StaticAbsentPresenceHost {}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div data-testid="el" udxPresence="parity-rise" hidden></div>`,
+})
+class AuthorHiddenPresenceHost {}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <button #origin data-testid="origin" type="button">Origin</button>
+    <div
+      data-testid="el"
+      [udxPresence]="{ enter: 'parity-rise', restoreFocus: origin }"
+      [udxMotionPresent]="shown()"
+    >
+      <input data-testid="field" />
+    </div>
+  `,
+})
+class PresenceRestoreFocusHost {
+  readonly shown = signal(true);
+}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div
+    data-testid="el"
+    udxLayout
+    [udxMotionPresent]="shown()"
+  ></div>`,
+})
+class LayoutPresentHost {
+  readonly shown = signal(true);
+}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    @if (shown()) {
+      <div data-testid="el" udxLayout></div>
+    }
+  `,
+})
+class LayoutLeaveHost {
+  readonly shown = signal(true);
+}
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    @if (shown()) {
+      <p
+        data-testid="lyric"
+        udxChange="parity-split-line"
+        [udxChangeWatch]="line()"
+        [udxMotionSplit]="'words'"
+      >
+        {{ lines[line()] }}
+      </p>
+    }
+  `,
+})
+class SplitChangeHost {
+  readonly lines = [
+    'Every word arrives in turn',
+    'The light comes in slowly',
+    'Let it settle',
+  ];
+  readonly line = signal(0);
+  readonly shown = signal(true);
+}
+
+// A host declared with no box by its own data-motion-box, as a Udixio component declares it.
+@Component({
+  selector: 'parity-declared-box',
+  standalone: true,
+  host: { 'data-motion-box': 'child' },
+  styles: [':host { display: contents; }'],
+  template: `<button type="button">Go</button>`,
+})
+class DeclaredBox {}
+
+@Component({
+  standalone: true,
+  imports: [DeclaredBox, Motion],
+  template: `<parity-declared-box udxPresence="parity-rise" />`,
+})
+class DeclaredBoxHost {}
+
+@Component({
+  standalone: true,
+  imports: [TextField, Motion],
+  template: `<udx-text-field
+    udxChange="parity-pulse"
+    [udxChangeWatch]="0"
+    label="Code"
+  />`,
+})
+class TextFieldChangeHost {}
+
+@Component({
+  standalone: true,
+  imports: [Button, Card, Chip, IconButton, TextField],
+  template: `
+    <udx-button label="Save" />
+    <udx-card class="p-4">Body</udx-card>
+    <udx-chip label="Tag" />
+    <udx-icon-button icon="close" label="Close" />
+    <udx-text-field label="Code" />
+  `,
+})
+class ComponentsHost {}
+
+@Component({
+  standalone: true,
+  imports: [Card, Motion],
+  template: `<udx-card
+    udxPresence="parity-rise"
+    [udxMotionPresent]="open()"
+    data-testid="card"
+    >Weekly report</udx-card
+  >`,
+})
+class CardPresentHost {
+  readonly open = signal(true);
+}
+
+@Component({
+  standalone: true,
+  imports: [Card, Motion],
+  template: `<udx-card udxPresence="parity-rise" [udxMotionPresent]="false"
+    >Weekly report</udx-card
+  >`,
+})
+class AbsentCardPresenceHost {}
+
+@Component({
+  standalone: true,
+  imports: [Button, Motion],
+  template: `<udx-button udxPress="parity-dip" label="Save" />`,
+})
+class ButtonPressHost {}
+
+/** The class of a Udixio host, as Tailwind compiles it: display: contents, unless the host is hidden. */
+const HOST_CLASS = '[&:not([hidden])]:contents';
+const HOST_RULE =
+  '.\\[\\&\\:not\\(\\[hidden\\]\\)\\]\\:contents:not([hidden]) { display: contents; }';
+
+describe('the new model: presence, layout, split and the Udixio hosts', () => {
+  it('a presence given enterOnAttach: false plays no entry when its element is attached', async () => {
+    const fixture = TestBed.createComponent(TriggersHost);
+    fixture.componentInstance.presence.set({
+      enter: 'parity-rise',
+      enterOnAttach: false,
+    });
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    await settle();
+
+    expect(fixture.componentInstance.starts).toEqual([]);
+    expect(element.getAttribute('data-motion-phase')).toBe('rest');
+    fixture.destroy();
+  });
+
+  it('a changed presence motion updates the attachment in place, and keeps its binding', () => {
+    const fixture = TestBed.createComponent(TriggersHost);
+    fixture.componentInstance.presence.set('parity-rise');
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    const [attachment] = attachmentsOf(element);
+    const binding = getBinding(element, 'presence');
+
+    fixture.componentInstance.presence.set('parity-dip');
+    renderNow(fixture);
+
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+    expect(getBinding(element, 'presence')).toBe(binding);
+    fixture.destroy();
+  });
+
+  it('a static udxMotionPresent="false" hides the element at its first render', () => {
+    const fixture = TestBed.createComponent(StaticAbsentPresenceHost);
+    renderNow(fixture);
+    const element = fixture.nativeElement.querySelector(
+      '[data-testid="el"]',
+    ) as HTMLElement;
+
+    expect(element.hasAttribute('hidden')).toBe(true);
+    expect(element.isConnected).toBe(true);
+    fixture.destroy();
+  });
+
+  it("the presence's restoreFocus takes the focus back when the exit starts with focus inside", async () => {
+    const fixture = TestBed.createComponent(PresenceRestoreFocusHost);
+    renderNow(fixture);
+    const origin = fixture.nativeElement.querySelector(
+      '[data-testid="origin"]',
+    ) as HTMLElement;
+    const field = fixture.nativeElement.querySelector(
+      '[data-testid="field"]',
+    ) as HTMLElement;
+    field.focus();
+    expect(document.activeElement).toBe(field);
+
+    fixture.componentInstance.shown.set(false);
+    renderNow(fixture);
+
+    expect(document.activeElement).toBe(origin);
+    await settle();
+    fixture.destroy();
+  });
+
+  it('shown again during its exit, the element keeps its attachment and does not bind again', () => {
+    const fixture = TestBed.createComponent(PresentFlagHost);
+    fixture.componentInstance.shown.set(true);
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    const [attachment] = attachmentsOf(element);
+    const binding = getBinding(element, 'presence');
+
+    fixture.componentInstance.shown.set(false);
+    renderNow(fixture);
+    fixture.componentInstance.shown.set(true);
+    renderNow(fixture);
+
+    expect(elementOf(fixture)).toBe(element);
+    expect(element.hasAttribute('hidden')).toBe(false);
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+    expect(getBinding(element, 'presence')).toBe(binding);
+    fixture.destroy();
+  });
+
+  it('a bare hidden the author sets on a present element is left to the author', async () => {
+    const fixture = TestBed.createComponent(AuthorHiddenPresenceHost);
+    renderNow(fixture);
+    const element = fixture.nativeElement.querySelector(
+      '[data-testid="el"]',
+    ) as HTMLElement;
+    await settle();
+
+    expect(element.hasAttribute('hidden')).toBe(true);
+    fixture.destroy();
+  });
+
+  it('a layout that takes a udxMotionPresent value of false keeps its element connected, with no presence of its own', () => {
+    const fixture = TestBed.createComponent(LayoutPresentHost);
+    renderNow(fixture);
+    const element = elementOf(fixture);
+
+    fixture.componentInstance.shown.set(false);
+    renderNow(fixture);
+
+    expect(element.isConnected).toBe(true);
+    expect(getBinding(element, 'presence')).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('a layout with no presence completes its removal at once', async () => {
+    const fixture = TestBed.createComponent(LayoutLeaveHost);
+    renderNow(fixture);
+    const element = elementOf(fixture);
+
+    fixture.componentInstance.shown.set(false);
+    renderNow(fixture);
+    await settle();
+
+    expect(element.isConnected).toBe(false);
+    fixture.destroy();
+  });
+
+  it('a split on a change: each new line is cut into its words, and its accessible copy follows', async () => {
+    const piecesOf = (element: HTMLElement) =>
+      Array.from(
+        element.querySelectorAll('[data-udx-piece]'),
+        (piece) => piece.textContent,
+      ).join(' ');
+    const fixture = TestBed.createComponent(SplitChangeHost);
+    renderNow(fixture);
+    const lyric = fixture.nativeElement.querySelector(
+      '[data-testid="lyric"]',
+    ) as HTMLElement;
+    const lines = fixture.componentInstance.lines;
+
+    for (const line of [1, 2, 0]) {
+      fixture.componentInstance.line.set(line);
+      renderNow(fixture);
+      await waitFor(() => piecesOf(lyric) === lines[line]);
+      expect(
+        lyric.querySelector('[data-udx-split-source]')?.textContent?.trim(),
+      ).toBe(lines[line]);
+      expect(lyric.querySelectorAll('[data-udx-split]')).toHaveLength(1);
+    }
+    fixture.destroy();
+  });
+
+  it('a presence on a component declared with no box is attached to its host, which gets no inline style', () => {
+    const fixture = TestBed.createComponent(DeclaredBoxHost);
+    renderNow(fixture);
+    const host = fixture.nativeElement.querySelector(
+      'parity-declared-box',
+    ) as HTMLElement;
+
+    expect(getBinding(host, 'presence')).toBeDefined();
+    expect(host.style.display).toBe('');
+    fixture.destroy();
+  });
+
+  it('a press on udx-button is attached to the button component host, and its trigger is press', async () => {
+    const fixture = TestBed.createComponent(ButtonPressHost);
+    renderNow(fixture);
+    const host = fixture.nativeElement.querySelector(
+      'udx-button',
+    ) as HTMLElement;
+
+    await waitFor(() => getBinding(host, 'press') !== undefined);
+    expect(getBinding(host, 'press')).toBeDefined();
+    expect(
+      attachmentsOf(host).map((attachment) => triggerNamesOf(attachment)),
+    ).toEqual([['press']]);
+    fixture.destroy();
+  });
+
+  it('a change on udx-text-field binds its root, and not its input', () => {
+    const fixture = TestBed.createComponent(TextFieldChangeHost);
+    renderNow(fixture);
+    const host = fixture.nativeElement.querySelector(
+      'udx-text-field',
+    ) as HTMLElement;
+
+    expect(getBinding(host, 'change')).toBeDefined();
+    expect(
+      getBinding(host.querySelector('input') as HTMLElement, 'change'),
+    ).toBeUndefined();
+    fixture.destroy();
+  });
+
+  describe('the Udixio hosts: the state on the host, the pixels on the root', () => {
+    let sheet: HTMLStyleElement;
+    beforeEach(() => {
+      // jest has no Tailwind: the rule the host class compiles to.
+      sheet = document.createElement('style');
+      sheet.textContent = HOST_RULE;
+      document.head.append(sheet);
+    });
+    afterEach(() => sheet.remove());
+
+    it('declares each Udixio host with no box by data-motion-box="child" and a class that yields to [hidden], not by an inline style', () => {
+      const fixture = TestBed.createComponent(ComponentsHost);
+      renderNow(fixture);
+      const hosts = [
+        ...(fixture.nativeElement as HTMLElement).children,
+      ] as HTMLElement[];
+
+      expect(hosts.map((host) => host.localName)).toEqual([
+        'udx-button',
+        'udx-card',
+        'udx-chip',
+        'udx-icon-button',
+        'udx-text-field',
+      ]);
+      for (const host of hosts) {
+        expect(host.getAttribute('data-motion-box')).toBe('child');
+        expect(host.classList.contains(HOST_CLASS)).toBe(true);
+        expect(host.style.display).toBe('');
+        expect(getComputedStyle(host).display).toBe('contents');
+        host.hidden = true;
+        expect(getComputedStyle(host).display).toBe('none');
+      }
+      fixture.destroy();
+    });
+
+    it('[udxMotionPresent] on udx-card: hidden and inert on the host while its exit plays, displayed during it, then hidden; the root is not hidden', async () => {
+      const fixture = TestBed.createComponent(CardPresentHost);
+      renderNow(fixture);
+      const host = fixture.nativeElement.querySelector(
+        'udx-card',
+      ) as HTMLElement;
+      const card = host.firstElementChild as HTMLElement;
+
+      fixture.componentInstance.open.set(false);
+      renderNow(fixture);
+      expect(host.hidden).toBe(true);
+      expect(host.hasAttribute('inert')).toBe(true);
+      expect(host.getAttribute('data-motion-phase')).toBe('exit');
+      expect(card.hidden).toBe(false);
+      expect(card.hasAttribute('inert')).toBe(false);
+      expect(getComputedStyle(host).display).toBe('contents');
+      await waitFor(() => getComputedStyle(host).display === 'none');
+      fixture.destroy();
+    });
+
+    it('[udxMotionPresent]="false" from the first render on udx-card: the host is hidden and not displayed, the root is not hidden', () => {
+      const fixture = TestBed.createComponent(AbsentCardPresenceHost);
+      renderNow(fixture);
+      const host = fixture.nativeElement.querySelector(
+        'udx-card',
+      ) as HTMLElement;
+      const card = host.firstElementChild as HTMLElement;
+
+      expect(host.hidden).toBe(true);
+      expect(getComputedStyle(host).display).toBe('none');
+      expect(card.hidden).toBe(false);
+      fixture.destroy();
+    });
+  });
+
+  it('a holder with an exit stays connected during its exit, then leaves, when a player takes its shared key', async () => {
+    const fixture = TestBed.createComponent(SharedSwapHost);
+    fixture.componentInstance.coverPresence.set('parity-handover');
+    renderNow(fixture);
+    const cover = fixture.nativeElement.querySelector(
+      '[data-testid="cover"]',
+    ) as HTMLElement;
+    await waitFor(() => cover.getAttribute('data-motion-phase') === 'rest');
+
+    fixture.componentInstance.open.set(true);
+    renderNow(fixture);
+    expect(cover.getAttribute('data-motion-phase')).toBe('exit');
+    expect(cover.isConnected).toBe(true);
+    await waitFor(() => !cover.isConnected);
+    expect(attachmentsOf(cover)).toHaveLength(0);
     fixture.destroy();
   });
 });
