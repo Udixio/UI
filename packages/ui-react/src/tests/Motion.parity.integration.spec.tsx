@@ -1,4 +1,4 @@
-import { createRef, useState } from 'react';
+import { createRef, StrictMode, useLayoutEffect, useState } from 'react';
 import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import {
@@ -654,5 +654,543 @@ describe('a bare loop: it attaches and plays, and a live paused change holds and
     rerender(view({ motion: 'parity-lift', paused: false }));
     expect(getBinding(element, 'loop')).toBe(loop);
     expect(loop?.active).toBe(true);
+  });
+});
+
+const LABEL: Record<string, string> = {
+  a: 'Alpha',
+  b: 'Beta',
+  c: 'Gamma',
+  d: 'Delta',
+  x: 'Xi',
+  y: 'Upsilon',
+  z: 'Zeta',
+};
+
+/** A list of entries in a Presence: each entry is a presence, keyed by its id. */
+function Entries({
+  ids,
+  onStart,
+}: {
+  ids: readonly string[];
+  onStart?: (event: MotionStartEvent) => void;
+}) {
+  return (
+    <ul>
+      <Presence>
+        {ids.map((id) => (
+          <Motion
+            key={id}
+            as="li"
+            presence="parity-rise"
+            data-testid={id}
+            onMotionStart={onStart}
+          >
+            {LABEL[id]}
+          </Motion>
+        ))}
+      </Presence>
+    </ul>
+  );
+}
+
+/** The ids of the list items, in the order they are in the DOM. */
+function orderOf(container: ParentNode): string[] {
+  return [...container.querySelectorAll('li')].map(
+    (item) => item.dataset.testid ?? '',
+  );
+}
+
+/** The console errors of a test, without the reports of an environment that has no Web Animations API. */
+function consoleErrors(): unknown[] {
+  return vi
+    .mocked(console.error)
+    .mock.calls.map(([message]) => message)
+    .filter(
+      (message) =>
+        !JSDOM_REPORTS.some((allowed) => allowed.test(String(message))),
+    );
+}
+
+describe('Presence: the children leave in order, once their exits have played', () => {
+  it('a removed child stays in its place among the children that remain, until its exit has played', async () => {
+    const { container, rerender } = render(<Entries ids={['a', 'b', 'c']} />);
+    await waitFor(() =>
+      expect(byTestId(container, 'b').getAttribute('data-motion-phase')).toBe(
+        'rest',
+      ),
+    );
+
+    rerender(<Entries ids={['c']} />);
+
+    expect(orderOf(container)).toEqual(['a', 'b', 'c']);
+    await waitFor(() => expect(orderOf(container)).toEqual(['c']));
+  });
+
+  it('a removed first child, and a run of removed children, keep their order until each exit has played', async () => {
+    const { container, rerender } = render(
+      <Entries ids={['a', 'b', 'c', 'd']} />,
+    );
+    await waitFor(() =>
+      expect(byTestId(container, 'a').getAttribute('data-motion-phase')).toBe(
+        'rest',
+      ),
+    );
+
+    rerender(<Entries ids={['d']} />);
+
+    expect(orderOf(container)).toEqual(['a', 'b', 'c', 'd']);
+    await waitFor(() => expect(orderOf(container)).toEqual(['d']));
+  });
+
+  it('a child added with a removed one takes its place in the order of the children, and the removed one stays after its neighbour', async () => {
+    const { container, rerender } = render(<Entries ids={['a', 'b', 'c']} />);
+
+    rerender(<Entries ids={['x', 'a', 'c']} />);
+
+    expect(orderOf(container)).toEqual(['x', 'a', 'b', 'c']);
+    await waitFor(() => expect(orderOf(container)).toEqual(['x', 'a', 'c']));
+  });
+
+  it('every child added in one render enters in that render', () => {
+    const starts: MotionStartEvent[] = [];
+    const { rerender } = render(
+      <Entries ids={['a']} onStart={(event) => starts.push(event)} />,
+    );
+    starts.length = 0;
+
+    rerender(
+      <Entries
+        ids={['a', 'x', 'y', 'z']}
+        onStart={(event) => starts.push(event)}
+      />,
+    );
+
+    expect(
+      starts.map((event) => [
+        (event.target as HTMLElement).dataset.testid,
+        event.detail.phase,
+      ]),
+    ).toEqual([
+      ['x', 'enter'],
+      ['y', 'enter'],
+      ['z', 'enter'],
+    ]);
+  });
+
+  it('a render with the same children attaches nothing again', async () => {
+    const { container, rerender } = render(<Entries ids={['a', 'b']} />);
+    await waitFor(() =>
+      expect(attachmentsOf(byTestId(container, 'b'))).toHaveLength(1),
+    );
+    const [attachment] = attachmentsOf(byTestId(container, 'b'));
+
+    rerender(<Entries ids={['a', 'b']} />);
+
+    expect(attachmentsOf(byTestId(container, 'b'))).toHaveLength(1);
+    expect(attachmentsOf(byTestId(container, 'b'))[0]).toBe(attachment);
+  });
+
+  it('a single conditional child enters, exits, and enters again', async () => {
+    function Toggled({ open }: { open: boolean }) {
+      return (
+        <Presence>
+          {open && (
+            <Motion
+              key="panel"
+              as="div"
+              presence="parity-rise"
+              data-testid="panel"
+            >
+              Panel
+            </Motion>
+          )}
+        </Presence>
+      );
+    }
+    const { container, rerender } = render(<Toggled open />);
+    await waitFor(() =>
+      expect(attachmentsOf(byTestId(container, 'panel'))).toHaveLength(1),
+    );
+
+    rerender(<Toggled open={false} />);
+    expect(container.querySelector('[data-testid="panel"]')).not.toBeNull();
+    await waitFor(() =>
+      expect(container.querySelector('[data-testid="panel"]')).toBeNull(),
+    );
+
+    rerender(<Toggled open />);
+    const panel = byTestId(container, 'panel');
+    expect(panel.textContent).toBe('Panel');
+    expect(attachmentsOf(panel)).toHaveLength(1);
+    await waitFor(() =>
+      expect(panel.getAttribute('data-motion-phase')).toBe('rest'),
+    );
+  });
+
+  it('a child with no presence in it is removed at once, since it has no exit to wait for', () => {
+    function Plain({ ids }: { ids: readonly string[] }) {
+      return (
+        <ul>
+          <Presence>
+            {ids.map((id) => (
+              <li key={id} data-testid={id}>
+                {id}
+              </li>
+            ))}
+          </Presence>
+        </ul>
+      );
+    }
+    const { container, rerender } = render(<Plain ids={['a', 'b', 'c']} />);
+
+    rerender(<Plain ids={['a', 'c']} />);
+
+    expect(orderOf(container)).toEqual(['a', 'c']);
+  });
+
+  it('a child that holds two presences leaves once both exits have played', async () => {
+    function Holder({ show }: { show: boolean }) {
+      return (
+        <Presence>
+          {show && (
+            <Motion
+              key="card"
+              as="div"
+              presence="parity-rise"
+              data-testid="card"
+            >
+              <Motion as="span" presence="parity-rise" data-testid="inner">
+                Inner
+              </Motion>
+            </Motion>
+          )}
+        </Presence>
+      );
+    }
+    const { container, rerender } = render(<Holder show />);
+    const card = byTestId(container, 'card');
+    const inner = byTestId(container, 'inner');
+    await waitFor(() => expect(attachmentsOf(inner)).toHaveLength(1));
+    const ends: Array<[string, boolean]> = [];
+    inner.addEventListener('motion-end', () =>
+      ends.push(['inner', card.isConnected]),
+    );
+    card.addEventListener('motion-end', () =>
+      ends.push(['card', card.isConnected]),
+    );
+
+    rerender(<Holder show={false} />);
+
+    expect(card.isConnected).toBe(true);
+    await waitFor(() => expect(card.isConnected).toBe(false));
+    // Each exit ended while the card was still in the DOM: the inner one first, the card's own last.
+    expect(ends).toEqual([
+      ['inner', true],
+      ['card', true],
+    ]);
+  });
+
+  it('a present prop on a child hides it in place, and removes it once the child leaves', async () => {
+    function Toggle({
+      visible,
+      listed = true,
+    }: {
+      visible: boolean;
+      listed?: boolean;
+    }) {
+      return (
+        <Presence>
+          {listed && (
+            <Motion
+              key="a"
+              as="div"
+              presence="parity-rise"
+              present={visible}
+              data-testid="a"
+            >
+              Alpha
+            </Motion>
+          )}
+        </Presence>
+      );
+    }
+    const { container, rerender } = render(<Toggle visible />);
+    const a = byTestId(container, 'a');
+    await waitFor(() => expect(attachmentsOf(a)).toHaveLength(1));
+
+    rerender(<Toggle visible={false} />);
+    await waitFor(() => expect(a.hidden).toBe(true));
+    expect(a.isConnected).toBe(true);
+
+    rerender(<Toggle visible />);
+    expect(a.hidden).toBe(false);
+    expect(attachmentsOf(a)).toHaveLength(1);
+
+    rerender(<Toggle visible listed={false} />);
+    await waitFor(() => expect(a.isConnected).toBe(false));
+  });
+
+  it('warns in development about a child without a key, and still renders it', () => {
+    const { getByTestId } = render(
+      <ul>
+        <Presence>
+          <Motion as="li" presence="parity-rise" data-testid="keyless">
+            Keyless
+          </Motion>
+        </Presence>
+      </ul>,
+    );
+
+    expect(getByTestId('keyless').textContent).toBe('Keyless');
+    expect(
+      vi
+        .mocked(console.error)
+        .mock.calls.some(([message]) =>
+          String(message).includes('needs a key'),
+        ),
+    ).toBe(true);
+  });
+
+  it('works in StrictMode: a removed child still plays its exit once, then leaves', async () => {
+    const { container, rerender } = render(
+      <StrictMode>
+        <Entries ids={['a', 'b']} />
+      </StrictMode>,
+    );
+
+    rerender(
+      <StrictMode>
+        <Entries ids={['a']} />
+      </StrictMode>,
+    );
+
+    expect(orderOf(container)).toEqual(['a', 'b']);
+    await waitFor(() => expect(orderOf(container)).toEqual(['a']));
+  });
+
+  it('a child unmounted during its exit detaches, with no React error', async () => {
+    const { container, rerender, unmount } = render(panel(true));
+    const element = byTestId(container, 'el');
+    await waitFor(() => expect(attachmentsOf(element)).toHaveLength(1));
+    rerender(panel(false));
+    expect(element.isConnected).toBe(true);
+
+    unmount();
+
+    expect(element.isConnected).toBe(false);
+    expect(attachmentsOf(element)).toHaveLength(0);
+    await act(async () => {});
+    expect(consoleErrors()).toEqual([]);
+  });
+});
+
+describe('present: the element stays in the DOM, hidden while absent, and its exit holds its display', () => {
+  it('a hidden element keeps its display while its exit plays, then shows again with its entry, on the same attachment', async () => {
+    const starts: MotionStartEvent[] = [];
+    const ends: MotionEndEvent[] = [];
+    const view = (present: boolean) => (
+      <Motion
+        as="div"
+        data-testid="el"
+        presence="parity-rise"
+        present={present}
+        onMotionStart={(event: MotionStartEvent) => starts.push(event)}
+        onMotionEnd={(event: MotionEndEvent) => ends.push(event)}
+      >
+        Panel
+      </Motion>
+    );
+    const { rerender } = render(view(true));
+    const element = screen.getByTestId('el');
+    await waitFor(() => expect(attachmentsOf(element)).toHaveLength(1));
+    const [attachment] = attachmentsOf(element);
+
+    rerender(view(false));
+    expect(element.hidden).toBe(true);
+    expect(element.style.getPropertyPriority('display')).toBe('important');
+    await waitFor(() =>
+      expect(ends.some((event) => event.detail.phase === 'exit')).toBe(true),
+    );
+    expect(screen.getByTestId('el')).toBe(element);
+    expect(element.hidden).toBe(true);
+    expect(element.style.display).toBe('');
+
+    rerender(view(true));
+    expect(element.hidden).toBe(false);
+    expect(starts.at(-1)?.detail).toMatchObject({
+      trigger: 'presence',
+      phase: 'enter',
+    });
+    expect(attachmentsOf(element)).toHaveLength(1);
+    expect(attachmentsOf(element)[0]).toBe(attachment);
+  });
+
+  it('absent from the start, on the server, the element renders hidden with its content', () => {
+    const html = renderToString(
+      <Motion
+        as="nav"
+        presence="parity-rise"
+        present={false}
+        data-testid="menu"
+      >
+        <a href="/docs">Docs</a>
+      </Motion>,
+    );
+    const root = document.createElement('div');
+    root.innerHTML = html;
+
+    const menu = byTestId(root, 'menu');
+    expect(menu.tagName).toBe('NAV');
+    expect(menu.hidden).toBe(true);
+    expect(menu.querySelector('a')?.getAttribute('href')).toBe('/docs');
+  });
+
+  it('an exit that starts with focus inside the element moves focus to restoreFocus', async () => {
+    const back = document.createElement('button');
+    document.body.append(back);
+    function Focus({ shown }: { shown: boolean }) {
+      return (
+        <Motion
+          as="div"
+          data-testid="el"
+          presence="parity-rise"
+          present={shown}
+          restoreFocus={back}
+        >
+          <button type="button">Inside</button>
+        </Motion>
+      );
+    }
+    const { container, rerender } = render(<Focus shown />);
+    await waitFor(() =>
+      expect(attachmentsOf(byTestId(container, 'el'))).toHaveLength(1),
+    );
+    container.querySelector('button')?.focus();
+
+    rerender(<Focus shown={false} />);
+
+    expect(document.activeElement).toBe(back);
+    back.remove();
+  });
+});
+
+describe('a child brought back while its exit runs takes focus, and is not inert', () => {
+  interface FocusRecord {
+    inert?: boolean;
+    focused?: Element | null;
+  }
+
+  /** A list whose layout effect focuses the item `focus` names, as a consumer does right after the render that shows it. */
+  function Focusing({
+    ids,
+    focus,
+    record,
+  }: {
+    ids: readonly string[];
+    focus?: string;
+    record: FocusRecord;
+  }) {
+    useLayoutEffect(() => {
+      if (focus === undefined) return;
+      const item = document.querySelector<HTMLElement>(
+        `[data-testid="${focus}"]`,
+      );
+      record.inert = item?.hasAttribute('inert');
+      item?.focus();
+      record.focused = document.activeElement;
+    });
+    return (
+      <ul>
+        <Presence>
+          {ids.map((id) => (
+            <Motion
+              key={id}
+              as="li"
+              presence="parity-rise"
+              tabIndex={-1}
+              data-testid={id}
+            >
+              {LABEL[id]}
+            </Motion>
+          ))}
+        </Presence>
+      </ul>
+    );
+  }
+
+  /** Removes item `b`, then brings it back in the render that focuses it, before its exit has ended. */
+  async function removeAndBringBack(
+    record: FocusRecord,
+  ): Promise<Element | null> {
+    const { container, rerender } = render(
+      <Focusing ids={['a', 'b']} record={record} />,
+    );
+    await act(() => Promise.resolve());
+
+    rerender(<Focusing ids={['a']} record={record} />);
+    const exiting = container.querySelector('[data-testid="b"]');
+    expect(exiting?.hasAttribute('inert')).toBe(true);
+
+    rerender(<Focusing ids={['a', 'b']} focus="b" record={record} />);
+    return exiting;
+  }
+
+  it('is not inert in the layout effects of the render that brings it back, so focus moves to it', async () => {
+    const record: FocusRecord = {};
+
+    const exiting = await removeAndBringBack(record);
+
+    expect(record.inert).toBe(false);
+    expect(record.focused).toBe(exiting);
+  });
+
+  it('is not inert in the layout effects of the same render under reduced motion', async () => {
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    try {
+      const record: FocusRecord = {};
+
+      const exiting = await removeAndBringBack(record);
+
+      expect(record.inert).toBe(false);
+      expect(record.focused).toBe(exiting);
+    } finally {
+      delete document.documentElement.dataset.motionPolicy;
+    }
+  });
+});
+
+describe('hydrated content under StrictMode plays no entry', () => {
+  it('the painted element dispatches no motion-start', async () => {
+    const starts: MotionStartEvent[] = [];
+    const tree = (
+      <StrictMode>
+        <Motion
+          as="div"
+          data-testid="painted"
+          presence="parity-rise"
+          onMotionStart={(event: MotionStartEvent) => starts.push(event)}
+        >
+          painted
+        </Motion>
+      </StrictMode>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    let root: Root | undefined;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, tree);
+      });
+      const painted = byTestId(container, 'painted');
+      await waitFor(() => expect(attachmentsOf(painted)).toHaveLength(1));
+      await act(async () => {});
+
+      expect(starts).toEqual([]);
+    } finally {
+      await act(async () => root?.unmount());
+      container.remove();
+    }
   });
 });
