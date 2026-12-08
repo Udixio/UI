@@ -5,7 +5,7 @@
  * own motion prop.
  */
 import '@udixio/motion/presets';
-import { Component } from '@angular/core';
+import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { attach, getBinding } from '@udixio/motion';
 import { AnchorPositioner } from '../anchor-positioner/anchor-positioner';
@@ -172,5 +172,60 @@ describe('a Udixio host with no box to give (step E)', () => {
     } finally {
       error.mockRestore();
     }
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [ContextMenu, MenuItem, Motion],
+  template: `
+    <div data-testid="presence" udxPresence="fade">Panel</div>
+    <div data-testid="press" udxPress="press">Panel</div>
+    <udx-context-menu udxPresence="fade" accessibleLabel="Actions">
+      <button contextMenuTrigger type="button">Doc</button>
+      <udx-menu-item label="Rename" />
+    </udx-context-menu>
+  `,
+})
+class ServerMarks {}
+
+describe('the presence mark, as the server writes it', () => {
+  // The mark is read from the mutations of the render, so that a mark written and then taken away in the same test still shows.
+  function marksWritten(render: () => void, root: Node): Element[] {
+    const observer = new MutationObserver(() => undefined);
+    observer.observe(root, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-motion-phase'],
+    });
+    render();
+    const written = observer
+      .takeRecords()
+      .map((record) => record.target as Element);
+    observer.disconnect();
+    return written;
+  }
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+    });
+  });
+
+  it('marks a present host whose presence gives a box', () => {
+    const fixture = TestBed.createComponent(ServerMarks);
+    const root = fixture.nativeElement as HTMLElement;
+    const written = marksWritten(() => fixture.detectChanges(), root);
+    expect(written).toContain(root.querySelector('[data-testid="presence"]'));
+    fixture.destroy();
+  });
+
+  it('writes no mark on a host with no presence, nor on a host with no box to give', () => {
+    const fixture = TestBed.createComponent(ServerMarks);
+    const root = fixture.nativeElement as HTMLElement;
+    const written = marksWritten(() => fixture.detectChanges(), root);
+    expect(written).not.toContain(root.querySelector('[data-testid="press"]'));
+    expect(written).not.toContain(root.querySelector('udx-context-menu'));
+    fixture.destroy();
   });
 });

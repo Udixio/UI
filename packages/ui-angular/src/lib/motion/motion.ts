@@ -73,6 +73,21 @@ const isPresenceForm = (
   );
 
 /**
+ * Whether the element gives a box to its presence, read from the markup alone (a server render reads no style and no reservation):
+ * neither the element nor the box it declares is `data-motion-box="none"`. The box of a `child` is its marked child, else its first.
+ */
+const givesBox = (element: Element): boolean => {
+  const declared = element.getAttribute('data-motion-box');
+  if (declared === 'none') return false;
+  if (declared !== 'child') return true;
+  const box =
+    Array.from(element.children).find((child) =>
+      child.hasAttribute('data-motion-box'),
+    ) ?? element.firstElementChild;
+  return box?.getAttribute('data-motion-box') !== 'none';
+};
+
+/**
  * The presence in its options form, with `enterOnAttach` where the presence sets none. The same content at each render, so that an
  * update compares it as unchanged.
  */
@@ -322,11 +337,14 @@ export class Motion implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const element = this.host.nativeElement;
-    // Rendered on the server, a present element with a presence is marked at rest, so that the browser binds it settled.
-    if (isPlatformServer(this.platformId) && this.present()) {
-      if (this.presence() !== undefined)
-        element.setAttribute('data-motion-phase', 'rest');
-    }
+    // Rendered on the server, a present element that gives a box is marked at rest, so that the browser binds its presence settled.
+    if (
+      isPlatformServer(this.platformId) &&
+      this.present() &&
+      this.presence() !== undefined &&
+      givesBox(element)
+    )
+      element.setAttribute('data-motion-phase', 'rest');
     // An absent element is hidden from its first render, the server's included: it stays in the DOM, and plays no exit.
     if (!this.present() && !element.hasAttribute('hidden'))
       element.setAttribute('hidden', '');
