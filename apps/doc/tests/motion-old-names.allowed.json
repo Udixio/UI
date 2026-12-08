@@ -99,6 +99,11 @@
       "file": "apps/doc/tests/old-names.mjs",
       "id": "spec-field",
       "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/src/lib/motion-glossary.ts",
+      "id": "settled",
+      "reason": "D21: the sequence examples keep Svelte settled until 6/8"
     }
   ],
   "pending": {
@@ -470,7 +475,6 @@
     "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
     "packages/tailwind/README.md": ["data-motion", "old-css", "old-preset"],
     "packages/ui-svelte/README.md": ["motion-string", "old-preset"],
-    "apps/doc/src/lib/motion-glossary.ts": ["settled"],
     "apps/doc/src/components/motion/MotionOptions.astro": ["spec-field"]
   }
 }

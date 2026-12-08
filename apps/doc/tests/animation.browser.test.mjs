@@ -677,7 +677,7 @@ for (const name of browsers) {
         await principle
           .locator('[role="tabpanel"]:not([hidden])')
           .textContent(),
-        /udxMotion="fade"/,
+        /udxPresence="fade"/,
       );
       await principle.getByRole('tab', { name: 'HTML', exact: true }).click();
       assert.equal(await install(), 'npm i @udixio/motion');
@@ -772,9 +772,9 @@ for (const name of browsers) {
         assert.doesNotMatch(source, /defineMotion|verb:|pop/);
         assert.match(source, /import '@udixio\/motion\/presets';/);
         assert.match(source, /\bfade\b/);
-        // Sixteen lines at most, for every framework.
+        // Twenty lines at most, for every framework: React's example, laid out by Prettier, needs its Presence and its key.
         assert.ok(
-          source.split('\n').length <= 16,
+          source.split('\n').length <= 20,
           `the ${framework} example has ${source.split('\n').length} lines`,
         );
         const variant = page.locator(
