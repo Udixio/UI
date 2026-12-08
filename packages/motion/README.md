@@ -593,7 +593,7 @@ await handle.finished; // 'finished' or 'cancelled'
 ```
 
 `binding.handle` is the handle of the latest play. `getSequence(root)` returns the binding of a
-root, and `destroy()` releases the inline styles. In the frameworks: `useMotionSequence` (React),
+root, and `destroy()` releases what its steps hold. In the frameworks: `useMotionSequence` (React),
 `[udxMotionSequence]` (Angular) and the `motionSequence` attachment (Svelte).
 
 Under reduced motion every delay is 0, so the steps play together, each with its reduced render.
