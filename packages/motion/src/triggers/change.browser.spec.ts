@@ -25,6 +25,12 @@ defineMotion('change-pulse', {
   timing: { duration: 400, easing: 'linear' },
 });
 
+// A reverse is seen only where the last keyframe differs from the first: the play goes back to x 0, not on to x 100.
+defineMotion('change-reverse', {
+  keyframes: [{ x: 0 }, { x: 100 }],
+  timing: { duration: 1000, easing: 'linear' },
+});
+
 let root: HTMLElement;
 const made: Attachment[] = [];
 
@@ -359,20 +365,23 @@ describe('detach during a play (C6)', () => {
   });
 });
 
-// X2 (Task 12): the reverse of a change's play ends on its first keyframe, as the in-view one does.
+// X2: the reverse of a change's play ends on its first keyframe, as the in-view one does.
 describe('change: the reverse of the handle ends on the first keyframe (X2)', () => {
-  it('reverse() on the handle of a change play ends on its first keyframe', () => {
+  it('reverse() on the handle of a change play ends on its first keyframe', async () => {
     const el = element();
     const attachment = attached(
-      attach(el, { change: { motion: 'change-slide', watch: 0 } }),
+      attach(el, {
+        change: { motion: 'change-reverse', watch: 0, atEnd: 'keep' },
+      }),
     );
-    attachment.play({ trigger: 'change' });
-    const handle = getBinding(el, 'change')!.handle!;
+    const handle = attachment.play({ trigger: 'change' });
     handle.pause();
-    handle.seek(500);
+    handle.seek(handle.duration / 2);
     handle.reverse();
+    // The end of a reversed play is its time 0, which is the first keyframe: played from there it ends on it (as animate.browser's S11).
     handle.seek(0);
+    handle.play();
+    expect(await handle.finished).toBe('finished');
     expect(translateX(el)).toBeCloseTo(0, 0);
-    expect(getComputedStyle(el).opacity).toBe('1');
   });
 });

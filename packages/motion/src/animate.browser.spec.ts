@@ -18,7 +18,8 @@ import { createSpring, type SpringNumber } from './spring-number.js';
 import './axis-split-entry.js';
 
 /** A length of the computed style, in px. */
-const px = (element: Element, property: string) => parseFloat(getComputedStyle(element).getPropertyValue(property));
+const px = (element: Element, property: string) =>
+  parseFloat(getComputedStyle(element).getPropertyValue(property));
 
 /** The next animation frame. */
 const nextFrame = (): Promise<number> =>
@@ -217,20 +218,42 @@ describe('animateStyle', () => {
   });
 
   it('lasts the duration of a spring token, routed as the verbs route it', () => {
-    const route = resolveWaapiTiming(target, 'spring.fast.effects', 'expressive');
-    if (route === null) throw new Error('the spring has no route in this browser');
-    const handle = animateStyle(target, { opacity: 0.5 }, { timing: 'spring.fast.effects' });
+    const route = resolveWaapiTiming(
+      target,
+      'spring.fast.effects',
+      'expressive',
+    );
+    if (route === null)
+      throw new Error('the spring has no route in this browser');
+    const handle = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { timing: 'spring.fast.effects' },
+    );
     expect(handle.duration).toBe(route.duration);
-    expect(target.getAnimations()[0].effect?.getTiming().duration).toBe(route.duration);
+    expect(target.getAnimations()[0].effect?.getTiming().duration).toBe(
+      route.duration,
+    );
     handle.cancel();
   });
 
   it('multiplies its duration by the motion scale of the element, the token and a raw timing alike', () => {
     target.style.setProperty('--udx-motion-scale', '0.5');
-    const token = animateStyle(target, { opacity: 0.5 }, { timing: 'spring.fast.effects' });
-    expect(token.duration).toBeCloseTo(resolveWaapiTiming(target, 'spring.fast.effects', 'expressive')!.duration * 0.5);
+    const token = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { timing: 'spring.fast.effects' },
+    );
+    expect(token.duration).toBeCloseTo(
+      resolveWaapiTiming(target, 'spring.fast.effects', 'expressive')!
+        .duration * 0.5,
+    );
     token.cancel();
-    const raw = animateStyle(target, { opacity: 0.5 }, { timing: { duration: 1000, easing: 'linear' } });
+    const raw = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { timing: { duration: 1000, easing: 'linear' } },
+    );
     expect(raw.duration).toBe(500);
     expect(target.getAnimations()[0].effect?.getTiming().duration).toBe(500);
     raw.cancel();
@@ -277,11 +300,26 @@ describe('animateStyle', () => {
   });
 
   it('takes the one timing grammar: a duration token with a CSS easing, and milliseconds with an easing token', () => {
-    const mixed = animateStyle(target, { opacity: 0.5 }, { timing: { duration: 'duration.medium2', easing: 'cubic-bezier(0.3, 0, 0, 1)' } });
+    const mixed = animateStyle(
+      target,
+      { opacity: 0.5 },
+      {
+        timing: {
+          duration: 'duration.medium2',
+          easing: 'cubic-bezier(0.3, 0, 0, 1)',
+        },
+      },
+    );
     expect(mixed.duration).toBe(300);
-    expect(target.getAnimations()[0].effect?.getTiming().easing).toBe('cubic-bezier(0.3, 0, 0, 1)');
+    expect(target.getAnimations()[0].effect?.getTiming().easing).toBe(
+      'cubic-bezier(0.3, 0, 0, 1)',
+    );
     mixed.cancel();
-    const ms = animateStyle(target, { opacity: 0.5 }, { timing: { duration: 640, easing: 'easing.linear' } });
+    const ms = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { timing: { duration: 640, easing: 'easing.linear' } },
+    );
     expect(ms.duration).toBe(640);
     expect(target.getAnimations()[0].effect?.getTiming().easing).toBe('linear');
     ms.cancel();
@@ -289,7 +327,11 @@ describe('animateStyle', () => {
 
   it('shows its end frame at once, as one finished animation with no inline value, when the motion scale is 0', async () => {
     target.style.setProperty('--udx-motion-scale', '0');
-    const handle = animateStyle(target, { opacity: 0.5 }, { timing: 'spring.fast.effects' });
+    const handle = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { timing: 'spring.fast.effects' },
+    );
     expect(target.getAnimations()).toHaveLength(1);
     expect(target.getAnimations()[0].playState).toBe('finished');
     expect(writes(target.getAnimations()[0], 'opacity')).toBe(true);
@@ -299,10 +341,15 @@ describe('animateStyle', () => {
   });
 
   it('plays a raw timing as given, and cancel() stops a loop', async () => {
-    const handle = animateStyle(target, [{ opacity: 0 }, { opacity: 1 }], { timing: { duration: 1500, easing: 'linear' }, iterations: Infinity });
+    const handle = animateStyle(target, [{ opacity: 0 }, { opacity: 1 }], {
+      timing: { duration: 1500, easing: 'linear' },
+      iterations: Infinity,
+    });
     expect(handle.duration).toBe(1500);
     expect(target.getAnimations()).toHaveLength(1);
-    expect(target.getAnimations()[0].effect?.getComputedTiming().iterations).toBe(Infinity);
+    expect(
+      target.getAnimations()[0].effect?.getComputedTiming().iterations,
+    ).toBe(Infinity);
     handle.cancel();
     expect(await handle.finished).toBe('cancelled');
     expect(target.getAnimations()).toHaveLength(0);
@@ -310,7 +357,10 @@ describe('animateStyle', () => {
 
   it('holds the first frame of a loop as one finished animation under reduced motion, and runs no motion', async () => {
     document.documentElement.dataset.motionPolicy = 'reduce';
-    const handle = animateStyle(target, [{ opacity: 0 }, { opacity: 1 }], { timing: { duration: 1500, easing: 'linear' }, iterations: Infinity });
+    const handle = animateStyle(target, [{ opacity: 0 }, { opacity: 1 }], {
+      timing: { duration: 1500, easing: 'linear' },
+      iterations: Infinity,
+    });
     expect(handle.duration).toBe(0);
     expect(target.getAnimations()).toHaveLength(1);
     expect(target.getAnimations()[0].playState).toBe('finished');
@@ -338,7 +388,11 @@ describe('animateStyle', () => {
 
   it('waits its delay before it moves, and reports the delay in its handle', () => {
     target.style.width = '0px';
-    const handle = animateStyle(target, { width: '200px' }, { delay: 120, timing: { duration: 1000, easing: 'linear' } });
+    const handle = animateStyle(
+      target,
+      { width: '200px' },
+      { delay: 120, timing: { duration: 1000, easing: 'linear' } },
+    );
     expect(handle.delay).toBe(120);
     expect(handle.duration).toBe(1000);
     handle.pause();
@@ -355,7 +409,11 @@ describe('animateStyle', () => {
   it('places each keyframe at its offset along the motion', () => {
     const handle = animateStyle(
       target,
-      [{ offset: 0, width: '0px' }, { offset: 0.5, width: '100px' }, { offset: 1, width: '40px' }],
+      [
+        { offset: 0, width: '0px' },
+        { offset: 0.5, width: '100px' },
+        { offset: 1, width: '40px' },
+      ],
       { timing: { duration: 1000, easing: 'linear' } },
     );
     handle.pause();
@@ -365,7 +423,12 @@ describe('animateStyle', () => {
   });
 
   it('interpolates a custom property once it is registered', () => {
-    CSS.registerProperty({ name: '--udx-probe', syntax: '<length>', inherits: false, initialValue: '0px' });
+    CSS.registerProperty({
+      name: '--udx-probe',
+      syntax: '<length>',
+      inherits: false,
+      initialValue: '0px',
+    });
     target.style.setProperty('--udx-probe', '0px');
     const handle = animateStyle(target, { '--udx-probe': '100px' });
     freeze(handle, 0.25);
@@ -706,8 +769,12 @@ describe('animateStyle', () => {
   it('an atOnce call with events reports reduced under reduced motion, and not otherwise', () => {
     const seen: string[] = [];
     const listen = (element: HTMLElement) => {
-      element.addEventListener('motion-start', (event) => seen.push(`start ${JSON.stringify(event.detail)}`));
-      element.addEventListener('motion-end', (event) => seen.push(`end ${JSON.stringify(event.detail)}`));
+      element.addEventListener('motion-start', (event) =>
+        seen.push(`start ${JSON.stringify(event.detail)}`),
+      );
+      element.addEventListener('motion-end', (event) =>
+        seen.push(`end ${JSON.stringify(event.detail)}`),
+      );
     };
     document.documentElement.dataset.motionPolicy = 'reduce';
     const reduced = mountElement();
@@ -934,6 +1001,15 @@ describe('animateStyle', () => {
       expect(() =>
         animateStyle(target, { opacity: 0.5 }, { iterations }),
       ).toThrow(RangeError);
+    }
+    expect(claimsOf(target).claims()).toEqual([]);
+  });
+
+  it('S11: a delay that is negative or not finite throws a RangeError before anything is claimed', () => {
+    for (const delay of [-1, NaN, Infinity]) {
+      expect(() => animateStyle(target, { opacity: 0.5 }, { delay })).toThrow(
+        RangeError,
+      );
     }
     expect(claimsOf(target).claims()).toEqual([]);
   });
@@ -1172,8 +1248,12 @@ describe('createSpring', () => {
   it('moves a number to its target, and reports the rest on it once', async () => {
     const updates: number[] = [];
     const onRest = vi.fn();
-    const arrived = new Promise<number>(resolve => onRest.mockImplementation(resolve));
-    const spring = track(createSpring(0, { onUpdate: value => updates.push(value), onRest }));
+    const arrived = new Promise<number>((resolve) =>
+      onRest.mockImplementation(resolve),
+    );
+    const spring = track(
+      createSpring(0, { onUpdate: (value) => updates.push(value), onRest }),
+    );
     spring.to(100);
     expect(await arrived).toBe(100);
     expect(onRest).toHaveBeenCalledTimes(1);
@@ -1186,26 +1266,40 @@ describe('createSpring', () => {
   it('keeps its velocity when the target changes mid-move', async () => {
     let onFrame: ((value: number) => void) | undefined;
     let onMoving: ((value: number) => void) | undefined;
-    const moving = new Promise<number>(resolve => { onMoving = resolve; });
-    const spring = track(createSpring(0, {
-      onUpdate: value => {
-        onFrame?.(value);
-        if (value > 5) onMoving?.(value);
-      },
-    }));
+    const moving = new Promise<number>((resolve) => {
+      onMoving = resolve;
+    });
+    const spring = track(
+      createSpring(0, {
+        onUpdate: (value) => {
+          onFrame?.(value);
+          if (value > 5) onMoving?.(value);
+        },
+      }),
+    );
     spring.to(100);
     expect(await moving).toBeLessThan(50);
     const before = spring.value;
     spring.to(50);
     expect(spring.velocity).toBeGreaterThan(0);
-    const next = new Promise<number>(resolve => { onFrame = resolve; });
+    const next = new Promise<number>((resolve) => {
+      onFrame = resolve;
+    });
     expect(await next).toBeGreaterThan(before);
   });
 
   it('stops where it is, at rest', async () => {
     let onMoving: ((value: number) => void) | undefined;
-    const moving = new Promise<number>(resolve => { onMoving = resolve; });
-    const spring = track(createSpring(0, { onUpdate: value => { if (value > 5) onMoving?.(value); } }));
+    const moving = new Promise<number>((resolve) => {
+      onMoving = resolve;
+    });
+    const spring = track(
+      createSpring(0, {
+        onUpdate: (value) => {
+          if (value > 5) onMoving?.(value);
+        },
+      }),
+    );
     spring.to(100);
     const seen = await moving;
     spring.stop();
@@ -1228,7 +1322,9 @@ describe('createSpring', () => {
   it('reaches its target at once when --udx-motion is none on the document', () => {
     document.documentElement.style.setProperty('--udx-motion', 'none');
     const onRest = vi.fn();
-    const spring = track(createSpring(0, { onUpdate: () => undefined, onRest }));
+    const spring = track(
+      createSpring(0, { onUpdate: () => undefined, onRest }),
+    );
     spring.to(40);
     expect(spring.value).toBe(40);
     expect(onRest).toHaveBeenCalledWith(40);
@@ -1239,11 +1335,18 @@ it.each<[number, number]>([
   [0.5, 50],
   [1, 100],
   [2, 200],
-])('multiplies the delay of animateStyle by the motion scale %s, as its duration', (scale, expected) => {
-  target.style.setProperty('--udx-motion-scale', String(scale));
-  const handle = animateStyle(target, { opacity: 0.5 }, { delay: 100, timing: { duration: 1000, easing: 'linear' } });
-  expect(handle.delay).toBe(expected);
-  expect(handle.duration).toBe(1000 * scale);
-  expect(target.getAnimations()[0].effect?.getTiming().delay).toBe(expected);
-  handle.cancel();
-});
+])(
+  'multiplies the delay of animateStyle by the motion scale %s, as its duration',
+  (scale, expected) => {
+    target.style.setProperty('--udx-motion-scale', String(scale));
+    const handle = animateStyle(
+      target,
+      { opacity: 0.5 },
+      { delay: 100, timing: { duration: 1000, easing: 'linear' } },
+    );
+    expect(handle.delay).toBe(expected);
+    expect(handle.duration).toBe(1000 * scale);
+    expect(target.getAnimations()[0].effect?.getTiming().delay).toBe(expected);
+    handle.cancel();
+  },
+);

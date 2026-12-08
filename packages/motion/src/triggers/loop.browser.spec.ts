@@ -538,6 +538,25 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(getComputedStyle(el).rotate).toBe('none');
   });
 
+  it('a loop that only turns, at a cycle of 100 ms, is not reported: a flash is a change of opacity', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const el = element();
+    attached(
+      el,
+      {
+        loop: {
+          motion: {
+            keyframes: [{ rotate: 0 }, { rotate: 360 }],
+            timing: { duration: 100, easing: 'linear' },
+          },
+          paused: false,
+        },
+      },
+      { development: true },
+    );
+    expect(flashReports(warn)).toHaveLength(0);
+  });
+
   it('takes the kind loop: a legacy loop on the element is left out, and reported', () => {
     const error = vi
       .spyOn(console, 'error')
@@ -715,7 +734,7 @@ describe('the loop trigger: its handle, out of view, reduced motion and detach',
   });
 });
 
-// Tests carried over from the old loop specs (Task 12): the motion scale, the flashes, the views that clip a loop, a band, and a manual play.
+// The loop trigger's motion scale, its flashes, the views that clip it, a band, and a manual play.
 defineMotion('loop-band', {
   keyframes: [{ x: '0%' }, { x: '-50%' }],
   timing: { duration: 20000, easing: 'linear' },

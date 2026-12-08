@@ -406,6 +406,31 @@ describe('playPlan in the browser', () => {
     expect(getComputedStyle(element).opacity).toBe('1');
   });
 
+  it('a slide ends at rest on the spatial spring, which lasts longer than the effects spring of a fade', async () => {
+    const slide = mount();
+    const fade = mount();
+    const moved = play(slide, readKeyframes([{ x: 24 }, { x: 0 }]));
+    const faded = play(fade, readKeyframes([{ opacity: 0 }, { opacity: 1 }]));
+    expect(moved.handle.duration).toBeGreaterThan(faded.handle.duration);
+    expect(await moved.handle.finished).toBe('finished');
+    expect(getComputedStyle(slide).translate).toMatch(/^(none|0px( 0px)?)$/);
+  });
+
+  it('a fade writes its own channel only: the scale, rotate and translate set inline stay as they were', async () => {
+    const element = mount('scale: 2; rotate: 30deg; translate: 5px 6px;');
+    const played = play(
+      element,
+      readKeyframes([{ opacity: 0 }, { opacity: 1 }]),
+    );
+    expect(element.style.scale).toBe('2');
+    expect(element.style.rotate).toBe('30deg');
+    expect(element.style.translate).toBe('5px 6px');
+    expect(await played.handle.finished).toBe('finished');
+    expect(element.style.scale).toBe('2');
+    expect(element.style.rotate).toBe('30deg');
+    expect(element.style.translate).toBe('5px 6px');
+  });
+
   it('without WAAPI the end is written at once, finished resolves, and cancel removes it', async () => {
     const descriptor = Object.getOwnPropertyDescriptor(
       Element.prototype,

@@ -751,9 +751,9 @@ it('once false: an element that leaves the root through the bottom band, where i
   expect(starts.count).toBe(1);
 });
 
-// Tests carried over from the old reveal spec (Task 12): a reveal under reduced motion turned on while it runs, a cascade by rank, a
-// cascade destroyed before its batch, and the reverse of the play of an in-view trigger (X2).
-describe('in-view: the old reveal, carried to the trigger (Task 12)', () => {
+// The in-view trigger under reduced motion turned on while it runs, a cascade by rank, a cascade destroyed before its batch, and the
+// reverse of its play (X2).
+describe('in-view: reduced motion, cascade and reverse', () => {
   /** Scrolls the document so that the element is at the top of the viewport. */
   function toTop(el: Element): void {
     window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY);
@@ -814,14 +814,18 @@ describe('in-view: the old reveal, carried to the trigger (Task 12)', () => {
 
   it('reverse() on the handle of an in-view play ends on its first keyframe (X2)', async () => {
     const element = item();
-    const attachment = attached(attach(element, { inView: 'iv-rise' }));
+    attached(attach(element, { inView: { motion: 'iv-rise', atEnd: 'keep' } }));
     await frames(4);
-    const handle = attachment.play({ trigger: 'in-view' });
+    toTop(element);
+    await frames(4);
+    const handle = getBinding(element, 'in-view')!.handle!;
     handle.pause();
     handle.seek(handle.duration / 2);
-    getBinding(element, 'in-view')!.handle!.reverse();
-    // The end of a reversed play is its time 0, which is the first keyframe (as animate.browser's S11 reads it).
+    handle.reverse();
+    // The end of a reversed play is its time 0, which is the first keyframe: played from there it ends on it (as animate.browser's S11).
     handle.seek(0);
+    handle.play();
+    expect(await handle.finished).toBe('finished');
     expect(getComputedStyle(element).opacity).toBe('0');
     expect(getComputedStyle(element).translate).toBe('0px 24px');
   });

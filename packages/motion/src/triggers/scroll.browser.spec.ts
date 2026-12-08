@@ -183,6 +183,26 @@ it('with no native timeline, the trigger gives the measure, and the measure of c
   }
 });
 
+it('with no native timeline, an attached scroll motion writes nothing inline, and its measure moves it', async () => {
+  vi.stubGlobal('ViewTimeline', undefined);
+  const view = document.documentElement.clientHeight;
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  const inline = el.getAttribute('style');
+  attachments.push(
+    attach(el, { scroll: { motion: 'scroll-parallax', range: 'cover' } }),
+  );
+  expect(await until(() => getBinding(el, 'scroll') !== undefined)).toBe(true);
+  window.scrollTo(0, top - view);
+  await frames(3);
+  const atStart = getComputedStyle(el).translate;
+  // The middle of cover: the top of the element has passed the bottom edge, and its bottom has not left the top edge.
+  window.scrollTo(0, (2 * top + 200 - view) / 2);
+  await until(() => getComputedStyle(el).translate !== atStart);
+  expect(getComputedStyle(el).translate).not.toBe(atStart);
+  expect(el.getAttribute('style')).toBe(inline);
+});
+
 it.runIf(HAS_VIEW_TIMELINE)(
   'the trigger gives a native view timeline for every range, and none for an element given a container',
   () => {
@@ -689,19 +709,23 @@ describe('the measure follows the element, its size and its own window (spec §3
   });
 });
 
-// Carried from the old scrub spec (Task 12): a scroll motion has no handle to pause, play or reverse from script.
-describe('scroll: the binding has no handle (Task 12)', () => {
-  it('a scroll motion has no handle, so no script pauses or reverses it', () => {
+// A scroll motion has no handle to pause, play or reverse from script: a play asked from script is cancelled.
+describe('scroll: the binding has no handle', () => {
+  it('a scroll motion has no handle, and a play from script is cancelled', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const el = document.createElement('div');
-    document.body.append(el);
+    page.append(el);
     const attachment = attach(el, {
       scroll: { motion: 'scroll-parallax', range: 'cover' },
     });
-    try {
-      expect(getBinding(el, 'scroll')?.handle ?? null).toBeNull();
-    } finally {
-      attachment.detach();
-      el.remove();
-    }
+    attachments.push(attachment);
+    expect(await until(() => getBinding(el, 'scroll') !== undefined)).toBe(
+      true,
+    );
+    expect(getBinding(el, 'scroll')?.handle).toBeNull();
+    expect(await attachment.play({ trigger: 'scroll' }).finished).toBe(
+      'cancelled',
+    );
+    warn.mockRestore();
   });
 });
