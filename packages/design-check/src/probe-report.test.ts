@@ -4,6 +4,7 @@ import type { FocusStop, ProbeFinding } from './probe-analysis';
 import type { LayoutFindings } from './layout-checks';
 import type { Measures } from './probe-measure';
 import type { AnimationEntry, SectionInfo } from './probe-page';
+import type { StripOutcome } from './filmstrip-stitch';
 import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
@@ -83,6 +84,7 @@ const run = (
   measures: measuresOf(sections, [stop]),
   findings,
   filmstrip: null,
+  scrollFilmstrip: null,
   traces: null,
 });
 
@@ -410,5 +412,40 @@ describe('formatReport: the animations the scroll pass saw, and the loops that r
     expect(formatReport(probeWith([pulse], [pulse]))).not.toMatch(
       /ran in view/,
     );
+  });
+});
+
+describe('formatReport: the filmstrips', () => {
+  const LOOK = '/project/.udixio/look/';
+  const probeWith = (scrollFilmstrip: StripOutcome): WidthProbe => ({
+    ...run(390),
+    options: { width: 390, dark: false, motion: true, section: null },
+    filmstrip: { file: LOOK + 'filmstrip.png' },
+    scrollFilmstrip,
+  });
+
+  it('names the file the scroll filmstrip wrote, on the line after the load filmstrip', () => {
+    const lines = formatReport(
+      probeWith({ file: LOOK + 'filmstrip-scroll.png' }),
+    ).split('\n');
+    expect(
+      lines[lines.indexOf('filmstrip: ' + LOOK + 'filmstrip.png') + 1],
+    ).toBe('scroll filmstrip: ' + LOOK + 'filmstrip-scroll.png');
+  });
+
+  it('says in one line why the load filmstrip was not written', () => {
+    const lines = formatReport({
+      ...probeWith({ file: LOOK + 'filmstrip-scroll.png' }),
+      filmstrip: { skipped: 'could not be taken: EACCES' },
+    }).split('\n');
+    expect(lines).toContain('filmstrip: none, could not be taken: EACCES');
+  });
+
+  it('says in one line why no scroll filmstrip was written', () => {
+    expect(
+      formatReport(probeWith({ skipped: 'the page does not scroll' })).split(
+        '\n',
+      ),
+    ).toContain('scroll filmstrip: none, the page does not scroll');
   });
 });

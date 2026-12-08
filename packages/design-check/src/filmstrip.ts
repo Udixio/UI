@@ -1,31 +1,13 @@
-// A filmstrip of a page while it loads: frames taken at regular intervals, stitched into one PNG (a grid, each frame
-// labelled with its time) by a second page of the same browser. The frames are the first viewport of the load, or with a
-// section, that section scrolled into view once the page has loaded.
-import { writeFile } from 'node:fs/promises';
+// The load strip of a page: frames of its viewport while it loads (the first viewport, or with a section, that section
+// scrolled into view once the page has loaded), stitched into one PNG (see filmstrip-stitch.ts). The scroll strip is in
+// filmstrip-scroll.ts.
 import type { Page } from 'playwright-core';
-import { gotoPage, MOBILE_MAX_WIDTH, type SectionSpec } from './page-session';
+import { gotoPage, type SectionSpec } from './page-session';
 import type { ProbeWindow } from './probe-page';
+import { type Frame, writeStrip } from './filmstrip-stitch';
 
 export const FRAMES = 8;
 export const DURATION_MS = 4000;
-// The stitched PNG is about this wide, in CSS pixels.
-const STRIP_WIDTH = 1920;
-const COLUMNS = 4;
-const PHONE_COLUMNS = 8;
-// The gap between two tiles of the grid, in CSS pixels.
-const TILE_GAP = 4;
-const STITCH_HEIGHT = 400;
-
-/** One frame of the strip: the time it was taken, in milliseconds from the start of the frames, and its PNG. */
-export interface Frame {
-  time: number;
-  png: Buffer;
-}
-
-export interface StripLayout {
-  columns: number;
-  tileWidth: number;
-}
 
 export interface FilmstripOptions {
   /** The page to read: the frames are taken of it from its first load. */
@@ -35,40 +17,6 @@ export interface FilmstripOptions {
   outFile: string;
   frames?: number;
   durationMs?: number;
-}
-
-/** The HTML of the grid, one labelled tile per frame. */
-export function stripHtml(
-  frames: readonly Frame[],
-  { columns, tileWidth }: StripLayout,
-): string {
-  const tiles = frames
-    .map(
-      ({ time, png }) =>
-        '<figure><img src="data:image/png;base64,' +
-        png.toString('base64') +
-        '"><figcaption>' +
-        time +
-        ' ms</figcaption></figure>',
-    )
-    .join('');
-  return (
-    '<!doctype html><meta charset="utf-8"><style>' +
-    'body{margin:0;background:#222;font:12px/1 monospace;color:#fff}' +
-    '.grid{display:grid;grid-template-columns:repeat(' +
-    columns +
-    ',' +
-    tileWidth +
-    'px);gap:' +
-    TILE_GAP +
-    'px}' +
-    'figure{margin:0;position:relative;outline:1px solid #555}' +
-    'img{display:block;width:100%}' +
-    'figcaption{position:absolute;left:0;top:0;padding:3px 5px;background:#000c}' +
-    '</style><div class="grid">' +
-    tiles +
-    '</div>'
-  );
 }
 
 /**
@@ -87,7 +35,7 @@ export async function captureFilmstrip(
     frames = FRAMES,
     durationMs = DURATION_MS,
   }: FilmstripOptions,
-): Promise<string> {
+): Promise<{ readonly file: string }> {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('the page has no viewport size');
   const interval = durationMs / frames;
@@ -98,25 +46,10 @@ export async function captureFilmstrip(
     const wait = start + index * interval - Date.now();
     if (wait > 0) await page.waitForTimeout(wait);
     const time = Date.now() - start;
-    taken.push({ time, png: await page.screenshot() });
+    taken.push({ label: time + ' ms', png: await page.screenshot() });
   }
-  const columns = viewport.width < MOBILE_MAX_WIDTH ? PHONE_COLUMNS : COLUMNS;
-  const tileWidth = Math.floor(STRIP_WIDTH / columns) - TILE_GAP;
-  const stitcher = await page.context().newPage();
-  try {
-    await stitcher.setViewportSize({
-      width: STRIP_WIDTH,
-      height: STITCH_HEIGHT,
-    });
-    await stitcher.setContent(stripHtml(taken, { columns, tileWidth }));
-    await stitcher.waitForFunction(() =>
-      [...document.images].every((image) => image.complete),
-    );
-    await writeFile(outFile, await stitcher.screenshot({ fullPage: true }));
-  } finally {
-    await stitcher.close();
-  }
-  return outFile;
+  await writeStrip(page, taken, viewport, outFile);
+  return { file: outFile };
 }
 
 // Brings the page to the point the frames start from (see captureFilmstrip): the start of its load, or, with a section,

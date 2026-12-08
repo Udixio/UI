@@ -17,6 +17,7 @@ import { applyAccepted } from './accept';
 import { traceLine, type TraceReport } from './probe-trace';
 import type { AcceptEntry } from './design-config';
 import type { Finding } from './finding';
+import type { StripOutcome } from './filmstrip-stitch';
 
 /** The probe of a project at one width. */
 export interface WidthProbe {
@@ -29,7 +30,10 @@ export interface WidthProbe {
   readonly projectDir: string;
   readonly measures: Measures;
   readonly findings: readonly ProbeFinding[];
-  readonly filmstrip: string | null;
+  /** The load filmstrip, with --filmstrip; null without it. */
+  readonly filmstrip: StripOutcome | null;
+  /** The scroll filmstrip, with --motion and --filmstrip; null without both. */
+  readonly scrollFilmstrip: StripOutcome | null;
   /** The moving elements of the load window, with their paths (see probe-trace); null without --motion. */
   readonly traces: TraceReport | null;
 }
@@ -64,7 +68,14 @@ function firstScreenLine(firstScreen: FirstScreen, width: number): string {
  * widths print them once (see formatReport).
  */
 export function formatMeasures(
-  { options, projectDir, measures, filmstrip, traces }: WidthProbe,
+  {
+    options,
+    projectDir,
+    measures,
+    filmstrip,
+    scrollFilmstrip,
+    traces,
+  }: WidthProbe,
   once = false,
 ): string[] {
   const lines: string[] = [];
@@ -212,8 +223,15 @@ export function formatMeasures(
     if (traces.more > 0)
       lines.push('  ... ' + traces.more + ' more moving elements');
   }
-  if (filmstrip) lines.push('filmstrip: ' + filmstrip);
+  if (filmstrip) lines.push('filmstrip: ' + stripText(filmstrip));
+  if (scrollFilmstrip)
+    lines.push('scroll filmstrip: ' + stripText(scrollFilmstrip));
   return lines;
+}
+
+// What the line of a strip says: the file it wrote, or none and the reason.
+function stripText(strip: StripOutcome): string {
+  return 'file' in strip ? strip.file : 'none, ' + strip.skipped;
 }
 
 // The lines of animations, one per animation (see animationLine). Animations that read the same (the library gives each

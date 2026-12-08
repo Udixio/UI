@@ -1,6 +1,6 @@
 // probe: the command line, then the command against a real server and browser on small static pages (served as the
 // user's dev server is: the commands are pointed at them with --url). Ported from the lab's probe.test.mjs.
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Browser } from 'playwright-core';
@@ -12,7 +12,12 @@ import {
   EXIT_OK,
   EXIT_USAGE,
 } from './exit-codes';
-import { defaultProbeWidths, parseProbeArgs, runProbe } from './probe';
+import {
+  defaultProbeWidths,
+  parseProbeArgs,
+  runProbe,
+  stripNames,
+} from './probe';
 import { MOTION_WINDOW_MS, VISIBILITY_SETTLE_MS } from './probe-measure';
 import { startTestServer, type TestServer } from './test-support/page-server';
 import { recordIo, type RecordedIo } from './test-support/command-io';
@@ -628,15 +633,32 @@ const FILMSTRIP_PAGE = `<!doctype html><html><head><style>
 </section>
 </body></html>`;
 
-// A point of the first tile of the strip (the tile is 476 pixels wide at 1440): inside it, clear of its caption.
-const FIRST_FRAME_POINT = { x: 240, y: 200 };
+// The grid of a strip at 1440 pixels (stripHtml in filmstrip.ts): four frames a row, each 476 pixels wide and 4 apart, and
+// a frame of 1440x900 is 297.5 pixels high. A frame is read at a point of its middle, clear of its caption at the top left.
+const STRIP_COLUMNS = 4;
+const FRAME_PITCH_X = 480;
+const FRAME_PITCH_Y = 301.5;
+const FRAME_POINT = { x: 240, y: 150 };
 
-// The colour of the first frame, as the browser decodes the strip: the PNG is drawn on a canvas and one pixel is read.
-async function firstFrameColour(browser: Browser): Promise<number[]> {
+// The file of the probe's look folder that is named.
+function lookFile(name: string): string {
   if (project === null) throw new Error('the probe ran on no project');
-  const png = await readFile(
-    join(project.dir, '.udixio', 'look', 'filmstrip.png'),
-  );
+  return join(project.dir, '.udixio', 'look', name);
+}
+
+// The colour of a frame of a strip, as the browser decodes the strip: the PNG is drawn on a canvas and one pixel is read.
+async function frameColour(
+  browser: Browser,
+  file: string,
+  index: number,
+): Promise<number[]> {
+  const png = await readFile(file);
+  const point = {
+    x: (index % STRIP_COLUMNS) * FRAME_PITCH_X + FRAME_POINT.x,
+    y: Math.round(
+      Math.floor(index / STRIP_COLUMNS) * FRAME_PITCH_Y + FRAME_POINT.y,
+    ),
+  };
   const page = await browser.newPage();
   try {
     await page.setContent('<canvas></canvas>');
@@ -655,7 +677,7 @@ async function firstFrameColour(browser: Browser): Promise<number[]> {
       },
       {
         src: 'data:image/png;base64,' + png.toString('base64'),
-        ...FIRST_FRAME_POINT,
+        ...point,
       },
     );
   } finally {
@@ -689,7 +711,9 @@ describe('probe --filmstrip takes its frames from the right place', () => {
         '--width',
         '1440',
       ]);
-      expect(colourName(await firstFrameColour(browser))).toBe('red');
+      expect(
+        colourName(await frameColour(browser, lookFile('filmstrip.png'), 0)),
+      ).toBe('red');
     },
     TIMEOUT_MS,
   );
@@ -704,7 +728,279 @@ describe('probe --filmstrip takes its frames from the right place', () => {
         '--section',
         '2',
       ]);
-      expect(colourName(await firstFrameColour(browser))).toBe('green');
+      expect(
+        colourName(await frameColour(browser, lookFile('filmstrip.png'), 0)),
+      ).toBe('green');
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// A page that fits in its first viewport: it does not scroll.
+const SHORT_PAGE =
+  '<!doctype html><html><body><main><section><h1>Short page</h1><p>One screen, no scroll.</p></section></main></body></html>';
+
+describe('stripNames: the names of the strips in the look folder', () => {
+  it('names the load strip and the scroll strip beside it, with the width when the probe reads several widths', () => {
+    expect(stripNames(null)).toEqual({
+      load: 'filmstrip.png',
+      scroll: 'filmstrip-scroll.png',
+    });
+    expect(stripNames(390)).toEqual({
+      load: 'filmstrip-390.png',
+      scroll: 'filmstrip-scroll-390.png',
+    });
+  });
+});
+
+// The scroll filmstrip of FILMSTRIP_PAGE at 1440 (a viewport of 900 pixels): the page is three viewports tall, so it is
+// scrolled from 0 to 1800 in steps of a quarter of the viewport, 225 pixels, and its nine frames end on the blue section.
+// Its section 3, the blue one, is scrolled from 900, where the green section is in view above its top edge, to 1800.
+describe('probe --motion --filmstrip writes a scroll filmstrip beside the load one', () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await launchBrowser();
+  });
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it(
+    'frames the page from its top to its bottom, and names its file beside the load filmstrip',
+    async () => {
+      const { stdout } = await probe(FILMSTRIP_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      const lines = stdout.split('\n');
+      expect(lines).toContain('filmstrip: ' + lookFile('filmstrip.png'));
+      expect(lines).toContain(
+        'scroll filmstrip: ' + lookFile('filmstrip-scroll.png'),
+      );
+      const scroll = lookFile('filmstrip-scroll.png');
+      expect(colourName(await frameColour(browser, scroll, 0))).toBe('red');
+      expect(colourName(await frameColour(browser, scroll, 8))).toBe('blue');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'frames the section named by --section, from the position where its top edge is at the bottom of the viewport',
+    async () => {
+      await probe(FILMSTRIP_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '3',
+      ]);
+      const scroll = lookFile('filmstrip-scroll.png');
+      expect(colourName(await frameColour(browser, scroll, 0))).toBe('green');
+      expect(colourName(await frameColour(browser, scroll, 4))).toBe('blue');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'writes no scroll filmstrip for a page that does not scroll, and says so in one line',
+    async () => {
+      const { stdout } = await probe(SHORT_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, the page does not scroll',
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'says the page does not scroll when a section is named on a page that fits its viewport',
+    async () => {
+      const { stdout } = await probe(SHORT_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '1',
+      ]);
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, the page does not scroll',
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'says a --section that names no element has no scroll filmstrip',
+    async () => {
+      const { stdout } = await probe(FILMSTRIP_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '9',
+      ]);
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, no section 9',
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+});
+
+// FILMSTRIP_PAGE with a hidden section after its last one: a --section that names it finds no box.
+const HIDDEN_SECTION_PAGE = FILMSTRIP_PAGE.replace(
+  '</body>',
+  '<section id="hidden" style="display:none">Hidden</section></body>',
+);
+
+// The gradient page of the contrast test, on a page three viewports tall: its section is scrolled through, so the scroll
+// strip is taken, and the contrast finding of the section stays in the report.
+const TALL_GRADIENT_PAGE = GRADIENT_SECTION_PAGE.replace(
+  '</body>',
+  '<section id="tall" style="height:2000px"></section></body>',
+);
+
+// Three viewports tall, its middle section changes colour as it is scrolled (a scroll-linked animation, on its view
+// timeline): red, then the section that goes from red to blue while it passes through the viewport, then blue.
+const SCROLL_LINKED_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }
+  section { height: 100vh; box-sizing: border-box }
+  #red { background: #f00 }
+  #ramp { animation: ramp linear both; animation-timeline: view() }
+  @keyframes ramp { from { background: #f00 } to { background: #00f } }
+  #blue { background: #00f }
+</style></head><body>
+<section id="red"></section>
+<section id="ramp"></section>
+<section id="blue"></section>
+</body></html>`;
+
+describe('probe --filmstrip and --motion: the strips that cannot be taken, and the motion they frame', () => {
+  let browser: Browser;
+  beforeAll(async () => {
+    browser = await launchBrowser();
+  });
+  afterAll(async () => {
+    await browser.close();
+  });
+
+  it(
+    'writes the load filmstrip alone without --motion: no scroll filmstrip, and no line for it',
+    async () => {
+      const { stdout } = await probe(FILMSTRIP_PAGE, [
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      const lines = stdout.split('\n');
+      expect(lines).toContain('filmstrip: ' + lookFile('filmstrip.png'));
+      expect(lines.some((line) => line.startsWith('scroll filmstrip'))).toBe(
+        false,
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'says a --section that names an element with no box has no scroll filmstrip',
+    async () => {
+      const { stdout } = await probe(HIDDEN_SECTION_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+        '--section',
+        '#hidden',
+      ]);
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, the section has no box',
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'removes the scroll filmstrip an earlier run left, when this run writes none',
+    async () => {
+      const { stdout } = await probe(
+        SHORT_PAGE,
+        ['--motion', '--filmstrip', '--width', '1440'],
+        { '.udixio/look/filmstrip-scroll.png': 'an earlier run' },
+      );
+      expect(stdout.split('\n')).toContain(
+        'scroll filmstrip: none, the page does not scroll',
+      );
+      await expect(stat(lookFile('filmstrip-scroll.png'))).rejects.toThrow();
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'keeps the findings and the exit code when a strip cannot be written, and says why in its line',
+    async () => {
+      const { code, io, stdout } = await probe(
+        TALL_GRADIENT_PAGE,
+        ['--motion', '--filmstrip', '--width', '1440', '--section', '2'],
+        {
+          // A directory where each strip goes: nothing can be written there.
+          '.udixio/look/filmstrip.png/kept': 'a directory',
+          '.udixio/look/filmstrip-scroll.png/kept': 'a directory',
+        },
+      );
+      expect(code, io.err.join('\n')).toBe(EXIT_FINDINGS);
+      expect(stdout).toMatch(
+        /FAIL pixel-contrast page \(section 2\): .*"Lost in the grey" in h2#lost/,
+      );
+      const lines = stdout.split('\n');
+      expect(
+        lines.some((line) =>
+          line.startsWith('filmstrip: none, could not be taken: '),
+        ),
+      ).toBe(true);
+      expect(
+        lines.some((line) =>
+          line.startsWith('scroll filmstrip: none, could not be taken: '),
+        ),
+      ).toBe(true);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'frames the scroll-linked animation at the positions it plays: its intermediate frames differ',
+    async () => {
+      await probe(SCROLL_LINKED_PAGE, [
+        '--motion',
+        '--filmstrip',
+        '--width',
+        '1440',
+      ]);
+      const scroll = lookFile('filmstrip-scroll.png');
+      // The nine frames are at 0, 225, ... 1800 px. A frame is read about 454 px down its viewport, so the animated section
+      // is under the point from 446 px to 1346 px: the frames at 450, 675, 900 and 1125 px show it, each in another colour.
+      const colours: number[][] = [];
+      for (let index = 0; index < 9; index++)
+        colours.push(await frameColour(browser, scroll, index));
+      expect(colourName(colours[0])).toBe('red');
+      expect(colourName(colours[8])).toBe('blue');
+      const playing = new Set(
+        colours.slice(2, 6).map((colour) => colour.join(',')),
+      );
+      expect(playing.size).toBe(4);
     },
     TIMEOUT_MS,
   );
