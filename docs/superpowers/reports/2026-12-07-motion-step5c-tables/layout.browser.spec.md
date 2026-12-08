@@ -1,6 +1,6 @@
 # layout.browser.spec.md (step 5c, Task 13)
 
-Old file: `packages/motion/src/layout.browser.spec.md` · base `9b3f699f` (feat/anime) · carried 63 · removed with 2 · finding 1 · open 0 · total 66 (grep count at the base: 66)
+Old file: `packages/motion/src/layout.browser.spec.md` · base `9b3f699f` (feat/anime) · carried 64 · removed with 2 · finding 0 · open 0 · total 66 (grep count at the base: 66)
 
 | # | Old test | Outcome | New test (file › title), or the row it goes with |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Old file: `packages/motion/src/layout.browser.spec.md` · base `9b3f699f` (feat/
 | 17 | moves nothing when --udx-motion is none on the scope | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › moves nothing when --udx-motion is none on the scope |
 | 18 | follows a change on a neighbour of its row when the scope is an ancestor | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › follows a change on a neighbour of its row when the scope is an ancestor |
 | 19 | destroy() in flight cancels the move and leaves nothing inline; a later change starts nothing | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › destroy() in flight cancels the move and leaves nothing inline; a later change starts nothing |
-| 20 | play() after an unobserved change flies the element from its last measured place | finding | FINDING, see the note below: a manual play of a layout binding (`binding.play()`) has no counterpart in the new model |
+| 20 | play() after an unobserved change flies the element from its last measured place | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › a change of watch made before the observer reports flies the element from where it was, and the flight is the layout handle (the old `play()` is the flush that a `watch` change makes, ruling 2026-12-08, task 13: no `play({ trigger: 'layout' })`) |
 | 21 | an unrelated mutation does not restart a move in flight | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › an unrelated mutation does not restart a move in flight |
 | 22 | only the element whose destination changed is restarted | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › only the element whose destination changed is restarted |
 | 23 | an interrupted move restarts with the velocity it had | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › an interrupted move restarts with the velocity it had |
@@ -72,11 +72,3 @@ Old file: `packages/motion/src/layout.browser.spec.md` · base `9b3f699f` (feat/
 | 66 | retarget on an element removed while it is in flight: the change runs alone, and the flight is left to the next flush | carried | triggers/layout.browser.spec.ts › carried from layout.browser.spec.ts: the layout trigger flies an element as the old verb did › retarget on an element removed while it is in flight: the change runs alone, and the flight is left to the next flush |
 
 
-## Finding (not ruled): a manual play of a layout
-
-Row 541 (`play() after an unobserved change flies the element from its last measured place`) drives `binding.play()` on a layout motion: the old `MotionBinding` flies the element from the place it was last measured, on demand. The new model has no such play. `Attachment.play()` takes a motion, and `play({ trigger })` replays only a trigger that replays (`change`, `inView`, `presence`); a `layout` trigger has no handle to play.
-
-Two options for the designer (nothing is deleted until ruled):
-
-1. A replay for the layout trigger (`play({ trigger: 'layout' })`), which flies the element from its last measured place. This adds a replay to a trigger, so it is a feature decision.
-2. The removal stands, with the test's behaviour (a flight that starts from the last measured place when a change went unobserved) tested through a plain DOM change instead, as a new case.
