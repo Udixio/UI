@@ -14689,7 +14689,7 @@
           "type": "{ settled?: boolean; development?: boolean }",
           "optional": true,
           "default": "{}",
-          "description": "`settled` binds an appear sequence without playing it; `development` reports mistakes.",
+          "description": "`settled` binds an appear sequence without playing it; `development` is accepted and not read: a step's reports are the registry's, made in a development build.",
           "fields": [
             {
               "name": "settled",

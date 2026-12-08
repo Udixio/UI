@@ -1,15 +1,41 @@
+import { BUILT_IN_FACTS } from './built-in-triggers.js';
+import { claimsOf, type ClaimListeners, type HeldClaim } from './claims.js';
 import { composeHandles, endOf, seekToEnd, settledHandle } from './compose.js';
 import type { MotionHandle, VisualFrame } from './contract.js';
-import { assertName, kindOf, validateMotionSpec, type LegacySpec } from './define-motion.js';
+import {
+  assertName,
+  validateMotionSpec,
+  validateVerblessSpec,
+  type MotionReading,
+} from './define-motion.js';
+import type { VerblessSpec } from './definition-store.js';
 import { provideSequences } from './feature-loader.js';
+import { channelsOf } from './keyframes.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
-import { type MotionValidationCode, validateMotionDocument } from './manifest-validation.js';
+import type { MotionValidationCode } from './manifest-validation.js';
+import { playManual, sourceOf } from './manual-play.js';
 import type { ReducedRender } from './motion-spec.js';
 import { timeScaleIn } from './motion-style.js';
-import { paintFrame, playMotion, releaseOwned } from './play.js';
-import { resolveSequence, sequenceDefinitions, sequenceListeners } from './registries.js';
-import { getMotionRuntime, retainMotionRuntime, type MotionRuntime } from './runtime.js';
-import { staggerCap, staggerDelay, staggerStep, visualRanks, type StaggerOptions } from './stagger.js';
+import { readMotion } from './read-motion.js';
+import { readReducedWord } from './reduced-form.js';
+import {
+  resolveSequence,
+  sequenceDefinitions,
+  sequenceListeners,
+} from './registries.js';
+import {
+  getMotionRuntime,
+  retainMotionRuntime,
+  type MotionRuntime,
+} from './runtime.js';
+import {
+  staggerCap,
+  staggerDelay,
+  staggerStep,
+  visualRanks,
+  type StaggerOptions,
+} from './stagger.js';
+import { AT_ONCE_PLAN } from './timing-plan.js';
 import type { Timing } from './tokens.js';
 import { watchView } from './viewport.js';
 
@@ -78,7 +104,14 @@ type Token = NonNullable<SequenceStep['stagger']>;
 
 const TOKENS: readonly Token[] = ['tight', 'normal', 'loose'];
 const VERBS: readonly string[] = ['appear', 'reveal'];
-const STEP_FIELDS = ['keyframes', 'timing', 'reduced', 'stagger', 'origin', 'at'] as const;
+const STEP_FIELDS = [
+  'keyframes',
+  'timing',
+  'reduced',
+  'stagger',
+  'origin',
+  'at',
+] as const;
 /** Whether a key is a field a step plays (`STEP_FIELDS`). */
 function isStepField(key: string): key is (typeof STEP_FIELDS)[number] {
   return (STEP_FIELDS as readonly string[]).includes(key);
@@ -90,43 +123,77 @@ const bindings = new WeakMap<Element, SequenceBinding>();
 function tokenOf(at: string): Token | undefined {
   if (!at.startsWith('+=')) return undefined;
   const token = at.slice(2);
-  return TOKENS.find(each => each === token);
+  return TOKENS.find((each) => each === token);
 }
 
 type Issue = { path: string; code: MotionValidationCode };
 
 /** The issues of a sequence spec, step by step; an empty list when it is valid. */
 function issuesOf(spec: unknown): Issue[] {
-  if (typeof spec !== 'object' || spec === null || Array.isArray(spec)) return [{ path: '', code: 'type' }];
+  if (typeof spec !== 'object' || spec === null || Array.isArray(spec))
+    return [{ path: '', code: 'type' }];
   const record = spec as Record<string, unknown>;
   const issues: Issue[] = [];
-  for (const key of Object.keys(record)) if (key !== 'verb' && key !== 'steps') issues.push({ path: `/${key}`, code: 'unknown_field' });
-  if (record.verb !== undefined && !(typeof record.verb === 'string' && VERBS.includes(record.verb)))
-    issues.push({ path: '/verb', code: typeof record.verb === 'string' ? 'invalid_value' : 'type' });
+  for (const key of Object.keys(record))
+    if (key !== 'verb' && key !== 'steps')
+      issues.push({ path: `/${key}`, code: 'unknown_field' });
+  if (
+    record.verb !== undefined &&
+    !(typeof record.verb === 'string' && VERBS.includes(record.verb))
+  )
+    issues.push({
+      path: '/verb',
+      code: typeof record.verb === 'string' ? 'invalid_value' : 'type',
+    });
   const steps = record.steps;
-  if (typeof steps !== 'object' || steps === null || Array.isArray(steps)) return [...issues, { path: '/steps', code: 'type' }];
+  if (typeof steps !== 'object' || steps === null || Array.isArray(steps))
+    return [...issues, { path: '/steps', code: 'type' }];
   const names = Object.keys(steps);
   if (names.length === 0) issues.push({ path: '/steps', code: 'empty' });
   names.forEach((name, index) => {
     const base = `/steps/${name}`;
-    if (!NAME_PATTERN.test(name)) issues.push({ path: base, code: 'invalid_value' });
+    if (!NAME_PATTERN.test(name))
+      issues.push({ path: base, code: 'invalid_value' });
     const step = (steps as Record<string, unknown>)[name];
     if (typeof step !== 'object' || step === null || Array.isArray(step)) {
       issues.push({ path: base, code: 'type' });
       return;
     }
-    const fields = Object.fromEntries(Object.entries(step).filter(([key, value]) => value !== undefined && key !== 'at'));
+    const fields = Object.fromEntries(
+      Object.entries(step).filter(
+        ([key, value]) => value !== undefined && key !== 'at',
+      ),
+    );
     // A step plays the fields of STEP_FIELDS and no others: whatever an appear motion takes, the rest is refused here,
     // so that canonicalStep never drops a field the author wrote (a verb, split, exit, iterations, delay...).
-    for (const key of Object.keys(fields)) if (!isStepField(key)) issues.push({ path: `${base}/${key}`, code: 'unknown_field' });
-    const played = Object.fromEntries(Object.entries(fields).filter(([key]) => isStepField(key)));
-    // The step is validated as an appear motion: its verb is not written by the author, and its `at` belongs to the sequence.
-    const result = validateMotionDocument({ version: motionManifestBase.version, spec: { ...played, verb: 'appear' } });
-    if (!result.valid) for (const error of result.errors) issues.push({ path: error.path.replace(/^\/spec/, base), code: error.code });
+    for (const key of Object.keys(fields))
+      if (!isStepField(key))
+        issues.push({ path: `${base}/${key}`, code: 'unknown_field' });
+    const played = Object.fromEntries(
+      Object.entries(fields).filter(([key]) => isStepField(key)),
+    );
+    // The cascade and the reduced form are the step's own words, checked against the manifest's domains.
+    if (
+      played.reduced !== undefined &&
+      !APPEAR_RENDERS.includes(String(played.reduced))
+    )
+      issues.push({ path: `${base}/reduced`, code: 'invalid_value' });
+    if (
+      played.stagger !== undefined &&
+      !STAGGER_TOKENS.includes(String(played.stagger))
+    )
+      issues.push({ path: `${base}/stagger`, code: 'invalid_value' });
+    if (played.origin !== undefined && !ORIGINS.includes(String(played.origin)))
+      issues.push({ path: `${base}/origin`, code: 'invalid_value' });
+    // The step is validated as a motion without a verb: the author writes none, and its `at` belongs to the sequence.
+    for (const issue of validateVerblessSpec(motionFieldsOf(played)))
+      issues.push(issueOf(issue, base));
     const at = (step as { at?: unknown }).at;
     if (at !== undefined) {
-      if (typeof at !== 'string') issues.push({ path: `${base}/at`, code: 'type' });
-      else if (!names.slice(0, index).includes(at) && tokenOf(at) === undefined) issues.push({ path: `${base}/at`, code: 'invalid_value' });
+      if (typeof at !== 'string')
+        issues.push({ path: `${base}/at`, code: 'type' });
+      else if (!names.slice(0, index).includes(at) && tokenOf(at) === undefined)
+        issues.push({ path: `${base}/at`, code: 'invalid_value' });
     }
   });
   return issues;
@@ -137,11 +204,21 @@ function issuesOf(spec: unknown): Issue[] {
  * spec (`validateMotionSpec`), frozen at every level. Structurally equal steps give equal canonical steps.
  */
 function canonicalStep(step: SequenceStep): Readonly<SequenceStep> {
-  const fields = Object.fromEntries(Object.entries(step).filter(([key, value]) => value !== undefined && key !== 'at'));
-  const motion = validateMotionSpec({ ...fields, verb: 'appear' }) as unknown as Record<string, unknown>;
+  const fields = Object.fromEntries(
+    Object.entries(step).filter(
+      ([key, value]) => value !== undefined && key !== 'at',
+    ),
+  );
+  const motion = validateMotionSpec(
+    motionFieldsOf(fields),
+  ) as unknown as Record<string, unknown>;
   const copy: Record<string, unknown> = {};
   for (const field of STEP_FIELDS) {
-    const value = field === 'at' ? step.at : motion[field];
+    // The motion's keyframes and timing are canonical; the step's own words and its reduced form are kept as written.
+    const value =
+      field === 'keyframes' || field === 'timing'
+        ? motion[field]
+        : step[field as keyof SequenceStep];
     if (value !== undefined) copy[field] = value;
   }
   return Object.freeze(copy) as Readonly<SequenceStep>;
@@ -155,8 +232,12 @@ function canonicalOf(spec: SequenceSpec): Readonly<SequenceSpec> {
       `Invalid sequence spec: ${issues.map(({ path, code }) => `${path}: ${code}`).join('; ')}`,
     );
   const steps: Record<string, Readonly<SequenceStep>> = {};
-  for (const [name, step] of Object.entries(spec.steps)) steps[name] = canonicalStep(step);
-  return Object.freeze({ verb: spec.verb ?? 'appear', steps: Object.freeze(steps) });
+  for (const [name, step] of Object.entries(spec.steps))
+    steps[name] = canonicalStep(step);
+  return Object.freeze({
+    verb: spec.verb ?? 'appear',
+    steps: Object.freeze(steps),
+  });
 }
 
 /**
@@ -166,14 +247,20 @@ function canonicalOf(spec: SequenceSpec): Readonly<SequenceSpec> {
  * @param spec - The verb and the named steps.
  * @returns The reference of the definition.
  */
-export function defineSequence<N extends string>(name: N, spec: SequenceSpec): SequenceRef<N> {
+export function defineSequence<N extends string>(
+  name: N,
+  spec: SequenceSpec,
+): SequenceRef<N> {
   assertName(name, 'Sequence name');
   const canonical = canonicalOf(spec);
   const registry = sequenceDefinitions();
   const existing = registry.get(name);
   if (existing) {
-    if (JSON.stringify(existing.spec) === JSON.stringify(canonical)) return existing as SequenceRef<N>;
-    throw new Error(`Sequence "${name}" is already defined with a different spec`);
+    if (JSON.stringify(existing.spec) === JSON.stringify(canonical))
+      return existing as SequenceRef<N>;
+    throw new Error(
+      `Sequence "${name}" is already defined with a different spec`,
+    );
   }
   const ref = Object.freeze({ name, spec: canonical });
   registry.set(name, ref);
@@ -196,25 +283,97 @@ export function getSequence(root: Element): SequenceBinding | undefined {
   return bindings.get(root);
 }
 
-/** The appear motion a step plays: the step without its `at`, validated and canonical. */
-function motionOf(step: Readonly<SequenceStep>): Readonly<LegacySpec> {
-  const fields = Object.fromEntries(Object.entries(step).filter(([key]) => key !== 'at'));
-  return validateMotionSpec({ verb: 'appear', ...fields });
+/** The reduced form of a step that names none: the one an appear motion takes, as the manifest gives it. */
+const APPEAR_REDUCED = motionManifestBase.defaults.appear.reduced;
+
+/** The reduced words a step takes, those of an appear motion. */
+const APPEAR_RENDERS: readonly string[] = (
+  motionManifestBase.spec.reducedValues as Record<string, readonly string[]>
+).appear;
+
+/** The cascade's tokens and origins, as the manifest names them. */
+const STAGGER_TOKENS: readonly string[] = motionManifestBase.domains.stagger;
+const ORIGINS: readonly string[] = motionManifestBase.domains.origin;
+
+/** The fields a step takes that are its own, not a motion's: its `at`, and its cascade (`stagger`, `origin`). */
+const OWN_FIELDS: readonly string[] = ['at', 'stagger', 'origin'];
+
+/** A step's fields as a motion without a verb: the fields that are not the step's own, with `instant` read as the word `end`. */
+function motionFieldsOf(
+  fields: Record<string, unknown>,
+): Readonly<VerblessSpec> {
+  const motion = Object.fromEntries(
+    Object.entries(fields).filter(([key]) => !OWN_FIELDS.includes(key)),
+  );
+  if (motion.reduced !== undefined)
+    motion.reduced = readReducedWord(String(motion.reduced)) ?? motion.reduced;
+  // The validator reads what the fields hold: a field it refuses is refused there, with its path.
+  return motion as Readonly<VerblessSpec>;
+}
+
+/** A step read as a motion without a verb: the step without its `at`, and its reduced form, the appear one when it names none. */
+function readingOf(name: string, step: Readonly<SequenceStep>): MotionReading {
+  const fields = Object.fromEntries(
+    Object.entries(step).filter(
+      ([key, value]) => key !== 'at' && value !== undefined,
+    ),
+  );
+  const read = readMotion({
+    reduced: APPEAR_REDUCED,
+    ...motionFieldsOf(fields),
+  });
+  if (read === undefined || read.frames === null)
+    throw new TypeError(`Sequence step "${name}" is not a motion`);
+  return read;
+}
+
+/** The reading of each step of a sequence, read once when it is bound. */
+function readingsOf(ref: SequenceRef): Readonly<Record<string, MotionReading>> {
+  return Object.fromEntries(
+    Object.entries(ref.spec.steps).map(([name, step]) => [
+      name,
+      readingOf(name, step),
+    ]),
+  );
+}
+
+/** A validator issue, `/spec/<path>: <code>`, as an issue of the sequence at the path of its step. */
+function issueOf(issue: string, base: string): Issue {
+  const [, path, code] = /^(\/spec[^:]*): ([a-z_]+)/.exec(issue) ?? [
+    '',
+    '/spec',
+    'type',
+  ];
+  return {
+    path: path.replace(/^\/spec/, base),
+    code: code as MotionValidationCode,
+  };
 }
 
 /** Whether a sequence nested between the element and the root owns the element. */
 function ownedByNested(element: HTMLElement, root: HTMLElement): boolean {
-  for (let ancestor = element.parentElement; ancestor && ancestor !== root; ancestor = ancestor.parentElement) {
+  for (
+    let ancestor = element.parentElement;
+    ancestor && ancestor !== root;
+    ancestor = ancestor.parentElement
+  ) {
     const names = (ancestor.getAttribute('data-motion') ?? '').split(/\s+/);
-    if (names.some(name => resolveSequence(name) !== undefined)) return true;
+    if (names.some((name) => resolveSequence(name) !== undefined)) return true;
   }
   return false;
 }
 
 /** The elements of each step, in document order: the descendants of the root that carry the step, minus those a nested sequence owns. */
-function membersOf(root: HTMLElement, names: readonly string[]): Map<string, HTMLElement[]> {
-  const members = new Map<string, HTMLElement[]>(names.map((name): [string, HTMLElement[]] => [name, []]));
-  for (const element of root.querySelectorAll<HTMLElement>('[data-motion-step]')) {
+function membersOf(
+  root: HTMLElement,
+  names: readonly string[],
+): Map<string, HTMLElement[]> {
+  const members = new Map<string, HTMLElement[]>(
+    names.map((name): [string, HTMLElement[]] => [name, []]),
+  );
+  for (const element of root.querySelectorAll<HTMLElement>(
+    '[data-motion-step]',
+  )) {
     const list = members.get(element.getAttribute('data-motion-step') ?? '');
     if (list && !ownedByNested(element, root)) list.push(element);
   }
@@ -226,23 +385,64 @@ function membersOf(root: HTMLElement, names: readonly string[]): Map<string, HTM
  * before it has ended, which is the latest end of the steps before. The step of a token is multiplied by the motion scale,
  * as the durations are.
  */
-function startOf(step: Readonly<SequenceStep>, index: number, names: readonly string[], starts: readonly number[], ends: readonly number[], style: CSSStyleDeclaration): number {
+function startOf(
+  step: Readonly<SequenceStep>,
+  index: number,
+  names: readonly string[],
+  starts: readonly number[],
+  ends: readonly number[],
+  style: CSSStyleDeclaration,
+): number {
   const previous = index - 1;
   const at = step.at;
   if (at === undefined) return Math.max(0, ...ends);
   const token = tokenOf(at);
-  if (token !== undefined) return (previous >= 0 ? starts[previous] : 0) + staggerStep(style, token) * timeScaleIn(style);
+  if (token !== undefined)
+    return (
+      (previous >= 0 ? starts[previous] : 0) +
+      staggerStep(style, token) * timeScaleIn(style)
+    );
   const earlier = names.indexOf(at);
-  return earlier >= 0 && earlier < index ? starts[earlier] : Math.max(0, ...ends);
+  return earlier >= 0 && earlier < index
+    ? starts[earlier]
+    : Math.max(0, ...ends);
 }
 
 /** The delay of each element of a cascade within its step: its visual rank times the step of the token, capped, both multiplied by the motion scale. */
-function cascadeOf(elements: HTMLElement[], stagger: Token, origin: NonNullable<SequenceStep['origin']>, style: CSSStyleDeclaration): number[] {
-  const ranks = visualRanks(elements.map(element => element.getBoundingClientRect()), origin);
+function cascadeOf(
+  elements: HTMLElement[],
+  stagger: Token,
+  origin: NonNullable<SequenceStep['origin']>,
+  style: CSSStyleDeclaration,
+): number[] {
+  const ranks = visualRanks(
+    elements.map((element) => element.getBoundingClientRect()),
+    origin,
+  );
   const scale = timeScaleIn(style);
   const interval = staggerStep(style, stagger) * scale;
   const cap = staggerCap(style) * scale;
-  return ranks.map(rank => staggerDelay(rank, interval, cap));
+  return ranks.map((rank) => staggerDelay(rank, interval, cap));
+}
+
+/** What a binding plays with: its owner, the hold each waiting element is in, the reading of each step, and the elements it has claimed. */
+interface Playing {
+  readonly owner: object;
+  readonly holds: Map<HTMLElement, HeldClaim>;
+  readonly readings: Readonly<Record<string, MotionReading>>;
+  readonly claimed: Set<HTMLElement>;
+}
+
+/**
+ * The listeners of a step's play: none. A step is not a play of a trigger, so it sends no `motion-start` or `motion-end`; a
+ * sequence's events come with its surface, which is not part of this model yet.
+ */
+const SILENT: ClaimListeners = {};
+
+/** Releases the hold an element waited in, now that its step plays: the play of the step has replaced it. */
+function releaseHold(playing: Playing, element: HTMLElement): void {
+  playing.holds.get(element)?.release();
+  playing.holds.delete(element);
 }
 
 /**
@@ -250,26 +450,48 @@ function cascadeOf(elements: HTMLElement[], stagger: Token, origin: NonNullable<
  * element is played with its own delay; a step ends when its last element ends, and a step without `at` starts when
  * everything before it has ended. Under reduced motion every delay is 0.
  */
-function playTimeline(root: HTMLElement, ref: SequenceRef, runtime: MotionRuntime, development: boolean): MotionHandle {
+function playTimeline(
+  root: HTMLElement,
+  ref: SequenceRef,
+  runtime: MotionRuntime,
+  playing: Playing,
+): MotionHandle {
   const steps = ref.spec.steps;
   const names = Object.keys(steps);
   const members = membersOf(root, names);
-  const style = (root.ownerDocument.defaultView ?? window).getComputedStyle(root);
+  const style = (root.ownerDocument.defaultView ?? window).getComputedStyle(
+    root,
+  );
   const reduced = runtime.policy.reduced;
   const starts: number[] = [];
   const ends: number[] = [];
   const handles: MotionHandle[] = [];
   names.forEach((name, index) => {
     const step = steps[name];
-    const start = reduced ? 0 : startOf(step, index, names, starts, ends, style);
+    const start = reduced
+      ? 0
+      : startOf(step, index, names, starts, ends, style);
     const elements = members.get(name) ?? [];
     const stagger = step.stagger;
-    const offsets = reduced || stagger === undefined ? elements.map(() => 0) : cascadeOf(elements, stagger, step.origin ?? 'first', style);
-    const motion = motionOf(step);
+    const offsets =
+      reduced || stagger === undefined
+        ? elements.map(() => 0)
+        : cascadeOf(elements, stagger, step.origin ?? 'first', style);
     let end = start;
     elements.forEach((element, position) => {
-      const delay = start + offsets[position];
-      const handle = playMotion(element, motion, { direction: 'forward', carry: false, runtime, development, delay });
+      playing.claimed.add(element);
+      const handle = playManual(
+        {
+          element,
+          claims: claimsOf(element),
+          delay: start + offsets[position],
+          events: SILENT,
+        },
+        playing.owner,
+        playing.readings[name],
+        'release',
+      );
+      releaseHold(playing, element);
       handles.push(handle);
       end = Math.max(end, endOf(handle));
     });
@@ -283,19 +505,29 @@ function playTimeline(root: HTMLElement, ref: SequenceRef, runtime: MotionRuntim
  * Bind a sequence to a root: `appear` plays when bound unless `settled`, `reveal` when the root enters the view.
  * @param root - The element whose `data-motion-step` children play the steps.
  * @param source - A sequence definition, or the name of a defined sequence.
- * @param options - `settled` binds an appear sequence without playing it; `development` reports mistakes.
+ * @param options - `settled` binds an appear sequence without playing it; `development` is accepted and not read: a step's reports are the registry's, made in a development build.
  * @returns The binding: one `handle` for the whole choreography, `play`, `destroy`.
  */
-export function sequence(root: HTMLElement, source: SequenceRef | string, options: { settled?: boolean; development?: boolean } = {}): SequenceBinding {
+export function sequence(
+  root: HTMLElement,
+  source: SequenceRef | string,
+  options: { settled?: boolean; development?: boolean } = {},
+): SequenceBinding {
   const found = typeof source === 'string' ? resolveSequence(source) : source;
   if (!found) throw new Error(`Unknown sequence "${source}"`);
   const ref: SequenceRef = found;
   getSequence(root)?.destroy();
-  const development = options.development ?? false;
   const runtime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
   const steps = ref.spec.steps;
+  const names = Object.keys(steps);
   const reveal = ref.spec.verb === 'reveal';
+  const playing: Playing = {
+    owner: {},
+    holds: new Map(),
+    readings: readingsOf(ref),
+    claimed: new Set(),
+  };
   let current: MotionHandle | null = null;
   let destroyed = false;
   let initial = true;
@@ -313,10 +545,27 @@ export function sequence(root: HTMLElement, source: SequenceRef | string, option
     unwatch = undefined;
   }
 
-  /** Every element waits in the first frame of its step, out of sight. */
+  /** Every element waits in the first frame of its step, out of sight: a hold of the registry, released when its step plays. */
   function holdFirstFrames() {
-    const members = membersOf(root, Object.keys(steps));
-    for (const [name, step] of Object.entries(steps)) for (const element of members.get(name) ?? []) paintFrame(element, step.keyframes[0], kindOf('appear'));
+    for (const [name, elements] of membersOf(root, names)) {
+      const frame = playing.readings[name].frames[0];
+      for (const element of elements) {
+        if (playing.holds.has(element)) continue;
+        playing.claimed.add(element);
+        const source = sourceOf(
+          'sequence',
+          BUILT_IN_FACTS.manual.level,
+          playing.owner,
+          undefined,
+        );
+        playing.holds.set(
+          element,
+          claimsOf(element).hold(source, [frame], AT_ONCE_PLAN, {
+            atOnce: channelsOf([frame]),
+          }),
+        );
+      }
+    }
   }
 
   /** Cancel what runs, then play the whole sequence from its start. */
@@ -324,7 +573,7 @@ export function sequence(root: HTMLElement, source: SequenceRef | string, option
     const previous = current;
     current = null;
     previous?.cancel();
-    current = playTimeline(root, ref, runtime, development);
+    current = playTimeline(root, ref, runtime, playing);
     return current;
   }
 
@@ -375,13 +624,9 @@ export function sequence(root: HTMLElement, source: SequenceRef | string, option
       stopWatching();
       current?.cancel();
       current = null;
-      const members = membersOf(root, Object.keys(steps));
-      for (const [name, step] of Object.entries(steps)) {
-        const fields = new Set<keyof VisualFrame>(step.keyframes.flatMap(frame => Object.keys(frame) as (keyof VisualFrame)[]));
-        // An appear writes opacity too, for its reduced fade.
-        if (!reveal) fields.add('opacity');
-        for (const element of members.get(name) ?? []) releaseOwned(element, fields, kindOf('appear'));
-      }
+      for (const element of playing.claimed)
+        claimsOf(element).forget(playing.owner);
+      playing.holds.clear();
       if (bindings.get(root) === binding) bindings.delete(root);
       releaseRuntime();
     },
