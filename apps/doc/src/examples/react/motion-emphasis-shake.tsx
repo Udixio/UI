@@ -7,7 +7,7 @@ export function MotionEmphasisShakeReact() {
   const [invalid, setInvalid] = useState(false);
   const [refusals, setRefusals] = useState(0);
 
-  // Only 1234 is accepted: each refusal is a new value of state, and the field shakes.
+  // Only 1234 is accepted: each refusal is a new value of the watched count, and the field shakes.
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const refused = code !== '1234';
@@ -20,8 +20,7 @@ export function MotionEmphasisShakeReact() {
       {/* The motion goes on the component itself: the shake moves the whole field, not only its input. */}
       <Motion
         as={TextField}
-        name="shake"
-        state={refusals}
+        change={{ motion: 'shake', watch: refusals }}
         label="PIN"
         value={code}
         onChange={setCode}

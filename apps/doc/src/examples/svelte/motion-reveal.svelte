@@ -22,7 +22,7 @@
   <!-- Each track rises once, as it enters the view of the list: until then it waits in its first frame. -->
   {#each TRACKS as track (track.title)}
     <li
-      {@attach motion('rise')}
+      {@attach motion({ inView: 'rise' })}
       class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
     >
       <span class="text-title-small text-on-surface">{track.title}</span>

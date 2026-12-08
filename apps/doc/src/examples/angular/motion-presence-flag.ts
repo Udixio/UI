@@ -19,7 +19,13 @@ import '@udixio/motion/presets';
         (click)="open.set(!open())"
       />
       <!-- No @if: the card stays in the page, and hidden hides it once its exit has played. -->
-      <div id="saved-card-angular" udxMotion="slide" [udxMotionPresent]="open()">Saved to your library</div>
+      <div
+        id="saved-card-angular"
+        udxPresence="rise"
+        [udxMotionPresent]="open()"
+      >
+        Saved to your library
+      </div>
     </div>
   `,
 })

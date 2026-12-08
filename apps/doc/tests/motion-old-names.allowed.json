@@ -1,11 +1,6 @@
 {
   "permanent": [
     {
-      "file": "apps/doc/src/pages/motion/roadmap.astro",
-      "id": "old-preset",
-      "reason": "the history of the steps: the roadmap names the old names it replaced"
-    },
-    {
       "file": "apps/doc/src/examples/angular/motion-sequences-intro.ts",
       "id": "verb",
       "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
@@ -17,8 +12,18 @@
     },
     {
       "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
       "id": "verb",
       "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
     },
     {
       "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
@@ -37,8 +42,18 @@
     },
     {
       "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
       "id": "verb",
       "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
     },
     {
       "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
@@ -46,23 +61,18 @@
       "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
     },
     {
+      "file": "apps/doc/src/pages/motion/_gestures.astro",
+      "id": "udx-motion",
+      "reason": "spec 3.8: a gesture keeps its own restoreFocus input (udxMotionRestoreFocus on the gesture directive); the pattern reads it as the old Motion input"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/roadmap.astro",
+      "id": "old-preset",
+      "reason": "the history of the steps: the roadmap names the old names it replaced"
+    },
+    {
       "file": "apps/doc/tests/old-names.mjs",
       "id": "data-motion",
-      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
-    },
-    {
-      "file": "apps/doc/tests/old-names.mjs",
-      "id": "settled",
-      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
-    },
-    {
-      "file": "apps/doc/tests/old-names.mjs",
-      "id": "spec-field",
-      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
-    },
-    {
-      "file": "apps/doc/tests/old-names.mjs",
-      "id": "old-preset",
       "reason": "the patterns themselves: the list this file checks, not a use of the old names"
     },
     {
@@ -76,35 +86,24 @@
       "reason": "the patterns themselves: the list this file checks, not a use of the old names"
     },
     {
-      "file": "apps/doc/src/pages/motion/_gestures.astro",
-      "id": "udx-motion",
-      "reason": "spec 3.8: a gesture keeps its own restoreFocus input (udxMotionRestoreFocus on the gesture directive); the pattern reads it as the old Motion input"
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-preset",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
     },
     {
-      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
-      "id": "data-motion",
-      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
-    },
-    {
-      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
-      "id": "data-motion",
-      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
-    },
-    {
-      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "file": "apps/doc/tests/old-names.mjs",
       "id": "settled",
-      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
     },
     {
-      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
-      "id": "settled",
-      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "spec-field",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
     }
   ],
   "pending": {
     "apps/doc/src/components/ApiName.astro": ["old-api"],
     "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
-    "apps/doc/src/components/Sidebar.tsx": ["old-preset"],
     "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
     "apps/doc/src/components/motion/MotionOptions.astro": [
       "old-preset",
@@ -113,8 +112,8 @@
     "apps/doc/src/components/motion/root/Facts.astro": ["data-motion"],
     "apps/doc/src/components/motion/root/Gallery.astro": ["data-motion"],
     "apps/doc/src/components/motion/root/HomeBlock.astro": ["data-motion"],
-    "apps/doc/src/components/motion/root/Principle.astro": ["data-motion"],
     "apps/doc/src/components/motion/root/previews.ts": ["old-preset"],
+    "apps/doc/src/components/motion/root/Principle.astro": ["data-motion"],
     "apps/doc/src/components/motion/scenes/Inspect.astro": [
       "data-motion",
       "old-preset"
@@ -123,13 +122,13 @@
       "data-motion",
       "old-preset"
     ],
+    "apps/doc/src/components/motion/scenes/player.ts": [
+      "old-preset",
+      "settled"
+    ],
     "apps/doc/src/components/motion/scenes/PlayerControls.tsx": ["data-motion"],
     "apps/doc/src/components/motion/scenes/PlayerOpen.tsx": ["name-prop"],
     "apps/doc/src/components/motion/scenes/Policy.astro": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/components/motion/scenes/PresetSpecimen.astro": [
       "data-motion",
       "old-preset"
     ],
@@ -137,18 +136,19 @@
       "old-preset",
       "verb"
     ],
-    "apps/doc/src/components/motion/scenes/player.ts": [
-      "old-preset",
-      "settled"
-    ],
     "apps/doc/src/components/motion/scenes/presets.ts": [
       "data-motion",
       "old-api",
       "old-preset"
     ],
+    "apps/doc/src/components/motion/scenes/PresetSpecimen.astro": [
+      "data-motion",
+      "old-preset"
+    ],
     "apps/doc/src/components/motion/step5-figures.ts": ["old-preset"],
     "apps/doc/src/components/motion/traceGeometry.ts": ["settled"],
     "apps/doc/src/components/preview/CarouselScene.tsx": ["old-preset"],
+    "apps/doc/src/components/Sidebar.tsx": ["old-preset"],
     "apps/doc/src/components/theme/ColorPicker.tsx": ["settled"],
     "apps/doc/src/components/theme/TokenGallery.tsx": ["old-preset", "verb"],
     "apps/doc/src/data/api/carousel-item.json": ["old-preset"],
@@ -162,16 +162,6 @@
     "apps/doc/src/examples/angular/motion-choosing-component.ts": [
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-choosing-presence.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-choosing-replay.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-emphasis-shake.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-emphasis.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-fixture-components.ts": [
       "old-preset",
       "udx-motion"
@@ -181,49 +171,20 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/examples/angular/motion-lists.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-loop-band.ts": ["verb"],
     "apps/doc/src/examples/angular/motion-loop.ts": ["verb"],
     "apps/doc/src/examples/angular/motion-policy.ts": [
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-presence-flag.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-presence-focus.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-presence.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-presets.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-principle.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-reveal.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-scrub.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-svg.ts": ["udx-motion", "verb"],
-    "apps/doc/src/examples/angular/motion-text.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-tokens.ts": ["udx-motion", "verb"],
-    "apps/doc/src/examples/angular/motion-troubleshooting-presence-child.ts": [
-      "udx-motion"
-    ],
     "apps/doc/src/examples/html/motion-choosing-component.html": [
       "data-motion"
     ],
-    "apps/doc/src/examples/html/motion-choosing-presence.html": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-choosing-replay.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-emphasis-shake.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-emphasis.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
     "apps/doc/src/examples/html/motion-getting-started.html": [
       "data-motion",
@@ -233,52 +194,20 @@
       "data-motion",
       "verb"
     ],
-    "apps/doc/src/examples/html/motion-lists.html": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-loop-band.html": ["verb"],
     "apps/doc/src/examples/html/motion-loop.html": ["verb"],
     "apps/doc/src/examples/html/motion-policy.html": [
       "data-motion",
       "old-preset"
     ],
-    "apps/doc/src/examples/html/motion-presence-flag.html": [
-      "old-preset",
-      "settled"
-    ],
-    "apps/doc/src/examples/html/motion-presence-focus.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-presence.html": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-principle.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-reveal.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-scrub.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/html/motion-svg.html": ["data-motion", "verb"],
-    "apps/doc/src/examples/html/motion-text.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-tokens.html": ["data-motion", "verb"],
-    "apps/doc/src/examples/html/motion-troubleshooting-presence-child.html": [
-      "data-motion"
-    ],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
     "apps/doc/src/examples/react/motion-choosing-component.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-choosing-presence.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-choosing-replay.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-emphasis-shake.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-emphasis.tsx": [
       "name-prop",
       "old-preset"
     ],
@@ -309,19 +238,9 @@
       "name-prop",
       "verb"
     ],
-    "apps/doc/src/examples/react/motion-lists.tsx": ["name-prop", "old-preset"],
     "apps/doc/src/examples/react/motion-loop-band.tsx": ["verb"],
     "apps/doc/src/examples/react/motion-loop.tsx": ["verb"],
     "apps/doc/src/examples/react/motion-policy.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-presence-flag.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-presence-focus.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-presence.tsx": [
       "name-prop",
       "old-preset"
     ],
@@ -330,33 +249,15 @@
       "old-preset"
     ],
     "apps/doc/src/examples/react/motion-principle.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-reveal.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-scrub.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-svg.tsx": ["name-prop", "verb"],
-    "apps/doc/src/examples/react/motion-text.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-tokens.tsx": ["name-prop", "verb"],
-    "apps/doc/src/examples/react/motion-troubleshooting-presence-child.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/motion-choosing-component.svelte": [
       "motion-string",
       "old-api"
     ],
-    "apps/doc/src/examples/svelte/motion-choosing-presence.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-choosing-replay.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-emphasis-shake.svelte": [
-      "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-emphasis.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-fixture-components.svelte": [
       "motion-string",
       "old-preset"
@@ -368,42 +269,19 @@
       "motion-string",
       "verb"
     ],
-    "apps/doc/src/examples/svelte/motion-lists.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-loop-band.svelte": ["verb"],
     "apps/doc/src/examples/svelte/motion-loop.svelte": ["verb"],
     "apps/doc/src/examples/svelte/motion-policy.svelte": [
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-presence-flag.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-presence-focus.svelte": [
-      "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-presence.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-presets.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-principle.svelte": ["motion-string"],
-    "apps/doc/src/examples/svelte/motion-reveal.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-scrub.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-svg.svelte": ["motion-string", "verb"],
-    "apps/doc/src/examples/svelte/motion-text.svelte": [
-      "motion-string",
-      "verb"
-    ],
     "apps/doc/src/examples/svelte/motion-tokens.svelte": [
       "motion-string",
       "verb"
-    ],
-    "apps/doc/src/examples/svelte/motion-troubleshooting-presence-child.svelte": [
-      "motion-string"
     ],
     "apps/doc/src/lib/motion-facts.ts": ["old-api"],
     "apps/doc/src/lib/motion-glossary.ts": ["old-api", "old-preset", "settled"],
@@ -422,15 +300,6 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_emphasis.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-preset",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_getting-started.astro": [
       "data-motion",
       "motion-string",
@@ -446,41 +315,13 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_lists.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-preset",
-      "spec-field",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_loop.astro": ["verb"],
     "apps/doc/src/pages/motion/_per-breakpoint.astro": ["old-css"],
-    "apps/doc/src/pages/motion/_presence.astro": [
-      "data-motion",
-      "motion-string",
-      "old-mark",
-      "old-preset",
-      "settled",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_presets.astro": [
       "data-motion",
       "motion-string",
       "name-prop",
       "old-preset",
-      "udx-motion",
-      "verb"
-    ],
-    "apps/doc/src/pages/motion/_reveal.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-preset",
-      "spec-field",
       "udx-motion",
       "verb"
     ],
@@ -493,12 +334,6 @@
     ],
     "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
     "apps/doc/src/pages/motion/_svg.astro": ["data-motion", "old-api", "verb"],
-    "apps/doc/src/pages/motion/_text.astro": [
-      "data-motion",
-      "old-api",
-      "old-preset",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_tokens.astro": [
       "data-motion",
       "motion-string",
@@ -716,11 +551,11 @@
     "docs/motion/research/R18-calibrage/26-slider-policy-plan.md": [
       "old-preset"
     ],
+    "docs/motion/research/R18-calibrage/banc.html": ["old-preset"],
     "docs/motion/research/R18-calibrage/M2-gestures.md": ["old-preset"],
     "docs/motion/research/R18-calibrage/M3-runtime.md": ["old-preset"],
     "docs/motion/research/R18-calibrage/M4-frameworks.md": ["old-preset"],
     "docs/motion/research/R18-calibrage/M5-api.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/banc.html": ["old-preset"],
     "docs/motion/research/R2-syntaxes.md": ["old-css", "old-preset"],
     "docs/motion/research/R3-scroll-timeline-semantics.md": ["old-api"],
     "docs/motion/research/R4-fallback-fidelity.md": ["old-preset"],

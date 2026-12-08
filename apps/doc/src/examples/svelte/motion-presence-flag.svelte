@@ -17,5 +17,11 @@
     onclick={() => (open = !open)}
   />
   <!-- No {#if}: the card stays in the DOM. The server runs no attachment, so hidden={!open} hides it in the server HTML. -->
-  <div id="{id}-card" hidden={!open} {@attach motion('slide', () => ({ present: open }))}>Saved to your library</div>
+  <div
+    id="{id}-card"
+    hidden={!open}
+    {@attach motion({ presence: 'rise' }, () => ({ present: open }))}
+  >
+    Saved to your library
+  </div>
 </div>

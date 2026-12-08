@@ -24,15 +24,24 @@ export function SavedAndDetails() {
       <div aria-live="polite">
         <Presence>
           {saved && (
-            <Motion key="saved" name="slide" className="flex items-center gap-2">
+            <Motion
+              key="saved"
+              presence="rise"
+              className="flex items-center gap-2"
+            >
               Saved to your library
-              <Button size="small" variant="text" label="Dismiss" onClick={() => setSaved(false)} />
+              <Button
+                size="small"
+                variant="text"
+                label="Dismiss"
+                onClick={() => setSaved(false)}
+              />
             </Motion>
           )}
         </Presence>
       </div>
       {/* Content: the panel stays in the DOM, hidden while closed, so its text is in the server HTML. */}
-      <Motion id={`${id}-details`} name="fade" present={open}>
+      <Motion id={`${id}-details`} presence="fade" present={open}>
         Recorded live in 1977, remastered in 2019.
       </Motion>
     </div>

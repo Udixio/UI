@@ -1,56 +1,50 @@
-<!-- A queue of five: three more cascade in, -->
-<!-- and the oldest leave from the top. -->
-<div
-  class="flex w-full max-w-80 flex-col
-    items-start gap-4"
->
+<div class="flex w-full max-w-80 flex-col items-start gap-4">
   <button
     type="button"
     id="add"
-    class="h-10 rounded-full bg-primary px-4
-      text-label-large text-on-primary"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
   >
     Add three
   </button>
-  <p class="text-title-small text-on-surface">
-    Up next
-  </p>
-  <ul
-    id="queue"
-    class="relative flex w-full flex-col gap-2"
-  >
+  <p class="text-title-small text-on-surface">Up next</p>
+  <ul id="queue" class="relative flex w-full flex-col gap-2">
     <li
-      data-motion="cascade reflow"
-      class="rounded-2xl bg-surface-container-high
-        px-4 py-3 text-body-large text-on-surface"
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
     >
       Intro
     </li>
     <li
-      data-motion="cascade reflow"
-      class="rounded-2xl bg-surface-container-high
-        px-4 py-3 text-body-large text-on-surface"
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
     >
       Morning
     </li>
     <li
-      data-motion="cascade reflow"
-      class="rounded-2xl bg-surface-container-high
-        px-4 py-3 text-body-large text-on-surface"
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
     >
       Harbour
     </li>
     <li
-      data-motion="cascade reflow"
-      class="rounded-2xl bg-surface-container-high
-        px-4 py-3 text-body-large text-on-surface"
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
     >
       Afterglow
     </li>
     <li
-      data-motion="cascade reflow"
-      class="rounded-2xl bg-surface-container-high
-        px-4 py-3 text-body-large text-on-surface"
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
     >
       Halfway
     </li>
@@ -59,24 +53,27 @@
 
 <template id="track">
   <li
-    data-motion="cascade reflow"
-    class="rounded-2xl bg-surface-container-high
-      px-4 py-3 text-body-large text-on-surface"
+    data-motion-presence="rise"
+    data-motion-layout
+    data-motion-stagger="normal"
+    class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
   ></li>
 </template>
 
 <script type="module">
-  import {
-    connectMotion,
-    getMotion,
-  } from '@udixio/motion';
+  import { attachmentsOf, connectMotion } from '@udixio/motion';
   import '@udixio/motion/presets';
 
   connectMotion();
 
   const TRACKS = [
-    'Night drive', 'Glass city', 'Low tide', 'Harbour',
-    'Afterglow', 'Halfway', 'Paper moon',
+    'Night drive',
+    'Glass city',
+    'Low tide',
+    'Harbour',
+    'Afterglow',
+    'Halfway',
+    'Paper moon',
   ];
   const queue = document.getElementById('queue');
   const template = document.getElementById('track');
@@ -85,11 +82,9 @@
   const tracks = [...queue.children];
   let count = 5;
 
-  // Removed once its exit has played: the tracks below
-  // close the gap then.
+  // Removed once its exit has played: the tracks below close the gap then.
   async function leave(track) {
-    const presence = getMotion(track, 'presence');
-    const done = await presence.setPresent(false);
+    const done = await attachmentsOf(track)[0]?.setPresent(false);
     if (done === 'finished') track.remove();
   }
 
@@ -101,7 +96,7 @@
       track.textContent = TRACKS[count % TRACKS.length];
       return track;
     });
-    // Added at once: they cascade in, in order.
+    // Added at once: they enter in turn.
     queue.append(...three);
     tracks.push(...three);
     // Past five, the oldest tracks leave from the top.

@@ -1,9 +1,19 @@
 <!-- A panel that leaves with focus inside it: its exit gives focus back to the button that opened it. -->
-<button type="button" id="open-filters" aria-expanded="false" aria-controls="filters">
+<button
+  type="button"
+  id="open-filters"
+  aria-expanded="false"
+  aria-controls="filters"
+>
   Filters
 </button>
 
-<div id="filters" data-motion="fade" data-motion-restore-focus="#open-filters" hidden>
+<div
+  id="filters"
+  data-motion-presence="fade"
+  data-motion-restore-focus="#open-filters"
+  hidden
+>
   <button type="button" id="close-filters">Close</button>
 </div>
 

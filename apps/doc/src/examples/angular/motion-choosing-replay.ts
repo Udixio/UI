@@ -8,20 +8,18 @@ import '@udixio/motion/presets';
   imports: [Button, Motion],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- Each new state plays the first listed motion
-         that is not a presence: the press, and the
-         layout, once the host has the new width. -->
+    <!-- The press dips the button. The card's layout watches wide: once the host has the new width,
+         the card glides from its old box to its new one. -->
     <div class="flex w-full flex-col items-start gap-4">
       <udx-button
-        udxMotion="press"
-        [udxMotionState]="wide()"
+        udxPress="dip"
         size="small"
         [label]="wide() ? 'Narrow' : 'Widen'"
         (click)="wide.set(!wide())"
       />
       <div
-        udxMotion="reflow"
-        [udxMotionState]="wide()"
+        udxLayout
+        [udxLayoutWatch]="wide()"
         [style.width]="wide() ? '100%' : '50%'"
         class="rounded-2xl bg-surface-container-high p-4"
       >

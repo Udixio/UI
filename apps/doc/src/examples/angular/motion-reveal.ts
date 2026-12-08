@@ -27,11 +27,13 @@ const TRACKS = [
       <!-- Each track rises once, as it enters the view of the list: until then it waits in its first frame. -->
       @for (item of tracks; track item.title) {
         <li
-          udxMotion="rise"
+          udxInView="rise"
           class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
         >
           <span class="text-title-small text-on-surface">{{ item.title }}</span>
-          <span class="text-body-medium text-on-surface-variant">{{ item.length }}</span>
+          <span class="text-body-medium text-on-surface-variant">{{
+            item.length
+          }}</span>
         </li>
       }
     </ol>

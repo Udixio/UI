@@ -1,5 +1,12 @@
-<button type="button" id="widen" data-motion="press">Widen</button>
-<div id="card" data-motion="reflow" style="width: 50%">Now playing</div>
+<button type="button" id="widen" data-motion-press="dip">Widen</button>
+<div
+  id="card"
+  data-motion-layout
+  data-motion-layout-watch="narrow"
+  style="width: 50%"
+>
+  Now playing
+</div>
 
 <script type="module">
   import { connectMotion } from '@udixio/motion';
@@ -14,10 +21,7 @@
     const wide = card.style.width !== '100%';
     card.style.width = wide ? '100%' : '50%';
     button.textContent = wide ? 'Narrow' : 'Widen';
-    // Each new state plays the first listed motion that
-    // is not a presence: the press, and the layout.
-    const state = wide ? 'wide' : 'narrow';
-    button.dataset.motionState = state;
-    card.dataset.motionState = state;
+    // The layout compares the box when its watched value changes: the card glides to its new width.
+    card.setAttribute('data-motion-layout-watch', wide ? 'wide' : 'narrow');
   });
 </script>

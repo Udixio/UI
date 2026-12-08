@@ -26,7 +26,7 @@ export function MotionPresenceReact() {
           {toast && (
             <Motion
               key="toast"
-              name="slide"
+              presence="rise"
               className="flex min-h-12 items-center gap-2 rounded bg-inverse-surface py-0.5 ps-4 pe-2 text-body-medium text-inverse-on-surface"
             >
               Saved to your library

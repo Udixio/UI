@@ -2,14 +2,16 @@
 import DocLink from '@/components/DocLink.astro';
 import MotionPage from '@/components/MotionPage.astro';
 import ForFramework from '@/components/ForFramework.astro';
+import ApiName from '@/components/ApiName.astro';
+import Code from '@/components/Code.astro';
 import Choices from '@/components/motion/Choices.astro';
 import Choice from '@/components/motion/Choice.astro';
 import Steps from '@/components/motion/Steps.astro';
 import Step from '@/components/motion/Step.astro';
 import GoodToKnow from '@/components/motion/GoodToKnow.astro';
 import Fact from '@/components/motion/Fact.astro';
-import MotionUsage from '@/components/motion/MotionUsage.astro';
 import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
 import MotionOptions from '@/components/motion/MotionOptions.astro';
 import MotionTokens from '@/components/motion/MotionTokens.astro';
 import { MotionTextReact } from '@/examples/react/motion-text.tsx';
@@ -19,6 +21,21 @@ import { MotionSplitReact } from '@/examples/react/motion-split.tsx';
 import { MotionSplitAngular } from '@/examples/angular/motion-split.ts';
 import MotionSplitSvelte from '@/examples/svelte/motion-split.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
+
+const splitRows = [
+  {
+    name: 'split',
+    values: 'words, chars or lines',
+    default: 'none: the element plays whole',
+    description: 'The pieces the element plays on: the words, the letters (as graphemes) or the lines of its text, in reading order.',
+  },
+  {
+    name: 'stagger',
+    values: 'tight, normal or loose, with an origin',
+    default: 'tight',
+    description: 'The step between the pieces. Without a stagger, the pieces start tight, 20 ms apart.',
+  },
+];
 ---
 <MotionPage
   slug="text"
@@ -42,7 +59,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
       </Fragment>
     </Choice>
     <Choice when="Prefer it when" href="/motion/reveal" link="In view">
-      <Fragment slot="title">verb: 'reveal'</Fragment>
+      <Fragment slot="title"><ApiName html={'data-motion-in-view'} react={'<Motion inView>'} angular={'udxInView'} svelte="inView" /></Fragment>
       <Fragment slot="when">a block enters the view as one piece: a card, an image, a row.</Fragment>
       <Fragment slot="because">it has no pieces, so nothing is split or copied.</Fragment>
     </Choice>
@@ -58,19 +75,18 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h2 id="play-a-lyric-word-by-word">Play a lyric, word by word</h2>
   <p>
-    A lyric of the player, one paragraph per line. Its words play in turn when the line enters the view, and each press of Next
-    line shows the next one, whose words play again: a new state plays the reveal, whatever the view.
+    A lyric of the player, one paragraph per line. Its words play in turn when the line is shown, and each press of Next
+    line shows the next one, whose words play again: a line that is shown again plays its words again, whatever the view.
   </p>
   <ForFramework>
     <p slot="html">
-      Put <code>data-motion="headline"</code> on each line, call <code>connectMotion()</code> once, and set
-      <code>data-motion-state</code> to whether the line is the current one.
+      Put <code>data-motion-presence="headline"</code> and <code>data-motion-split="words"</code> on each line, and
+      <code>data-motion-presence-exit="none"</code> so that a line leaves at once. Set <code>hidden</code> on the lines that are not current.
     </p>
-    <p slot="react">Render each line as a <code>&lt;Motion&gt;</code> with <code>state</code> set to whether it is the current one.</p>
-    <p slot="angular">Put <code>udxMotion</code> on each line, and bind <code>[udxMotionState]</code> to whether it is the current one.</p>
-    <p slot="svelte">Attach <code>motion()</code> to each line, and pass whether it is the current one as its <code>state</code>.</p>
+    <p slot="react">Render each line as a <code>&lt;Motion&gt;</code> with <code>presence={'{{ enter: \'headline\', exit: \'none\' }}'}</code>, <code>split="words"</code>, and <code>present</code> set to whether it is the current one.</p>
+    <p slot="angular">Bind <code>[udxPresence]</code> on each line, put <code>udxMotionSplit="words"</code> beside it, and bind <code>[udxMotionPresent]</code> to whether it is the current one.</p>
+    <p slot="svelte">Attach <code>motion()</code> to each line with its <code>presence</code> and <code>split</code>, and pass whether it is the current one as <code>present</code> in its getter; set <code>hidden</code> too, since the server runs no attachment.</p>
   </ForFramework>
-  {/* Hydrated when idle, below the fold: the entry plays as the demo enters the view. */}
   <MotionUsage name="motion-text" layout="split" previewHeight={[204, 284]}>
     <HtmlExample slot="html" name="motion-text" />
     <MotionTextReact slot="react" client:idle />
@@ -99,16 +115,17 @@ import { glossaryHref } from '@/lib/motion-glossary';
   <h2 id="how-it-behaves">How it behaves</h2>
   <h3 id="what-starts-it">What starts it</h3>
   <p>
-    The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the sentence entering the view, or a new state: then the words play in
-    turn. A sentence that is already in view when the page loads plays too; with <code>playWhenVisible</code> set to
-    <code>false</code> it keeps its natural state, and nothing plays. See <DocLink href="/motion/troubleshooting#nothing-animates">Troubleshooting</DocLink>.
+    The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the sentence entering the view, or, for a line of a lyric, its
+    presence turning true: then the words play in turn. A sentence that is already in view when the page loads plays too; with
+    <code>playWhenVisible</code> set to <code>false</code> it keeps its natural state, and nothing plays. See
+    <DocLink href="/motion/troubleshooting#nothing-animates">Troubleshooting</DocLink>.
   </p>
 
   <h3 id="the-words-in-turn">The words, in turn</h3>
   <Steps label="The life of a split">
     <Step title="Split">The runtime cuts the text into words, letters or lines, in reading order.</Step>
     <Step title="Waiting">Each piece waits in its first frame, until the sentence enters the view.</Step>
-    <Step title="Playing">The pieces play in turn, 20 ms apart unless the definition sets a <DocLink href={glossaryHref('stagger')}>stagger</DocLink>.</Step>
+    <Step title="Playing">The pieces play in turn, 20 ms apart unless the element sets a <DocLink href={glossaryHref('stagger')}>stagger</DocLink>.</Step>
     <Step title="At rest">Each piece lets go of its inline styles: the sentence is in place (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
   </Steps>
   <p>
@@ -119,21 +136,12 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h3 id="rules">Rules</h3>
   <ul>
-    <li>A new state plays the words again, whatever the view: that is how the lyric moves on.</li>
+    <li>A line that is shown again plays its words again, whatever the view: that is how the lyric moves on.</li>
     <li>A text with a link, a button, a field or a <code>tabindex</code> is not split: it plays whole.</li>
-    <li><code>split</code> is an option of a reveal or an appear, not a <DocLink href={glossaryHref('verb')}>verb</DocLink>.</li>
+    <li><code>split</code> is an option of the element, beside its trigger: it is not a trigger of its own.</li>
   </ul>
 
   <h2 id="variants">Variants</h2>
-  <h3 id="replay-the-sentence">Replay the sentence</h3>
-  <p>A new state is the simplest way to play the sentence again: see the lyric above. To replay it from code, call <code>play()</code> on its binding.</p>
-  <ForFramework>
-    <p slot="html">Call <code>getMotion(element, 'view')?.play()</code>, from <code>@udixio/motion</code>: the reveal plays again from its first frame.</p>
-    <p slot="react">Pass a <code>motionRef</code> to the <code>&lt;Motion&gt;</code>, and call <code>play()</code> on it: the reveal plays again from its first frame.</p>
-    <p slot="angular">Take the directive in a template reference, <code>#lyric="udxMotion"</code>, and call its <code>play()</code>.</p>
-    <p slot="svelte">Take the element with <code>bind:this</code>, and call <code>getMotion(element, 'view')?.play()</code>, from <code>@udixio/motion</code>.</p>
-  </ForFramework>
-
   <h3 id="split-by-letters-or-lines">Split by letters or by lines</h3>
   <p>
     Set <code>split</code> to <code>chars</code> for the letters, as graphemes, or to <code>lines</code> for the lines of the text.
@@ -143,10 +151,10 @@ import { glossaryHref } from '@/lib/motion-glossary';
 
   <h2 id="options">Options</h2>
   <p>
-    <code>split</code> is one of the options of a reveal, or of an appear. <code>stagger</code> and <code>origin</code> set the
-    cascade of its pieces.
+    <code>split</code> is one of the options of the element, with its trigger. <code>stagger</code> and <code>origin</code> set the
+    steps of its pieces.
   </p>
-  <MotionOptions verb="reveal" omit={['repeat', 'axis']} />
+  <MotionOptions rows={splitRows} caption="Split options and their defaults" />
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>
@@ -159,8 +167,8 @@ import { glossaryHref } from '@/lib/motion-glossary';
     </Fact>
     <Fact label="Timing">
       <p>
-        Each piece moves on the default spatial spring and fades on the default effects spring, as an entry does. The pieces cascade
-        tight, 20 ms apart, unless the definition sets a stagger.
+        Each piece moves on the default spatial spring and fades on the default effects spring, as an entry does. The pieces are
+        tight, 20 ms apart, unless the element sets a stagger.
       </p>
       <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects', 'stagger.tight']} />
     </Fact>

@@ -2,20 +2,46 @@
   A lyric, one paragraph per line: each word rises and fades in, in turn. Next line shows the next paragraph, which plays again.
 -->
 <div id="lyric" class="flex flex-col items-start gap-4">
-  <p data-motion="headline" data-motion-state="true" class="text-headline-medium text-on-surface">Every word arrives in turn, and is read once.</p>
-  <p data-motion="headline" data-motion-state="false" class="hidden text-headline-medium text-on-surface">The light comes in slowly, one word at a time.</p>
-  <p data-motion="headline" data-motion-state="false" class="hidden text-headline-medium text-on-surface">Let the last word settle.</p>
-  <button type="button" id="next" class="h-10 rounded-full px-4 text-label-large text-primary">Next line</button>
+  <p
+    data-motion-presence="headline"
+    data-motion-presence-exit="none"
+    data-motion-split="words"
+    class="text-headline-medium text-on-surface"
+  >
+    Every word arrives in turn, and is read once.
+  </p>
+  <p
+    data-motion-presence="headline"
+    data-motion-presence-exit="none"
+    data-motion-split="words"
+    class="text-headline-medium text-on-surface"
+    hidden
+  >
+    The light comes in slowly, one word at a time.
+  </p>
+  <p
+    data-motion-presence="headline"
+    data-motion-presence-exit="none"
+    data-motion-split="words"
+    class="text-headline-medium text-on-surface"
+    hidden
+  >
+    Let the last word settle.
+  </p>
+  <button
+    type="button"
+    id="next"
+    class="h-10 rounded-full px-4 text-label-large text-primary"
+  >
+    Next line
+  </button>
 </div>
 
 <script type="module">
   import { connectMotion, defineMotion } from '@udixio/motion';
 
-  // Each word rises and fades in, in turn. A line plays again when its data-motion-state becomes true.
+  // headline: each word rises and fades in, in turn. A line plays again each time it is shown.
   defineMotion('headline', {
-    verb: 'reveal',
-    split: 'words',
-    reduced: 'fade',
     keyframes: [
       { opacity: 0, y: 12 },
       { opacity: 1, y: 0 },
@@ -23,12 +49,14 @@
   });
   connectMotion();
 
-  const lines = [...document.querySelectorAll('#lyric [data-motion="headline"]')];
+  const lines = [
+    ...document.querySelectorAll('#lyric [data-motion-presence="headline"]'),
+  ];
   let line = 0;
   document.getElementById('next').addEventListener('click', () => {
-    lines[line].classList.add('hidden');
+    // hidden is the presence: the line leaves at once, and the next one plays its words.
+    lines[line].hidden = true;
     line = (line + 1) % lines.length;
-    lines[line].classList.remove('hidden');
-    lines.forEach((el, index) => el.setAttribute('data-motion-state', String(index === line)));
+    lines[line].hidden = false;
   });
 </script>

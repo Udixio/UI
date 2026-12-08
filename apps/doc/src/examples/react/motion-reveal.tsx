@@ -24,11 +24,15 @@ export function MotionRevealReact() {
         <Motion
           key={track.title}
           as="li"
-          name="rise"
+          inView="rise"
           className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
         >
-          <span className="text-title-small text-on-surface">{track.title}</span>
-          <span className="text-body-medium text-on-surface-variant">{track.length}</span>
+          <span className="text-title-small text-on-surface">
+            {track.title}
+          </span>
+          <span className="text-body-medium text-on-surface-variant">
+            {track.length}
+          </span>
         </Motion>
       ))}
     </ol>

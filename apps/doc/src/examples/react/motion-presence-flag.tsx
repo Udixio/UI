@@ -18,7 +18,7 @@ export function Saved() {
         onClick={() => setOpen((value) => !value)}
       />
       {/* Once its exit has played, the card is hidden: it is still rendered, so its text is in the server HTML. */}
-      <Motion id={`${id}-card`} name="slide" present={open}>
+      <Motion id={`${id}-card`} presence="rise" present={open}>
         Saved to your library
       </Motion>
     </div>

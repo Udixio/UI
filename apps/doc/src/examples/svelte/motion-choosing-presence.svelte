@@ -22,14 +22,14 @@
   <!-- Transient: {#if} removes the toast once transition:presence has played its exit. -->
   <div aria-live="polite">
     {#if saved}
-      <div class="flex items-center gap-2" {@attach motion('slide')} transition:presence>
+      <div class="flex items-center gap-2" {@attach motion({ presence: 'rise' })} transition:presence>
         Saved to your library
         <Button size="small" variant="text" label="Dismiss" onclick={() => (saved = false)} />
       </div>
     {/if}
   </div>
   <!-- Content: no {#if}. The server runs no attachment, so hidden={!open} hides the panel in the server HTML. -->
-  <div id="{id}-details" hidden={!open} {@attach motion('fade', () => ({ present: open }))}>
+  <div id="{id}-details" hidden={!open} {@attach motion({ presence: 'fade' }, () => ({ present: open }))}>
     Recorded live in 1977, remastered in 2019.
   </div>
 </div>
