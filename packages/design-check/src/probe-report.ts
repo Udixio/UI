@@ -17,6 +17,7 @@ import { applyAccepted } from './accept';
 import { traceLine, type TraceReport } from './probe-trace';
 import type { AcceptEntry } from './design-config';
 import type { Finding } from './finding';
+import type { ScrollFilmstrip } from './filmstrip';
 
 /** The probe of a project at one width. */
 export interface WidthProbe {
@@ -30,6 +31,8 @@ export interface WidthProbe {
   readonly measures: Measures;
   readonly findings: readonly ProbeFinding[];
   readonly filmstrip: string | null;
+  /** The scroll filmstrip, with --motion and --filmstrip; null without both. */
+  readonly scrollFilmstrip: ScrollFilmstrip | null;
   /** The moving elements of the load window, with their paths (see probe-trace); null without --motion. */
   readonly traces: TraceReport | null;
 }
@@ -64,7 +67,14 @@ function firstScreenLine(firstScreen: FirstScreen, width: number): string {
  * widths print them once (see formatReport).
  */
 export function formatMeasures(
-  { options, projectDir, measures, filmstrip, traces }: WidthProbe,
+  {
+    options,
+    projectDir,
+    measures,
+    filmstrip,
+    scrollFilmstrip,
+    traces,
+  }: WidthProbe,
   once = false,
 ): string[] {
   const lines: string[] = [];
@@ -213,6 +223,13 @@ export function formatMeasures(
       lines.push('  ... ' + traces.more + ' more moving elements');
   }
   if (filmstrip) lines.push('filmstrip: ' + filmstrip);
+  if (scrollFilmstrip)
+    lines.push(
+      'scroll filmstrip: ' +
+        ('file' in scrollFilmstrip
+          ? scrollFilmstrip.file
+          : 'none, ' + scrollFilmstrip.skipped),
+    );
   return lines;
 }
 

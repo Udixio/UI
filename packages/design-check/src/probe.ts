@@ -10,9 +10,10 @@
 // With --motion, the animations and the motion of the animated elements are sampled for six seconds, then the page (or
 // the section) is scrolled through one viewport at a time (the scroll pass), then a short pass under
 // prefers-reduced-motion: reduce. Each section's motion is compared with its Motion line in plan.md. With --filmstrip,
-// eight frames of the first viewport over four seconds in one
-// PNG. Findings are lines "FAIL <kind> <where>: <detail>" or "WARN ...". Exit codes: 0 no FAIL, 1 a FAIL, 2 usage, 3
-// the probe itself could not run (no server, no browser).
+// eight frames of the first viewport over four seconds in one PNG; with --motion too, a scroll filmstrip beside it, a
+// frame at each position the page is scrolled through (filmstripPositions). Findings are lines "FAIL <kind> <where>:
+// <detail>" or "WARN ...". Exit codes: 0 no FAIL, 1 a FAIL, 2 usage, 3 the probe itself could not run (no server, no
+// browser).
 // Without --width the page is probed at the usual widths (390, 1024, 1280 and 1440 pixels), and at each viewport
 // breakpoint the project's source uses and one pixel under it, and each finding is labelled with its width, "[390px]";
 // with --width, at that width only, unlabelled. --section limits the sections, the controls, the covered text, the
@@ -20,7 +21,7 @@
 // page-wide, are not read then.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import type { Browser } from 'playwright-core';
+import type { Browser, Page } from 'playwright-core';
 import { BOOLEAN, integer, parseFlags, STRING, type FlagSet } from './args';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
@@ -37,7 +38,7 @@ import {
 } from './page-session';
 import { LOOK_DIR } from './paths';
 import { openProbedPage, withProjectPage } from './project-page';
-import { captureFilmstrip } from './filmstrip';
+import { captureFilmstrip, captureScrollFilmstrip } from './filmstrip';
 import {
   analyzePage,
   analyzeStates,
@@ -130,41 +131,50 @@ export function parseProbeArgs(argv: readonly string[]): ProbeOptions {
   };
 }
 
+// The names of the strips a probe writes in the look folder: the load's, and the scroll's beside it. A probe that reads
+// several widths names each with its width: filmstrip-390.png, filmstrip-scroll-390.png.
+const LOAD_STRIP = 'filmstrip';
+const SCROLL_STRIP = 'filmstrip-scroll';
+
+/** The file names of the two strips of a probe at one width (null: the probe reads one width, with no suffix). */
+export interface StripNames {
+  readonly load: string;
+  readonly scroll: string;
+}
+
+/** The file names of the strips of a probe at one width: with a width, they end with it. */
+export function stripNames(width: number | null): StripNames {
+  const suffix = width === null ? '' : '-' + width;
+  return {
+    load: LOAD_STRIP + suffix + '.png',
+    scroll: SCROLL_STRIP + suffix + '.png',
+  };
+}
+
 /** The probe of a project at one width, as a timed step of the timing log. */
 export function probeWidth(
   options: ProbeOptions,
   target: Target,
   browser: Browser,
   width: number,
-  filmstripName: string,
+  strips: StripNames,
   plan: MotionPlan | null,
 ): Promise<WidthProbe> {
   return timed('width ' + width, () =>
-    readWidth(options, target, browser, width, filmstripName, plan),
+    readWidth(options, target, browser, width, strips, plan),
   );
 }
 
-// The filmstrip of the probe's page, taken on a page of its own: its frames are the first viewport of the load, or the
-// section scrolled into view, whatever the measures did to their page (see captureFilmstrip).
-async function captureProbeFilmstrip(
+// Takes a strip on a page of its own, opened at the probe's width and colour scheme and closed after: whatever the
+// measures did to their page, the strip shows the page as it loads or is scrolled from its top.
+async function onProbedPage<T>(
   browser: Browser,
-  {
-    url,
-    width,
-    dark,
-    section,
-    outFile,
-  }: {
-    readonly url: string;
-    readonly width: number;
-    readonly dark: boolean;
-    readonly section: SectionSpec | null;
-    readonly outFile: string;
-  },
-): Promise<void> {
+  { width, dark }: { readonly width: number; readonly dark: boolean },
+  take: (page: Page) => Promise<T>,
+): Promise<T> {
   const { page } = await openProbedPage(browser, { width, dark });
   try {
-    await captureFilmstrip(page, { url, section, outFile });
+    return await take(page);
   } finally {
     await page.context().close();
   }
@@ -175,30 +185,44 @@ async function readWidth(
   target: Target,
   browser: Browser,
   width: number,
-  filmstripName: string,
+  strips: StripNames,
   plan: MotionPlan | null,
 ): Promise<WidthProbe> {
   const lookDir = join(target.projectDir, LOOK_DIR);
   await mkdir(lookDir, { recursive: true });
-  const filmstrip = options.filmstrip ? join(lookDir, filmstripName) : null;
+  const filmstrip = options.filmstrip ? join(lookDir, strips.load) : null;
+  const scrollPath =
+    options.filmstrip && options.motion ? join(lookDir, strips.scroll) : null;
   const { value, findings: pageFindings } = await withProjectPage(
     { ...target, width, dark: options.dark, browser },
     async (context) => {
       const measured = await measure(context, options);
       if (filmstrip !== null)
         await timed('filmstrip', () =>
-          captureProbeFilmstrip(browser, {
-            url: context.url,
-            width,
-            dark: options.dark,
-            section: options.section,
-            outFile: filmstrip,
-          }),
+          onProbedPage(browser, { width, dark: options.dark }, (page) =>
+            captureFilmstrip(page, {
+              url: context.url,
+              section: options.section,
+              outFile: filmstrip,
+            }),
+          ),
         );
-      return measured;
+      const scrollFilmstrip =
+        scrollPath === null
+          ? null
+          : await timed('scroll filmstrip', () =>
+              onProbedPage(browser, { width, dark: options.dark }, (page) =>
+                captureScrollFilmstrip(page, {
+                  url: context.url,
+                  section: options.section,
+                  outFile: scrollPath,
+                }),
+              ),
+            );
+      return { measured, scrollFilmstrip };
     },
   );
-  const measures: Measures = value;
+  const measures: Measures = value.measured;
   const planObservation =
     plan !== null && measures.motion && measures.reveal
       ? {
@@ -238,6 +262,7 @@ async function readWidth(
     measures,
     findings,
     filmstrip,
+    scrollFilmstrip: value.scrollFilmstrip,
     traces: measures.motion ? traceReport(measures.motion) : null,
   };
 }
@@ -265,7 +290,7 @@ export async function probeProject(
           servedTarget,
           browser,
           widths[0],
-          'filmstrip.png',
+          stripNames(null),
           plan,
         );
       const runs: WidthProbe[] = [];
@@ -276,7 +301,7 @@ export async function probeProject(
             servedTarget,
             browser,
             width,
-            'filmstrip-' + width + '.png',
+            stripNames(width),
             plan,
           ),
         );

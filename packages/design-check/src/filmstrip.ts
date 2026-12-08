@@ -1,6 +1,7 @@
-// A filmstrip of a page while it loads: frames taken at regular intervals, stitched into one PNG (a grid, each frame
-// labelled with its time) by a second page of the same browser. The frames are the first viewport of the load, or with a
-// section, that section scrolled into view once the page has loaded.
+// A filmstrip of a page: frames of its viewport, stitched into one PNG (a grid, each frame labelled) by a second page of
+// the same browser. The load strip takes its frames while the page loads: the first viewport, or with a section, that
+// section scrolled into view once the page has loaded. The scroll strip takes them once the page has loaded, at each
+// position it is scrolled to (filmstripPositions in probe-scroll.ts), each labelled with its position in px.
 import { writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import {
@@ -10,9 +11,12 @@ import {
   type Viewport,
 } from './page-session';
 import type { ProbeWindow } from './probe-page';
+import { filmstripPositions, type Extent } from './probe-scroll';
 
 export const FRAMES = 8;
 export const DURATION_MS = 4000;
+// How long a scroll position is given to render, after two animation frames, before its frame is taken, in milliseconds.
+export const SCROLL_SETTLE_MS = 150;
 // The stitched PNG is about this wide, in CSS pixels.
 const STRIP_WIDTH = 1920;
 const COLUMNS = 4;
@@ -133,6 +137,88 @@ async function writeStrip(
   } finally {
     await stitcher.close();
   }
+}
+
+/** What a scroll filmstrip came to: the file it wrote, or why it wrote none. */
+export type ScrollFilmstrip =
+  { readonly file: string } | { readonly skipped: string };
+
+/** The page to read, the --section value it is scrolled through (null: the whole page), and the file to write. */
+export interface ScrollFilmstripOptions {
+  url: string;
+  section: SectionSpec | null;
+  outFile: string;
+}
+
+/** The height of the page and of its viewport, and the extent of the section a --section value names (null: the page). */
+interface Passage {
+  readonly pageHeight: number;
+  readonly viewportHeight: number;
+  readonly extent: Extent | null;
+}
+
+// In the page: the passage of a --section value, or null when the value names no element (no section is on the page).
+function passageOf(spec: SectionSpec | null): Passage | null {
+  let extent: Extent | null = null;
+  if (spec !== null) {
+    const root = (window as ProbeWindow).__probe?.scopeRoot(spec) ?? null;
+    if (root === null) return null;
+    const box = root.getBoundingClientRect();
+    extent = {
+      top: box.top + window.scrollY,
+      bottom: box.bottom + window.scrollY,
+    };
+  }
+  return {
+    pageHeight: document.documentElement.scrollHeight,
+    viewportHeight: window.innerHeight,
+    extent,
+  };
+}
+
+/**
+ * Loads url on the page, then takes a frame of its viewport at each position the page, or the section the --section value
+ * names, is scrolled through (filmstripPositions): each is scrolled to at once (behavior instant), and given two animation
+ * frames and SCROLL_SETTLE_MS to render before its frame is taken. Writes the stitched PNG to outFile, each frame labelled
+ * with its position in px. Resolves the file written, or the reason none was: the page or the section does not scroll, or
+ * the section is not on the page. The page must be new, as for captureFilmstrip.
+ */
+export async function captureScrollFilmstrip(
+  page: Page,
+  { url, section, outFile }: ScrollFilmstripOptions,
+): Promise<ScrollFilmstrip> {
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('the page has no viewport size');
+  await gotoPage(page, url);
+  const passage = await page.evaluate(passageOf, section);
+  if (passage === null) return { skipped: 'no section ' + section };
+  const positions = filmstripPositions(
+    passage.pageHeight,
+    passage.viewportHeight,
+    passage.extent,
+  );
+  if (positions.length < 2)
+    return {
+      skipped:
+        (section === null ? 'the page' : 'the section') + ' does not scroll',
+    };
+  const taken: Frame[] = [];
+  for (const position of positions) {
+    await page.evaluate(
+      (top) => window.scrollTo({ top, behavior: 'instant' }),
+      position,
+    );
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        ),
+    );
+    await page.waitForTimeout(SCROLL_SETTLE_MS);
+    taken.push({ label: position + ' px', png: await page.screenshot() });
+  }
+  await writeStrip(page, taken, viewport, outFile);
+  return { file: outFile };
 }
 
 // Brings the page to the point the frames start from (see captureFilmstrip): the start of its load, or, with a section,
