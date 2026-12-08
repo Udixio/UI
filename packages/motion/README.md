@@ -1,27 +1,14 @@
 # @udixio/motion
 
-The animation runtime of the Udixio UI components. It is framework-agnostic: it
-has no React or other UI framework dependency or peer dependency. It defines
-motions (named keyframes with a timing and a verb), binds them to elements with
-`data-motion`, `motion()` or a component's `motion` prop, and plays them through
-the Web Animations API or [animejs](https://animejs.com) (`^4.5.0`), a
-dependency installed with the package and imported rather than inlined.
+The animation runtime of the Udixio UI components. It is framework-agnostic: it has no React or other UI framework dependency or peer dependency.
 
-The package is under construction: [Current limits](#current-limits) lists what
-is not done yet. The root entry exports the runtime API. Each feature a page may
-not use (layout, values, sequences, gestures, text, SVG,
-scopes, continuous motions, the reduced-motion policy, the active state of an autoplay) has a subpath entry that the root entry does not
-bundle. Every entry, with its public exports, the presets, the verbs and the
-tokens is listed in the manifest: `motionManifest` from `@udixio/motion/manifest`,
-also published as `@udixio/motion/motion-manifest.json`.
-The manifest and its validator are experimental. `RUNTIME_KEY`
-(`Symbol.for('udixio.motion@1')`) is reserved for a future shared runtime; this
-release does not register one.
+A motion is a named, validated description of keyframes and a timing. A trigger says when it plays: an element that is shown or hidden (`presence`), a value that changes (`change`), an element that enters the view (`inView`), the scroll or the pointer that drives it (`scroll`, `pointer`), a pointer, a press or a keyboard focus that holds it (`hover`, `press`, `focus`), a loop (`loop`), and the box of the element moving (`layout`). `attach(element, triggers)` binds the triggers of one element. The plays go through the Web Animations API; anime.js, a dependency installed with the package, is imported only for the SVG morph and the easings it provides.
+
+The package is under construction: [Current limits](#current-limits) lists what is not done yet. The root entry exports the runtime API. Each feature a page may not use (layout, values, sequences, gestures, text, SVG, scopes, the reduced-motion policy, the active state of an autoplay) has a subpath entry that the root entry does not bundle. Every entry, with its public exports, the presets, the triggers and the tokens is listed in the manifest: `motionManifest` from `@udixio/motion/manifest`, also published as `@udixio/motion/motion-manifest.json`. The manifest and its validator are experimental. `RUNTIME_KEY` (`Symbol.for('udixio.motion@1')`) is reserved for a future shared runtime; this release does not register one.
 
 ## Writing a motion
 
-A motion is a named, validated description of how an element enters, leaves or
-emphasizes. Define it once, then attach it with `data-motion` in HTML or `motion()` in JavaScript.
+A motion is defined once, by name, and then attached to an element by one of its triggers. It has no verb: the trigger that plays it says when it plays.
 
 ### Define
 
@@ -29,7 +16,6 @@ emphasizes. Define it once, then attach it with `data-motion` in HTML or `motion
 import { defineMotion } from '@udixio/motion';
 
 defineMotion('card-enter', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 24 },
     { opacity: 1, y: 0 },
@@ -39,44 +25,36 @@ defineMotion('card-enter', {
 ```
 
 - The name is kebab-case; reserved names are rejected.
-- `x` and `y` take a number, in px, or a number and a unit, such as `-50%` or `2rem`: a `calc()` or a `var()` is refused, with a verb or without one.
-- Verbs: `appear` (enters through the keyframes; its exit is given as `presence: { exit }`),
-  `emphasize` (plays the keyframes forward on each replay), `layout`
-  (moves with the layout, see [Layout](#layout)), `reveal` (plays when the element
-  scrolls into view, see [Reveal](#reveal)), `scrub` (follows the scroll position, see
-  [Scrub](#scrub)) and `loop` (plays forever, see [Loop](#loop)).
-- Keyframe fields: `opacity`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotate`. `scale`
-  scales both axes; `scaleX` and `scaleY` scale one axis each (1 by default). A frame
-  cannot name `scale` with `scaleX` or `scaleY`: the validator throws a `conflict`
-  error for it. `draw` and `along` are for shapes and
-  paths, see [SVG](#svg).
-- `timing` is optional: a spring token such as `spring.fast.spatial`, or a curve such as
-  `{ duration: 'duration.medium2', easing: 'easing.standard' }`. It applies to every field. See [Timing](#timing).
-- Definitions are shared page-wide. An identical redefinition returns the existing
-  definition; a different spec throws.
+- `x` and `y` take a number, in px, or a number and a unit, such as `-50%` or `2rem`: a `calc()` or a `var()` is refused.
+- Keyframe fields: `opacity`, `x`, `y`, `scale`, `scaleX`, `scaleY`, `rotate`. `scale` scales both axes; `scaleX` and `scaleY` scale one axis each (1 by default). A frame cannot name `scale` with `scaleX` or `scaleY`: the validator throws a `conflict` error for it. `draw` and `along` are for shapes and paths, see [SVG](#svg).
+- `timing` is optional: a spring token such as `spring.fast.spatial`, or a curve such as `{ duration: 'duration.medium2', easing: 'easing.standard' }`. It applies to every field. See [Timing](#timing).
+- The other keys of a complete spec (`timingBy`, `delay`, `iterations`, `alternate`, `reduced` and the rest) are listed in [A motion, complete](#a-motion-complete).
+- Definitions are shared page-wide. An identical redefinition returns the existing definition; a different spec throws.
 
 ### Timing
 
 Every API names its timing `timing`, and every `timing` follows one grammar:
 
 ```ts
-type Timing = SpringRef | { duration: DurationToken | number; easing: EasingToken | string };
+type Timing =
+  | SpringRef
+  | { duration: DurationToken | number; easing: EasingToken | string };
 ```
 
-| Form | Written | Notes |
-| --- | --- | --- |
-| Spring | `'spring.default.spatial'` | A spring token: `spring.{fast,default,slow}.{spatial,effects}`. The recommended path. |
-| Curve, tokens | `{ duration: 'duration.medium2', easing: 'easing.standard' }` | Duration and easing tokens. The recommended path for a curve. |
-| Curve, free | `{ duration: 450, easing: 'cubic-bezier(0.3, 0, 0, 1)' }` | Milliseconds above 0, and any CSS easing function; each part may be a token or free. |
-| None | `'none'` | A value written at once, with no smoothing: values only. |
+| Form          | Written                                                       | Notes                                                                                 |
+| ------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Spring        | `'spring.default.spatial'`                                    | A spring token: `spring.{fast,default,slow}.{spatial,effects}`. The recommended path. |
+| Curve, tokens | `{ duration: 'duration.medium2', easing: 'easing.standard' }` | Duration and easing tokens. The recommended path for a curve.                         |
+| Curve, free   | `{ duration: 450, easing: 'cubic-bezier(0.3, 0, 0, 1)' }`     | Milliseconds above 0, and any CSS easing function; each part may be a token or free.  |
+| None          | `'none'`                                                      | A value written at once, with no smoothing: values only.                              |
 
 Each API takes the forms its nature allows, not the forms of its family:
 
-- A scrub takes no timing: it follows the scroll.
+- A scroll or a pointer takes no timing: it follows the scroll or the pointer.
 - A loop takes a curve only: it repeats a fixed cycle.
 - What follows a moving target and keeps its velocity takes a spring only: `createSpring`, a gesture's release,
-  and a pointer, scroll or state value (which also takes `'none'`).
-- Everything else takes both: the presence, emphasis, reveal and layout motions, `animateStyle`, `morph`, and the steps of a
+  and a value that follows a pointer or a scroll (which also takes `'none'`).
+- Everything else takes both: the presence, change and inView motions, the layout flight, `animateStyle`, `morph`, and the steps of a
   sequence.
 
 A form an API does not take is refused by the validator (`unsupported`) in every build. `--udx-motion-scale` multiplies a
@@ -87,15 +65,26 @@ grammar under `timing`, and the forms of each API under `timing.accepts`; `timin
 
 ### Presets
 
+Importing the entry defines ten presets. A preset is a motion like any other: it is named wherever a motion is, and the column "written for" says under which trigger its keyframes make sense.
+
 ```ts
-import { fade, slide, scale, draw, cascade, press, shake, reflow, rise, parallax, rotate, breathe, blink } from '@udixio/motion/presets';
+import '@udixio/motion/presets';
 ```
 
-Importing the entry defines `fade`, `slide`, `scale`, `draw` and `cascade` (appear), `press` and
-`shake` (emphasize), `reflow` (layout), `rise` (reveal), `parallax` (scrub), and `rotate`,
-`breathe` and `blink` (loop), usable directly in `data-motion`. `draw` draws a path or a
-basic shape from nothing to its whole stroke, see [SVG](#svg). `cascade` and `rise` stagger
-the elements that enter together, see [Lists](#lists) and [Reveal](#reveal). Their values are provisional.
+| Preset     | Keyframes                          | Written for                                                                     |
+| ---------- | ---------------------------------- | ------------------------------------------------------------------------------- |
+| `fade`     | opacity 0 to 1                     | an event: `presence`, `inView`                                                  |
+| `rise`     | opacity 0 to 1, and y 24 to 0      | an event: `presence`, `inView`; a group of items is a `stagger` of the elements |
+| `grow`     | opacity 0 to 1, and scale 0.8 to 1 | an event: `presence`, `inView`                                                  |
+| `trace`    | draw 0 to 1, on an SVG shape       | an event (`presence`, `inView`) or the `scroll` driver                          |
+| `dip`      | scale 0.96, one keyframe           | a state: `press`, `hover`, an app state                                         |
+| `shake`    | x moves -6, 6, -4, 4 and back to 0 | an event: `change`, a manual play                                               |
+| `parallax` | y 48 to -48                        | the `scroll` driver, with the range `cover`                                     |
+| `spin`     | rotate 0 to 360                    | the `loop`                                                                      |
+| `breathe`  | scale 1, 1.04, 1                   | the `loop`                                                                      |
+| `blink`    | opacity 1, 0.4, 1                  | the `loop`                                                                      |
+
+Their values are provisional. `dip` is the one frame a press holds: under a state, the element goes to its last keyframe and holds it while the press lasts. A group of elements that enter together is `rise` with the element's own `stagger` (see [Target](#target)).
 
 ### Names
 
@@ -111,115 +100,219 @@ declare module '@udixio/motion' {
 }
 ```
 
-### Layout
+### A motion, complete
 
-A layout motion has no keyframes. Its element moves from where it was to its new
-place and size when the layout around it changes, and nothing is left inline at the end:
+Beyond `keyframes`, `timing` and `reduced`, a definition takes the keys of the complete spec. Each one is checked in every
+build by the same validator. A definition that breaks one throws, `Invalid motion spec "<name>": <issues>`; an inline spec that
+breaks one is unread: it plays nothing, in every build, and development reports it once per element.
 
-```ts
-defineMotion('card-move', { verb: 'layout' }); // timing is optional
-```
+- `timingBy` gives a timing to some keys of the keyframes. `translate` names `x` and `y`, `scale` names `scaleX` and
+  `scaleY`, and when `scale` and `scaleX` are both given the narrower one wins. A key that no keyframe writes is refused, and
+  two keys that name the same channels are refused, on each of them.
+- `iterations` is a whole number above 0 (`Infinity` only for a loop), and `alternate` is a boolean. A play ends on a keyframe,
+  never between two: `endFrameOf(frames, { iterations, alternate })`, exported from the main entry, gives the keyframe it ends
+  on, as written.
+- `offset` on a keyframe must not be lower than the one before it; two equal offsets are a cut.
+- `easing` on a keyframe applies to the interval that follows it. It needs a curve `timing`, and every `timingBy` entry must be a
+  curve too. An `easing.*` token gives its CSS value; anything else is read as a CSS easing.
+- `delay` says when the entry starts. An exit does not wait for it: an exit written apart keeps its own `delay`.
+- A free spring is a timing given as `{ stiffness, dampingRatio }`. It plays as a sampled `linear()` easing, and it is accepted when
+  it settles within 5 s, with a damping ratio of at least 0.2 and a stiffness of at most 100 000. `springEasing` and
+  `cssTiming`, called by name, throw a `RangeError` outside these bounds.
 
-The layout engine is not in the main entry: it is asked for as soon as the first element with a layout trigger is attached, in that call. A change made while it downloads is shown with no flight; a page that cannot accept that calls `await loadLayoutEngine()` (from `@udixio/motion`) when it loads, and `@udixio/motion/layout` exports the engine's functions for advanced use. If it does not load, a layout motion is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
+## Triggers
 
-The preset `reflow` is a layout motion:
-
-```html
-<ul>
-  <li data-motion="reflow"><span>One</span></li>
-  <li data-motion="reflow"><span>Two</span></li>
-</ul>
-```
-
-A change inside the scope triggers the move: a class or `data-*` attribute changes on
-an element of the scope, a child is added, removed or reordered, or `hidden` changes.
-An element that appears or disappears does not animate itself: it has no earlier box to
-move from or to.
-
-An interrupted move restarts with the velocity it had.
-
-The scope is the closest ancestor with `data-motion-scope`, or else the element's parent.
-Only changes inside the scope are seen. An inline `style` change is not observed: after
-one, call `play()` on the binding to compare the layout and move now:
+`attach(element, triggers, options?)` binds the triggers of one element and returns an `Attachment`. A trigger takes a motion (a name, a reference or an inline spec), or an object `{ motion, …options }`. The target of the element (its `stagger`, its `split` and its `shared` key) and the values that change apart from the triggers (`present` and `state`) are given in the same object:
 
 ```ts
-import { getMotion } from '@udixio/motion';
+import { attach, getBinding } from '@udixio/motion';
+import '@udixio/motion/presets';
 
-item.style.width = '50%'; // an inline style is not observed
-getMotion(item)?.play(); // compares the layout now and plays the move
+const card = attach(element, {
+  presence: 'rise',
+  hover: { motion: 'dip', hold: true },
+  inView: { motion: 'fade', once: false },
+  stagger: 'normal',
+});
+
+card.update({ present: false }); // a change: the entry or the exit plays
+getBinding(element, 'hover')?.active; // whether the hover is held
+card.detach(); // ends every trigger, and leaves nothing on the element
 ```
 
-In the frameworks, use the same name: `useMotion('reflow')` (attach its `ref`),
-`udxMotion="reflow"` in Angular, or `{@attach motion('reflow')}` in Svelte. The adapters
-need nothing else.
+| Trigger    | Contract         | Plays or holds when                                                                                                 | Options                                                                | Reduced form |
+| ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------ |
+| `presence` | event, two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed | `enter`, `exit`, `flow`, `enterOnAttach`, `restoreFocus`               | `fade`       |
+| `change`   | event            | the value `watch` changes                                                                                           | `watch`, `interrupt`, `atEnd`                                          | `none`       |
+| `inView`   | event            | the element enters the view; before that it waits in the motion's first keyframe                                    | `once`, `root`, `margin`, `amount`, `axis`, `playWhenVisible`, `atEnd` | `end`        |
+| `hover`    | state            | a pointer that can hover is over the element                                                                        | `hold`                                                                 | `end`        |
+| `focus`    | state            | the element matches `:focus-visible`                                                                                | `hold`, `within`                                                       | `end`        |
+| `press`    | state            | a primary pointer is down on the element, or Enter or Space is down while it has focus                              | `hold`                                                                 | `end`        |
+| app states | state            | the app lists the name in `state`                                                                                   | a motion for each name, in `states`                                    | `end`        |
+| `scroll`   | driver           | always: the progress of the element through the view, or the scroll of a container                                  | `track`, `container`, `range`, `axis`                                  | `none`       |
+| `pointer`  | driver           | always: the place of the pointer over an area, on one axis                                                          | `area`, `axis`                                                         | `none`       |
+| `loop`     | driver (time)    | always, while it is in view, the tab is shown and it is not paused                                                  | `paused`                                                               | `none`       |
+| `layout`   | apart            | the element's box changes, or `watch` changes, or a neighbour's presence changes the flow                           | `timing`, `watch`, `interrupt`                                         | `none`       |
+| manual     | event            | `attachment.play(motion)`, or a replay of a trigger that replays                                                    | `atEnd`                                                                | `end`        |
 
-Limits:
+The three contracts say what a trigger does with its motion:
 
-- Elements inside a resizing element keep their natural size during the move, up to three levels deep and 24 elements. An element that contains text directly keeps its final size, and its start edge is interpolated.
-- Text placed directly in the followed element, with no element around it, is stretched during the move: wrap it in an element, as in `<li data-motion="reflow"><span>One</span></li>`.
-- `transform-origin` must stay at the centre, where the move scales the element.
-- A move caused by something outside the scope is not animated.
-- Under reduced motion, or with `--udx-motion: none`, the new layout applies at once.
+- **Event.** It plays the motion once, from its first keyframe, or from the values the element shows when it interrupts another play.
+- **State.** When it becomes active, it animates from the current values to the motion's last keyframe and holds it. When it stops, it animates back to what is under it: a lower state, a kept frame, or rest, with the same timing.
+- **Driver.** It holds the motion at the progress it is given: no delay, and no handle to play. `loop` is the one driver that reads the timing of its motion: the duration is the period, and the easing shapes each iteration.
 
-### Lists
+`defineTrigger(name, trigger)` adds a trigger with one of these contracts. A defined name is usable in `attach`, in the Svelte attachment, and as `data-motion-<name>` in HTML. Its name may not start with a built-in trigger name followed by `-`, nor be a word the package writes after `data-motion-` or a CSS variable of the package.
 
-A list item names two motions in `data-motion`: a presence motion, which makes it enter
-and leave, and `reflow`, which makes it follow its neighbours. The preset `cascade` is a
-presence motion with `stagger: 'normal'`:
+### Presence
+
+`presence: 'rise'` enters with `rise` and exits with it backwards: the keyframes in reverse order, an `offset` read as `1 - offset`, and the `timingBy`, `iterations` and `alternate` kept. The `delay` is not kept: an exit has another cause than the entry, and the element is `inert` from the instant it starts. Its timing is the motion's timing when it has one, else the effects springs.
+
+- `{ enter, exit }` gives each its motion. The exit is written apart, and plays from rest to gone.
+- `{ exit }` alone is an element with no entry. `{ enter, exit: 'none' }` leaves at once.
+- `flow: 'release'` takes the leaving element out of the flow when its exit starts, so that its neighbours close the gap while it fades. The default, `'keep'`, keeps it in place until its exit has ended. The parent must be positioned (`position: relative`) for `'release'`.
+- `enterOnAttach: false` asks for no entry when an element that is present is attached: the content the page painted before it. It is `true` by default; an update that adds the presence plays no entry.
+- `restoreFocus` names where focus goes when the exit starts with focus inside the element; see [Presence state](#presence-state).
+
+```tsx
+import { Motion, Presence } from '@udixio/ui-react';
+
+<Presence>
+  {open && (
+    <Motion key="note" presence={{ enter: 'rise', exit: 'fade' }} hover="dip">
+      Note
+    </Motion>
+  )}
+</Presence>;
+```
+
+### Change
+
+`change: { motion, watch }` plays the motion each time the value of `watch` changes, and not for the first value. A change is one by `Object.is`: an object or an array plays each time it is a new one. `interrupt` is `restart` (the default), which begins again from the first frame, or `carry`, which goes on from where the play is.
+
+To move an element somewhere **and leave it there**, use an app state, not `change`: an event gives the channel back when it ends. `atEnd: 'keep'` holds the last frame on the element.
+
+To replay a change from a control, call the attachment: `card.play({ trigger: 'change' })` plays its motion again, now.
+
+### In view
+
+`inView` plays its motion when the element enters the view. Before that the element waits in the motion's first keyframe, so it is not seen half-way through its entry. The preset `rise` fades in while rising 24 px:
 
 ```html
-<ul>
-  <li data-motion="cascade reflow"><span>One</span></li>
-  <li data-motion="cascade reflow"><span>Two</span></li>
-</ul>
+<div data-motion-in-view="rise">…</div>
 ```
 
-- `stagger` makes the elements that enter in the same task (several items added at once)
-  start one step after the previous one, in visual order. The steps are `tight` (20 ms),
-  `normal` (50 ms) and `loose` (100 ms), and the delay is capped at 400 ms. These are the `--udx-motion-stagger-*` tokens
-  of `motion.css`. Entries and exits cascade separately, and reduced motion drops the delays. `--udx-motion-scale`
-  multiplies the step and the cap, as it multiplies a duration.
-- `origin` chooses where the cascade starts: `first` (the default), `last`, or `center`,
-  which starts in the middle and spreads both ways.
-- `exit` chooses how a leaving element moves its neighbours. The default, `in-place`, keeps
-  the element where it is until its exit ends, and the neighbours move once it is gone.
-  `out-of-flow` takes the element out of the flow when its exit starts, so the neighbours
-  close the gap while it fades. The parent must be positioned (`position: relative`) for
-  `out-of-flow`. Under reduced motion the exit is `in-place`.
+- `once` (default `true`) plays the first entry only. `once: false` puts the element back in its first keyframe when it leaves the view, and plays it again at each entry.
+- `playWhenVisible` (default `true`): content in view when it is attached plays too. `false` keeps it at rest where it is, for content above the fold that must stay still.
+- `root` is the element the view is read in (the viewport by default), `margin` the margin around it as `IntersectionObserver` takes it, `amount` the part of the element that must be in view (from 0 to 1), and `axis` the axis the view is read along (`block` by default). An element counts as in view as soon as any part of it is in the top 90 % of the viewport.
 
-`stagger`, `origin` and `exit` belong to the `appear` verb:
+### Hover, focus and press
+
+`hover` is held while a pointer that can hover is over the element; a touch does not count, as the browser's hover does not. `focus` is held while the element matches `:focus-visible`, and `focus: { motion, within: true }` holds it while focus is anywhere inside. `press` is held while a primary pointer is down on the element, or Enter or Space is down while it has focus.
+
+A held state is played by a spring, and an interrupted hover or press keeps its velocity on `translate` and `scale`, and on `rotate` and `opacity` when the state arrives. `hold: false` turns a state into its event form: the motion plays once for each start of the state, and nothing plays when it stops. Such a motion ends where it starts, as `shake` does.
+
+### App states
+
+`states` maps a name to a motion, and `state`, a live value of the attachment, lists the names that are active: a name, or a list of names whose `false`, `null` and `undefined` items are skipped. `state: null` is none. Three names (`closed`, `open`, `loading`) are three states. A computed frame is an inline spec, such as `{ keyframes: { x: index * 100 } }`, which is not retained.
+
+### Scroll
+
+`scroll` plays the progress of the element through the view, and `track: 'container'` the scroll progress of a container (an element, by default the nearest scroller, else the document). `range` is one of the view names (`cover`, `contain`, `entry`, `exit`, `entry-crossing`, `exit-crossing`) or a pair of offsets, such as `['entry 0%', 'cover 50%']`. A container takes `'scroll'` or a pair of offsets along the scroll. Where the browser has view and scroll timelines, the animation runs on them; elsewhere the progress is measured in JavaScript.
+
+Before the first move of a pointer, the element keeps its own style and has no animation: a driver with no timeline, such as `pointer`, drives nothing until its trigger sets a first progress. A measured scroll sets its progress when it attaches, so it shows its frame from the start.
+
+### Pointer
+
+`pointer` drives its motion with the place of the pointer over an area: the element by default, another element, or `'window'`. `axis` is `x` (the default) or `y`. The pointer is read over its area only.
+
+### Loop
+
+A loop plays its motion forever, from the moment it is bound. It takes its motion alone, `loop: 'spin'`, or the object form `{ motion, paused }`. It rests while its element is out of view or its tab is hidden, and plays again once it is in view with the tab shown. An element that an ancestor clips with `overflow: hidden` is in view while that ancestor is.
+
+WCAG 2.2.2 asks that moving, blinking or scrolling content which starts by itself, lasts more than five seconds and runs beside other content can be paused, stopped or hidden. A loop that moves that way needs a way for the visitor to stop it, from a control that the page already has. A spinner, a progress bar, or a motion that ends within five seconds needs none of it.
+
+- `paused` is a live option: `looping={{ motion, paused }}` in React, `[udxLoop]="{ motion, paused }"` in Angular, `motion({ loop: { motion, paused } })` in Svelte, and `data-motion-loop-paused` in HTML. The loop holds while `paused` is `true`, and plays again when it is `false`.
+- From script, `getBinding(element, 'loop')?.handle` has `pause()`, which holds the loop where it is, and `play()`, which runs it again. The handle and `paused` set one state: a call of the handle holds or plays the loop until `paused` changes, and that change then applies. The binding is `undefined` until the engine has bound the loop, and the handle is `null` for a loop with no motion. A handle kept across a rebind is stale and does nothing: read the binding again.
+
+Under reduced motion, or with `--udx-motion: none`, a loop does not play: the element keeps its stylesheet state. `--udx-motion-scale` scales its duration, never the distances of its keyframes, and 0 stops it. Its `timing` is a curve only, `{ duration, easing }`, not a spring; without it the loop runs for one second, linearly. In development, a loop that varies its opacity more than three times a second is reported once in the console: WCAG 2.3.1 (Three Flashes) forbids content that flashes more than three times a second.
 
 ```ts
 import { defineMotion } from '@udixio/motion';
 
-defineMotion('list-item', {
-  verb: 'appear',
-  keyframes: [
-    { opacity: 0, y: 16 },
-    { opacity: 1, y: 0 },
-  ],
-  stagger: 'normal',
-  exit: 'out-of-flow',
+defineMotion('tilt', {
+  keyframes: [{ rotate: -4 }, { rotate: 4 }],
+  timing: { duration: 1200, easing: 'easing.standard' },
 });
 ```
 
-In the frameworks, each adapter takes several motions for one element, as a list or as
-names separated by spaces, at most one per kind as in HTML. A list item that enters, leaves and
-follows its neighbours names a presence and a layout:
+### Layout
 
-- React: `<Presence>` around `<Motion key={item.id} as="li" name="cascade reflow">`
-- Angular: `<li udxMotion="cascade reflow">`
-- Svelte: `{@attach motion(['cascade', 'reflow'])} transition:presence`
+A layout trigger has no motion. The element moves from where it was to its new place and size when the layout around it changes, and nothing is left inline at the end:
+
+```html
+<div data-motion-layout>…</div>
+```
+
+`layout: true`, or `layout: { timing, watch, interrupt }`, where `watch` is a value whose change makes the engine compare the box again, and `timing` is the spring of the flight. The layout engine is not in the main entry: it is asked for as soon as the first element with a layout trigger is attached, in that call. A change made while it downloads is shown with no flight; a page that cannot accept that calls `await loadLayoutEngine()` (from `@udixio/motion`) when it loads. If the engine does not load, a flight is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
+
+Under reduced motion, or with `--udx-motion: none`, the new layout applies at once. A move caused by something outside the scope of the layout is not animated.
+
+### Target
+
+The options of "on what" are the element's, not a trigger's and not the motion's:
+
+| Option    | Meaning                                                 | Values                                                                                                                                       |
+| --------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stagger` | The element is an item of a group that starts together. | A step, `tight` (20 ms), `normal` (50 ms) or `loose` (100 ms), or `{ step, origin }`. `origin` is `first` (the default), `last` or `center`. |
+| `split`   | The plays of the element go to each piece of its text.  | `chars`, `words` or `lines`                                                                                                                  |
+| `shared`  | The key of a linked pair, for the layout.               | A kebab-case key                                                                                                                             |
+
+- The elements that carry a `stagger`, whose **same trigger** starts **in the same task**, in the **same scope**, enter and exit apart. Each one is delayed by its visual rank in the group times its own step, and the delay is capped at 400 ms. Entries and exits stagger separately, and reduced motion drops the delays. `--udx-motion-scale` multiplies the step and the cap, as it multiplies a duration.
+- The plays that a stagger delays are those of `presence` and `inView`. States, drivers, `change` and manual plays are never delayed by it.
+- `split` applies to the event triggers (`presence`, `inView`, `change`, manual plays): their pieces stagger at `tight` by default, and the element's `stagger` replaces that step. A state or a driver on a split element plays on the element whole.
+
+```html
+<ul>
+  <li
+    data-motion-presence="rise"
+    data-motion-layout
+    data-motion-stagger="normal"
+  >
+    One
+  </li>
+  <li
+    data-motion-presence="rise"
+    data-motion-layout
+    data-motion-stagger="normal"
+  >
+    Two
+  </li>
+</ul>
+```
+
+### Lists
+
+A list item names its presence, so that it enters and leaves, and its layout, so that it follows its neighbours:
+
+```tsx
+<Presence>
+  {items.map((item) => (
+    <Motion key={item.id} as="li" presence="rise" layout stagger="normal">
+      {item.text}
+    </Motion>
+  ))}
+</Presence>
+```
+
+`Presence` keeps a leaving item rendered until its exit has played; the items below it close the gap then. In HTML, `data-motion-presence-flow="release"` takes the leaving item out of the flow when its exit starts, when the list is positioned.
 
 ### Shared element
 
-Two elements that carry the same shared key are one thing for the eye. When one of them
-appears while the other is gone, it starts from the other's last position and size and
-travels to its own place. A thumbnail that opens into a detail card is the typical case:
+Two elements that carry the same `shared` key are one thing for the eye. When one of them appears while the other is gone, it starts from the other's last position and size and travels to its own place. A thumbnail that opens into a detail card is the typical case:
 
 ```html
-<button type="button" data-motion="reflow" data-motion-shared="shot-1">1</button>
-<div data-motion="reflow" data-motion-shared="shot-1" hidden>Detail of 1</div>
+<button type="button" data-motion-layout data-motion-shared="shot-1">1</button>
+<div data-motion-layout data-motion-shared="shot-1" hidden>Detail of 1</div>
 ```
 
 ```ts
@@ -228,174 +321,110 @@ thumbnail.hidden = true;
 detail.hidden = false;
 ```
 
-The key is a kebab-case name, and it applies to a layout motion. Give it in one of these ways:
-
-- the attribute `data-motion-shared="<key>"`, on an element that has a layout motion;
-- the option `shared`: of `motion(element, 'reflow', { shared: 'shot-1' })`, of React's
-  `useMotion('reflow', { shared: 'shot-1' })`, of Angular's `udxMotionShared` input
-  (`<div udxMotion="reflow" udxMotionShared="shot-1">`), or of the Svelte `motion`
-  attachment (`{@attach motion('reflow', () => ({ shared: 'shot-1' }))}`);
-- `shared` in a layout definition, which gives every element bound to it the same key.
-  `defineShared` returns the name, typed, for a shared identity used in several places:
-
-```ts
-import { defineMotion, defineShared } from '@udixio/motion';
-
-defineMotion('hero-move', { verb: 'layout', shared: defineShared('hero') });
-```
-
-The `shared` option takes precedence over the key of the definition.
-
 Rules:
 
-- One live element holds a key at a time. An element holds its key while it is displayed.
-  When two elements with the same key are displayed, the second does not morph, and in
-  development an error is reported.
-- The last box of a holder is kept for 600 ms after the holder is hidden, removed or released (its binding destroyed). The
-  600 ms are counted from the moment the layout engine learns that it is gone. An element
-  that arrives after that starts at its own place. While it is kept, the box follows the
-  element the holder sat in: when the page scrolls, or a sticky or scrolled ancestor moves,
-  the box moves with it.
-- During the morph the content of the element is scaled with it, and its rounded corners
-  stay round.
-- The morph is a layout motion: the layout engine is asked for as soon as the first element with a layout trigger is
-  attached (see [Layout](#layout)). A change made while it downloads is shown with no flight; a page that cannot accept that
-  calls `await loadLayoutEngine()` (from `@udixio/motion`) when it loads.
+- One live element holds a key at a time. An element holds its key while it is displayed. When two elements with the same key are displayed, the second does not morph, and in development an error is reported.
+- The last box of a holder is kept for 600 ms after the holder is hidden, removed or released (its binding destroyed). An element that arrives after that starts at its own place. While it is kept, the box follows the element the holder sat in: when the page scrolls, or a sticky or scrolled ancestor moves, the box moves with it.
+- During the morph the content of the element is scaled with it, and its rounded corners stay round.
+- The morph is a layout flight, so the layout engine is asked for as soon as the first element with a layout trigger is attached (see [Layout](#layout)).
 
-Limits:
+Limits: the two elements do not cross-fade; the arriving element moves and scales from the other's box. The morph does not use the View Transitions API. An element that is bound more than 600 ms after the other holder went away, for example an island that hydrates late, does not morph.
 
-- The two elements do not cross-fade: the arriving element moves and scales from the other's box.
-- The morph does not use the View Transitions API.
-- An element that is bound more than 600 ms after the other holder went away, for example an
-  island that hydrates late, does not morph.
+### The attributes of the triggers
 
-### Reveal
+The markup gives each trigger an attribute: `data-motion-<trigger>` holds the motion, and `data-motion-<trigger>-<option>` gives an option. A flag is `true` when it is given bare. An option that cannot be read is reported in development, and its default applies. The scanner of `connectMotion()` attaches, updates or detaches each element as its attributes change; the rule for app states is that an element writes them with `data-motion-state`, even when it is empty, and its `data-motion-state-<name>` attributes name their motions.
 
-A reveal plays when its element scrolls into view. Until then the element waits in its
-first frame, so it is not seen half-way through its entry. The preset `rise` fades in
-while rising 24px:
+| Attribute                                              | Gives                                                                                                             |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `data-motion-presence`                                 | the motion of the entry, played when the element is shown, and the exit when it is hidden                         |
+| `data-motion-presence-exit`                            | the motion of the exit, or `none`                                                                                 |
+| `data-motion-presence-flow`                            | `release` or `keep`: whether the leaving element leaves the flow when its exit starts (`keep` by default)         |
+| `data-motion-presence-enter-on-attach`                 | `true` or `false`: whether attaching a present element plays its entry (`true` by default)                        |
+| `data-motion-restore-focus`                            | a selector: where focus goes when the element exits with focus inside it                                          |
+| `data-motion-hover`                                    | the motion held while the pointer is over the element                                                             |
+| `data-motion-hover-hold`                               | `true` or `false`: `false` plays the motion once for each hover, and holds nothing                                |
+| `data-motion-press`                                    | the motion held while the element is pressed                                                                      |
+| `data-motion-press-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                |
+| `data-motion-focus`                                    | the motion held while the element has keyboard focus                                                              |
+| `data-motion-focus-within`                             | bare or `true`: focus inside the element counts, not only focus on the element                                    |
+| `data-motion-focus-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                |
+| `data-motion-scroll`                                   | the motion driven by the scroll over the element                                                                  |
+| `data-motion-scroll-range`                             | a view range by name (`cover`, `contain`, `entry`, `exit`), or two offsets: `entry 0%, cover 50%`                 |
+| `data-motion-scroll-axis`                              | `block` or `inline`: the axis the scroll runs along                                                               |
+| `data-motion-scroll-track`                             | `element` or `container`: whether the progress reads the element's view or its container's scroll                 |
+| `data-motion-scroll-container`                         | a selector: the scroller the progress reads                                                                       |
+| `data-motion-change`                                   | the motion played each time the value of `data-motion-change-watch` changes                                       |
+| `data-motion-change-watch`                             | the value watched: a change plays it, and updates the trigger without attaching it again                          |
+| `data-motion-change-interrupt`                         | `restart` or `carry`: how a play that starts during another goes on                                               |
+| `data-motion-change-at-end`                            | `release` or `keep`: what the play leaves when it ends                                                            |
+| `data-motion-in-view`                                  | the motion played when the element enters the view                                                                |
+| `data-motion-in-view-once`                             | `true` or `false`: `false` plays at each entry, not only the first                                                |
+| `data-motion-in-view-root`                             | a selector: the element the view is read in, the viewport by default                                              |
+| `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                |
+| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end |
+| `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                              |
+| `data-motion-in-view-play-when-visible`                | bare or `true`: in view when attached, it plays too; `false`: it rests; with `once` false it plays on each entry  |
+| `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                           |
+| `data-motion-pointer`                                  | the motion driven by the place of the pointer over the area                                                       |
+| `data-motion-pointer-area`                             | a selector, or the word `window`: the area the pointer moves over, the element by default                         |
+| `data-motion-pointer-axis`                             | `x` or `y`: the axis the place of the pointer is read along                                                       |
+| `data-motion-loop`                                     | the motion that repeats while the loop runs, alone or with `data-motion-loop-paused`                              |
+| `data-motion-loop-paused`                              | `true` or `false`: a live flag that holds the loop while it is `true`                                             |
+| `data-motion-layout`                                   | bare or `true`: the flight of the element when its box moves                                                      |
+| `data-motion-layout-watch`                             | a value whose change re-plans the flight: a live option                                                           |
+| `data-motion-layout-timing`                            | a spring of the manifest, for example `spring.slow.spatial`                                                       |
+| `data-motion-layout-interrupt`                         | `carry` or `restart`: how a flight that starts during another goes on                                             |
+| `data-motion-state`                                    | the names of the app states held, as words; the element carries it even when empty                                |
+| `data-motion-state-<name>`                             | the motion of the app state `<name>`, played while the state is held                                              |
+| `data-motion-stagger`                                  | `tight`, `normal` or `loose`: the step of the stagger among the elements that start together                      |
+| `data-motion-stagger-origin`                           | `first`, `last` or `center`: the element the stagger starts from, in visual order                                 |
+| `data-motion-split`                                    | `chars`, `words` or `lines`: the pieces the event plays go to                                                     |
+| `data-motion-shared`                                   | a kebab-case key: the name the element's layout is shared under                                                   |
+| `data-motion-<name>` and `data-motion-<name>-<option>` | a defined trigger, by its motion, and each option it declares                                                     |
 
-```html
-<div data-motion="rise">…</div>
-```
+### Presence state
 
-An element counts as in view as soon as any part of it is in the top 90 % of the viewport.
-An element that is in view when it is bound is left in its natural state.
+The runtime writes `data-motion-phase="enter" | "rest" | "exit"` on each element in a presence; authors should not set it. Style it with Tailwind variants, for example `data-[motion-phase=exit]:pointer-events-none`.
 
-Options, given in the definition with the verb `reveal`:
+**At rest.** When a presence, emphasis or reveal motion ends, the fields that rest at their neutral
+value leave the element's inline style, and the stylesheet supplies them: `opacity` 1, `x` and `y` 0,
+`scale` 1, `rotate` 0, and `draw` 1 for a shape. So `hover:scale-105` and an author class such as
+`scale-[1.05]` apply at rest. A value that is not neutral stays inline: the opacity 0 of an exit until
+`hidden` takes over, or the first frame of a reveal that is still out of view. A cancelled motion
+releases nothing, so the next motion carries from where it stopped. Under reduced motion, or with
+`--udx-motion: none`, the destination is released at once.
 
-- `stagger` (`tight`, `normal` or `loose`), and `origin`, as for lists: elements that enter
-  the view together start one step apart, in visual order. `rise` has `stagger: 'normal'`.
-- `repeat`: `once` (the default) plays the reveal the first time the element enters the view,
-  then stops watching it. `always` puts the element back in its first frame when it leaves
-  the view, and plays it again on each entry.
-- `axis`: `block` (the default) watches the vertical view, `inline` the horizontal one.
-- `timing`: without it, a reveal times its fields as an appear motion does: its movement on `spring.default.spatial`, its
-  opacity on `spring.default.effects`, the pieces of a split text included. A `timing` applies to every field.
+**Focus (WCAG 2.4.3).** An exit sets `inert` on the element, and the browser then drops focus that was inside it. When the exit starts with focus inside, pass `restoreFocus` in the presence: the element, or a function that gives it when the exit starts (`presence: { enter: 'rise', exit: 'fade', restoreFocus: () => opener }`). Focus moves there before `inert` is set; a target that cannot take focus gets `tabindex="-1"` for that move, and it is taken back when focus leaves the target. Without a target, the element stays focusable until focus leaves it or the exit ends, and development logs a warning once per element. In HTML, `data-motion-restore-focus="<selector>"` is the same option: the selector is looked up in the document when the exit starts, and an invalid selector or a match inside the element gives no target. Focus outside the element is not moved, and the exit sets `inert` at once.
 
-```ts
-import { defineMotion } from '@udixio/motion';
+### Two axes, and what a kept frame costs
 
-defineMotion('rise-again', {
-  verb: 'reveal',
-  keyframes: [
-    { opacity: 0, y: 24 },
-    { opacity: 1, y: 0 },
-  ],
-  stagger: 'normal',
-  repeat: 'always',
-});
-```
+`translate` and `scale` each have two channels, one per axis, and two motions on the two axes of one property (an entry on `x`
+and a hover on `y`) run side by side, as described in [Triggers](#triggers). A kept frame of
+`translate`, `scale`, `rotate` or `opacity` keeps its element on a compositor layer of its own in Chromium until the frame is
+removed, by a `null` or an `auto` size on its channel. While two motions share `translate` or `scale`, that property is animated
+on the main thread. A hold is not free, and no sentence of this documentation says it is.
 
-Under reduced motion a reveal shows its element at once, unless its definition sets another
-`reduced` value. `play()` on the binding replays a reveal from its first frame.
+### animateStyle
 
-### Scrub
+`animateStyle(element, what, options)`, from `@udixio/motion/animate`, plays keyframes on one element as a manual play: an event of
+level 8, owned by the component that reserves the element and otherwise by `animateStyle`. Among events the last one started holds
+a channel, so a call keeps the other channels of an earlier call. Its options are:
 
-A scrub links its keyframes to the scroll position: as the element crosses the viewport its
-keyframes play forward, and scrolling back plays them backward. The preset `parallax` moves
-its element from 48px below its place to 48px above it:
+- `timing`, `timingBy`, `delay`, `iterations` (a whole number, or `Infinity` for a loop), `alternate` and `reduced`, as in a
+  definition.
+- `carry`: `true` starts from the values the element shows (the default for one keyframe); `false` starts from the first keyframe
+  as written, even over a value that is shown, and jumps there on purpose (the default for a list).
+- `atOnce`: the end frame is set now, with no motion, and the handle is `'finished'`.
+- `atEnd`: `'keep'` (the default) leaves the last keyframe as a **kept** frame of each channel it names. It is an animation that
+  stays on the element, not a value written inline: an inline style the page writes on a kept property is not seen. `'release'`
+  ends the play on what is under it, a kept frame included, and leaves nothing of its own.
+- `events`: dispatches `motion-start` and `motion-end` with the trigger `manual`.
 
-```html
-<div data-motion="parallax">…</div>
-```
+The handle's `cancel()` before the end leaves nothing of the play. Its `reverse()` plays the play backwards from where it is, on one
+clock for all its properties, and ends on its first keyframe as written; calling it again plays forward. To give a kept channel back
+to the stylesheet, give it `null` in a play (`atOnce` for a value at rest); an `auto` size removes its kept frame too.
 
-Options, given in the definition with the verb `scrub`:
-
-- `range` chooses the part of the scroll the keyframes span: `enter` (the element entering the
-  viewport), `cross` (the default: its crossing of the viewport), `exit` (the element leaving it)
-  or `contain` (its containment in the viewport).
-- `axis`: `block` (the default) follows the vertical scroll, `inline` the horizontal one.
-
-The keyframes are interpolated linearly across the range. Before the range the first keyframe
-holds, and after it the last one. A scrub has no timing and no presence.
-
-```ts
-import { defineMotion } from '@udixio/motion';
-
-defineMotion('drift-in', {
-  verb: 'scrub',
-  keyframes: [
-    { opacity: 0, y: 48 },
-    { opacity: 1, y: 0 },
-  ],
-  range: 'enter',
-});
-```
-
-`--udx-motion-scale` never changes the distances of the keyframes: `x`, `y`, `rotate`, and a scale's distance from 1 are
-the keyframes' own, at any scale, so `x` at the end of the range is the keyframe value. A scrub has no duration, so the
-scale does not shorten it either, and a scale of 0 stops it. It is read when the scrub starts (at bind, or when reduced
-motion is turned off), not while it runs.
-
-The scroll link is made by the browser, on a view timeline. `supportsViewTimeline()` (from
-`@udixio/motion/continuous`) tells whether the browser has one: Chrome 115, Safari 26 and Firefox 159 do, and older
-browsers do not. Where it has none, under reduced motion and under `--udx-motion: none`, the element keeps its stylesheet
-state and nothing is written inline. Turning reduced motion on stops the scroll link, and
-turning it off resumes it at the current scroll position.
-
-### Loop
-
-A loop plays its keyframes forever, from the moment it is bound. The scrub and the loop are the
-`@udixio/motion/continuous` entry, which the main entry loads the first time one is bound: until it has
-loaded, the element keeps its stylesheet state, and a pause asked meanwhile holds once the loop starts. If the entry does not load, a scrub or a loop stays in its stylesheet state, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure. It pauses by itself while its
-element is out of view or its tab is hidden, and plays again once it is in view with the tab shown. An element that an ancestor clips
-with `overflow: hidden` is in view while that ancestor is, so its own motion can bring it into view. The presets `rotate` (a
-full turn each second), `breathe` (swells to 104 % and back) and `blink` (one dim flash each
-second) are loops:
-
-```html
-<span data-motion="rotate" class="spinner"></span>
-```
-
-WCAG 2.2.2 asks that moving, blinking or scrolling content which starts by itself, lasts more than five seconds and runs beside other
-content can be paused, stopped or hidden. A loop that moves that way needs a way for the visitor to stop it, from a control that the page
-already has.
-
-The page holds a loop on demand:
-
-- `paused` is a live option: `looping={{ motion, paused }}` in React, `[udxLoop]="{ motion, paused }"` in Angular, `{ loop: { motion, paused } }`
-  in Svelte's `motion()`, and `data-motion-loop-paused` in HTML. The loop holds while `paused` is `true`, and plays again when it is `false`.
-- From script, `getBinding(element, 'loop')?.handle` has `pause()`, which holds the loop where it is, and `play()`, which runs it again.
-  The handle and `paused` set one state: a call of the handle holds or plays the loop until `paused` changes, and that change then applies.
-  The binding is `undefined` until the engine has bound the loop, and the handle is `null` for a loop with no motion: until then, hold the loop
-  with `paused`. A handle kept across a rebind, such as after a change of the motion, is stale and does nothing: read the binding again.
-
-Under reduced motion, or with `--udx-motion: none`, a loop does not play: the element keeps its
-stylesheet state. `--udx-motion-scale` scales its duration, never the distances of its keyframes, and 0 stops it. Its `timing` is a
-curve only, `{ duration, easing }`, not a spring: its duration is a token or milliseconds, as `{ duration: 3000, easing:
-'easing.linear' }`. Without `timing` it runs for one second, linearly. In development, a loop that varies its opacity more
-than three times a second (its duration, after the motion scale, under 333 ms) is reported once in the console: WCAG 2.3.1
-(Three Flashes) forbids content that flashes more than three times a second.
-
-```ts
-import { defineMotion } from '@udixio/motion';
-
-defineMotion('spin', {
-  verb: 'loop',
-  keyframes: [{ rotate: 0 }, { rotate: 360 }],
-});
-```
+## Values, counters, sequences and text
 
 ### Values
 
@@ -407,7 +436,12 @@ A value is a continuous number that CSS can use. An element names the values it 
 ```ts
 import { defineValue } from '@udixio/motion/value';
 
-defineValue('tilt-x', { source: 'pointer', axis: 'x', range: [-8, 8], unit: 'deg' });
+defineValue('tilt-x', {
+  source: 'pointer',
+  axis: 'x',
+  range: [-8, 8],
+  unit: 'deg',
+});
 ```
 
 - `source` says where the number comes from:
@@ -431,9 +465,19 @@ defineValue('tilt-x', { source: 'pointer', axis: 'x', range: [-8, 8], unit: 'deg
 In HTML, list the values of the element, separated by spaces:
 
 ```html
-<div data-motion-value="tilt-x" style="transform: rotateY(var(--udx-motion-value-tilt-x-deg))">…</div>
+<div
+  data-motion-value="tilt-x"
+  style="transform: rotateY(var(--udx-motion-value-tilt-x-deg))"
+>
+  …
+</div>
 <!-- defined with axis both and unit deg: -->
-<div data-motion-value="tilt" style="transform: rotateX(var(--udx-motion-value-tilt-y-deg)) rotateY(var(--udx-motion-value-tilt-x-deg))">…</div>
+<div
+  data-motion-value="tilt"
+  style="transform: rotateX(var(--udx-motion-value-tilt-y-deg)) rotateY(var(--udx-motion-value-tilt-x-deg))"
+>
+  …
+</div>
 ```
 
 In JavaScript, bind a value to an element yourself:
@@ -443,10 +487,10 @@ import { defineValue, value } from '@udixio/motion/value';
 
 defineValue('level', { source: 'state', range: [0, 1] });
 const meter = value(bar, 'level'); // bar: an HTMLElement; it writes --udx-motion-value-level on it
-meter.set(0.8);                    // moves to 0.8, clamped to the range
-meter.subscribe(number => console.log(number)); // each frame; returns the unsubscribe function
-meter.subscribe(number => save(number), { perFrame: false }); // at rest, and at each change of target
-meter.destroy();                   // stops writing and removes the variable
+meter.set(0.8); // moves to 0.8, clamped to the range
+meter.subscribe((number) => console.log(number)); // each frame; returns the unsubscribe function
+meter.subscribe((number) => save(number), { perFrame: false }); // at rest, and at each change of target
+meter.destroy(); // stops writing and removes the variable
 ```
 
 In the frameworks: `useMotionValue` and `useMotionValueSnapshot` (React), `[udxMotionValue]`
@@ -468,7 +512,11 @@ the text of the element that names it, formatted in the language of the nearest 
 ```ts
 import { defineValue } from '@udixio/motion/value';
 
-defineValue('visitors', { source: 'state', format: 'integer', range: [0, 100000] });
+defineValue('visitors', {
+  source: 'state',
+  format: 'integer',
+  range: [0, 100000],
+});
 ```
 
 - `integer`: whole numbers.
@@ -493,7 +541,7 @@ In JavaScript, bind the counter element with `value()` as for any value, and cal
 import { value } from '@udixio/motion/value';
 
 const visitors = value(counter, 'visitors'); // counter: the <data> element above
-visitors.set(13480);                         // counts up to 13,480 when it is in view
+visitors.set(13480); // counts up to 13,480 when it is in view
 ```
 
 ### Sequences
@@ -505,21 +553,30 @@ choreography. Define it from `@udixio/motion/sequence`:
 import { defineSequence } from '@udixio/motion/sequence';
 
 defineSequence('intro', {
-  verb: 'reveal',
   steps: {
-    title: { keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }] },
+    title: {
+      keyframes: [
+        { opacity: 0, y: 24 },
+        { opacity: 1, y: 0 },
+      ],
+    },
     subtitle: { keyframes: [{ opacity: 0 }, { opacity: 1 }], at: '+=normal' },
-    actions: { keyframes: [{ opacity: 0, scale: 0.9 }, { opacity: 1, scale: 1 }], stagger: 'tight' },
+    actions: {
+      keyframes: [
+        { opacity: 0, scale: 0.9 },
+        { opacity: 1, scale: 1 },
+      ],
+      stagger: 'tight',
+    },
   },
 });
 ```
 
-- `verb`: `appear` (the default) plays when the root is bound while inserted, or on `play()`.
-  `reveal` plays when the root enters the view, and waits in the first frames of its steps until then.
+- The sequence's `verb` (`appear`, the default, or `reveal`) keeps its name until the sequences are rewritten: `appear` plays when the root is bound while inserted, or on `play()`; `reveal` plays when the root enters the view, and waits in the first frames of its steps until then.
 - `steps`: each named step has `keyframes` (non-empty, as for an appear motion) and, optionally,
   `timing`, `reduced`, `stagger` and `origin`, which mean what they mean for an appear motion.
   The elements of a step are the children that carry `data-motion-step="<name>"`; the elements
-  of a step with `stagger` cascade in visual order.
+  of a step with `stagger` start in visual order.
 - `at` places a step on the timeline:
   - without `at`, the step starts when everything before it has ended;
   - `at: '<step>'` starts it with an earlier step;
@@ -527,25 +584,16 @@ defineSequence('intro', {
     starts: the `--udx-motion-stagger-*` tokens, 20, 50 and 100 ms by default, multiplied by `--udx-motion-scale` as the
     durations are.
 
-In HTML, the root names the sequence in `data-motion`, as it names a motion:
-
-```html
-<div data-motion="intro">
-  <h3 data-motion-step="title">…</h3>
-  <p data-motion-step="subtitle">…</p>
-  <button type="button" data-motion-step="actions">…</button>
-  <button type="button" data-motion-step="actions">…</button>
-</div>
-```
+In HTML, the root names the sequence in the `data-motion` attribute, as a motion is named, and each child that is a step carries `data-motion-step="<name>"`.
 
 In JavaScript, bind it to a root, and play it when you want:
 
 ```ts
 import { sequence } from '@udixio/motion/sequence';
 
-const binding = sequence(panel, 'intro', { settled: true }); // bound: no entry yet
-const handle = binding.play();                              // plays the steps from the start
-await handle.finished;                                      // 'finished' or 'cancelled'
+const binding = sequence(panel, 'intro');
+const handle = binding.play(); // plays the steps from the start
+await handle.finished; // 'finished' or 'cancelled'
 ```
 
 `binding.handle` is the handle of the latest play. `getSequence(root)` returns the binding of a
@@ -602,8 +650,9 @@ which takes `tabindex="-1"` for the move only. The option `restoreFocus` of `ges
 or a function that gives one when the fly-out starts; a function that gives none keeps that order), and `false` leaves focus
 where it is. A listener that prevents the `motion-swipe` keeps the element, and focus with it. In HTML,
 `data-motion-restore-focus="<selector>"` names the target, as it does for an exit; in the frameworks, `restoreFocus` on
-`<Motion>` and `useMotionGesture`, `[udxMotionRestoreFocus]` and the `restoreFocus` option of `motionGesture`. The move is
+`<Motion>` and `useMotionGesture`, the Angular `restoreFocus` input and the `restoreFocus` option of `motionGesture`. The move is
 `moveFocusTo(element)`, exported from `@udixio/motion`, which an exit's `restoreFocus` uses too.
+
 - `motion-reorder`, with `detail: { from, to }` (positions among the siblings that carry the gesture), before
   each step of a reorder, by pointer or by keyboard, Escape included. It is cancelable: `preventDefault()` means you
   render the step yourself; if nothing is rendered, the step is dropped. An app that renders its list from its state
@@ -637,11 +686,11 @@ import { gesture, getGesture } from '@udixio/motion/gesture';
 
 const binding = gesture(card, 'dismiss'); // card: an HTMLElement; throws for a name that is not defined
 // gesture(card, 'dismiss', { restoreFocus: () => list }) sends the focus a swipe holds to `list`.
-binding.type;                              // 'drag', 'swipe' or 'reorder'
-binding.offset;                            // { x, y }, in px: where the element is held
-binding.reset();                           // back to its place, with the release spring, and visible again
-getGesture(card);                          // the binding of the element, if any
-binding.destroy();                         // gives back what the gesture set on the element
+binding.type; // 'drag', 'swipe' or 'reorder'
+binding.offset; // { x, y }, in px: where the element is held
+binding.reset(); // back to its place, with the release spring, and visible again
+getGesture(card); // the binding of the element, if any
+binding.destroy(); // gives back what the gesture set on the element
 ```
 
 In the frameworks: `useMotionGesture` (React), `[udxMotionGesture]` (Angular), with its `udxDragEnd`,
@@ -655,22 +704,11 @@ import { stepSpring, type SpringState } from '@udixio/motion/gesture';
 
 ### Text
 
-A definition with `split` cuts the text of its element into pieces, and plays its keyframes on the pieces in a
-cascade, in the order of the text. `split` is `words`, `chars` (the letters, as graphemes) or `lines`, and it applies
-to `appear` and `reveal`. Without a `stagger` the pieces cascade `tight`, and `origin` applies to them. The
-step and the cap of that cascade are multiplied by `--udx-motion-scale`, as the durations are:
+A trigger with `split` on its element cuts the text of that element into pieces, and its event plays (`presence`, `inView`, `change` and manual plays) play on the pieces, in the order of the text. `split` is `words`, `chars` (the letters, as graphemes) or `lines`. Without a `stagger` the pieces stagger at `tight`, and the element's `stagger` replaces that step. The step and the cap of that stagger are multiplied by `--udx-motion-scale`, as the durations are:
 
-```ts
-import { defineMotion } from '@udixio/motion';
-
-defineMotion('headline', {
-  verb: 'reveal',
-  split: 'words',
-  keyframes: [{ opacity: 0, y: 12 }, { opacity: 1, y: 0 }],
-});
+```html
+<h2 data-motion-in-view="rise" data-motion-split="words">…</h2>
 ```
-
-In HTML, the element names the motion as any other: `<h2 data-motion="headline">…</h2>`.
 
 The original nodes move into a visually hidden copy, which keeps their semantics (`em`, `strong`, `abbr`), and the
 cut copy that the eye sees is `aria-hidden="true"`: a screen reader reads the text once, as written. A change of the
@@ -678,8 +716,7 @@ text is cut again. An element that holds an interactive descendant (`a[href]`, `
 `textarea`, `[tabindex]`, `[contenteditable]`) is not split: it plays whole, and a development warning says why.
 `lines` groups the words by their position, and a resize rebuilds the lines once the motion in progress has ended.
 
-Under reduced motion, or with `--udx-motion: none`, the text is not split: the element plays whole, with the reduced
-rule of its verb.
+Under reduced motion, or with `--udx-motion: none`, the text is not split: the element plays whole, with the reduced form of its trigger.
 
 The split lives in `@udixio/motion/text`, which the main entry loads the first time a split definition is bound.
 `loadText()`, exported from `@udixio/motion`, loads it ahead of time. `splitText(element, { by })` cuts an element by
@@ -688,26 +725,19 @@ and `revert()` puts the original nodes back in place. Both come from `@udixio/mo
 
 ### SVG
 
-A motion binds on an SVG element as it does on an HTML one, with three exceptions: a layout motion is refused there,
-since it needs a box; a split plays the element whole, since its text is not cut; and values, sequences and gestures
-bind to HTML elements only. Two visual fields are for shapes and paths:
+A trigger binds on an SVG element as it does on an HTML one, with three exceptions: a layout trigger is refused there, since it needs a box; a split plays the element whole, since its text is not cut; and values, sequences and gestures bind to HTML elements only. Two visual fields are for shapes and paths:
 
-- `draw`, from 0 to 1, draws a path or a basic shape from nothing to its whole stroke. It sets `pathLength` to 1 and
-  the dash of the stroke. A finished draw at 1 gives both back to the author at rest, and a binding gives them back when
-  it is destroyed. Two motions that draw one shape share its `pathLength`: it stays 1 while either draws, and the dash
-  of the last one written stays. The `draw` preset is an `appear` from nothing to the whole stroke. Another element
-  keeps its stroke, with a development warning.
+- `draw`, from 0 to 1, draws a path or a basic shape from nothing to its whole stroke. It sets `pathLength` to 1 and the dash of the stroke. A finished draw at 1 gives both back to the author at rest, and a binding gives them back when it is destroyed. Two motions that draw one shape share its `pathLength`: it stays 1 while either draws, and the dash of the last one written stays. The preset `trace` is a draw from nothing to the whole stroke. Another element keeps its stroke, with a development warning.
 - `along`, from 0 to 1, moves an element along the `offset-path` its CSS gives it, by writing `offset-distance`.
 
-Under reduced motion an entry or an exit with `draw` sets its stroke at once and fades only the opacity, and an `along`
-moves at once and fades in place.
+Under reduced motion an entry or an exit with `draw` sets its stroke at once and fades only the opacity, and an `along` moves at once and fades in place.
 
 ```ts
 import { defineMotion } from '@udixio/motion';
 import { morph } from '@udixio/motion/svg';
 
 // Along: the element travels from the start of its offset path to its end
-defineMotion('travel', { verb: 'appear', keyframes: [{ along: 0 }, { along: 1 }] });
+defineMotion('travel', { keyframes: [{ along: 0 }, { along: 1 }] });
 
 // Morph: the d of the path becomes the d of another shape
 const handle = morph(icon, 'M7 5 H10 V19 H7 Z M14 5 H17 V19 H14 Z');
@@ -725,24 +755,18 @@ shape is set at once. The path must be inside an SVG.
 An element that is already on the page when the runtime connects keeps the `offset-distance` its CSS gives it, which is
 the start of its path unless the CSS says otherwise: set `offset-distance: 100%` on a travel that should rest at its end.
 
+## Markup and frameworks
+
 ### HTML
 
-`data-motion` takes names separated by spaces, at most one per kind: a presence motion
-(it enters and leaves), an emphasis, a layout motion, a view motion (`reveal` or `scrub`)
-and a loop. Of two names of one kind, the first listed is bound, whatever the order in which
-they are defined; the other is ignored, and `connectMotion({ development: true })` reports it
-once per element and reason: several names left out for the same reason make one report, which names the first, and a
-name left out for another reason makes its own. To combine two effects, define one motion whose keyframes do both.
+Each trigger has its attribute: `data-motion-<trigger>` holds the motion, and `data-motion-<trigger>-<option>` gives an option (the table is in [Triggers](#triggers)). A trigger that is given several times on one element is several attributes, so that a list item carries a presence, a layout and a stagger together:
 
 ```html
-<section data-motion="slide">Enters when inserted</section>
-<button type="button" data-motion="press">Save</button>
-```
-
-A list item that enters and leaves with `cascade`, and follows its neighbours with `reflow`:
-
-```html
-<li data-motion="cascade reflow">…</li>
+<section data-motion-presence="rise">Enters when inserted</section>
+<button type="button" data-motion-press="dip">Save</button>
+<li data-motion-presence="rise" data-motion-layout data-motion-stagger="normal">
+  …
+</li>
 ```
 
 ```ts
@@ -751,84 +775,48 @@ import '@udixio/motion/presets';
 
 // Once per page. Returns a function that disconnects and destroys the bindings.
 const disconnect = connectMotion();
-
-// Later, to apply the press emphasis:
-document.querySelector('button')!.dataset.motionState = 'pressed';
 ```
 
-`connectMotion()` binds the `data-motion` elements under `document` and keeps them in step with the DOM:
+The app states of an element are written in `data-motion-state`, as the names it holds, and each name's motion is its `data-motion-state-<name>`:
+
+```html
+<button type="button" data-motion-state-saving="shake" data-motion-state="">
+  Save
+</button>
+```
+
+`connectMotion()` binds the elements under `document` and keeps them in step with the DOM:
 
 - An inserted element plays its entry, unless it is inserted with `hidden`.
-- Setting `hidden` plays the exit. The attribute stays, and the element remains displayed
-  and `inert` until the exit ends. With focus inside the element, `data-motion-restore-focus="<selector>"`
-  names where focus goes: the exit moves it to the element the selector matches, outside the element, before
-  `inert` is set (WCAG 2.4.3). Without a match, `inert` waits until focus leaves the element or the exit ends.
+- Setting `hidden` plays the exit. The attribute stays, and the element remains displayed and `inert` until the exit ends. With focus inside the element, `data-motion-restore-focus="<selector>"` names where focus goes: the exit moves it to the element the selector matches, outside the element, before `inert` is set (WCAG 2.4.3). Without a match, `inert` waits until focus leaves the element or the exit ends.
 - Removing `hidden` plays the entry.
-- A `data-motion-state` change calls `play()` without a kind: of the names listed in `data-motion`, the first bound
-  motion that is not a presence plays (an emphasis replays, a reveal replays from its first frame, a layout compares and
-  moves, a loop resumes). So `data-motion="fade reflow"` moves when `data-motion-state` changes with an inline style.
-  A change that finds only a presence, or nothing, while a listed name is not defined yet plays once that name is defined.
-- Adding or removing `data-motion-paused` pauses or resumes a `loop`.
-- An element present at connect plays no entry. A `reveal` waits in its first frame while it is
-  out of view, and a `loop` or a `scrub` starts at once. An element removed from the root is destroyed.
-- An unknown name leaves the element untouched. With `connectMotion({ development: true })`
-  an error names the missing motion, and the element is bound once that name is defined.
+- A change of `data-motion-state` applies the app states it names, and a change of an element's motion plays its new trigger.
+- Adding or removing `data-motion-loop-paused` pauses or resumes a loop.
+- An element present at connect plays no entry. An `inView` element waits in its first frame while it is out of view, and a loop or a scroll starts at once. An element removed from the root is destroyed.
+- An unknown name leaves the element untouched. With `connectMotion({ development: true })` an error names the missing motion, and the element is bound once that name is defined.
 
 ### JavaScript
 
+`attach(element, triggers, options?)` binds one element, and returns the `Attachment` that updates and detaches it:
+
 ```ts
-import { motion } from '@udixio/motion';
+import { attach, attachmentsOf, getBinding } from '@udixio/motion';
 import '@udixio/motion/presets';
 
-const binding = motion(panel, 'slide', { settled: true });
-console.log(await binding.setPresent(false)); // 'finished' or 'cancelled'
+const attachment = attach(panel, { presence: 'rise' }); // the entry plays: the element is present
+const done = await attachment.setPresent(false); // 'finished' or 'cancelled'
+attachment.binding('presence')?.active; // whether the element is present
+attachmentsOf(panel); // every attachment of the element
+getBinding(panel, 'presence'); // the binding of one trigger
 ```
 
-`motion(element, source, options)` accepts a defined name, a `MotionRef` or a raw spec,
-and returns a `MotionBinding` (`setPresent`, `play`, `pause`, `destroy`, and `present` and `handle` getters):
+- `setPresent(present)` plays the exit or the entry and resolves to `'finished'` or `'cancelled'`. It never rejects; on any failure the element is left in its destination state.
+- `update(what)` gives new values: a trigger whose value changed is attached again, and the others are kept. A trigger whose value is `undefined` or `null` binds nothing.
+- `play(motion)` plays a motion now, as a manual event; `play({ trigger: 'change' })` replays the motion of a trigger that replays. Both return the handle of the play, whose `reverse()` works as the registry's does.
+- `detach()` ends every trigger of the attachment: its claims end, and nothing is left on the element. A destroyed binding is inert.
+- `attach` takes `{ boxless: true }` as its second option when the element has no box of its own (see [Boxes](#boxes)).
 
-- `present` (default `true`) is the initial presence; `settled` skips the entry of a present element.
-- `setPresent(present)` runs the exit or entry and resolves to `'finished'` or `'cancelled'`.
-  It never rejects; on any failure the element is left in its destination state.
-- `play()` replays an `emphasize` motion or a `reveal` from its first frame, compares a `layout` and moves it now, or
-  resumes a `loop`, and returns the handle of what plays. A `scrub` follows the scroll and a presence (`appear`)
-  is shown or hidden with `setPresent`: their `play()` plays nothing and returns `undefined`, reported once
-  per element in development. `pause()` applies to a `loop` only, and `setPresent` applies to `appear` only.
-- `playListed(motions, kind?)` plays a list of motions, as `motionsWhenDefined()` returns it: with a kind, the binding of
-  that kind; without one, the first listed motion that is bound and not a presence, else the presence
-  (`listedTarget(bindings, kind?)`). When nothing bound matches while a listed name is not defined yet, the play waits
-  and plays once that motion is defined (once, however often it was asked); `pending` on each motion says whether it
-  still waits for its name. It is the `play(kind?)` of the framework adapters, and their `state` calls it without a kind.
-- `destroy()` cancels the motion and releases its inline state. A destroyed binding is inert:
-  `setPresent` resolves `'finished'` at once, `play()` returns a finished handle (still `undefined` for a presence or a
-  scrub) and `pause()` does nothing, and the element is not touched.
-- An element carries one binding of each kind. `motion()` with a motion of a kind the element
-  already holds replaces it: the old binding is destroyed, and the bindings of the other kinds are kept.
-- `getMotion(element, kind?)` returns the binding of a kind (`'presence'`, `'emphasis'`, `'layout'`, `'view'` for a reveal or a scrub, or `'loop'`).
-  Without a kind it returns what `play()` without a kind plays: the first listed motion that is not a presence, else the
-  presence. `getMotions(element)` returns all of them in the order they are listed (a list of names keeps its order
-  whatever the order of definition, which `orderMotions()` restores; motions bound one by one keep the order of the calls).
-
-A list is not a series of `motion()` calls. `motionsWhenDefined(element, sources, options)` binds a list as
-`connectMotion()` binds the names of `data-motion`, and the framework adapters bind theirs with it: each source is
-bound now, or once its name is defined (as `motionWhenDefined()` does for one), and of the sources of a kind the first
-listed is bound, whatever the order in which the names are defined. The others have no `binding`, their calls do nothing,
-and `development: true` reports them once per element and reason: the sources left out for the same reason make one
-report, which names the first, and a source left out for another reason makes its own. It returns one motion per source,
-in order.
-
-`setPresentByHidden(element, present, motions)` is the rule of `connectMotion()` for an element that stays in the DOM:
-`false` sets `hidden` and plays the exit of `motions` (bindings of `motion()`, or motions of `motionWhenDefined()`), the
-element staying displayed, by its own display held inline, until the exit has finished; `true` removes `hidden` and plays
-the entry. The layout motions around the element are told each time. It resolves to `'finished'` or `'cancelled'`;
-`releaseHiddenHold(element)` gives back the held display at once. The framework adapters follow it for `present`.
-
-Values and sequences have entries of their own, which the main entry does not hold:
-`defineValue`, `value` and `getValue` come from `@udixio/motion/value`, and `defineSequence`,
-`sequence` and `getSequence` from `@udixio/motion/sequence`. The scanner of `connectMotion()`
-loads the values module the first time a page meets a `data-motion-value`, and the sequences
-module when a `data-motion` names a sequence. `loadValues()` and `loadSequences()`, exported from
-`@udixio/motion`, load them ahead of time, as `loadLayoutEngine()` does for layout.
+The engine is part of the main entry: `attach` binds in its call. The scanner of `connectMotion()` loads the attributes entry, `@udixio/motion/attributes`, the first time it meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
 
 ### Without a bundler
 
@@ -862,14 +850,9 @@ package), and map the specifiers of the entries you import in an import map:
 
 ### Frameworks
 
-Each framework adapter binds a motion to its element and forwards presence and
-emphasis to the binding. The adapters hold no animation: the motion is still
-defined and timed by `@udixio/motion`. They live in `@udixio/ui-react` (the `Motion` and
-`Presence` components, and `useMotion`), `@udixio/ui-angular` (the `Motion` directive, `udxMotion`)
-and `@udixio/ui-svelte` (the `motion` attachment and the `presence` transition).
+Each framework adapter binds the triggers to its element and forwards the values that change to the attachment. The adapters hold no animation: each motion is defined and timed by `@udixio/motion`. They live in `@udixio/ui-react` (the `Motion` and `Presence` components), `@udixio/ui-angular` (the `Motion` directive and its inputs) and `@udixio/ui-svelte` (the `motion` attachment and the `presence` transition). Each trigger is written in its framework as its own input, named after the trigger, and the target as its own input too.
 
-React, with the `Motion` component. `as` is the element to render (a `div` by default), and its props are
-the props of that element:
+React, with the `Motion` component. `as` is the element to render (a `div` by default), and its props are the props of that element, with the triggers and the target:
 
 ```tsx
 import { Motion, Presence } from '@udixio/ui-react';
@@ -877,89 +860,53 @@ import { Motion, Presence } from '@udixio/ui-react';
 function Sheet({ open }: { open: boolean }) {
   return (
     <Presence>
-      {open && <Motion key="sheet" name="slide">…</Motion>}
+      {open && (
+        <Motion key="sheet" presence="rise" hover="dip">
+          …
+        </Motion>
+      )}
     </Presence>
   );
 }
 ```
 
-`Presence` keeps a child that leaves rendered until its exit has played, then removes it. A list exits item by item:
+`Presence` keeps a child that leaves rendered until its exit has played, then removes it. A list of items exits item by item, as in [Lists](#lists).
 
-```tsx
-<ul>
-  <Presence>
-    {items.map((item) => (
-      <Motion key={item.id} as="li" name="cascade reflow">{item.text}</Motion>
-    ))}
-  </Presence>
-</ul>
-```
+Navigation and content (menus, tab panels, accordions) stay in the DOM, so that their links and text are in the server HTML: give them `present`. `<Motion as="ul" presence="fade" present={open}>` is rendered `hidden` while absent, from the server HTML on; when `present` turns false it stays displayed while its exit plays, then `hidden` hides it; when it turns true, `hidden` goes and the entry plays. Transient UI (toasts, dialogs, list items) is rendered conditionally in a `Presence`.
 
-Navigation and content (menus, tab panels, accordions) stay in the DOM, so that their links and text are in the server
-HTML: give them `present`. `<Motion as="ul" name="fade" present={open}>` is rendered `hidden` while absent, from the server
-HTML on; when `present` turns false it stays displayed while its exit plays, then `hidden` hides it; when it turns true,
-`hidden` goes and the entry plays, as for an HTML element with `hidden` and `data-motion`. Transient UI (toasts, dialogs,
-list items) is rendered conditionally in a `Presence`. With `useMotion`, render the element always with
-`hidden={!open}` for the same behaviour, or render it while `mounted` to remove it once its exit has played. `name` is
-optional: `<Motion gesture="drag-card">` binds a gesture alone. A `gesture` binds to the same element, and its events
-reach `onMotionSwipe`, `onMotionReorder` and `onMotionDragEnd`. The gesture events, by framework:
+A change of a value that a trigger watches is given to the trigger: `<Motion layout={{ watch: wide }} style={{ width: wide ? 480 : 240 }}>` re-plans its flight once the new width is applied. A step of a sequence takes `sequenceStep`: `<Motion as="h3" sequenceStep="title">` in the root that `useMotionSequence` binds. For a replay from a control, `motionRef` gives the controls of the element's triggers (`play` and `getBinding`). An element that a `Presence` manages is rendered while it is present or leaving, so do not unmount it yourself.
 
-| Event | `<Motion>` (React) | `useMotionGesture` (React) | Angular | Svelte |
-| --- | --- | --- | --- | --- |
-| Drag released | `onMotionDragEnd` | `onDragEnd` | `udxDragEnd` | `onDragEnd` |
-| Swipe | `onMotionSwipe` | `onSwipe` | `udxSwipe` | `onSwipe` |
-| Reorder step | `onMotionReorder` | `onReorder` | `udxReorder` | `onReorder` |
- Each change of
-`state` calls `play()` without a kind: the first listed motion that is not a presence plays, so
-`<Motion name="reflow" state={wide} style={{ width: wide ? 480 : 240 }}>` moves once the new width is applied. For a replay
-from a control, `motionRef` gives the controls of the element's motions, `{ play(kind?), getBinding(kind?) }` (`MotionControls`,
-what `useMotion` returns besides `ref` and `mounted`), while `ref` stays the element: `play()` plays the first listed motion
-that is not a presence, `play('layout')` the binding of a kind, and both return its handle. A step of a sequence takes `step`:
-`<Motion as="h3" step="title">` in the root that `useMotionSequence('intro')` binds, whose `play()` returns the handle of the
-whole choreography. An element that a `Presence` or `useMotion` (with `mounted`) manages is rendered while it is present or
-leaving, so do not unmount it yourself.
-
-Angular:
+Angular, with the `Motion` directive. Each trigger is an attribute, named after the trigger:
 
 ```html
 @if (open()) {
-  <div udxMotion="slide">…</div>
+<div udxPresence="rise" udxHover="dip">…</div>
 }
 ```
 
-Add `Motion` to the component's `imports`. Angular keeps the element until its exit
-has played, then removes it. Bind `[udxMotionState]` to the value that changes: each change calls `play()` without a kind, as
-in React. For a replay from a control, export the directive, `<div udxMotion="press" #m="udxMotion">`, and call `m.play()` or
-`m.play('layout')`. The steps of a sequence keep `data-motion-step`.
-Navigation and content stay in the DOM with `[udxMotionPresent]`: `<ul udxMotion="fade" [udxMotionPresent]="open()">`
-is `hidden` while absent, in the server HTML too, and is hidden once its exit has played and shown again with its entry.
+Add `Motion` to the component's `imports`. Angular keeps the element until its exit has played, then removes it. Bind `[udxMotionState]` to the value that changes, and `udxLayout` or `[udxLoop]="{ motion, paused }"` for the other triggers. Navigation and content stay in the DOM with `[udxMotionPresent]`: `<ul udxPresence="fade" [udxMotionPresent]="open()">` is `hidden` while absent, in the server HTML too, and is hidden once its exit has played and shown again with its entry. The steps of a sequence keep `data-motion-step`.
 
-Svelte, on an element of an `{#if}` block:
+Svelte, on an element of an `{#if}` block. The triggers are the object of the `motion` attachment, and the values that change are read through its second argument:
 
 ```svelte
 <script lang="ts">
   import { motion, presence } from '@udixio/ui-svelte';
+
+  let { open, count } = $props();
 </script>
 
-{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}
+{#if open}
+  <div {@attach motion({ presence: 'rise' }, () => ({ state: count }))} transition:presence>…</div>
+{/if}
 ```
 
-`presence` keeps the element until its exit has played. Pass `state` in the options:
-`{@attach motion('press', () => ({ state: count }))}`; each change calls `play()` without a kind, as in React. For a replay from
-a control, take the element with `bind:this` and call `getMotion(element, kind)?.play()`. The steps of a sequence keep
-`data-motion-step`. Navigation and content stay in the DOM with
-`present`: `<ul hidden={!open} {@attach motion('fade', () => ({ present: open }))}>` is hidden once its exit has played
-and shown again with its entry. The server runs no attachment, so `hidden={!open}` is what hides it in the server HTML.
+`transition:presence` keeps the element until its exit has played. A change of `state` plays the app state it names. For a replay from a control, take the element with `bind:this` and call its attachment's `play()`. Navigation and content stay in the DOM with `present`: `<ul hidden={!open} {@attach motion({ presence: 'fade' }, () => ({ present: open }))}>` is hidden once its exit has played and shown again with its entry. The server runs no attachment, so `hidden={!open}` is what hides it in the server HTML.
 
-In development the adapters bind with `development: true` (`isMotionDevelopment()`, the test of the core's own checks), so a
-misspelt name, an invalid spec or an exit that holds focus is reported on the console in every framework, as
-`connectMotion({ development: true })` reports it in HTML.
+In development the adapters bind with `development: true`, so a misspelt name, an invalid spec or an exit that holds focus is reported on the console in every framework, as `connectMotion({ development: true })` reports it in HTML.
 
-Hydrated server content: React treats it as already in place, so it plays no entry. An element already marked
-`data-motion-presence="present"` (the Angular server render marks its present elements) is bound settled by the core binding,
-whatever the framework, so no entry replays on hydration; a `motion()` call on it does the same. `settled: false` asks for
-the entry anyway; `udxMotionSettled` in Angular and `settled: true` in the options of the Svelte `motion` attachment
-settle an element that is not marked. The Svelte attachment settles the content the page had before it, so server content plays no entry; an element that a script inserts plays its entry.
+Hydrated server content: React treats it as already in place, so it plays no entry. An element already at rest (`data-motion-phase="rest"`, which the Angular server render writes on the elements it renders present) is bound at rest, so that no entry replays on hydration. Give `enterOnAttach: false` in the presence to ask for the same for any element, and `true` or the default to play the entry anyway. The Svelte attachment settles the content the page had before it, so server content plays no entry; an element that a script inserts plays its entry.
+
+### Boxes
 
 An element declared with no box gives its motion to its box, `motionBox(element)`: its direct child marked
 `data-motion-box`, else its first element child, by the same rule again. That is how a component takes a motion with no
@@ -967,7 +914,7 @@ wrapper box. An element is declared with no box by one of three signals, all rea
 (`hasNoBox(element)`):
 
 - its own style says `display: contents` (`style="display: contents"`);
-- the binding says so: `motion(element, 'fade', { boxless: true })` (and `gesture(element, name, { boxless: true })`), what an
+- the binding says so: `attach(element, { presence: 'fade' }, { boxless: true })` (and `gesture(element, name, { boxless: true })`), what an
   adapter passes for a host it knows;
 - it carries `data-motion-box="child"`: the wrapper React's `<Motion as={Button}>` renders, every Udixio Angular component's
   host, HTML and third-party wrappers.
@@ -978,8 +925,8 @@ The marker is read only on a direct child of an element with no box. An element 
 only is not declared: its motion stays on it, and development reports it once ("has no box (display: contents): declare it so
 its motion goes to its box"). Development also reports, once, an element with no box and several element children, none
 marked ("several children: mark the box with data-motion-box"). The binding is found from the element and from its box
-(`getMotion`), and a list (`motionsWhenDefined`, the adapters, `data-motion`) follows a new box rendered in place of the old
-one (a Button that becomes a link), settled. A gesture follows its box too, in the same binding, at once: a pointer that holds
+(`getBinding`), and the adapters and the trigger attributes follow a new box rendered in place of the old
+one (a Button that becomes a link), at rest. A gesture follows its box too, in the same binding, at once: a pointer that holds
 the element goes on with the new box, which gets the pointer capture and the current offset; a hold the engine cannot
 carry to the new box ends there with the release spring.
 
@@ -992,50 +939,57 @@ binding from both).
 
 **`hidden` hides an element with no box.** `[hidden]` does not win over an author's `display: contents` (an inline style, or
 a stylesheet rule that does not yield to it), so one rule makes it effective: the exit of an element whose own display is
-`contents` (`setPresentByHidden`, the adapters' `present`, `hidden` on a `data-motion` element) ends with `display: none`
+`contents` (the adapters' `present`, `hidden` on an element with a trigger) ends with `display: none`
 held inline in place of its own display, and showing it gives its display back. Before any script runs, only the stylesheet
 can hide it: give a host that the server renders absent its `display: contents` with a rule that yields to `[hidden]`, as
 the Udixio Angular hosts do (the class `[&:not([hidden])]:contents`) and as `<Motion as={Component}>` does (its wrapper has
 no `display: contents` while it is absent):
 
 ```html
-<div data-motion="fade" data-motion-box="child" class="[&:not([hidden])]:contents" hidden>
+<div
+  data-motion-presence="fade"
+  data-motion-box="child"
+  class="[&:not([hidden])]:contents"
+  hidden
+>
   <article class="card">…</article>
 </div>
 ```
 
-### A component's own animations: reserved kinds
+### A component's own animations: reserved channels
 
-An element carries one motion of each kind, and a component that animates its own element holds that kind there, through the
-same slot: `reserveMotion(element, kinds, owner)` (from `@udixio/motion` or `@udixio/motion/animate`). A motion of a reserved
-kind bound on the element, or on a host declared with no box whose box it is, is ignored: `motion()` returns an inert binding,
-the adapters and `data-motion` bind nothing, and development names the owner once per element and reason (the motions left out for
-one reason make one line: `"pop" ignored: Snackbar already holds a presence on this element`). A motion of that kind bound before the reservation is destroyed, with the same
-report. `getMotion`, `getMotions` and `inspect` show the slot: a binding whose `owner` is the component and whose `verb` is
-null (`state: 'reserved'` in `inspect`). Its calls do nothing, and neither its `destroy()` nor `revert()` frees it: only the
-release that `reserveMotion` returns does.
-
-A component reserves what it animates itself: `presence` for an element it shows and hides, `emphasis` for a feedback it plays
-on interaction, `layout` for a size it animates. The other kinds stay free: an emphasis on a Snackbar plays.
+A component that animates its own element reserves what it animates there, with `reserveMotion(element, { channels, presence, layout }, owner)`, from `@udixio/motion` or `@udixio/motion/animate`. It returns a `release()`:
 
 ```ts
-import { animateStyle, reserveMotion } from '@udixio/motion/animate';
+import { attach, reserveMotion } from '@udixio/motion';
 
-// A third-party toast that fades its own panel in and out.
-const release = reserveMotion(panel, 'presence', 'Toast');
-animateStyle(panel, { opacity: 1 }, { timing: 'spring.fast.effects' });
-// When the toast is destroyed:
-release();
+const reserved = reserveMotion(
+  panel,
+  { presence: true, channels: ['opacity', 'scale'] },
+  'Snackbar',
+);
+const own = attach(
+  panel,
+  { presence: SNACKBAR_PRESENCE, present: open },
+  { reservation: reserved },
+);
+// when the component is destroyed:
+own.detach();
+reserved.release();
 ```
 
-The Udixio components reserve, in their shared controllers: Menu (presence of its surface), Snackbar (presence), SideSheet,
-Tooltip and Search results (presence and layout), TabPanel (presence), DatePicker (emphasis of its month grid), FabMenu
-(presence of its panel and actions, layout of its trigger) and NavigationRail (layout). Their own `motion` prop times them.
+What an app author sees:
 
-**Two kinds on one property.** A reserved kind leaves the other kinds free, so a component and a motion of another kind can
-animate the same property of one element at once (a Snackbar fading in while a `pulse` emphasis plays on its opacity).
-While both run, the one that started last is seen. Development reports it once per element: `opacity is animated by two
-sources: Snackbar and "pulse"`. Production does no check.
+```tsx
+<Motion as={Snackbar} hover="lift" />   {/* plays: "lift" writes y, which the snackbar does not animate */}
+<Motion as={Snackbar} presence="rise" /> {/* refused: "rise" ignored: Snackbar already holds the presence of this element */}
+<Motion as={Snackbar} hover="grow" />   {/* refused: "grow" ignored: Snackbar animates scale on this element */}
+```
+
+- A trigger whose motion writes a reserved channel (a shorthand names its channels: `scale` is `scaleX` and `scaleY`), a `presence` on a reserved presence, or a `layout` on a reserved layout, is **not bound, whole**. Development reports it once per element and trigger, with the owner's name. A trigger bound before the reservation is detached, and reported the same way.
+- An attachment made with `{ reservation }` is the component's own. **A manual play is never refused**: `animateStyle` is how a component animates what it reserves, and an author who calls it on a component's element writes over it knowingly.
+- Each component reserves the channels it animates on an element an author can reach (its root, or its motion box). The Udixio components reserve them in their shared controllers: the presence and the opacity and scale of a Menu or a Snackbar, the presence and layout of a Search or a Tooltip, the presence of a TabPanel, the layout and width of a NavigationRail, and the presence and layout of a FabMenu and its actions.
+- What tells an author that two things write one channel is the refusal above, for a component, and `inspect()`, which lists the claims per channel, for his own code.
 
 **No box to give.** `data-motion-box="none"` on an element says it has no box to give: a component whose surface is in a
 portal or the top layer (a Tooltip, a modal SideSheet, an AnchorPositioner, a ContextMenu). A motion bound there binds nothing,
@@ -1047,168 +1001,13 @@ the hosts of `udx-anchor-positioner`, `udx-context-menu` and a modal `udx-side-s
 the author's own element). In Svelte, the attachment reaches the component's root: a ContextMenu's root carries it, while a
 SideSheet and an AnchorPositioner take the attachment on their own surface, which is their box even in a portal.
 
-### Presence state
-
-The runtime writes `data-motion-presence="entering" | "present" | "exiting"` on each element bound
-to a presence motion; authors should not set it. Style it with Tailwind variants, for example
-`data-[motion-presence=exiting]:pointer-events-none`.
-
-**At rest.** When a presence, emphasis or reveal motion ends, the fields that rest at their neutral
-value leave the element's inline style, and the stylesheet supplies them: `opacity` 1, `x` and `y` 0,
-`scale` 1, `rotate` 0, and `draw` 1 for a shape. So `hover:scale-105` and an author class such as
-`scale-[1.05]` apply at rest. A value that is not neutral stays inline: the opacity 0 of an exit until
-`hidden` takes over, or the first frame of a reveal that is still out of view. A cancelled motion
-releases nothing, so the next motion carries from where it stopped. Under reduced motion, or with
-`--udx-motion: none`, the destination is released at once.
-
-**Focus (WCAG 2.4.3).** An exit sets `inert` on the element, and the browser then drops focus that was
-inside it. When the exit starts with focus inside, pass `restoreFocus`: the element, or a function that
-gives it when the exit starts (`motion(panel, 'fade', { restoreFocus: () => opener })`). Focus moves there
-before `inert` is set; a target that cannot take focus gets `tabindex="-1"` for that move, and it is taken
-back when focus leaves the target. Without a target, the element stays focusable until focus leaves it or
-the exit ends, and development logs a warning once per element. The adapters take the same name:
-`useMotion(source, { restoreFocus })`, `udxMotionRestoreFocus` and `motion(source, () => ({ restoreFocus }))`.
-In HTML, `data-motion-restore-focus="<selector>"` is the same option: the selector is looked up in the document when the
-exit starts, and an invalid selector or a match inside the element gives no target.
-Focus outside the element is not moved, and the exit sets `inert` at once.
-
-### The new model (preview)
-
-`attach(element, triggers)` binds the triggers of one element and returns an `Attachment`, with `update()`, `setPresent()`, `play()`, `binding(trigger)` and `detach()`. `getBinding(element, trigger)` reads a binding back. The built-in triggers are `presence`, `hover`, `press` and `scroll`; `defineTrigger` adds others:
-
-| Trigger    | Contract | Level | Default reduced form |
-| ---------- | -------- | ----- | -------------------- |
-| `presence` | event    | 9     | `fade`               |
-| `hover`    | state    | 5     | `end`                |
-| `press`    | state    | 7     | `end`                |
-| `scroll`   | driver   | 3     | `none`               |
-
-A defined event is at level 8, a defined state at level 4 and a defined driver at level 3, with the default reduced forms `none`, `end` and `none`. A play that you start with `Attachment.play()` is an event of level 8. On each channel, the claim of the highest level is the one shown; at one level, the one that started later.
-
-A driver with no timeline, such as `pointer`, drives nothing until its trigger sets a first progress: before the first move, the element keeps its own style and has no animation. A measured scroll sets its progress when it attaches, so it shows its frame from the start.
-
-A held state and a kept frame are animations that stay on the element: one per property, until the state stops, the frame is replaced or the element is detached. While a property is held, an inline style the page writes on it is not seen: change it with a motion, or let the state stop first. In Firefox, a rest that the stylesheet changes while a motion returns to it (a class, a breakpoint, a `:hover` rule) is followed two frames later than in the other browsers.
-
-A held state is played by a spring, and an interrupted hover or press keeps its velocity on `translate` and `scale`, and on `rotate` and `opacity` when the state arrives. A return to rest of `rotate` or `opacity` starts again from rest velocity, as does a motion with a curve timing or with a property outside these four; `setStateTween(null)`, from `@udixio/motion/engine`, plays every state with the easing of its spring, with no velocity kept. `@udixio/motion/states` exports the spring and what it reads and samples: `springStateTween`, `SPRING_PROPERTIES`, `SPRING_TOLERANCES`, `readSpringValue`, `springEndsOf`, `startVelocities`, `sampleSpring`, `springSampleCount` with `SAMPLES_PER_SECOND`, `MIN_SAMPLED_SCALE`, `MIN_SAMPLES` and `MAX_SAMPLED_SCALE`, and `springOffset`, `springVelocity` and `springSettleTime`.
-
-While an element is moved by a layout, a state that changes moves with it, on the layout's spring; its own timing applies again once the move has ended.
-
-The engine is part of the main entry: `attach` binds in its call. The scanner of `connectMotion()` loads the attributes entry, `@udixio/motion/attributes`, the first time it meets a `data-motion-<trigger>` attribute. A trigger whose value is `undefined` or `null` binds nothing, as if it were left out, and development does not report it.
-
-The split of `translate` and `scale` into their axes is an entry of its own, `@udixio/motion/axis-split`: a page loads it when two motions may write the two axes of one property, and it never waits for it. Until it lands, two motions on the two axes of one property cover each other, as motions on one property do: the higher one shows, and the lower one waits where it is and goes on with no jump when the entry lands, and in development a failed load is reported once per page, the next motion asking again once two seconds have passed since the failure. A single motion that times its two axes apart and is already running when the entry lands plays unsplit for its whole run. A page or a component that must not show that wait imports `@udixio/motion/axis-split` from its first frame.
-
-The four readings (HTML, React, Angular and Svelte) are on the documentation site. The model is recorded in `docs/superpowers/specs/2026-11-28-motion-step3-slice-design.md` of the repository.
-
-#### The attributes of the triggers
-
-The markup gives each trigger an attribute: `data-motion-<trigger>` holds the motion, and `data-motion-<trigger>-<option>` gives an option. A flag is `true` when it is given bare. An option that cannot be read is reported in development, and its default applies. The scanner of `connectMotion()` attaches, updates or detaches each element as its attributes change; the rule for app states is that an element writes them with `data-motion-state`, even when it is empty, and its `data-motion-state-<name>` attributes name their motions.
-
-| Attribute                                              | Gives                                                                                                               |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| `data-motion-presence`                                 | the motion of the entry, played when the element is shown                                                           |
-| `data-motion-presence-exit`                            | the motion of the exit, or `none`                                                                                   |
-| `data-motion-presence-enter-on-attach`                 | `true` or `false`: whether attaching a present element plays its entry (`true` by default)                          |
-| `data-motion-restore-focus`                            | a selector: where focus goes when the element exits with focus inside it                                            |
-| `data-motion-hover`                                    | the motion held while the pointer is over the element                                                               |
-| `data-motion-hover-hold`                               | `true` or `false`: `false` plays the motion once for each hover, and holds nothing                                  |
-| `data-motion-press`                                    | the motion held while the element is pressed                                                                        |
-| `data-motion-press-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                  |
-| `data-motion-focus`                                    | the motion held while the element has keyboard focus                                                                |
-| `data-motion-focus-within`                             | bare or `true`: focus inside the element counts, not only focus on the element                                      |
-| `data-motion-focus-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                  |
-| `data-motion-scroll`                                   | the motion driven by the scroll over the element                                                                    |
-| `data-motion-scroll-range`                             | a view range by name (`cover`, `contain`, `entry`, `exit`), or two offsets: `entry 0%, cover 50%`                   |
-| `data-motion-scroll-axis`                              | `block` or `inline`: the axis the scroll runs along                                                                 |
-| `data-motion-scroll-track`                             | `element` or `container`: whether the progress reads the element's view or its container's scroll                   |
-| `data-motion-scroll-container`                         | a selector: the scroller the progress reads                                                                         |
-| `data-motion-change`                                   | the motion played each time the value of `data-motion-change-watch` changes                                         |
-| `data-motion-change-watch`                             | the value watched: a change plays it, and updates the trigger without attaching it again                            |
-| `data-motion-change-interrupt`                         | `restart` or `carry`: how a play that starts during another goes on                                                 |
-| `data-motion-change-at-end`                            | `release` or `keep`: what the play leaves when it ends                                                              |
-| `data-motion-in-view`                                  | the motion played when the element enters the view                                                                  |
-| `data-motion-in-view-once`                             | `true` or `false`: `false` plays at each entry, not only the first                                                  |
-| `data-motion-in-view-root`                             | a selector: the element the view is read in, the viewport by default                                                |
-| `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                  |
-| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end   |
-| `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                                |
-| `data-motion-in-view-play-when-visible`                | bare or `true`: in view when attached, it plays too; `false`: it rests; with `once` false it plays on each entry    |
-| `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                             |
-| `data-motion-pointer`                                  | the motion driven by the place of the pointer over the area                                                         |
-| `data-motion-pointer-area`                             | a selector, or the word `window`: the area the pointer moves over, the element by default                           |
-| `data-motion-pointer-axis`                             | `x` or `y`: the axis the place of the pointer is read along                                                         |
-| `data-motion-loop`                                     | the motion that repeats while the loop runs, alone or with `data-motion-loop-paused`                                |
-| `data-motion-loop-paused`                              | `true` or `false`: a live flag that holds the loop while it is `true`                                               |
-| `data-motion-layout`                                   | bare or `true`: the flight of the element when its box moves                                                        |
-| `data-motion-layout-watch`                             | a value whose change re-plans the flight: a live option                                                             |
-| `data-motion-layout-timing`                            | a spring of the manifest, for example `spring.slow.spatial`                                                         |
-| `data-motion-layout-interrupt`                         | `carry` or `restart`: how a flight that starts during another goes on                                               |
-| `data-motion-state`                                    | the names of the app states held, as words; the element carries it even when empty                                  |
-| `data-motion-state-<name>`                             | the motion of the app state `<name>`, played while the state is held                                                |
-| `data-motion-stagger`                                  | `tight`, `normal` or `loose`: the step of the cascade among the elements that start together                        |
-| `data-motion-stagger-origin`                           | `first`, `last` or `center`: the element the cascade starts from, in visual order                                   |
-| `data-motion-split`                                    | `chars`, `words` or `lines`: the pieces the event plays go to                                                       |
-| `data-motion-shared`                                   | a kebab-case key: the name the element's layout is shared under                                                     |
-| `data-motion-<name>` and `data-motion-<name>-<option>` | a defined trigger, by its motion, and each option it declares                                                       |
-
-### A motion, complete
-
-Beyond `keyframes`, `timing` and `reduced`, a definition takes the keys of the complete spec. Each one is checked in every
-build by the same validator. A definition that breaks one throws, `Invalid motion spec "<name>": <issues>`; an inline spec that
-breaks one is unread: it plays nothing, in every build, and development reports it once per element.
-
-- `timingBy` gives a timing to some keys of the keyframes. `translate` names `x` and `y`, `scale` names `scaleX` and
-  `scaleY`, and when `scale` and `scaleX` are both given the narrower one wins. A key that no keyframe writes is refused, and
-  two keys that name the same channels are refused, on each of them.
-- `iterations` is a whole number above 0 (`Infinity` only for a loop), and `alternate` is a boolean. A play ends on a keyframe,
-  never between two: `endFrameOf(frames, { iterations, alternate })`, exported from the main entry, gives the keyframe it ends
-  on, as written.
-- `offset` on a keyframe must not be lower than the one before it; two equal offsets are a cut.
-- `easing` on a keyframe applies to the interval that follows it. It needs a curve `timing`, and every `timingBy` entry must be a
-  curve too. An `easing.*` token gives its CSS value; anything else is read as a CSS easing.
-- `delay` says when the entry starts. An exit does not wait for it: an exit written apart keeps its own `delay`.
-- A free spring is a timing given as `{ stiffness, dampingRatio }`. It plays as a sampled `linear()` easing, and it is accepted when
-  it settles within 5 s, with a damping ratio of at least 0.2 and a stiffness of at most 100 000. `springEasing` and
-  `cssTiming`, called by name, throw a `RangeError` outside these bounds.
-
-### Two axes, and what a kept frame costs
-
-`translate` and `scale` each have two channels, one per axis, and two motions on the two axes of one property (an entry on `x`
-and a hover on `y`) run side by side, as described in [The new model](#the-new-model-preview-html-and-react). A kept frame of
-`translate`, `scale`, `rotate` or `opacity` keeps its element on a compositor layer of its own in Chromium until the frame is
-removed, by a `null` or an `auto` size on its channel. While two motions share `translate` or `scale`, that property is animated
-on the main thread. A hold is not free, and no sentence of this documentation says it is.
-
-### animateStyle
-
-`animateStyle(element, what, options)`, from `@udixio/motion/animate`, plays keyframes on one element as a manual play: an event of
-level 8, owned by the component that reserves the element and otherwise by `animateStyle`. Among events the last one started holds
-a channel, so a call keeps the other channels of an earlier call. Its options are:
-
-- `timing`, `timingBy`, `delay`, `iterations` (a whole number, or `Infinity` for a loop), `alternate` and `reduced`, as in a
-  definition.
-- `carry`: `true` starts from the values the element shows (the default for one keyframe); `false` starts from the first keyframe
-  as written, even over a value that is shown, and jumps there on purpose (the default for a list).
-- `atOnce`: the end frame is set now, with no motion, and the handle is `'finished'`.
-- `atEnd`: `'keep'` (the default) leaves the last keyframe as a **kept** frame of each channel it names. It is an animation that
-  stays on the element, not a value written inline: an inline style the page writes on a kept property is not seen. `'release'`
-  ends the play on what is under it, a kept frame included, and leaves nothing of its own.
-- `events`: dispatches `motion-start` and `motion-end` with the trigger `manual`.
-
-The handle's `cancel()` before the end leaves nothing of the play. Its `reverse()` plays the play backwards from where it is, on one
-clock for all its properties, and ends on its first keyframe as written; calling it again plays forward. To give a kept channel back
-to the stylesheet, give it `null` in a play (`atOnce` for a value at rest); an `auto` size removes its kept frame too.
+## Reduced motion, and motion that moves by itself
 
 ### Turning motion off, or reducing it
 
-- `--udx-motion: none` on an element or an ancestor applies the end state without
-  animating. Tailwind: `md:motion-none`.
-- Under reduced motion (`prefers-reduced-motion: reduce`, or `<html data-motion-policy="reduce">`),
-  entries and exits become a short opacity fade. An emphasis is not animated: it
-  applies its end frame.
-- Under reduced motion a reveal shows its element at once, a scrub stays still and a loop
-  does not play.
-- Under reduced motion, or with `--udx-motion: none` on the element, a gesture's release is written at once,
-  with no glide.
+- `--udx-motion: none` on an element or an ancestor applies the end state without animating. Tailwind: `md:motion-none`.
+- Under reduced motion (`prefers-reduced-motion: reduce`, or `<html data-motion-policy="reduce">`), each trigger plays its reduced form (the table in [Triggers](#triggers)): a presence fades, a hover, a press, a focus, an app state and an `inView` show their end frame at once, and a change, a layout, a scroll, a pointer and a loop do not play. A scroll stays still, and a loop does not play.
+- Under reduced motion, or with `--udx-motion: none` on the element, a gesture's release is written at once, with no glide.
 
 ### Reduced motion in code
 
@@ -1236,7 +1035,11 @@ In React, the two make a store:
 import { useSyncExternalStore } from 'react';
 import { motionPolicy, watchMotionPolicy } from '@udixio/motion/policy';
 
-const reduced = useSyncExternalStore(watchMotionPolicy, () => motionPolicy.reduced, () => false);
+const reduced = useSyncExternalStore(
+  watchMotionPolicy,
+  () => motionPolicy.reduced,
+  () => false,
+);
 ```
 
 `motionPolicy` is a store with a lease, which `watchMotionPolicy` takes and gives back for you: `retain()` starts listening,
@@ -1269,11 +1072,11 @@ stop();
 clearInterval(timer);
 ```
 
-Each time the carousel becomes active again, it waits a full five seconds before the next slide.
+Each time the carousel becomes active again, it waits a full five seconds before the next panel.
 
 `threshold` is the fraction of the element's area that must be in the view: 0, the default, for any part of it, up to 1 for
 all of it. An element taller or wider than the view reaches at most the fraction the view can hold, so keep it low for a tall
-element. Under reduced motion, show the resting state (the first slide) rather than freezing on the current one: `state.reduced`
+element. Under reduced motion, show the resting state (the first panel) rather than freezing on the current one: `state.reduced`
 tells this case from the others.
 
 `watchActive` does not know about the visitor: pause too while the pointer or keyboard focus is on the element, and offer the visitor
@@ -1282,15 +1085,10 @@ clips it (`overflow: hidden`) can watch that box instead: `viewedBox(element)` f
 
 ### Motion per breakpoint
 
-Each trigger of `attach()` and of the trigger attributes (`data-motion-presence`, `data-motion-hover`, `data-motion-in-view`
-and so on) has a variable of its own, `--udx-motion-<word>`. It is read from the computed style each time the trigger plays,
-and names the motion that trigger plays in place of the one it is bound with. The words are `enter` and `exit`, the two phases
-of a presence, then the name of each trigger: `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` and `loop`.
-An app state reads `--udx-motion-state-<name>`, and a defined trigger reads `--udx-motion-<name>`. The name of any defined
-motion fits, whatever its kind:
+Each trigger of `attach()` and of the trigger attributes (`data-motion-presence`, `data-motion-hover`, `data-motion-in-view` and so on) has a variable of its own, `--udx-motion-<word>`. It is read from the computed style each time the trigger plays, and names the motion that trigger plays in place of the one it is bound with. The words are `enter` and `exit`, the two phases of a presence, then the name of each trigger: `change`, `in-view`, `hover`, `focus`, `press`, `scroll`, `pointer` and `loop`. An app state reads `--udx-motion-state-<name>`, and a defined trigger reads `--udx-motion-<name>`. The name of any defined motion fits:
 
 ```html
-<li class="card" data-motion-presence="slide"></li>
+<li class="card" data-motion-presence="rise"></li>
 ```
 
 ```css
@@ -1301,49 +1099,29 @@ motion fits, whatever its kind:
 }
 ```
 
-Here the card slides in below `48rem`, and fades in from `48rem` up. Each trigger reads its variable when it plays: a presence
-at its entry or its exit, an event at each occurrence, a change at each change, a state when it becomes active, a driver when
-its drive is made, a loop when it starts, and an `in-view` element when it holds its first keyframe and again when it plays.
-`none` turns the trigger off, and an empty variable keeps the bound motion. A trigger bound with no motion plays nothing,
-whatever its variable says. A name that names no motion that plays is reported once per element and value in a development
-build, and the bound motion plays. An exit with no motion of its own plays the entry backwards, and `--udx-motion-exit`
-replaces that backwards motion alone, so the entry stays as it is. `--udx-motion: none` on an element or an ancestor still
-switches its animations off, whatever these variables name.
+Here the card rises in below `48rem`, and fades in from `48rem` up. Each trigger reads its variable when it plays: a presence at its entry or its exit, an event at each occurrence, a change at each change, a state when it becomes active, a driver when its drive is made, a loop when it starts, and an `in-view` element when it holds its first keyframe and again when it plays. `none` turns the trigger off, and an empty variable keeps the bound motion. A trigger bound with no motion plays nothing, whatever its variable says. A name that names no motion that plays is reported once per element and value in a development build, and the bound motion plays. An exit with no motion of its own plays the entry backwards, and `--udx-motion-exit` replaces that backwards motion alone, so the entry stays as it is. `--udx-motion: none` on an element or an ancestor still switches its animations off, whatever these variables name.
 
-`data-motion` and `motion()` are not triggers of `attach()`: they still take their motions from `--udx-motion`, as follows.
-
-`--udx-motion` may name a defined motion as well as `none`. At each trigger (an entry, an exit, a replay, a loop that starts
-or resumes), the element plays the named motion in place of its own, when the name is a defined motion of the same kind (a
-presence, an emphasis, a reveal or a loop; a reveal is replaced by a reveal, never by a scrub). Tailwind sets the variable of a trigger by breakpoint, with one utility per trigger, and `motion-[name]` sets `--udx-motion`:
+Tailwind sets the variable of a trigger by breakpoint, with one utility per trigger:
 
 ```html
-<li data-motion-presence="slide" class="md:motion-enter-[fade]"></li>
+<li data-motion-presence="rise" class="md:motion-enter-[fade]"></li>
 ```
 
-Here the element slides in below `md`, and fades in from `md` up; its exit plays the entry backwards, so it fades out too. `slide` and `fade` are both presences. For `--udx-motion`, a name
-of another kind, such as `fade` on a `rise` (a reveal), or one that is not defined, is ignored: the element plays its own
-motion, and a development build reports it once. `none` still turns the motion off.
-The binding's own triggers and its view options (`axis`, `repeat`) stay those of its definition.
+Here the element rises in below `md`, and fades in from `md` up; its exit plays the entry backwards, so it fades out too.
 
 ### Scope: inspect and revert
 
 `@udixio/motion/scope` holds two functions that the main entry does not load:
 
-- `revert(root = document.documentElement)` destroys every motion under `root`, the root included: presence, emphasis,
-  layout, reveal, scrub, loop, values, gestures and sequences. Each element is left in its stylesheet state. A connection
-  that covers `root` stops observing it, and a connection made afterwards binds it again. Use it to tear down a section of
-  a page, or in a test.
-- `inspect(root = document.documentElement)` returns a plain report for development: the reduced-motion policy (and its
-  source), each binding with its element (a short CSS path), kind, name, verb and state, and the defined motions. It changes
-  nothing. Importing the entry also sets it as `udixio.motion.inspect` in development builds.
+- `revert(root = document.documentElement)` destroys every motion under `root`, the root included: presence, change, layout, inView, scroll, loop, pointer, app states, values, gestures and sequences. Each element is left in its stylesheet state. A connection that covers `root` stops observing it, and a connection made afterwards binds it again. Use it to tear down a section of a page, or in a test.
+- `inspect(root = document.documentElement)` returns a plain report for development: the reduced-motion policy (and its source), each binding with its element (a short CSS path), trigger, name and state, and the defined motions. It changes nothing. Importing the entry also sets it as `udixio.motion.inspect` in development builds.
 
 ### Current limits
 
 The package is under construction, so:
 
-- All six verbs exist: `appear`, `emphasize`, `reveal`, `scrub`, `loop` and `layout`. An exit is given
-  as `presence: { exit }`, not as a verb.
-- At the end of a presence, emphasis or reveal motion, the end values stay inline on the element
+- Every trigger of the table in [Triggers](#triggers) is built, and the presets are the ten of [Presets](#presets).
+- At the end of a presence, change or inView motion, the end values stay inline on the element
   (`opacity`, `translate`, `scale`, `rotate`). A class that sets the same property on that element
   is overridden until the binding is destroyed. A loop and a scrub write nothing inline: while
   they run, their animation overrides the same property.
@@ -1353,7 +1131,7 @@ The package is under construction, so:
 - A counter's number is the only text of its element: once the counter moves, the content of the
   element is replaced by it.
 - A sequence is validated in every build, as a motion is. Within a step, the delays of a
-  cascade are capped at `--udx-motion-stagger-max`, as for lists; the delays of `at` are not. The scale multiplies the
+  stagger are capped at `--udx-motion-stagger-max`, as for lists; the delays of `at` are not. The scale multiplies the
   steps, the cap and the offsets of `at` alike, as it multiplies durations.
 - A child that belongs to a nested sequence is not a step of the outer one.
 - A gesture writes the `translate` of its element, and its `opacity` while a swipe flies out. An author's
@@ -1457,7 +1235,12 @@ The product chooses one scheme and supplies explicit support for both exact curv
 metadata, not part of `MotionTiming`. For example, with the WAAPI provider:
 
 ```ts
-import { defineTokens, resolveSpring, type MotionScheme, type MotionTiming } from '@udixio/motion';
+import {
+  defineTokens,
+  resolveSpring,
+  type MotionScheme,
+  type MotionTiming,
+} from '@udixio/motion';
 import { waapiProvider } from '@udixio/motion/providers/waapi';
 
 const scheme: MotionScheme = 'expressive'; // product configuration
@@ -1473,10 +1256,23 @@ function animateIfAllowed(target: HTMLElement, reducedMotion: boolean) {
   try {
     linear = css.supports('animation-timing-function', token.linear.easing);
     fallback = css.supports('animation-timing-function', token.fallback.easing);
-  } catch { return; } // support unknown
-  const resolved = resolveSpring('spring.fast.spatial', { scheme, support: { linear, fallback } });
-  const timing: MotionTiming = { duration: resolved.duration, easing: resolved.easing, delay: 0 };
-  return waapiProvider.animate({ target, keyframes: [{ x: 0 }, { x: 100 }], timing });
+  } catch {
+    return;
+  } // support unknown
+  const resolved = resolveSpring('spring.fast.spatial', {
+    scheme,
+    support: { linear, fallback },
+  });
+  const timing: MotionTiming = {
+    duration: resolved.duration,
+    easing: resolved.easing,
+    delay: 0,
+  };
+  return waapiProvider.animate({
+    target,
+    keyframes: [{ x: 0 }, { x: 100 }],
+    timing,
+  });
 }
 ```
 
@@ -1503,7 +1299,7 @@ they do not come from M3. The stylesheet exposes the same values as inherited
 `--udx-motion-stagger-{tight,normal,loose,max}` custom properties. These are
 registered as inherited `<length>` and `<time>` properties at document level,
 with root declarations as a fallback where `@property` is unsupported. They may
-be overridden through the CSS cascade. `stagger.max` caps relative start delay,
+be overridden through CSS specificity. `stagger.max` caps relative start delay,
 not the end time of the last animation.
 
 Tokens alone do not implement motion policy: consumers must suppress nonessential
@@ -1520,7 +1316,7 @@ attribute, and unrecognized values follow the system preference; `auto` does not
 override a reduced system preference. A plain
 `:root` declaration supplies the same values in browsers without `@property`.
 The CSS is static and can be included in server-rendered HTML without JavaScript.
-This entry supplies token values and the scale. A motion multiplies its durations and its delays by the scale, and never a distance: at 0.5 a presence, an emphasis, a reveal, a loop or a layout flight travels its whole distance in half the time, and a scrub keeps the distances of its keyframes. A gesture keeps its own release. The delays are those of a cascade and its cap, the start of a sequence step placed by an `at` token, and the `delay` of `animateStyle`; `animateStyle` multiplies its duration too, and a scale of 0 shows its end frame at once. The entry does not apply the scale to animations or implement a motion provider or integrate the policy reader (`@udixio/motion/policy`) into a runtime.
+This entry supplies token values and the scale. A motion multiplies its durations and its delays by the scale, and never a distance: at 0.5 a presence, a change, an inView, a loop or a layout flight travels its whole distance in half the time, and a scroll keeps the distances of its keyframes. A gesture keeps its own release. The delays are those of a stagger and its cap, the start of a sequence step placed by an `at` token, and the `delay` of `animateStyle`; `animateStyle` multiplies its duration too, and a scale of 0 shows its end frame at once. The entry does not apply the scale to animations or implement a motion provider or integrate the policy reader (`@udixio/motion/policy`) into a runtime.
 
 The public motion vocabulary includes `Verb`, `SpringRef`, and `ReducedRender`.
 The complete declarative `MotionSpec` is not exported yet: the domains of scroll ranges and shared keys remain unspecified, and the
@@ -1557,7 +1353,9 @@ CSS overrides are not automatically resolved into JavaScript timings.
 CSS consumers can apply the policy scale once, for example:
 
 ```css
-transition-duration: calc(var(--udx-motion-duration-medium2) * var(--udx-motion-scale));
+transition-duration: calc(
+  var(--udx-motion-duration-medium2) * var(--udx-motion-scale)
+);
 transition-timing-function: var(--udx-motion-easing-standard);
 ```
 
@@ -1571,7 +1369,7 @@ these sibling CSS files together when serving or copying the package assets.
 
 ### Search outline transitions
 
-Search works without importing motion CSS: its outlines use 200 ms, `cubic-bezier(0, 0, 0.2, 1)`, and scale 1. Import `@udixio/motion/motion.css` explicitly at the document level to provide `--udx-motion-duration-short4`, `--udx-motion-easing-standard-decelerate`, and `--udx-motion-scale`. The token easing differs from the historical fallback. Valid local variable overrides inherit according to the CSS cascade; custom classes may also replace the transition.
+Search works without importing motion CSS: its outlines use 200 ms, `cubic-bezier(0, 0, 0.2, 1)`, and scale 1. Import `@udixio/motion/motion.css` explicitly at the document level to provide `--udx-motion-duration-short4`, `--udx-motion-easing-standard-decelerate`, and `--udx-motion-scale`. The token easing differs from the historical fallback. Valid local variable overrides inherit according to CSS specificity; custom classes may also replace the transition.
 
 System reduced motion removes the transition even without motion CSS and inside shadow roots. `html[data-motion-policy="reduce"]` removes it in ordinary DOM; this selector cannot cross a shadow boundary. In a shadow tree, document-level motion CSS supplies an inherited zero scale for that policy, unless a local override replaces it. Avoid such overrides when reduction must be enforced. Missing, `auto`, and unknown policy values follow the system preference.
 

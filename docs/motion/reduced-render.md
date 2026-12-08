@@ -1,16 +1,11 @@
 # Internal reduced-render resolution
 
-`src/reduced-render.ts` resolves a verb's reduced rendering from the manifest's
-per-verb defaults, or from a validated explicit `reduced` override. It returns
-whether the result is subject to `--udx-motion-scale`: a `fade` is never scaled,
-whatever the verb and whether the fade is a default or an explicit override.
-Other results carry the normal scaling policy. Invalid verbs and overrides throw
-a `TypeError`.
+A trigger's reduced rendering is a decision of the engine, not a public API: consumers apply the form the engine selects. A reduced fade
+is never scaled by `--udx-motion-scale`, whatever the trigger and whether the fade is a default or an explicit `reduced` override:
+under reduced motion the scale is 0, which would make the fade instant, so a reduced fade plays at scale 1. Other forms carry the normal
+scaling policy. Invalid forms throw a `TypeError`.
 
-This is an internal pure decision, not a public API or an animation. `playMotion`
-(`src/play.ts`) applies it: a reduced fade plays at scale 1 because
-`--udx-motion-scale` is 0 under reduced motion, which would otherwise make the
-fade instant.
+`playMotion` in `src/play.ts` applies the decision.
 
 ## The four forms, and the defaults of the triggers
 
@@ -38,5 +33,3 @@ Each built-in trigger has a default, which its `reduced` option overrides. `BUIL
 | `layout`                    | event, apart | `none`       |
 
 A defined trigger takes the default of its contract: `none` for an event, `end` for a state and `none` for a driver (`DEFINED_TRIGGER_FACTS`).
-
-The list by verb in the README (Turning motion off, or reducing it) describes the legacy bindings, which keep their rules until step 5 of 8.
