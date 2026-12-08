@@ -1584,9 +1584,9 @@ describe('the new model: presence, layout, split and the Udixio hosts', () => {
     it('declares each Udixio host with no box by data-motion-box="child" and a class that yields to [hidden], not by an inline style', () => {
       const fixture = TestBed.createComponent(ComponentsHost);
       renderNow(fixture);
-      const hosts = [
-        ...(fixture.nativeElement as HTMLElement).children,
-      ] as HTMLElement[];
+      const hosts = Array.from(
+        (fixture.nativeElement as HTMLElement).children,
+      ) as HTMLElement[];
 
       expect(hosts.map((host) => host.localName)).toEqual([
         'udx-button',
