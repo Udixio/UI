@@ -330,6 +330,31 @@ describe('Motion with triggers', () => {
   });
 });
 
+describe('a presence with its flow', () => {
+  it('flow release takes the element out of the flow as its exit starts', async () => {
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="released"
+        presence={{ enter: 'triggers-rise', flow: 'release' }}
+        present
+      />,
+    );
+    const released = byId(container, 'released');
+    await waitFor(() => expect(getBinding(released, 'presence')).toBeDefined());
+    expect(released.style.position).toBe('');
+    rerender(
+      <Motion
+        as="div"
+        data-testid="released"
+        presence={{ enter: 'triggers-rise', flow: 'release' }}
+        present={false}
+      />,
+    );
+    await waitFor(() => expect(released.style.position).toBe('absolute'));
+  });
+});
+
 describe('useMotion object form', () => {
   it('useMotion({ presence }) plays a motion, binds the presence, and toggles it with an exit', async () => {
     let controls: UseMotionReturn<HTMLDivElement> | undefined;

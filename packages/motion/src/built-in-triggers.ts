@@ -27,7 +27,7 @@ export type BuiltInTrigger = (typeof BUILT_IN_TRIGGERS)[number];
  * scanner starts on these names, and the attributes entry reads these options: a trigger the markup reads is written here, and nowhere else.
  */
 export const MARKUP_OPTIONS = {
-  presence: ['exit', 'enter-on-attach'],
+  presence: ['exit', 'enter-on-attach', 'flow'],
   hover: ['hold'],
   press: ['hold'],
   scroll: ['range', 'axis', 'track', 'container'],
@@ -165,7 +165,7 @@ function triggerFacts() {
       key: 'presence',
       contract: 'event',
       level: CLAIM_LEVELS.presence,
-      options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
+      options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus', 'flow'],
       reduced: 'fade',
       module: 'core',
       kind: 'presence',

@@ -978,6 +978,32 @@ describe('motion(what, live) with the real core', () => {
       });
     });
 
+    describe('the flow of a presence, on the panel of the fixture', () => {
+      it('flow release takes the panel out of the flow as its exit starts, and it stays out until it is shown again', async () => {
+        const { rerender } = render(Fixture, {
+          props: { triggers: {}, panelOpen: true, panelFlow: 'release' },
+        });
+        flushSync();
+        const panel = screen.getByTestId('panel');
+        await vi.waitFor(() =>
+          expect(getBinding(panel, 'presence')).toBeDefined(),
+        );
+        expect(panel.style.position).toBe('');
+
+        await rerender({
+          triggers: {},
+          panelOpen: false,
+          panelFlow: 'release',
+        });
+        flushSync();
+        await vi.waitFor(() => expect(panel.style.position).toBe('absolute'));
+
+        await rerender({ triggers: {}, panelOpen: true, panelFlow: 'release' });
+        flushSync();
+        await vi.waitFor(() => expect(panel.style.position).toBe(''));
+      });
+    });
+
     describe('A6: the first element shown by a click plays its entry', () => {
       it('has its presence binding and its motion-start in the task of the click', () => {
         const starts = eventsOf('motion-start');

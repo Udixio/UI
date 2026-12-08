@@ -197,6 +197,7 @@ function presenceOf(
     enter: given.enter,
     exit: given.exit,
     restoreFocus: given.restoreFocus,
+    flow: given.flow,
     enterOnAttach: given.enterOnAttach ?? enterOnAttach,
   };
 }

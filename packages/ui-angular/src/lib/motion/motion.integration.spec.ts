@@ -96,3 +96,40 @@ describe('Motion (Angular directive, real core)', () => {
     fixture.destroy();
   });
 });
+
+// A presence that releases its element from the flow as it exits: the flow reaches the trigger through the directive's input.
+defineMotion('angular-flow-rise', {
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `<div
+    data-testid="box"
+    [udxPresence]="presence"
+    [udxMotionPresent]="present()"
+  ></div>`,
+})
+class ReleasingPresenceHost {
+  readonly present = signal(true);
+  readonly presence = { enter: 'angular-flow-rise', flow: 'release' } as const;
+}
+
+describe('Motion (Angular directive): the flow of a presence', () => {
+  it('a presence given flow release through the directive takes its element out of the flow as it exits', () => {
+    const fixture = TestBed.createComponent(ReleasingPresenceHost);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    const box = fixture.nativeElement.querySelector(
+      '[data-testid="box"]',
+    ) as HTMLElement;
+    expect(box.style.position).toBe('');
+
+    fixture.componentInstance.present.set(false);
+    fixture.detectChanges();
+    TestBed.flushEffects();
+    expect(box.style.position).toBe('absolute');
+    fixture.destroy();
+  });
+});

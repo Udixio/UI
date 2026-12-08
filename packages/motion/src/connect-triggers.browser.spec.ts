@@ -949,6 +949,29 @@ describe('the layout, the shared identity and the focus an exit gives back (spec
     expectTop(third, tops.second);
   });
 
+  it('an exit given data-motion-presence-flow="release" takes its element out of the flow as it starts, and its neighbours move at once', async () => {
+    const [first, second, third] = column(
+      `${exitingItem} data-motion-presence-flow="release"`,
+    );
+    connect();
+    await until(() => getBinding(third, 'layout') !== undefined);
+    const tops = {
+      first: topOf(first),
+      second: topOf(second),
+      third: topOf(third),
+    };
+
+    const leaving = setPresentByHidden(first, false, attachmentsOf(first));
+    expect(first.style.getPropertyValue('position')).toBe('absolute');
+    expectTop(first, tops.first);
+    expect(movingOnTranslate(second)).toBe(true);
+    expect(movingOnTranslate(third)).toBe(true);
+    expect(await leaving).toBe('finished');
+    await settle();
+    expectTop(second, tops.first);
+    expectTop(third, tops.second);
+  });
+
   it('an element shown again by setPresentByHidden after its finished exit makes its neighbours make room', async () => {
     const [first, second, third] = column(exitingItem);
     connect();

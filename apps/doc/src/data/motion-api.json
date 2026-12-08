@@ -12030,6 +12030,14 @@
           "readonly": false,
           "default": null,
           "description": "Where focus goes when the element exits with focus inside it: an element, or a function read when the exit starts."
+        },
+        {
+          "name": "flow",
+          "type": "'keep' | 'release'",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "What the neighbours of the element do when its exit starts: `keep` (the default) leaves the element in the flow, so that it fades in\nplace; `release` takes it out of the flow as the exit starts, so that its neighbours close the gap while it fades, and puts it back\nonce it is shown again. The parent of the element must be positioned (`position: relative`), since the element keeps its place\nagainst it. Under reduced motion the element stays in the flow."
         }
       ],
       "description": "The options of the presence trigger.",
@@ -12182,7 +12190,7 @@
         "type": "TriggerBinding",
         "description": "The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit."
       },
-      "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts. A change of the\n`hidden` attribute is told to the layout around the element: at once, or, when the element is hidden during its exit, when that exit ends\n(spec §3.9).",
+      "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts. A change of the\n`hidden` attribute is told to the layout around the element: at once, or, when the element is hidden during its exit, when that exit ends\n(spec §3.9). With `flow: 'release'`, the element leaves the flow as its exit starts, and returns to it when it is shown again.",
       "tags": {},
       "examples": [],
       "group": "triggers",
