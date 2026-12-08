@@ -31,7 +31,7 @@ export function MotionGestureReact() {
           <Motion
             key={track}
             as="li"
-            name="reflow"
+            layout
             gesture="reorder"
             onMotionReorder={(event) => {
               event.preventDefault();
@@ -52,7 +52,9 @@ export function MotionGestureReact() {
       >
         Suggested: Lantern
       </Motion>
-      <p className="text-body-medium text-on-surface-variant">Swiped away: {swiped}</p>
+      <p className="text-body-medium text-on-surface-variant">
+        Swiped away: {swiped}
+      </p>
       <Button
         size="small"
         label="Restore the queue"

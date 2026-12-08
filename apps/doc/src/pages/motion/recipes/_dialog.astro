@@ -18,9 +18,9 @@ import MotionRecipeDialogSvelte from '@/examples/svelte/motion-recipe-dialog.sve
     The dialog enters over a scrim and takes focus; when it leaves, it gives focus back to the button that opened it.
   </p>
   <ForFramework>
-    <p slot="html">The dialog and its scrim are elements with <code>data-motion</code>: removing <code>hidden</code> plays their entries, and setting it plays their exits.</p>
+    <p slot="html">The dialog and its scrim are elements with <code>data-motion-presence</code>: removing <code>hidden</code> plays their entries, and setting it plays their exits.</p>
     <p slot="react">The dialog is a <code>&lt;Motion&gt;</code> inside a <code>&lt;Presence&gt;</code>, rendered while it is open, and the scrim is another one: the Presence keeps both until their exits have played.</p>
-    <p slot="angular">The dialog is an element with <code>udxMotion</code> inside an <code>&#64;if</code>, and the scrim is another one: Angular keeps both until their exits have played.</p>
+    <p slot="angular">The dialog is an element with <code>udxPresence</code> inside an <code>&#64;if</code>, and the scrim is another one: Angular keeps both until their exits have played.</p>
     <p slot="svelte">The dialog is an element with <code>motion()</code> and <code>transition:presence</code> inside a <code>&#123;#if&#125;</code>, and the scrim is another one: Svelte keeps both until their exits have played.</p>
   </ForFramework>
   <MotionUsage name="motion-recipe-dialog" layout="split" previewHeight={[320, 304]}>
@@ -44,9 +44,9 @@ import MotionRecipeDialogSvelte from '@/examples/svelte/motion-recipe-dialog.sve
       <code>inert</code>, so it is never lost (WCAG 2.4.3):
       <ForFramework as="span">
         <Fragment slot="html"><code>data-motion-restore-focus="#delete-draft"</code> on the dialog.</Fragment>
-        <Fragment slot="react"><code>restoreFocus</code> on its <code>&lt;Motion&gt;</code>, a function that returns the opener.</Fragment>
-        <Fragment slot="angular"><code>[udxMotionRestoreFocus]</code> on it, bound to a function that returns the opener.</Fragment>
-        <Fragment slot="svelte"><code>restoreFocus</code> in the options of <code>motion()</code>, a function that returns the opener.</Fragment>
+        <Fragment slot="react"><code>restoreFocus</code> in the <code>presence</code> of its <code>&lt;Motion&gt;</code>, a function that returns the opener.</Fragment>
+        <Fragment slot="angular"><code>restoreFocus</code> in its <code>[udxPresence]</code> object, bound to a function that returns the opener.</Fragment>
+        <Fragment slot="svelte"><code>restoreFocus</code> in the <code>presence</code> option of <code>motion()</code>, a function that returns the opener.</Fragment>
       </ForFramework>
     </li>
     <li>Under reduced motion, the entry and the exit become a short fade.</li>
@@ -54,7 +54,7 @@ import MotionRecipeDialogSvelte from '@/examples/svelte/motion-recipe-dialog.sve
 
   <h2 id="motion-and-timing">Motion and timing</h2>
   <p>
-    The scrim plays the preset <code>fade</code>, and the dialog the preset <code>scale</code>: it grows from 80&nbsp;% while it
+    The scrim plays the preset <code>fade</code>, and the dialog the preset <code>grow</code>: it grows from 80&nbsp;% while it
     fades in. The entry runs the scale on <code>spring.default.spatial</code> and the opacity on
     <code>spring.default.effects</code>; the exit runs both on <code>spring.default.effects</code>, so it is over sooner. The
     dialog is transient, so its exit is kept until it has played: see <DocLink href="/motion/presence">Presence</DocLink>. See also

@@ -5,10 +5,10 @@
   let wide = $state(false);
 </script>
 
-<!-- A layout motion does not observe the inline style. The state is the value that changes with it: each new state
-  plays the move, once the new width is applied. -->
+<!-- A layout does not observe the inline style. watch names the value that changes with it: each change of the value
+  moves the card, once the new width is applied. -->
 <div
-  {@attach motion('reflow', () => ({ state: wide }))}
+  {@attach motion({ layout: true }, () => ({ layout: { watch: wide } }))}
   style:width={wide ? '100%' : '50%'}
   class="h-16 rounded-2xl bg-primary"
   onclick={() => (wide = !wide)}

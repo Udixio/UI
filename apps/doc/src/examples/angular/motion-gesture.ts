@@ -20,7 +20,7 @@ const TRACKS = ['Night Drive', 'Signal Fire', 'Open Road'];
       <ul class="flex w-full flex-col gap-2">
         @for (track of tracks(); track track) {
           <li
-            udxMotion="reflow"
+            udxLayout
             udxMotionGesture="reorder"
             (udxReorder)="reorder($event)"
             class="cursor-grab rounded-2xl bg-surface-container-highest py-2.5 pl-4 pr-4 text-body-large text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface"
@@ -39,7 +39,9 @@ const TRACKS = ['Night Drive', 'Signal Fire', 'Open Road'];
           Suggested: Lantern
         </div>
       }
-      <p class="text-body-medium text-on-surface-variant">Swiped away: {{ swiped() }}</p>
+      <p class="text-body-medium text-on-surface-variant">
+        Swiped away: {{ swiped() }}
+      </p>
       <udx-button size="small" label="Restore the queue" (click)="restore()" />
     </div>
   `,

@@ -26,14 +26,14 @@
   <!-- presence keeps each element until its exit has played. -->
   {#if open}
     <div
-      {@attach motion('fade')}
+      {@attach motion({ presence: 'fade' })}
       transition:presence
       class="absolute inset-0 rounded-3xl bg-black/32"
       onclick={() => (open = false)}
       aria-hidden="true"
     ></div>
     <div
-      {@attach motion('scale', () => ({ restoreFocus: opener }))}
+      {@attach motion({ presence: { enter: 'grow', exit: 'grow', restoreFocus: opener } })}
       {@attach focusCancel}
       transition:presence
       role="dialog"

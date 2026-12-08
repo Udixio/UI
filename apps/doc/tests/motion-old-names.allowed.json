@@ -74,6 +74,31 @@
       "file": "apps/doc/tests/old-names.mjs",
       "id": "old-css",
       "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/_gestures.astro",
+      "id": "udx-motion",
+      "reason": "spec 3.8: a gesture keeps its own restoreFocus input (udxMotionRestoreFocus on the gesture directive); the pattern reads it as the old Motion input"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
     }
   ],
   "pending": {
@@ -151,26 +176,10 @@
       "old-preset",
       "udx-motion"
     ],
-    "apps/doc/src/examples/angular/motion-gesture.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-gestures-dismiss.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-getting-started.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-how-it-works-model.ts": [
       "udx-motion",
       "verb"
-    ],
-    "apps/doc/src/examples/angular/motion-layout-inline-style.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-layout.ts": [
-      "old-preset",
-      "udx-motion"
     ],
     "apps/doc/src/examples/angular/motion-lists.ts": [
       "old-preset",
@@ -193,35 +202,12 @@
     ],
     "apps/doc/src/examples/angular/motion-presets.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-principle.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-recipe-accordion.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-recipe-dialog.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-recipe-tabs.ts": ["old-preset"],
-    "apps/doc/src/examples/angular/motion-recipe-toasts.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-reveal.ts": ["udx-motion"],
     "apps/doc/src/examples/angular/motion-scrub.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-shared-elements.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-svg.ts": ["udx-motion", "verb"],
     "apps/doc/src/examples/angular/motion-text.ts": ["udx-motion", "verb"],
-    "apps/doc/src/examples/angular/motion-toast.ts": ["verb"],
     "apps/doc/src/examples/angular/motion-tokens.ts": ["udx-motion", "verb"],
-    "apps/doc/src/examples/angular/motion-troubleshooting-layout.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
     "apps/doc/src/examples/angular/motion-troubleshooting-presence-child.ts": [
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-troubleshooting-stretched.ts": [
-      "old-preset",
       "udx-motion"
     ],
     "apps/doc/src/examples/html/motion-choosing-component.html": [
@@ -239,14 +225,6 @@
     "apps/doc/src/examples/html/motion-emphasis-shake.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-emphasis.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
-    "apps/doc/src/examples/html/motion-gesture.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-gestures-dismiss.html": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-getting-started.html": [
       "data-motion",
       "verb"
@@ -254,14 +232,6 @@
     "apps/doc/src/examples/html/motion-how-it-works-model.html": [
       "data-motion",
       "verb"
-    ],
-    "apps/doc/src/examples/html/motion-layout-inline-style.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-layout.html": [
-      "data-motion",
-      "old-preset"
     ],
     "apps/doc/src/examples/html/motion-lists.html": [
       "data-motion",
@@ -285,45 +255,14 @@
     ],
     "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-principle.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-recipe-accordion.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-recipe-dialog.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-recipe-nav.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-recipe-tabs.html": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/html/motion-recipe-toasts.html": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-reveal.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-scrub.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-sequences-intro.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-sequences-timeline.html": [
-      "data-motion"
-    ],
-    "apps/doc/src/examples/html/motion-shared-elements.html": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/html/motion-svg.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-text.html": ["data-motion", "verb"],
     "apps/doc/src/examples/html/motion-tokens.html": ["data-motion", "verb"],
-    "apps/doc/src/examples/html/motion-troubleshooting-layout.html": [
-      "data-motion",
-      "old-preset"
-    ],
     "apps/doc/src/examples/html/motion-troubleshooting-presence-child.html": [
       "data-motion"
-    ],
-    "apps/doc/src/examples/html/motion-troubleshooting-stretched.html": [
-      "data-motion",
-      "old-preset"
     ],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
     "apps/doc/src/examples/react/motion-choosing-component.tsx": [
@@ -365,26 +304,10 @@
     "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-gesture.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-gestures-dismiss.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/react/motion-getting-started.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-how-it-works-model.tsx": [
       "name-prop",
       "verb"
-    ],
-    "apps/doc/src/examples/react/motion-layout-inline-style.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-layout.tsx": [
-      "name-prop",
-      "old-preset"
     ],
     "apps/doc/src/examples/react/motion-lists.tsx": ["name-prop", "old-preset"],
     "apps/doc/src/examples/react/motion-loop-band.tsx": ["verb"],
@@ -407,38 +330,12 @@
       "old-preset"
     ],
     "apps/doc/src/examples/react/motion-principle.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-recipe-accordion.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-recipe-dialog.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-recipe-tabs.tsx": ["old-preset"],
-    "apps/doc/src/examples/react/motion-recipe-toasts.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/react/motion-reveal.tsx": ["name-prop"],
     "apps/doc/src/examples/react/motion-scrub.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-shared-elements.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/react/motion-svg.tsx": ["name-prop", "verb"],
     "apps/doc/src/examples/react/motion-text.tsx": ["name-prop", "verb"],
-    "apps/doc/src/examples/react/motion-toast.ts": ["verb"],
     "apps/doc/src/examples/react/motion-tokens.tsx": ["name-prop", "verb"],
-    "apps/doc/src/examples/react/motion-troubleshooting-layout.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/react/motion-troubleshooting-presence-child.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-troubleshooting-stretched.tsx": [
       "name-prop",
       "old-preset"
     ],
@@ -464,28 +361,12 @@
       "motion-string",
       "old-preset"
     ],
-    "apps/doc/src/examples/svelte/motion-gesture.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-gestures-dismiss.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-getting-started.svelte": [
       "motion-string"
     ],
     "apps/doc/src/examples/svelte/motion-how-it-works-model.svelte": [
       "motion-string",
       "verb"
-    ],
-    "apps/doc/src/examples/svelte/motion-layout-inline-style.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-layout.svelte": [
-      "motion-string",
-      "old-preset"
     ],
     "apps/doc/src/examples/svelte/motion-lists.svelte": [
       "motion-string",
@@ -510,48 +391,19 @@
     ],
     "apps/doc/src/examples/svelte/motion-presets.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-principle.svelte": ["motion-string"],
-    "apps/doc/src/examples/svelte/motion-recipe-accordion.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-recipe-dialog.svelte": [
-      "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-recipe-tabs.svelte": ["old-preset"],
-    "apps/doc/src/examples/svelte/motion-recipe-toasts.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-reveal.svelte": ["motion-string"],
     "apps/doc/src/examples/svelte/motion-scrub.svelte": ["motion-string"],
-    "apps/doc/src/examples/svelte/motion-sequences-intro.svelte": ["settled"],
-    "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte": [
-      "settled"
-    ],
-    "apps/doc/src/examples/svelte/motion-shared-elements.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-svg.svelte": ["motion-string", "verb"],
     "apps/doc/src/examples/svelte/motion-text.svelte": [
       "motion-string",
       "verb"
     ],
-    "apps/doc/src/examples/svelte/motion-toast.ts": ["verb"],
     "apps/doc/src/examples/svelte/motion-tokens.svelte": [
       "motion-string",
       "verb"
     ],
-    "apps/doc/src/examples/svelte/motion-troubleshooting-layout.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
     "apps/doc/src/examples/svelte/motion-troubleshooting-presence-child.svelte": [
       "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-troubleshooting-stretched.svelte": [
-      "motion-string",
-      "old-preset"
     ],
     "apps/doc/src/lib/motion-facts.ts": ["old-api"],
     "apps/doc/src/lib/motion-glossary.ts": ["old-api", "old-preset", "settled"],
@@ -561,7 +413,6 @@
       "spec-field",
       "udx-motion"
     ],
-    "apps/doc/src/pages/motion/_animate.astro": ["old-preset"],
     "apps/doc/src/pages/motion/_choosing-an-api.astro": [
       "data-motion",
       "motion-string",
@@ -580,7 +431,6 @@
       "udx-motion",
       "verb"
     ],
-    "apps/doc/src/pages/motion/_gestures.astro": ["udx-motion"],
     "apps/doc/src/pages/motion/_getting-started.astro": [
       "data-motion",
       "motion-string",
@@ -593,15 +443,6 @@
       "old-api",
       "old-preset",
       "spec-field",
-      "udx-motion",
-      "verb"
-    ],
-    "apps/doc/src/pages/motion/_layout.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-preset",
       "udx-motion",
       "verb"
     ],
@@ -651,13 +492,6 @@
       "verb"
     ],
     "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
-    "apps/doc/src/pages/motion/_shared-elements.astro": [
-      "data-motion",
-      "motion-string",
-      "old-preset",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_svg.astro": ["data-motion", "old-api", "verb"],
     "apps/doc/src/pages/motion/_text.astro": [
       "data-motion",
@@ -680,25 +514,6 @@
     ],
     "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
     "apps/doc/src/pages/motion/loading-and-weight.astro": ["old-api"],
-    "apps/doc/src/pages/motion/recipes/_accordion.astro": [
-      "data-motion",
-      "motion-string",
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/pages/motion/recipes/_dialog.astro": ["udx-motion"],
-    "apps/doc/src/pages/motion/recipes/_navigation-menu.astro": ["data-motion"],
-    "apps/doc/src/pages/motion/recipes/_tab-indicator.astro": [
-      "data-motion",
-      "motion-string",
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/pages/motion/recipes/_toasts.astro": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
     "docs/motion/research/E1-internal-inventory.md": [
       "old-api",
       "old-preset",

@@ -18,9 +18,9 @@ defineGesture('dismiss', { type: 'swipe' });
   template: `
     <ul class="flex w-full max-w-88 flex-col gap-2">
       @for (track of tracks(); track track) {
-        <!-- reflow closes the gap that a removed track leaves; the swipe removes the track, and (udxSwipe) removes it. -->
+        <!-- The layout closes the gap that a removed track leaves; the swipe removes the track, and (udxSwipe) removes it. -->
         <li
-          udxMotion="reflow"
+          udxLayout
           udxMotionGesture="dismiss"
           (udxSwipe)="dismiss(track)"
           class="cursor-grab rounded-2xl bg-surface-container-highest py-2.5 pl-4 pr-4 text-body-large text-on-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-surface"

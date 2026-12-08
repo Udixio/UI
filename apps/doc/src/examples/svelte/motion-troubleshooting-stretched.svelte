@@ -6,6 +6,6 @@
 </script>
 
 <ul>
-  <li {@attach motion('reflow')}>One</li>
-  <li {@attach motion('reflow')}><span>One</span></li>
+  <li {@attach motion({ layout: true })}>One</li>
+  <li {@attach motion({ layout: true })}><span>One</span></li>
 </ul>

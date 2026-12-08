@@ -29,7 +29,7 @@ const offset = createSpring(0, {
 });
 offset.to(120); // moves the dot to 120 px, keeping the velocity it has`;
 
-const cascade = `import { animateStyle, composeHandles, staggerCap, staggerDelay, staggerStep } from '@udixio/motion/animate';
+const queue = `import { animateStyle, composeHandles, staggerCap, staggerDelay, staggerStep } from '@udixio/motion/animate';
 
 const list = document.getElementById('list') as HTMLElement;
 const items = [...list.children] as HTMLElement[];
@@ -41,7 +41,7 @@ const handles = items.map((item, rank) =>
     timing: 'spring.default.effects',
   }),
 );
-// One handle for the cascade: it ends with its last item.
+// One handle for the list: it ends with its last item.
 const all = composeHandles(handles);
 await all.finished; // 'finished' once every item has ended`;
 
@@ -167,14 +167,14 @@ animateStyle(card, [{ x: 0 }, { x: -6 }, { x: 0 }], { atEnd: 'release' });`;
     <p slot="svelte">Bind the element with <code>bind:this</code>. Create the spring in the component, and return its <code>stop()</code> from an <code>$effect</code>: the cleanup runs when the component is removed.</p>
   </ForFramework>
 
-  <h3 id="stagger-a-cascade-and-compose-its-handles">Stagger a cascade and compose its handles</h3>
+  <h3 id="stagger-a-list-and-compose-its-handles">Stagger a list and compose its handles</h3>
   <p>
     <code>staggerDelay(rank, step, max)</code> returns the delay of a rank, <code>min(rank * step, max)</code>. The
     <DocLink href={glossaryHref('stagger')}>stagger</DocLink> tokens are read with <code>staggerStep()</code> and <code>staggerCap()</code>,
     from a computed style, as the runtime does for lists. <code>composeHandles()</code> joins several handles into one: its
     delay is the earliest of their delays, and its end is the latest of their ends.
   </p>
-  <Code data-code={cascade} data-language="ts" />
+  <Code data-code={queue} data-language="ts" />
 
   <h3 id="give-a-css-transition-the-same-timing">Give a CSS transition the same timing</h3>
   <p>

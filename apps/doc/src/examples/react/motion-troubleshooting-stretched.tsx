@@ -6,10 +6,10 @@ import '@udixio/motion/presets';
 export function Steps() {
   return (
     <ul>
-      <Motion as="li" name="reflow">
+      <Motion as="li" layout>
         One
       </Motion>
-      <Motion as="li" name="reflow">
+      <Motion as="li" layout>
         <span>One</span>
       </Motion>
     </ul>
