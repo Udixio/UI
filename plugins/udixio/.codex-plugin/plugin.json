@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "Udixio",
     "shortDescription": "Design and build pages with the Udixio theme and motion.",
-    "longDescription": "Takes a short request to a finished page: questions, a section plan, a brand kit computed by the Udixio theme engine, the brand's signature visual, then each section through a coarse-to-fine method. The commands of @udixio/design-check decide what is measurable, and the documentation is read page by page instead of being copied. Works in React, Angular and Svelte; the Udixio UI components are optional.",
+    "longDescription": "Takes a short request to a finished page: questions, the page's content written and agreed with the user, a brand kit computed by the Udixio theme engine, the brand's signature visual, then each section through a coarse-to-fine method. The commands of @udixio/design-check decide what is measurable, and the documentation is read page by page instead of being copied. Works in React, Angular and Svelte; the Udixio UI components are optional.",
     "developerName": "Udixio",
     "category": "Developer Tools",
     "capabilities": ["Read", "Write"],

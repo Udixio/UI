@@ -1,10 +1,10 @@
 # Designing one section
 
-You design or redesign **one section**, inside what exists: `plan.md`, `SAMPLES.md`, `DESIGN.md`, `theme.config.ts`. You touch nothing outside the section except what it shares with its neighbours (spacing, a shared component). The bar: a visitor takes this section for a design studio's work for this brand, and it could not be pasted into another company's page.
+You design or redesign **one section**, inside what exists: the content file, `plan.md`, `SAMPLES.md`, `DESIGN.md`, `theme.config.ts`. You touch nothing outside the section except what it shares with its neighbours (spacing, a shared component). The bar: a visitor takes this section for a design studio's work for this brand, and it could not be pasted into another company's page.
 
-**The copy test**, applied to every wording put to the user as a candidate (step 1), when the plan is written (SKILL.md, step 2, with its `from` notes), as each line is written while building (its step 1 item named in the section's log), and again when the built copy is read (Finish). It judges the copy that argues: headings, leads, rows, figures, captions. Each tells one of the people the page is for (step 1) something they gain, or settles a doubt they have, with a fact the user gave, and adds to what the element before it said. What only names what exists, says what the company is, or repeats its neighbour is rewritten from step 1's facts, or cut: a visitor reads on only while each line gives them something new for themselves. It does not judge what a visitor needs to act or to find their way, nor what must be there: navigation, the labels of controls and forms, names, legal text, an action repeated where the visitor decides. The test adds no fact and no consequence the user did not give. Wording the user picked or accepted is never changed silently: it is built as agreed, with or without the user, and the rewording or cut you would make is put as a question in the message that closes the section, and in the report.
+**The copy test** is in [copywriting.md](copywriting.md): the wording you build is the content file's (`design/content/<page>.md`), word for word, and each line that argues is checked against the test as it is built and again when the built copy is read (Finish). Wording the user agreed is never changed silently: the rewording or cut you would make is put as a question in the message that closes the section, and in the report.
 
-**What is shown**, judged at the same two moments. What a section shows is the proof of what it says: the thing itself, its steps, its before and after, with what the user gave. Words and lists beside it are support. A section that claims and shows nothing of its claim fails, the first screen included: a visitor believes what they see before what they are told. A **view** is what is shown to prove a claim: a part of the product, a document, a result, a place.
+**What is shown**, judged when the content file is written and when the section is built. What a section shows is the proof of what it says: the thing itself, its steps, its before and after, with what the user gave. Words and lists beside it are support. A section that claims and shows nothing of its claim fails, the first screen included: a visitor believes what they see before what they are told. A **view** is what is shown to prove a claim: a part of the product, a document, a result, a place.
 
 ## Why this method
 
@@ -46,9 +46,9 @@ Keep `.udixio/sections/<n>/log.md`, in English, written as you go; shots go in `
 
 ## 1. Purpose
 
-Write Purpose and Ideas in the log before any code. Read the section's entry in `plan.md`, its items in `SAMPLES.md`, and `DESIGN.md`; probe `--width 1440` without `--section` to see its neighbours. Log:
+Write Purpose and Ideas in the log before any code. Read the section's entry in the content file and in `plan.md`, its items in `SAMPLES.md`, and `DESIGN.md`; probe `--width 1440` without `--section` to see its neighbours. Log:
 
-- the buyer's problem or the visitor's doubt it answers, as `plan.md` names it, and **the one part of the claim it proves**, in a sentence the buyer who decides would say;
+- the buyer's problem or the visitor's doubt it answers, as the content file names it, and **the one part of the claim it proves**, in a sentence the buyer who decides would say;
 - its real content, counted (heading, texts, figures, views, sample items); nothing invented;
 - what the section above just said and looked like, and what the one below needs.
 
@@ -56,7 +56,7 @@ Write Purpose and Ideas in the log before any code. Read the section's entry in 
 
 ## 2. Ideas
 
-Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, the section's shape beside its neighbours. Two ideas that would share a wireframe are one idea. None is a generic block (heading, lead and a grid of cards; a logo strip; three numbered steps; rows with an icon each): each starts from this content and from what proves it (What is shown, above). Every idea keeps on the page, without an interaction, what argues (SKILL.md, the section plan); where `plan.md` hides it, showing it is a change of form to propose to the user (`user-gates.md`). In a section whose `Motion` line in `plan.md` says `led`, each idea also says what moves and what that explains. Pick one; write why it serves this content and this brand, and why it does not repeat the rhythm of the section above. Keep the runner-up as the fallback.
+Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, the section's shape beside its neighbours. Two ideas that would share a wireframe are one idea. None is a generic block (heading, lead and a grid of cards; a logo strip; three numbered steps; rows with an icon each): each starts from this content and from what proves it (What is shown, above). Every idea keeps on the page, without an interaction, what argues (SKILL.md, step 2); where `plan.md` hides it, showing it is a change of form to propose to the user (`user-gates.md`). In a section whose `Motion` line in `plan.md` says `led`, each idea also says what moves and what that explains. Pick one; write why it serves this content and this brand, and why it does not repeat the rhythm of the section above. Keep the runner-up as the fallback.
 
 **Exit.** Three ideas and a reasoned choice are in the log.
 
