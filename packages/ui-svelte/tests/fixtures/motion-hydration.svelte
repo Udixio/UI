@@ -8,8 +8,8 @@
   });
 </script>
 
-<div data-testid="server" {@attach motion('fade')}>Server content</div>
-<div data-testid="replayed" {@attach motion('fade', () => ({ settled: false }))}>Replayed content</div>
+<div data-testid="server" {@attach motion({ presence: 'fade' })}>Server content</div>
+<div data-testid="replayed" {@attach motion({ presence: { enter: 'fade', enterOnAttach: true } })}>Replayed content</div>
 {#if shown}
-  <p data-testid="later" {@attach motion('fade')}>Shown after hydration</p>
+  <p data-testid="later" {@attach motion({ presence: 'fade' })}>Shown after hydration</p>
 {/if}

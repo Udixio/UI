@@ -714,7 +714,6 @@
       "exports": [
         "getMotionValue",
         "motion",
-        "MotionAttachmentOptions",
         "motionGesture",
         "MotionGestureAttachmentOptions",
         "MotionLive",
@@ -1584,7 +1583,6 @@
           "symbols": [
             "svelte-motion",
             "svelte-presence",
-            "svelte-MotionAttachmentOptions",
             "svelte-MotionLive",
             "svelte-motionValue",
             "svelte-getMotionValue",
@@ -20662,20 +20660,19 @@
       "source": "packages/ui-svelte/src/lib/motion/motion.attachment.svelte.ts",
       "kind": "function",
       "signatures": [
-        "motion(what: Triggers & Target, live?: () => MotionLive): Attachment<MotionElement>",
-        "motion(source: MotionSource | readonly MotionSource[], options?: () => MotionAttachmentOptions): Attachment<MotionElement>"
+        "motion(what: Triggers & Target, live?: () => MotionLive): Attachment<MotionElement>"
       ],
       "params": [
         {
-          "name": "source",
-          "type": "MotionSource | readonly MotionSource[]",
+          "name": "what",
+          "type": "Triggers & Target",
           "optional": false,
           "default": null,
           "description": ""
         },
         {
-          "name": "options",
-          "type": "() => MotionAttachmentOptions",
+          "name": "live",
+          "type": "() => MotionLive",
           "optional": true,
           "default": null,
           "description": ""
@@ -20685,82 +20682,12 @@
         "type": "Attachment<MotionElement>",
         "description": ""
       },
-      "description": "Binds the triggers of an element: each trigger plays its motion as its contract says, and the target (`stagger`, `split`, `shared`)\nshapes them. The first argument is the core's `Triggers & Target`, written as it is: `presence`, `hover`, `press`, `focus`, `states`,\n`scroll`, `change`, `inView`, `pointer`, `loop` and `layout`, and the defined triggers under `triggers`.\nA loop is its motion (`loop: 'spin'`), or its `motion` with its `paused`: `loop: { motion: 'spin', paused: false }`.\n\nThe second argument is a getter for what changes apart from the triggers, read in place: `present` and `state` at the top (the core's\n`Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`\nand a `layout` sets each `watch` apart. A change of the getter updates the element, which is not attached again. A change of the first\nargument runs the attachment again: the element keeps its attachment and is updated with the new triggers, so a held hover survives it.\nAn element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the other triggers of\nthe element still bind: a motion never throws on a page.\n\n```svelte\n<li {@attach motion({ presence: 'rise', layout: true, stagger: 'normal' })} transition:presence>…</li>\n<button {@attach motion({ press: 'dip', hover: { keyframes: { y: -2 } } })}>…</button>\n<p {@attach motion({ change: 'shake' }, () => ({ change: { watch: errors } }))}>…</p>\n<span {@attach motion({ loop: { motion: 'spin', paused: false } }, () => ({ loop: { paused } }))}></span>\n<svg {@attach motion({ states: { open: openFrame } }, () => ({ state: open ? 'open' : null }))}></svg>\n```\nBinds a `@udixio/motion` motion to the element it is placed on -- the Svelte\ncounterpart of the Angular directive. The binding is made once; afterwards\n`present` and `state` are followed in place, so a change plays the matching\nexit or entry, or calls `play()` without a kind (the first listed motion that is not a\npresence: an emphasis, a reveal, a layout or a loop), without re-binding the element. For a\nreplay from a control, take the element with `bind:this` and call\n`getMotion(element, kind)?.play()` from `@udixio/motion`; without a kind,\n`getMotion(element)` finds what a change of `state` plays. The\nanimation itself lives in `@udixio/motion`: this only forwards the options.\n\nA list of sources, or names separated by spaces, binds each of them to the element:\none element can hold a presence and a layout at once. One motion of each kind: of two\nnames of one kind, such as `['fade', 'slide']`, the first listed is bound and the other\nis ignored, reported in development.\n\nNavigation and content (menus, tab panels, accordions) stay in the DOM, so that their\nlinks and text are in the server HTML: give them `present`, and `hidden={!open}` for the\nserver render. The element is hidden once its exit has played, and shown again with its\nentry. Transient UI (toasts, dialogs, list items) goes in an `{#if}` with\n`transition:presence`. On a Udixio component the attachment reaches its root, which\ncarries both the state and the pixels: `<Card hidden={!open} {@attach motion('fade', () => ({ present: open }))}>`.\nOn an element declared with no box (`data-motion-box=\"child\"`, with\n`class=\"[&:not([hidden])]:contents\"` so that `hidden` hides it in the server HTML),\nthe element carries `hidden`, the presence mark and `inert`, and its box moves.\n\nA motion named before it is defined waits for its definition, and a change of\n`state` that finds nothing to play but a presence meanwhile plays it once it is\ndefined. Content the page had before the attachment, such as server-rendered content that\nSvelte hydrates, plays no entry. An element that a script inserts plays its entry, and so does\nmarkup a script injected before it hydrated, unless `settled: true` is passed. Server markup in a declarative shadow\nroot counts as inserted too, so its entry replays: pass `settled: true` there. An element already marked\n`data-motion-presence=\"present\"` is settled by the core binding.\n\n```svelte\n{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}\n<button {@attach motion('press', () => ({ state: count }))}>…</button>\n{#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}\n<ul hidden={!open} {@attach motion('fade', () => ({ present: open }))}>…</ul>\n```",
+      "description": "Binds the triggers of an element: each trigger plays its motion as its contract says, and the target (`stagger`, `split`, `shared`)\nshapes them. The first argument is the core's `Triggers & Target`, written as it is: `presence`, `hover`, `press`, `focus`, `states`,\n`scroll`, `change`, `inView`, `pointer`, `loop` and `layout`, and the defined triggers under `triggers`.\nA loop is its motion (`loop: 'spin'`), or its `motion` with its `paused`: `loop: { motion: 'spin', paused: false }`.\n\nThe second argument is a getter for what changes apart from the triggers, read in place: `present` and `state` at the top (the core's\n`Live`), `change: { watch }`, `layout: { watch }`, `loop: { paused }`, and `onStart` and `onEnd`. So an element that has both a `change`\nand a `layout` sets each `watch` apart. A change of the getter updates the element, which is not attached again. A change of the first\nargument runs the attachment again: the element keeps its attachment and is updated with the new triggers, so a held hover survives it.\nAn element with no trigger attaches nothing. A trigger that fails to bind is reported once in development, and the other triggers of\nthe element still bind: a motion never throws on a page.\n\n```svelte\n<li {@attach motion({ presence: 'rise', layout: true, stagger: 'normal' })} transition:presence>…</li>\n<button {@attach motion({ press: 'dip', hover: { keyframes: { y: -2 } } })}>…</button>\n<p {@attach motion({ change: 'shake' }, () => ({ change: { watch: errors } }))}>…</p>\n<span {@attach motion({ loop: { motion: 'spin', paused: false } }, () => ({ loop: { paused } }))}></span>\n<svg {@attach motion({ states: { open: openFrame } }, () => ({ state: open ? 'open' : null }))}></svg>\n```",
       "tags": {},
       "examples": [],
       "group": "svelte",
       "need": "/motion/presence",
       "tier": "essential"
-    },
-    "svelte-MotionAttachmentOptions": {
-      "id": "svelte-MotionAttachmentOptions",
-      "package": "@udixio/ui-svelte",
-      "entries": [
-        "@udixio/ui-svelte"
-      ],
-      "framework": "svelte",
-      "name": "MotionAttachmentOptions",
-      "source": "packages/ui-svelte/src/lib/motion/motion.types.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface MotionAttachmentOptions"
-      ],
-      "members": [
-        {
-          "name": "present",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "true",
-          "description": "Whether the element is shown. The element stays in the DOM: `false` plays its exit, the element staying displayed until\nthe exit has finished, then `hidden` hides it; `true` removes `hidden` and plays its entry, as for an HTML element with\n`hidden` and `data-motion`. An element absent when the attachment binds is `hidden` at once, with no exit. The server\nruns no attachment: write `hidden={!open}` on the element too, so that the server HTML is hidden while its content\nstays indexable. While it stays `true`, the element's own `hidden` is left to the author. Defaults to `true`."
-        },
-        {
-          "name": "state",
-          "type": "unknown",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Each change of this value calls `play()` without a kind: the first listed motion that is not a presence plays. An\nemphasis replays, a reveal replays from its first frame, a layout compares and moves once the new style is applied, a\nloop resumes."
-        },
-        {
-          "name": "settled",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Skips the entry of an element that is already present. Unset, the attachment settles the content the page had before it\n(server markup that Svelte hydrates) and plays the entry of an element that a script inserts. Server markup in a declarative\nshadow root counts as inserted, so its entry replays: pass `settled: true` there. `false` plays the entry anyway."
-        },
-        {
-          "name": "shared",
-          "type": "string",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "The shared identity of the element: a layout motion morphs from the place of another element that held the same key.\nIt is read when the attachment binds, so a later change does not bind the element again."
-        },
-        {
-          "name": "paused",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Holds a loop while true and plays it again when false: a loop pauses by itself out of view, and this holds it for the\nauthor too. Ignored without a loop."
-        },
-        {
-          "name": "restoreFocus",
-          "type": "BindOptions['restoreFocus']",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Where focus goes when an exit starts with focus inside the element (WCAG 2.4.3): an element, or a function that gives one when\nthe exit starts. It is read when the attachment binds, as `shared` is, so a function names an element rendered later."
-        }
-      ],
-      "description": "Options of the `motion` attachment. They are read through a getter, so a\nchange is followed without re-binding the element.",
-      "tags": {},
-      "examples": [],
-      "group": "svelte",
-      "need": "/motion/presence",
-      "tier": "advanced"
     },
     "svelte-motionGesture": {
       "id": "svelte-motionGesture",
@@ -21084,7 +21011,7 @@
         "type": "(options?: { direction: 'in' | 'out' }) => TransitionConfig",
         "description": ""
       },
-      "description": "Keeps a leaving element in the DOM for the time of its exit. Use it as\n`transition:presence` only on an element of an `{#if}` or `{#each}` block\nthat must play its exit before it is removed. The transition asks the presence\nof the element's attachment (the one that holds a presence trigger) for the exit,\nor, for a legacy motion, its presence binding, and waits for the exit's duration;\nan element without a presence (none, or only an emphasis, a reveal or a layout)\nruns without a duration. Coming back before the exit has ended cancels it.\n\nThe duration is a getter, read by Svelte when the exit starts animating, a\nframe later: a staggered exit answers its handle only once its batch is\nmeasured (a microtask of the core), so a duration read when the exit starts\nwould be 0 and the element would leave at once. Svelte also reads it once,\nwhen it schedules the exit, and a 0 there leaves at once too: until the\nhandle has a duration, the getter says 1 ms.\n\n```svelte\n{#if open}<div {@attach motion('slide')} transition:presence>…</div>{/if}\n{#if open}<li {@attach motion(['fade', 'reflow'])} transition:presence>…</li>{/if}\n```",
+      "description": "Keeps a leaving element in the DOM for the time of its exit. Use it as\n`transition:presence` only on an element of an `{#if}` or `{#each}` block\nthat must play its exit before it is removed. The transition asks the presence\nof the element's attachment (the one that holds a presence trigger) for the exit,\nand waits for the exit's duration; an element without a presence (none, or only\nan emphasis, a reveal or a layout) runs without a duration. Coming back before the exit has ended cancels it.\n\nThe duration is a getter, read by Svelte when the exit starts animating, a\nframe later: a staggered exit answers its handle only once its batch is\nmeasured (a microtask of the core), so a duration read when the exit starts\nwould be 0 and the element would leave at once. Svelte also reads it once,\nwhen it schedules the exit, and a 0 there leaves at once too: until the\nhandle has a duration, the getter says 1 ms.\n\n```svelte\n{#if open}<div {@attach motion({ presence: 'rise' })} transition:presence>…</div>{/if}\n{#if open}<li {@attach motion({ presence: 'fade', layout: true })} transition:presence>…</li>{/if}\n```",
       "tags": {},
       "examples": [],
       "group": "svelte",

@@ -33,7 +33,6 @@ export {
 export { motionSequence } from './lib/motion/sequence.attachment.svelte';
 export { motionGesture } from './lib/motion/gesture.attachment.svelte';
 export type {
-  MotionAttachmentOptions,
   MotionGestureAttachmentOptions,
   MotionLive,
   MotionSequenceAttachmentOptions,

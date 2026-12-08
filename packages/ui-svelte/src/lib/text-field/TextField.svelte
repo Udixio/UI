@@ -82,7 +82,7 @@
     ...rest
   }: SvelteTextFieldProps = $props();
 
-  // TRIAL (review 5, Q3): an attachment (a symbol key, such as `{@attach motion('shake')}`) goes to the root only; the
+  // TRIAL (review 5, Q3): an attachment (a symbol key, such as `{@attach motion({ change: 'shake' })}`) goes to the root only; the
   // control takes the rest without it, so that a motion is not bound twice.
   const controlRest = $derived(Object.fromEntries(Object.entries(rest)));
 

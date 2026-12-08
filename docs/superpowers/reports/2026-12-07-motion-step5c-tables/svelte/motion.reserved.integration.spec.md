@@ -1,0 +1,12 @@
+# motion.reserved.integration.spec.ts (step 5c, Task 20)
+
+Old file: `packages/ui-svelte/src/lib/motion/motion.reserved.integration.spec.ts` (5b, step B and E of the reservation). It has no table from Task 17, so this one is written by Task 20. Its four tests read `getMotion`/`getMotions` and the old `motion('fade press')` writing, which the removal takes; the file survives as four `it.todo` lines, because a component's reservation is the work of Task 28 (`reserveMotion` by channel, the decision of Task 18 for React).
+
+| #   | Old test                                                                                                                                                               | Outcome            | New test (file › title), or the row it goes with                                                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 1   | a Udixio component holds the kinds it animates (step B) › Snackbar: a presence on it is ignored and development names Snackbar; an emphasis binds                      | carried by Task 28 | motion.reserved.integration.spec.ts › it.todo, Task 28                                                                  |
+| 2   | a Udixio component holds the kinds it animates (step B) › SideSheet: a presence on its panel is ignored, and development names SideSheet                               | carried by Task 28 | motion.reserved.integration.spec.ts › it.todo, Task 28                                                                  |
+| 3   | a Udixio component holds the kinds it animates (step B) › Menu: the surface of an open ContextMenu holds its presence, and a presence bound on it is ignored           | carried by Task 28 | motion.reserved.integration.spec.ts › it.todo, Task 28                                                                  |
+| 4   | a Udixio component with no box to give (step E) › ContextMenu: its root is marked none, the attachment binds nothing there nor on the trigger, and development says so | carried by Task 28 | motion.reserved.integration.spec.ts › it.todo, Task 28 (the none-box refusal through triggers, gate log F-1 of Task 18) |
+
+The fixture `motion.reserved.fixture.svelte` is kept, in the triggers writing, as the base of Task 28's tests.

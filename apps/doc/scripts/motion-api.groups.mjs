@@ -867,7 +867,6 @@ export const ADAPTER_GROUPS = [
         symbols: {
           motion: 'presence',
           presence: 'presence',
-          MotionAttachmentOptions: 'presence',
           MotionLive: 'presence',
           motionValue: 'values',
           getMotionValue: 'values#counters',

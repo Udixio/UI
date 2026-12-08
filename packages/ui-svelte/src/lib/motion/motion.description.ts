@@ -23,20 +23,6 @@ const TRIGGER_KEYS = [
 const isMotionObject = (value: object): boolean =>
   'keyframes' in value || 'verb' in value || 'spec' in value;
 
-/**
- * Whether the first argument of `motion` is the new writing: an object that is not a list and is no motion, as the React adapter reads it.
- * @param value - The first argument.
- * @returns Whether it is a set of triggers.
- */
-export function isTriggersOptions(value: unknown): value is Triggers & Target {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    !Array.isArray(value) &&
-    !isMotionObject(value)
-  );
-}
-
 /** The object form of a presence: its `enter` and `exit`, with the presence options. */
 type PresenceObject = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
 

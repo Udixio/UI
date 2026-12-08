@@ -13,7 +13,7 @@ const fixtures = resolve(__dirname, '../../ui-svelte/tests/fixtures');
 interface Reading {
   readonly sameServerNode: boolean;
   readonly serverAnimations: number;
-  readonly serverPresence: string | null;
+  readonly serverPhase: string | null;
   readonly serverStyle: string | null;
   readonly replayed: number;
   readonly later: number;
@@ -120,8 +120,8 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
                 resolve({
                   sameServerNode: server === (window as any).serverElement,
                   serverAnimations: server?.getAnimations().length ?? -1,
-                  serverPresence:
-                    server?.getAttribute('data-motion-presence') ?? null,
+                  serverPhase:
+                    server?.getAttribute('data-motion-phase') ?? null,
                   serverStyle: server?.getAttribute('style') ?? null,
                   replayed: running('#root [data-testid="replayed"]'),
                   later: running('#root [data-testid="later"]'),
@@ -133,13 +133,13 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         expect(atNextFrame).toMatchObject({
           sameServerNode: true,
           serverAnimations: 0,
-          serverPresence: 'present',
+          serverPhase: 'rest',
           serverStyle: null,
         });
         // The element an `{#if}` shows after hydration, and the copy the client mounts, play their entries.
         expect(atNextFrame.later).toBeGreaterThan(0);
         expect(atNextFrame.mounted).toBeGreaterThan(0);
-        // `settled: false` on the server element asks for the entry anyway.
+        // `enterOnAttach: true` on the replayed element asks for the entry anyway.
         expect(atNextFrame.replayed).toBeGreaterThan(0);
         // An element whose attachment ran while its subtree was detached was never painted: it plays its entry once connected.
         await page.evaluate(() => (window as any).connectDetached());
