@@ -1319,3 +1319,32 @@ describe('carried from stagger.browser.spec.ts: the cascade of the entries that 
     expect(items.map((item) => presenceHandle(item).delay)).toEqual(expected);
   });
 });
+
+describe('carried from split-play.spec.ts: the ranks of the pieces of a text', () => {
+  it('ranks the pieces of a text in text order from its first piece', async () => {
+    const { textRanks } = await import('./text-entry.js');
+    expect(textRanks(4, 'first')).toEqual([0, 1, 2, 3]);
+  });
+
+  it('counts from the last piece with origin last, and from the middle outwards with origin center', async () => {
+    const { textRanks } = await import('./text-entry.js');
+    expect(textRanks(4, 'last')).toEqual([3, 2, 1, 0]);
+    expect(textRanks(5, 'center')).toEqual([2, 1, 0, 1, 2]);
+    expect(textRanks(4, 'center')).toEqual([2, 1, 1, 2]);
+  });
+
+  it('ranks no piece for an empty text', async () => {
+    const { textRanks } = await import('./text-entry.js');
+    expect(textRanks(0, 'first')).toEqual([]);
+  });
+});
+
+describe('carried from split-play.browser.spec.ts: the text module is loaded for the split', () => {
+  beforeAll(async () => {
+    await import('./text-entry.js');
+  });
+
+  it('the text module is loaded by this file, so the split is available', () => {
+    expect(textModule()).toBeDefined();
+  });
+});
