@@ -3,10 +3,12 @@
  * The markup of the hero of /motion/presets (`presets.ts`): the ten presets in one wall, one tile each, with the trigger that
  * plays each as a label. A tile is a Udixio Card (`PresetTile.tsx`): interactive when pressing it replays the preset (presence,
  * change), a plain Card when it runs by itself or by the scroll of its own container (scroll, loop). Its specimen is the element
- * that carries the preset in its trigger's attribute (see PresetSpecimen.astro), inside neutral markup. The parallax tile is wide.
+ * that carries the preset in its trigger's attribute (see PresetSpecimen.astro), inside neutral markup. The parallax tile is wide, and its
+ * name links to Scroll: the link is stretched over the tile, and the track above it stays a focusable scroll region of its own.
  */
 import PresetSpecimen from './PresetSpecimen.astro';
 import { PresetTile } from './PresetTile';
+import { docLink, readingFramework } from '@/lib/framework-url';
 
 const PRESETS = [
   { name: 'fade', trigger: 'presence', role: 'button' },
@@ -15,7 +17,7 @@ const PRESETS = [
   { name: 'trace', trigger: 'presence', role: 'button' },
   { name: 'dip', trigger: 'change', role: 'button' },
   { name: 'shake', trigger: 'change', role: 'button' },
-  { name: 'parallax', trigger: 'scroll', role: 'box', wide: true },
+  { name: 'parallax', trigger: 'scroll', role: 'link', wide: true },
   { name: 'spin', trigger: 'loop', role: 'box' },
   { name: 'breathe', trigger: 'loop', role: 'box' },
   { name: 'blink', trigger: 'loop', role: 'box' },
@@ -25,6 +27,8 @@ const PRESETS = [
 const specimen = 'flex h-16 w-full items-center justify-center overflow-clip';
 // The trigger of a tile is plain mono text: a chip background would be the tile's own colour.
 const triggerClass = 'font-mono text-label-medium text-on-surface-variant';
+// The parallax tile leads to Scroll, in the reader's framework.
+const scrubHref = docLink('/motion/scrub', readingFramework(Astro.params.framework)).href;
 ---
 <div class="@container w-full">
   {/*
@@ -39,6 +43,15 @@ const triggerClass = 'font-mono text-label-medium text-on-surface-variant';
             <span class={specimen}><PresetSpecimen name={name} /></span>
             <span class="flex flex-col gap-0.5">
               <span class="text-title-small text-on-surface">{name}</span>
+              <span class={triggerClass}>{trigger}</span>
+            </span>
+          </PresetTile>
+        )}
+        {role === 'link' && (
+          <PresetTile name={name} trigger={trigger} role="box">
+            <span class={specimen}><PresetSpecimen name={name} /></span>
+            <span class="flex flex-col gap-0.5">
+              <a href={scrubHref} class="text-title-small text-on-surface no-underline after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-surface">{name}</a>
               <span class={triggerClass}>{trigger}</span>
             </span>
           </PresetTile>

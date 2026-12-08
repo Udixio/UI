@@ -26,7 +26,7 @@ const { name } = Astro.props;
   <span class="inline-grid h-10 w-24 place-items-center rounded-xl bg-surface-container-highest font-mono text-label-large text-on-surface" data-motion-change="shake" data-motion-change-watch="0">0000</span>
 )}
 {name === 'parallax' && (
-  <span class="block h-full w-48 max-w-full overflow-y-auto rounded-xl bg-surface-container-highest" tabindex="0" role="group" aria-label="Scroll the track">
+  <span class="relative z-10 block h-full w-48 max-w-full overflow-y-auto rounded-xl bg-surface-container-highest focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-surface" tabindex="0" role="region" aria-label="Parallax track: scroll it to drift the disc">
     <span class="relative block h-24 w-full">
       <span class="absolute left-[calc(50%-1rem)] top-4 block size-8 rounded-full bg-tertiary" data-motion-scroll="parallax" data-motion-scroll-range="cover"></span>
     </span>
