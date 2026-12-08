@@ -717,7 +717,7 @@ describe('Motion: its element, its gesture, its name and its component', () => {
           <Motion
             hover="triggers-dip"
             data-testid="other"
-            ref={(node) => {
+            ref={(node: HTMLDivElement | null) => {
               if (node) seen.push(node);
             }}
           />
@@ -931,7 +931,7 @@ describe('Motion on a component: the wrapper holds the state, the root the pixel
       );
     }
     try {
-      const { container } = render(<Motion as={Pair} hover="triggers-lift" />);
+      render(<Motion as={Pair} hover="triggers-lift" />);
       await act(async () => {});
       expect(
         warn.mock.calls.filter(([message]) =>
