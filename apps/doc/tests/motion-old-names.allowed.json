@@ -105,29 +105,6 @@
     "apps/doc/src/components/ApiName.astro": ["old-api"],
     "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
     "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
-    "apps/doc/src/components/motion/MotionOptions.astro": [
-      "old-preset",
-      "spec-field"
-    ],
-    "apps/doc/src/components/motion/root/Facts.astro": ["data-motion"],
-    "apps/doc/src/components/motion/root/Gallery.astro": ["data-motion"],
-    "apps/doc/src/components/motion/root/HomeBlock.astro": ["data-motion"],
-    "apps/doc/src/components/motion/root/previews.ts": ["old-preset"],
-    "apps/doc/src/components/motion/root/Principle.astro": ["data-motion"],
-    "apps/doc/src/components/motion/scenes/Inspect.astro": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/components/motion/scenes/Player.astro": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/components/motion/scenes/player.ts": [
-      "old-preset",
-      "settled"
-    ],
-    "apps/doc/src/components/motion/scenes/PlayerControls.tsx": ["data-motion"],
-    "apps/doc/src/components/motion/scenes/PlayerOpen.tsx": ["name-prop"],
     "apps/doc/src/components/motion/scenes/Presets.astro": [
       "old-preset",
       "verb"
@@ -155,44 +132,11 @@
     "apps/doc/src/data/pages/theme/sub-themes.mdx": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-navigation.ts": ["old-preset"],
-    "apps/doc/src/examples/angular/motion-choosing-component.ts": [
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-fixture-components.ts": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "apps/doc/src/examples/angular/motion-getting-started.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-how-it-works-model.ts": [
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/examples/angular/motion-presets.ts": ["udx-motion"],
-    "apps/doc/src/examples/angular/motion-principle.ts": ["udx-motion"],
-    "apps/doc/src/examples/html/motion-choosing-component.html": [
-      "data-motion"
-    ],
     "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
-    "apps/doc/src/examples/html/motion-getting-started.html": [
-      "data-motion",
-      "verb"
-    ],
-    "apps/doc/src/examples/html/motion-how-it-works-model.html": [
-      "data-motion",
-      "verb"
-    ],
     "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
-    "apps/doc/src/examples/html/motion-principle.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
-    "apps/doc/src/examples/react/motion-choosing-component.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-fixture-components.tsx": [
-      "name-prop",
-      "old-preset"
-    ],
     "apps/doc/src/examples/react/motion-fixture-step3-react.tsx": [
       "name-prop",
       "old-api"
@@ -211,63 +155,16 @@
     "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-getting-started.tsx": ["name-prop"],
-    "apps/doc/src/examples/react/motion-how-it-works-model.tsx": [
-      "name-prop",
-      "verb"
-    ],
     "apps/doc/src/examples/react/motion-presets.tsx": [
       "name-prop",
       "old-preset"
     ],
-    "apps/doc/src/examples/react/motion-principle.tsx": ["name-prop"],
     "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
-    "apps/doc/src/examples/svelte/motion-choosing-component.svelte": [
-      "motion-string",
-      "old-api"
-    ],
-    "apps/doc/src/examples/svelte/motion-fixture-components.svelte": [
-      "motion-string",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/motion-getting-started.svelte": [
-      "motion-string"
-    ],
-    "apps/doc/src/examples/svelte/motion-how-it-works-model.svelte": [
-      "motion-string",
-      "verb"
-    ],
     "apps/doc/src/examples/svelte/motion-presets.svelte": ["motion-string"],
-    "apps/doc/src/examples/svelte/motion-principle.svelte": ["motion-string"],
     "apps/doc/src/lib/motion-facts.ts": ["old-api"],
-    "apps/doc/src/lib/motion-glossary.ts": ["old-api", "old-preset", "settled"],
     "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
     "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
-    "apps/doc/src/pages/motion/_choosing-an-api.astro": [
-      "data-motion",
-      "motion-string",
-      "old-api",
-      "old-preset",
-      "spec-field",
-      "udx-motion",
-      "verb"
-    ],
-    "apps/doc/src/pages/motion/_getting-started.astro": [
-      "data-motion",
-      "motion-string",
-      "udx-motion"
-    ],
-    "apps/doc/src/pages/motion/_how-it-works.astro": [
-      "data-motion",
-      "motion-string",
-      "name-prop",
-      "old-api",
-      "old-preset",
-      "spec-field",
-      "udx-motion",
-      "verb"
-    ],
     "apps/doc/src/pages/motion/_presets.astro": [
       "data-motion",
       "motion-string",
@@ -277,13 +174,6 @@
       "verb"
     ],
     "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
-    "apps/doc/src/pages/motion/_troubleshooting.astro": [
-      "motion-string",
-      "old-mark",
-      "old-preset",
-      "settled",
-      "udx-motion"
-    ],
     "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
     "apps/doc/src/pages/motion/loading-and-weight.astro": ["old-api"],
     "docs/motion/research/E1-internal-inventory.md": [
@@ -595,6 +485,8 @@
     "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
     "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
     "packages/tailwind/README.md": ["data-motion", "old-css", "old-preset"],
-    "packages/ui-svelte/README.md": ["motion-string", "old-preset"]
+    "packages/ui-svelte/README.md": ["motion-string", "old-preset"],
+    "apps/doc/src/lib/motion-glossary.ts": ["settled"],
+    "apps/doc/src/components/motion/MotionOptions.astro": ["spec-field"]
   }
 }

@@ -29,10 +29,10 @@ const assertMeasure = (path, source) => {
 
 test('Getting started: the file of step 3 shows its attachment above the fold, and step 2 is a module of its own', () => {
   const attach = {
-    html: /data-motion="toast"/,
-    react: /<Motion\b[^>]*$|name="toast"/,
-    angular: /udxMotion="toast"/,
-    svelte: /motion\('toast'\)/,
+    html: /data-motion-presence="toast"/,
+    react: /<Motion\b[^>]*$|presence="toast"/,
+    angular: /udxPresence="toast"/,
+    svelte: /motion\(\{ presence: 'toast' \}\)/,
   };
   for (const [framework, file] of Object.entries(FILES)) {
     const path = file('motion-getting-started');
@@ -76,6 +76,98 @@ test('Getting started: the file of step 3 shows its attachment above the fold, a
     read('pages/motion/_getting-started.astro'),
     /motion-toast\.ts\?raw/,
   );
+});
+
+test('Concepts and choosing examples: one trigger per example, in the four readings, with no verb, no kind and no old name', () => {
+  const triggers = {
+    'motion-principle': {
+      html: /data-motion-presence="fade"/,
+      react: /presence="fade"/,
+      angular: /udxPresence="fade"/,
+      svelte: /motion\(\{ presence: 'fade' \}\)/,
+    },
+    'motion-how-it-works-model': {
+      html: /data-motion-presence="toast-in"/,
+      react: /presence="toast-in"/,
+      angular: /udxPresence="toast-in"/,
+      svelte: /motion\(\{ presence: 'toast-in' \}\)/,
+    },
+    'motion-choosing-component': {
+      html: /data-motion-press="dip"/,
+      react: /press="dip"/,
+      angular: /udxPress="dip"/,
+      svelte: /motion\(\{ press: 'dip' \}\)/,
+    },
+  };
+  for (const [name, patterns] of Object.entries(triggers)) {
+    for (const framework of FOUR_READINGS) {
+      const path = FILES[framework](name);
+      assert.ok(existsSync(new URL(path, root)), `${path} is missing`);
+      assert.match(
+        read(path),
+        patterns[framework],
+        `${path} does not name its trigger`,
+      );
+      assert.doesNotMatch(
+        read(path),
+        /verb:|data-motion="|udxMotion="|motion\('/,
+        `${path} still uses an old writing`,
+      );
+    }
+  }
+  // The replay from a control is a change of the watched value, not a verb.
+  assert.match(
+    read(FILES.react('motion-choosing-component')),
+    /change=\{\{ motion: 'shake', watch: shares \}\}/,
+  );
+  assert.match(
+    read(FILES.angular('motion-choosing-component')),
+    /\[udxChangeWatch\]="shares\(\)"/,
+  );
+  assert.match(
+    read(FILES.svelte('motion-choosing-component')),
+    /change: \{ watch: shares \}/,
+  );
+  assert.match(
+    read(FILES.html('motion-choosing-component')),
+    /data-motion-change-watch="0"/,
+  );
+});
+
+test('Fixture components: each part names its trigger, with the watched count of a change, and no old name', () => {
+  const react = read(FILES.react('motion-fixture-components'));
+  const angular = read(FILES.angular('motion-fixture-components'));
+  const svelte = read(FILES.svelte('motion-fixture-components'));
+  assert.match(react, /presence="rise"/);
+  assert.match(react, /change=\{\{ motion: 'dip', watch: saves \}\}/);
+  assert.match(react, /change=\{\{ motion: 'shake', watch: refusals \}\}/);
+  assert.match(angular, /udxPresence="rise"/);
+  assert.match(angular, /udxChange="dip"/);
+  assert.match(angular, /\[udxChangeWatch\]="saves\(\)"/);
+  assert.match(svelte, /change: \{ watch: saves \}/);
+  for (const source of [react, angular, svelte]) {
+    assert.doesNotMatch(
+      source,
+      /name="|udxMotion="|motion\('|state=|udxMotionState/,
+    );
+  }
+});
+
+test('Getting started, How it works, Choosing an API, Troubleshooting and Inspect: the pages hold no verb, no kind and no old name', () => {
+  for (const page of [
+    '_getting-started',
+    '_how-it-works',
+    '_choosing-an-api',
+    '_troubleshooting',
+    '_inspect',
+  ]) {
+    const source = read(`pages/motion/${page}.astro`);
+    assert.doesNotMatch(
+      source,
+      /verb: '|\bverbs?\b|\bkinds?\b|data-motion="|udxMotion="|motion\('|getMotion\(/,
+      page,
+    );
+  }
 });
 
 test('Loop: the equalizer beats every 800, 1100 and 1400 ms, from one definition, in every framework', () => {

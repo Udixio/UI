@@ -65,7 +65,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'binding',
     aliases: ['bindings', 'bound', 'bind'],
     definition:
-      'The link between one element and one motion, made when you attach the motion. It knows the kind, the verb and the presence of the element, and the handle of its last play. It replays, pauses, shows or hides the element, and `destroy()` removes the motion and the inline styles it wrote. `motion()` returns it, and `getMotion(element, kind)` finds it. In the new model, `attachment.binding(trigger)` is `undefined` until that trigger is bound, which may be after its entry has loaded.',
+      'The link between one element and one motion, made when you attach the motion through a trigger. It knows the element, the trigger it plays on and the handle of its last play. It replays, pauses, shows or hides the element, and `destroy()` removes the motion and the inline styles it wrote. `attach()` returns the attachment, and `getBinding(element, trigger)` returns the binding of one trigger.',
     see: { label: 'API', href: '/motion/api' },
   },
   {
@@ -114,7 +114,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'development-checks',
     aliases: ['development', 'in development'],
     definition:
-      'The console reports that are made while you develop, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another kind; in HTML, also a second motion of a kind the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off: `connectMotion({ development: true })` turns the console reports on. They are reports only: an invalid definition throws in every build, and an invalid spec given inline plays nothing in every build.',
+      'The console reports that are made while you develop, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another channel; in HTML, also a second motion of a channel the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off: `connectMotion({ development: true })` turns the console reports on. They are reports only: an invalid definition throws in every build, and an invalid spec given inline plays nothing in every build.',
     see: {
       label: 'Troubleshooting',
       href: '/motion/troubleshooting#development-checks',
@@ -132,7 +132,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'emphasis',
     aliases: ['emphases', 'emphasize'],
     definition:
-      'A motion of the verb `emphasize`: a short move that draws attention to an element that stays in place, such as a press or a shake. It replays from its first keyframe each time you trigger it.',
+      'A motion that a change of value or a press plays on an element that stays in place, such as a dip or a shake. It replays from its first keyframe each time its trigger fires.',
     see: { label: 'On change', href: '/motion/emphasis' },
   },
   {
@@ -222,14 +222,22 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'kind',
     aliases: ['kinds'],
     definition:
-      'The group of a verb: presence (`appear`), emphasis (`emphasize`), view (`reveal`, `scrub`), loop (`loop`) and layout (`layout`). An element holds at most one motion of each kind, and `getMotion(element, kind)` reads it. A component can hold a kind on an element it animates itself: see reserved kind. A gesture has no verb and no kind: its `type`, `drag`, `swipe` or `reorder`, names what it does.',
+      'The channel a trigger writes to on an element: presence, change, view, state, scroll, loop or layout. An element holds one motion per channel. A component can hold a channel on an element it animates itself: see reserved channel. A gesture has no channel: its type, drag, swipe or reorder, names what it does.',
+  },
+  {
+    term: 'layout',
+    slug: 'layout',
+    aliases: ['layout motion'],
+    definition:
+      'The motion of the `layout` trigger. When the layout around the element changes, the element moves from its old box to its new one, and nothing is left inline at the end. It has no keyframes.',
+    see: { label: 'Layout', href: '/motion/layout' },
   },
   {
     term: 'loop',
     slug: 'loop',
     aliases: ['loops'],
     definition:
-      'A motion of the verb `loop`. It plays forever from the moment it is bound, and pauses by itself while its element is out of view or its tab is hidden. A page holds it with the `paused` option, or with the `pause()` of its handle.',
+      'A motion that plays forever from the moment it is bound, on the `loop` trigger. It pauses by itself while its element is out of view or its tab is hidden. A page holds it with the `paused` option, or pauses and resumes it with the handle that `getBinding(element, "loop")` returns.',
     see: { label: 'Loop', href: '/motion/loop' },
   },
   {
@@ -237,7 +245,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'motion',
     aliases: ['motions'],
     definition:
-      'A named description of how an element moves: a verb, keyframes and options such as a timing. You define it once and attach it to as many elements as you need.',
+      'A named description of how an element moves: its keyframes and its timing. You define it once with `defineMotion()`, and attach it to as many elements as you need, each through a trigger.',
   },
   {
     term: 'phase',
@@ -251,7 +259,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'policy',
     aliases: ['reduced motion', 'reduced-motion policy'],
     definition:
-      'The reduced-motion rule that every motion follows. Motion is reduced when `<html data-motion-policy="reduce">` is set, or else when the system asks for it (`prefers-reduced-motion: reduce`). Each verb then has its reduced render: an entry or an exit becomes a short fade, an emphasis shows its end frame, a reveal shows at once, a scrub stays still and a loop does not play.',
+      'The reduced-motion rule that every motion follows. Motion is reduced when `<html data-motion-policy="reduce">` is set, or else when the system asks for it (`prefers-reduced-motion: reduce`). Each trigger then has its reduced form: a presence shows a short fade, a state shows its end frame, a view shows at once, and a scroll stays still.',
     see: { label: 'Accessibility', href: '/motion/accessibility' },
   },
   {
@@ -259,7 +267,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'presence',
     aliases: ['presences'],
     definition:
-      'Whether an element is on the page, and the kind of the motions that show it: the verb `appear`, and an exit given beside it as `presence: { exit }`. Showing the element plays its entry, and hiding or removing it plays its exit first. While it is bound, the element carries `data-motion-presence`: `entering`, `present` or `exiting`.',
+      'Whether an element is on the page. Showing it plays the entry of its presence motion, and hiding or removing it plays its exit first. While it is bound, the element carries `data-motion-phase`: `enter`, `rest` or `exit`.',
     see: { label: 'Presence', href: '/motion/presence' },
   },
   {
@@ -267,7 +275,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'preset',
     aliases: ['presets'],
     definition:
-      'A motion that the library has already defined. Importing `@udixio/motion/presets` defines seventeen of them, such as `fade`, `slide`, `press` and `reflow`, so that you can name them on an element.',
+      'A motion that the library has already defined. Importing `@udixio/motion/presets` defines ten of them, such as `fade`, `rise`, `dip` and `shake`, so that you can name them on an element.',
     see: { label: 'Presets', href: '/motion/presets' },
   },
   {
@@ -279,19 +287,16 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     see: { label: 'API', href: '/motion/api' },
   },
   {
-    term: 'reflow',
-    slug: 'reflow',
-    aliases: ['layout motion', 'layout'],
+    term: 'reserved channel',
+    slug: 'reserved-channel',
+    aliases: [
+      'reserved channels',
+      'reserved',
+      'reserveMotion',
+      'holds a channel',
+    ],
     definition:
-      'The preset of the verb `layout`. A layout motion has no keyframes: when the layout around the element changes, the element moves from its old box to its new one, and nothing is left inline at the end.',
-    see: { label: 'Layout', href: '/motion/layout' },
-  },
-  {
-    term: 'reserved kind',
-    slug: 'reserved-kind',
-    aliases: ['reserved kinds', 'reserved', 'reserveMotion', 'holds a kind'],
-    definition:
-      'A kind that a component holds on an element it animates itself, through `reserveMotion()`: a Snackbar holds the presence of its panel. A motion of that kind bound there is ignored, and development names the owner; a motion of another kind still plays. `getMotion()` and `inspect()` show the slot, with the component as its `owner`.',
+      'A channel that a component holds on an element it animates itself, through `reserveMotion()`: a Snackbar holds the presence of its panel. A motion of that channel bound there is ignored, and development names the owner; a motion of another channel still plays. `getBinding()` and `inspect()` show the slot, with the component as its `owner`.',
     see: { label: 'How it works', href: '/motion/how-it-works#stacking' },
   },
   {
@@ -321,7 +326,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'sequence',
     aliases: ['sequences'],
     definition:
-      'A timeline of steps played on the children of one root, with one handle. You define it with `defineSequence`: its verb, `appear` (the default) or `reveal`, says when it plays, and each step is written as an `appear` motion, with its keyframes, `timing`, `reduced`, `stagger` and `origin`, plus `at`, which says when the step starts. Each child names its step with `data-motion-step`.',
+      'A timeline of steps played on the children of one root, with one handle. You define it with `defineSequence`: each step is a motion with its keyframes, `timing`, `reduced`, `stagger` and `origin`, plus `at`, which says when the step starts. Each child names its step with `data-motion-step`.',
     see: { label: 'Sequences', href: '/motion/sequences' },
   },
   {
@@ -329,14 +334,14 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'settled',
     aliases: ['settle'],
     definition:
-      'A present element that is bound as already in place: no entry plays. `connectMotion()` settles the elements that are on the page when it connects. React settles server-rendered content when it hydrates, Angular marks its server render so that it is settled, and Svelte settles the content the page had before it attached: in Svelte, pass `settled: true` for markup that a script injected and then hydrates.',
+      'A present element that is bound as already in place: no entry plays. `connectMotion()` settles the elements that are on the page when it connects. React settles server-rendered content when it hydrates, Angular marks its server render so that it is settled, and Svelte settles the content the page had before it attached. A presence with `enterOnAttach: false` does the same for an element attached later.',
   },
   {
     term: 'shared identity',
     slug: 'shared-identity',
     aliases: ['shared'],
     definition:
-      'A key that two layout motions share, given with the `shared` option (`data-motion-shared` in HTML). When one element leaves and the other appears, the new one morphs from the place and size of the old one. `shared` is an option of the verb `layout`, not a verb.',
+      'A key that two layout motions share, given with the `shared` option (`data-motion-shared` in HTML). When one element leaves and the other appears, the new one morphs from the place and size of the old one. `shared` is an option of the `layout` trigger.',
     see: { label: 'Shared elements', href: '/motion/shared-elements' },
   },
   {
@@ -358,15 +363,15 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     term: 'split',
     slug: 'split',
     definition:
-      'An option that cuts the text of the element into `words`, `chars` or `lines`, and plays the keyframes on each piece, one after another. It applies to `appear` and `reveal`. It is an option, not a verb.',
+      'An option that cuts the text of the element into `words`, `chars` or `lines`, and plays the motion on each piece, one after another.',
     see: { label: 'Text', href: '/motion/text' },
   },
   {
     term: 'stagger',
     slug: 'stagger',
-    aliases: ['cascade', 'staggered'],
+    aliases: ['staggered'],
     definition:
-      'The delay between elements that enter together: `tight`, `normal` or `loose`, 20, 50 and 100 ms by default. They start one after another, in visual order, from the side that `origin` names. It applies to `appear` and `reveal`.',
+      'The delay between elements that start together: `tight`, `normal` or `loose`, 20, 50 and 100 ms by default. They start one after another, in visual order, from the side that `origin` names.',
     see: { label: 'Lists', href: '/motion/lists' },
   },
   {
@@ -381,7 +386,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'target',
     aliases: ['targets'],
     definition:
-      'What a motion plays on: the element, each item of a list (a cascade), each piece of a split text, the stroke of an SVG shape, or two elements linked by a key.',
+      'What a motion plays on: the element, each item of a list (a stagger), each piece of a split text, the stroke of an SVG shape, or two elements linked by a key.',
     see: { label: 'Lists', href: '/motion/lists' },
   },
   {
@@ -397,7 +402,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'trigger',
     aliases: ['triggers', 'triggered'],
     definition:
-      'What makes a bound motion play. A presence plays when the element is shown or hidden; an emphasis, when its state changes or you call `play()`; a reveal, when the element enters the view; a scrub, as the page scrolls; a layout, when the layout around the element changes. A loop starts as soon as it is bound. A new state value, or `play()`, plays the first listed motion that is not a presence: it replays an emphasis or a reveal, moves a layout, resumes a loop. The built-in triggers of the markup are `presence`, `hover`, `press` and `scroll`; each has a contract (an event, a state or a driver), and so does a trigger you define with `defineTrigger`.',
+      'What makes a bound motion play: a presence when the element is shown or hidden, a change when its watched value changes, a view when it enters the viewport, a hover, focus or press, a state of the app, the scroll position, the pointer, or a layout change. A loop starts as soon as it is bound. `play()` replays a change, a view or a layout.',
   },
   {
     term: 'value',
@@ -412,14 +417,14 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'verb',
     aliases: ['verbs'],
     definition:
-      'What a motion does, and so what triggers it: `appear`, `emphasize`, `reveal`, `scrub`, `loop` or `layout`. An exit is not a verb: it is `presence: { exit }`. Every definition names one.',
+      'A word of the earlier writing, retired: a motion has no verb now. The trigger that you name on the element says when it plays. See trigger.',
   },
   {
     term: 'view motion',
     slug: 'view-motion',
     aliases: ['view', 'reveal', 'scrub'],
     definition:
-      'A motion that the viewport drives. A reveal (`reveal`) plays when the element scrolls into view, and a scrub (`scrub`) follows the scroll position. Both are of the kind view, so an element holds one of the two.',
+      'A motion that the viewport drives. The `inView` trigger plays it when the element scrolls into view, and the `scroll` trigger follows the scroll position. An element holds one of the two.',
     see: { label: 'In view', href: '/motion/reveal' },
   },
 ];

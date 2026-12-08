@@ -9,11 +9,11 @@ import { MINIMUM_BROWSERS, coreWeight } from '@/lib/motion-facts';
 ---
 {/* The pills wrap on a narrow page; the line under them carries the weight and the link to the detail. */}
 <section class="grid gap-6" aria-labelledby="facts-title">
-  <div data-motion="rise">
+  <div data-motion-in-view="rise">
     <h2 id="facts-title" class="m-0 text-headline-medium text-on-surface">Browsers and weight</h2>
   </div>
 
-  <div class="grid gap-5" data-motion="rise">
+  <div class="grid gap-5" data-motion-in-view="rise">
     <ul class="m-0 flex list-none flex-wrap gap-2 p-0" aria-label="Oldest supported browsers">
       {MINIMUM_BROWSERS.map((browser) => (
         <li class="flex items-baseline gap-2 rounded-full bg-surface-container-low px-4 py-2">

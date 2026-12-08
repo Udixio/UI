@@ -37,7 +37,7 @@ const pages = block.links.map((link) => {
 });
 ---
 <div class="grid grid-cols-2 gap-3 @min-[800px]/motion-root:grid-cols-3" data-home-block={block.id}>
-  <div class:list={['grid min-w-0 content-start justify-items-start gap-2 pr-2 pb-3', headSpan]} data-motion="rise">
+  <div class:list={['grid min-w-0 content-start justify-items-start gap-2 pr-2 pb-3', headSpan]} data-motion-in-view="rise">
     <h3 id={`home-block-${block.id}`} class="m-0 text-title-large text-balance text-on-surface">{block.title}</h3>
     <p class="m-0 max-w-[62ch] text-body-medium text-pretty text-on-surface-variant">{block.sentence}</p>
     {pages.length > 0 && (
@@ -58,13 +58,13 @@ const pages = block.links.map((link) => {
   {block.cards.length > 0 ? (
     <ul role="list" class="contents m-0 list-none p-0" aria-labelledby={`home-block-${block.id}`}>
       {block.cards.map((card) => (
-        <li class="grid min-w-0 [&:last-child:nth-child(odd)]:col-span-2 @min-[600px]/motion-root:[&:last-child:nth-child(odd)]:col-span-1" data-motion="rise">
+        <li class="grid min-w-0 [&:last-child:nth-child(odd)]:col-span-2 @min-[600px]/motion-root:[&:last-child:nth-child(odd)]:col-span-1" data-motion-in-view="rise">
           <NeedCard slug={card.slug} title={card.title} chip={card.chip} />
         </li>
       ))}
     </ul>
   ) : (
-    <div class="col-span-2 min-w-0 [&_.card-code]:mt-0" data-motion="rise">
+    <div class="col-span-2 min-w-0 [&_.card-code]:mt-0" data-motion-in-view="rise">
       <slot />
     </div>
   )}

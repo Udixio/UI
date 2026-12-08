@@ -42,8 +42,8 @@ revert(section);`;
     <Choice lead title="inspect()" href="#read-a-section-with-inspect" link="Read a section with inspect()">
       <Fragment slot="when">you need to see which motions a page holds, and why one does not play.</Fragment>
       <Fragment slot="because">
-        the report lists each <DocLink href={glossaryHref('binding')}>binding</DocLink> with its element, its <DocLink href={glossaryHref('kind')}>kind</DocLink> and
-        its state, and the policy in force. It changes nothing on the page.
+        the report lists each <DocLink href={glossaryHref('binding')}>binding</DocLink> per trigger with its element and its state, the
+        claims per channel, and the policy in force. It changes nothing on the page.
       </Fragment>
     </Choice>
   </Choices>
@@ -54,8 +54,8 @@ revert(section);`;
 
   <h2 id="inspect-a-section">Inspect a section</h2>
   <p>
-    Press Inspect this section: the report of <code>inspect()</code> for the three cards appears in the readout. Each card is a different
-    kind: a reveal is of the kind <code>view</code>, and the other two are a presence and an emphasis.
+    Press Inspect this section: the report of <code>inspect()</code> for the three cards appears in the readout. Each card holds a
+    different trigger: a view, a presence and a change.
   </p>
   <MotionStage scene="inspect" label="Live example: the report of inspect() for three cards" height={[380, 420]}>
     <Fragment slot="controls"><InspectControls client:visible /></Fragment>
@@ -66,7 +66,7 @@ revert(section);`;
   <h2 id="read-a-section-with-inspect">Read a section with inspect()</h2>
   <p>
     <code>inspect(root)</code> returns a plain report for development: the reduced-motion policy and where it comes from, each binding under
-    <code>root</code> with its element, kind, name, verb and state, each attachment of the engine under <code>root</code> with its element,
+    <code>root</code> with its element, trigger and state, each attachment of the engine under <code>root</code> with its element,
     its triggers and its claims, and the motions defined on the page. An attachment's <code>bound</code> is false while its box is marked
     <code>none</code>. Pass an element to read only its section.
   </p>
@@ -88,7 +88,7 @@ revert(section);`;
   </ForFramework>
   <Code data-code={revertSection} data-language="ts" />
   <p>
-    <code>revert(root)</code> destroys every motion under <code>root</code>, the root included: presence, emphasis, layout, reveal, scrub,
+    <code>revert(root)</code> destroys every motion under <code>root</code>, the root included: presence, change, layout, inView, scroll,
     loop, values, gestures, sequences and the attachments of the engine, which are detached. Each element is left in its stylesheet state,
     and the section keeps its markup. Use it to tear
     down a section of a page, or in a test.

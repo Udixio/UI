@@ -2,8 +2,8 @@
  * The signature scene of the root page: the mini-player opens into the full player (a container transform). In one
  * task the mini-player is hidden and the player shown: they share a key, so the bar grows into the screen, its corners
  * kept round. Its content fades through: the bar's leaves at once, and the player's cover (`scale`), title, progress and
- * controls (`slide`) arrive in turn once the surface has grown most of the way. Close, Escape or the
- * arrow plays it back, and the focus returns to the control that opened it. Play is a toggle that presses (`press`). A
+ * controls (`rise`) arrive in turn once the surface has grown most of the way. Close, Escape or the
+ * arrow plays it back, and the focus returns to the control that opened it. Play is a toggle that dips (`dip`) on each change. A
  * press during a motion turns it around from where it is. Markup: `Player.astro`; the stage's "Open the player" button is
  * `PlayerOpen.tsx`, the player's Close, Previous, Play and Next are `PlayerControls.tsx`: Udixio IconButtons that render
  * from the state this scene publishes (`open`, `playing`); the scene never writes on them.
@@ -28,7 +28,7 @@ export type PlayerState = {
 
 /**
  * Milliseconds between the start of the morph and the arrival of the new surface's content (a fade through): the player's
- * content rises into a surface that has grown most of the way; the bar's fades in once it has nearly settled, so its text
+ * content rises into a surface that has grown most of the way; the bar's fades in once it has nearly come to rest, so its text
  * is never seen squeezed.
  */
 const OPEN_DELAY = 90;
@@ -70,7 +70,7 @@ export function mount(root: HTMLElement): () => void {
   // A change made before the layout engine is loaded does not move: load it now.
   void loadLayoutEngine();
 
-  /** Play is pressed. The island renders it (aria-pressed, the label, data-motion-state); the scene only keeps it. */
+  /** Play is pressed. The island renders it (aria-pressed, the label, data-motion-change-watch); the scene only keeps it. */
   let isPlaying = false;
   const state = createSceneState<PlayerState>(root, () => ({ open: !full.hidden, playing: isPlaying }));
   /** The control that opened the player, where the focus goes back when the visitor closes it. */
@@ -94,7 +94,7 @@ export function mount(root: HTMLElement): () => void {
     for (const item of items) item.hidden = true;
     full!.hidden = true;
     mini!.hidden = false;
-    // The stage's button comes back with the bar's content, once the surface has nearly settled; at once when the visitor
+    // The stage's button comes back with the bar's content, once the surface has nearly come to rest; at once when the visitor
     // closed the player, since the focus returns to it.
     after(CLOSE_DELAY, () => {
       if (!mini!.hidden) for (const item of miniItems) item.hidden = false;
@@ -124,7 +124,7 @@ export function mount(root: HTMLElement): () => void {
     requestAnimationFrame(seek);
   }
 
-  /** The island renders the change: the icon and the label trade places, the shape morphs, and `press` replays. */
+  /** The island renders the change: the icon and the label trade places, the shape morphs, and `dip` replays. */
   function setPlaying(playing: boolean): void {
     if (isPlaying === playing) return;
     isPlaying = playing;

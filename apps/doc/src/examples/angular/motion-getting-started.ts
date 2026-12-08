@@ -17,7 +17,7 @@ import './motion-toast'; // Step 2: the motion.
         @if (toast()) {
           <!-- Step 3: attached by its name. -->
           <div
-            udxMotion="toast"
+            udxPresence="toast"
             class="flex min-h-12 items-center gap-2
               rounded bg-inverse-surface py-0.5 ps-4
               pe-2 text-body-medium

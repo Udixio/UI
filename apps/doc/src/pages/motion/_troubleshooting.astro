@@ -22,7 +22,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <p>
     Find your symptom, then check its causes in order. Each cause says what the runtime does, and what to change. To see what
     the runtime holds on a page, call <code>inspect()</code> from <code>@udixio/motion/scope</code>: it lists the
-    reduced-motion policy and its source, each binding with its element, kind, name and state, and the defined motions.
+    reduced-motion policy and its source, each binding with its element, trigger and state, and the defined motions.
   </p>
 
   <h2 id="nothing-animates">Nothing animates</h2>
@@ -33,18 +33,18 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     first is already in place, so it plays no entry:
   </p>
   <ForFramework>
-    <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so no entry plays for it. A reveal that is in view when it is bound stays as it is; an in-view motion plays
+    <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so no entry plays for it. An inView motion that is in view when it is bound stays as it is; it plays
     once it is attached in view, unless <code>data-motion-in-view-play-when-visible</code> is <code>false</code>.</p>
     <p slot="react">React treats hydrated server content as already in place.</p>
-    <p slot="angular">Angular marks the elements it renders on the server <code>data-motion-presence="present"</code> when a presence of their <code>udxMotion</code> takes the mark, which binds them without an entry.</p>
+    <p slot="angular">Angular marks the elements it renders on the server <code>data-motion-phase="rest"</code> when a presence of their <code>udxPresence</code> takes the mark, which binds them without an entry.</p>
     <p slot="svelte">Svelte settles the server content it hydrates, so no entry plays: see the hydration symptom below for markup that a script injects.</p>
   </ForFramework>
   <p>
     <strong>Fix.</strong> Make the change after binding: insert the element, or make its state change, such as its
     <code>present</code>, <code>&#64;if</code> or <code>&#123;#if&#125;</code> turning true; in HTML, remove its
     <code>hidden</code> attribute. To play an entry as the page opens, bind the element yourself with
-    <code>motion(element, 'slide')</code> from <code>@udixio/motion</code>: it plays the entry of an element that carries no
-    <code>data-motion</code>.
+    <code>attach(element, { presence: 'rise' })</code> from <code>@udixio/motion</code>: it plays the entry of an element that carries no
+    trigger attribute.
   </p>
 
   <h3>A class hides the element</h3>
@@ -79,7 +79,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <h3>The name is not defined yet</h3>
   <p>
     <strong>Cause.</strong> An unknown name leaves the element untouched. <code>connectMotion()</code> and the adapters bind
-    the element as soon as the name is defined, but a motion bound that late is settled: it skips the entry it missed, and only
+    the element as soon as the name is defined, but a motion bound that late skips the entry it missed, and only
     the next change plays.
   </p>
   <p>
@@ -95,7 +95,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
 
   <h3>The presets are not imported</h3>
   <p>
-    <strong>Cause.</strong> <code>fade</code>, <code>slide</code>, <code>scale</code>, <code>reflow</code> and the other
+    <strong>Cause.</strong> <code>fade</code>, <code>rise</code>, <code>grow</code>, <code>dip</code> and the other
     presets are defined by the import path <code>@udixio/motion/presets</code>. Without it, their names are unknown, as above.
   </p>
   <p>
@@ -108,7 +108,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
 
   <h2 id="ignored-on-component">Your motion is ignored on a component</h2>
   <ForFramework>
-    <p slot="html">This symptom is about the Udixio components, which are React, Angular and Svelte components. In HTML, <code>data-motion</code> goes on your own element, and nothing sits between it and its box.</p>
+    <p slot="html">This symptom is about the Udixio components, which are React, Angular and Svelte components. In HTML, the trigger attribute goes on your own element, and nothing sits between it and its box.</p>
     <p slot="react">A motion on a Udixio component, through <code>&lt;Motion as=&#123;Component&#125;&gt;</code>, moves the component's <DocLink href="/motion/glossary#term-box">box</DocLink>, its root element.</p>
     <p slot="angular">A motion on a Udixio component, through <code>udxMotion</code> on its tag, moves the component's <DocLink href="/motion/glossary#term-box">box</DocLink>, its root element.</p>
     <p slot="svelte">A motion on a Udixio component, through <code>&#123;&#64;attach motion()&#125;</code>, moves the component's <DocLink href="/motion/glossary#term-box">box</DocLink>, its root element.</p>
@@ -118,18 +118,18 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <a href="#development-checks">development checks</a> are on.
   </p>
 
-  <h3>The component already holds that kind</h3>
+  <h3>The component already holds that channel</h3>
   <p>
     <strong>Cause.</strong> A component that animates one of its elements holds that
-    <DocLink href="/motion/glossary#term-reserved-kind">kind</DocLink> there: a Snackbar holds the presence of its panel, a SideSheet the
-    presence and the layout of its panel, a NavigationRail the layout of its rail. A motion of that kind on the same element
+    <DocLink href="/motion/glossary#term-reserved-channel">channel</DocLink> there: a Snackbar holds the presence of its panel, a SideSheet the
+    presence and the layout of its panel, a NavigationRail the layout of its rail. A motion of that channel on the same element
     is ignored, and the console names the owner:
   </p>
-  <p><code>[@udixio/motion] "fade" ignored: Snackbar already holds a presence on this element, for its own animation: an element carries one motion of each kind.</code></p>
+  <p><code>[@udixio/motion] "fade" ignored: Snackbar already holds a presence on this element, for its own animation: an element carries one motion of each channel.</code></p>
   <p>
     <strong>Fix.</strong> Time the component's own animation with its <code>motion</code> prop, where it has one (a Snackbar, a
-    SideSheet, a Tooltip, a NavigationRail). A motion of another kind still plays: a <code>press</code> on a Snackbar works.
-    Each component's page says which kinds it holds, and <DocLink href="/motion/choosing-an-api#element-or-component">Choosing an API</DocLink>
+    SideSheet, a Tooltip, a NavigationRail). A motion of another channel still plays: a <code>press</code> on a Snackbar works.
+    Each component's page says which channels it holds, and <DocLink href="/motion/choosing-an-api#element-or-component">Choosing an API</DocLink>
     lists them all. For a SideSheet:
   </p>
   <ForFramework>
@@ -208,17 +208,17 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   </p>
   <p>
     <strong>Fix.</strong> Change a class or a <code>data-*</code> attribute instead of the inline style. When you must write
-    the style, give the element the value that changes with it as its state: each new value calls <code>play()</code>, which
+    the style, give the element the value that changes with it as its watch: each new value re-plans the layout, which
     compares the layout once the style is applied. Widen the scope with <code>data-motion-scope</code> on an ancestor that
     holds the change. Call <code>await loadLayoutEngine()</code> to load the engine ahead of the first change.
   </p>
   <ForFramework>
-    <p slot="html">The state is <code>data-motion-state</code>, set on the element.</p>
-    <p slot="react">The state is the <code>state</code> prop of <code>&lt;Motion&gt;</code>.</p>
-    <p slot="angular">The state is <code>[udxMotionState]</code>, bound to the value.</p>
-    <p slot="svelte">The state is <code>state</code> in the options of <code>motion()</code>.</p>
+    <p slot="html">The watched value is <code>data-motion-layout-watch</code>, set on the element.</p>
+    <p slot="react">The watched value is the <code>watch</code> of <code>layout</code> on <code>&lt;Motion&gt;</code>: <code>layout=&#123;&#123; watch &#125;&#125;</code>.</p>
+    <p slot="angular">The watched value is <code>[udxLayoutWatch]</code>, bound to the value.</p>
+    <p slot="svelte">The watched value is <code>layout: &#123; watch &#125;</code> in the options of <code>motion()</code>.</p>
   </ForFramework>
-  <p>From a control, call <code>play('layout')</code> on the binding, which does the same.</p>
+  <p>From a control, call <code>play(&#123; trigger: 'layout' &#125;)</code> on the attachment, which does the same.</p>
   <MotionUsage name="motion-troubleshooting-layout" live={false} />
 
   <h2 id="stretched-text">Text is stretched during a layout move</h2>
@@ -245,14 +245,14 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <ForFramework>
     <p slot="html">Set <code>hidden</code> instead of removing the element: the exit plays, then the element is hidden.</p>
     <p slot="react">Render the animated element with <code>&lt;Motion&gt;</code>; <code>as</code> chooses its tag. Give each child of the Presence a <code>key</code>: it is how the Presence knows which child left. Keep the Presence rendered, and put the condition inside it. Keep <code>useMotion</code> for an element outside a Presence, which its <code>mounted</code> flag keeps rendered while it leaves.</p>
-    <p slot="angular">Put <code>udxMotion</code> on the child's host element, in the parent's template, so the <code>&#64;if</code> keeps the host until the exit has played.</p>
+    <p slot="angular">Put <code>udxPresence</code> on the child's host element, in the parent's template, so the <code>&#64;if</code> keeps the host until the exit has played.</p>
     <p slot="svelte">Put <code>transition:presence</code> on the element that its own <code>&#123;#if&#125;</code> or <code>&#123;#each&#125;</code> block adds and removes.</p>
   </ForFramework>
   <MotionUsage name="motion-troubleshooting-presence-child" live={false} />
 
   <h2 id="element-keeps-its-place">An element that left still takes its place</h2>
   <p>
-    <strong>Cause.</strong> <code>setPresent(false)</code> on a <code>motion()</code> binding plays the exit, then leaves the
+    <strong>Cause.</strong> <code>setPresent(false)</code> on an <code>attach()</code> attachment plays the exit, then leaves the
     element in the first frame of its motion: transparent for the presets, and <code>inert</code>. It keeps its box in the
     layout, and the server HTML shows it. Only <code>hidden</code> takes an element out of the layout.
   </p>
@@ -275,16 +275,12 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <h2 id="entry-jumps-back">My entry jumps back when it ends</h2>
   <p>
     <strong>Cause.</strong> An entry ends on its last keyframe, and then the element shows what its stylesheet says. If the two
-    differ, the element jumps to the stylesheet's value. The two writings end differently. A presence written with
-    <code>data-motion-presence</code> releases its entry: the animation is removed and nothing is left of it. A legacy motion
-    written with <code>data-motion</code> gives back only the neutral values (opacity 1, no translation, scale 1, no rotation),
-    and keeps any other value inline.
+    differ, the element jumps to the stylesheet's value. A presence releases its entry at the end: the animation is removed and nothing is left of it.
   </p>
   <p><strong>Fix.</strong></p>
   <ul>
     <li>Make the last keyframe the value the element rests at: the same <code>opacity</code>, <code>y</code> or <code>scale</code> as its class.</li>
     <li>Or write the value of the last keyframe in the stylesheet, so that the two agree.</li>
-    <li>Check which writing the element has: a name in <code>data-motion-presence</code>, or <code>data-motion</code>.</li>
   </ul>
 
   <h2 id="focus-lost">Focus is lost when an element leaves</h2>
@@ -300,9 +296,9 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   </p>
   <ForFramework>
     <p slot="html">Set <code>data-motion-restore-focus="#opener"</code> on the element.</p>
-    <p slot="react">Pass <code>restoreFocus</code> to <code>&lt;Motion&gt;</code>, or to <code>useMotion</code>.</p>
-    <p slot="angular">Bind <code>[udxMotionRestoreFocus]</code> to the element.</p>
-    <p slot="svelte">Pass <code>restoreFocus</code> in the options of <code>motion()</code>.</p>
+    <p slot="react">Pass <code>restoreFocus</code> in the <code>presence</code> of <code>&lt;Motion&gt;</code>, or in the options of <code>useMotion</code>.</p>
+    <p slot="angular">Put <code>restoreFocus</code> in the presence object: <code>[udxPresence]="&#123; enter: 'rise', restoreFocus: opener &#125;"</code>.</p>
+    <p slot="svelte">Pass <code>restoreFocus</code> in the presence of <code>motion()</code>.</p>
   </ForFramework>
   <MotionUsage name="motion-presence-focus" live={false} />
 
@@ -313,7 +309,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     animation, a <code>setInterval</code> that advances a carousel, an <code>animateStyle</code> started by a timer.
   </p>
   <p>
-    <strong>Fix.</strong> Define the motion with the verb <code>loop</code>, or run your own timer only while the element is
+    <strong>Fix.</strong> Give the element a <code>loop</code> trigger, or run your own timer only while the element is
     active: <code>watchActive(element, onChange)</code> from <code>@udixio/motion/active</code> tells you when it is in view, in
     a shown tab, and with motion not reduced. An element that moves inside a box that clips it, such as a carousel track with
     <code>overflow: hidden</code>, is in view while that box is: a loop finds that box by itself, and
@@ -331,8 +327,8 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <p>
     <strong>Fix.</strong> Reserve the space when you know the size: a minimum height on the container, an aspect ratio on
     media. Take overlays out of the flow: a dialog, a menu or a toast over the page is <code>fixed</code> or
-    <code>absolute</code>. Otherwise give the neighbours <code>reflow</code>, so that they glide to their new place; in a list,
-    the exit option <code>out-of-flow</code>, with a positioned parent, lets them close the gap while the item fades. See
+    <code>absolute</code>. Otherwise give the neighbours <code>layout</code>, so that they glide to their new place; in a list,
+    the presence option <code>flow: 'release'</code>, with a positioned parent, lets them close the gap while the item fades. See
     <DocLink href="/motion/lists">Lists</DocLink>.
   </p>
 
@@ -386,7 +382,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     setting alone.
   </p>
   <ForFramework>
-    <p slot="html">In HTML, <code>connectMotion()</code> scans the document, not the shadow roots in it, and its <code>root</code> option takes a Document or an Element: bind the elements of a shadow root yourself with <code>motion(element, 'fade')</code>.</p>
+    <p slot="html">In HTML, <code>connectMotion()</code> scans the document, not the shadow roots in it, and its <code>root</code> option takes a Document or an Element: bind the elements of a shadow root yourself with <code>attach(element, { presence: 'fade' })</code>.</p>
     <p>React, Angular and Svelte bind the element that their components render, not by searching the document, so their motions bind in a shadow root as they do elsewhere.</p>
   </ForFramework>
   <p>
@@ -407,7 +403,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <ForFramework>
     <p slot="html">An element that is on the page when <code>connectMotion()</code> runs is already in place, so it plays no entry.</p>
     <p slot="react">React treats hydrated content as already in place: no entry. The exits of <code>&lt;Presence&gt;</code> exist in the browser only, since the server renders the current children.</p>
-    <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-presence="present"</code> when a presence of their <code>udxMotion</code> takes the mark (<code>presenceMarkTaking</code>), and the browser binds them without an entry. A presence a component holds is marked by the server and unmarked by the browser; a host with no box to give is never marked.</p>
+    <p slot="angular">Angular marks the present elements it renders on the server <code>data-motion-phase="rest"</code> when a presence of their <code>udxPresence</code> takes the mark (<code>presenceMarkTaking</code>), and the browser binds them without an entry. A presence a component holds is marked by the server and unmarked by the browser; a host with no box to give is never marked.</p>
     <p slot="svelte">Svelte cannot run an attachment on the server, so the element is not marked. The attachment settles the content the page had before it, so no entry plays on hydration. Markup that a script injected and then hydrates replays its entry.</p>
   </ForFramework>
   <p>
@@ -415,21 +411,21 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     server HTML, so that it never shows before the browser binds it.
   </p>
   <ForFramework>
-    <p slot="svelte">Pass <code>settled: true</code> in the options of <code>motion()</code> for markup that a script injects and then hydrates: <code>&#123;&#64;attach motion('slide', () =&gt; (&#123; settled: true &#125;))&#125;</code> An element with <code>present</code> needs <code>hidden=&#123;!open&#125;</code> in its markup too, since the server runs no attachment.</p>
+    <p slot="svelte">Pass <code>enterOnAttach: false</code> in the presence of <code>motion()</code> for markup that a script injects and then hydrates: <code>&#123;&#64;attach motion(&#123; presence: &#123; enter: 'rise', enterOnAttach: false &#125; &#125;)&#125;</code> An element with <code>present</code> needs <code>hidden=&#123;!open&#125;</code> in its markup too, since the server runs no attachment.</p>
   </ForFramework>
 
   <h2 id="react-hydration-warning">React warns that the server HTML did not match</h2>
   <ForFramework>
     <div slot="react">
       <p>
-        <strong>Cause.</strong> <code>connectMotion()</code> binds the <code>data-motion</code> elements as soon as it runs, which
-        can be before React hydrates them: it writes <code>data-motion-presence</code>, <code>inert</code> or an inline
+        <strong>Cause.</strong> <code>connectMotion()</code> binds the elements with a trigger attribute as soon as it runs, which
+        can be before React hydrates them: it writes <code>data-motion-phase</code>, <code>inert</code> or an inline
         <code>opacity</code> on them. React's development build compares these attributes with its first render and reports a
         hydration mismatch.
       </p>
       <p>
         <strong>Fix.</strong> In a React tree rendered on the server, bind motions with <code>&lt;Motion&gt;</code> or
-        <code>useMotion</code>: they bind once React has hydrated. Keep <code>data-motion</code> for markup that React does not
+        <code>useMotion</code>: they bind once React has hydrated. Keep the trigger attributes for markup that React does not
         render. The <DocLink href="/motion/recipes/accordion">accordion recipe</DocLink> shows an answer kept in the DOM with
         <code>&lt;Motion present&gt;</code>.
       </p>

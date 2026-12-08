@@ -2,7 +2,7 @@
 <button type="button" id="save">Save to library</button>
 
 <div role="status">
-  <p id="saved" data-motion="toast-in" hidden>Saved to your library</p>
+  <p id="saved" data-motion-presence="toast-in" hidden>Saved to your library</p>
 </div>
 
 <script type="module">
@@ -10,14 +10,13 @@
 
   // 1. Define: the motion is registered under its name, for the whole page.
   defineMotion('toast-in', {
-    verb: 'appear',
     keyframes: [
       { opacity: 0, y: 16 },
       { opacity: 1, y: 0 },
     ],
   });
 
-  // 2. Attach: connectMotion() binds every data-motion element of the page, now and as you add them.
+  // 2. Attach: connectMotion() binds every data-motion-presence element of the page, now and as you add them.
   connectMotion();
 
   const save = document.getElementById('save');

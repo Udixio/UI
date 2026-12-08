@@ -20,78 +20,82 @@ import { glossaryHref } from '@/lib/motion-glossary';
 /** Text with inline code between backticks, as parts to render. */
 const parts = (text: string) => text.split('`').map((value, index) => ({ value, code: index % 2 === 1 }));
 
-const coreModel = `import { defineMotion, motion } from '@udixio/motion';
+const coreModel = `import { attach, defineMotion } from '@udixio/motion';
 
 // 1. Define: you get a reference, and the name is registered for the whole page.
 const toastIn = defineMotion('toast-in', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 16 },
     { opacity: 1, y: 0 },
   ],
 });
 
-// 2. Attach: you get a binding, the link between this element and this motion.
+// 2. Attach: you get an attachment, the link between this element and its triggers.
 const toast = document.querySelector<HTMLElement>('#saved')!;
-const binding = motion(toast, toastIn, { present: false });
+const attachment = attach(toast, { presence: toastIn, present: false });
 
-// 3. Trigger: ask for the element to be present. Its entry starts now.
-const outcome = binding.setPresent(true);
+// 3. Trigger: the presence is shown. Its entry starts now.
+const outcome = attachment.setPresent(true);
 
-// 4. Play: the handle controls the entry while it plays.
-console.log(binding.handle?.duration); // in milliseconds
+// 4. Play: the attachment's binding for a trigger holds the handle of its last play.
 console.log(await outcome); // 'finished', or 'cancelled' when something interrupted it`;
 
-/** The six verbs, with the same four facts each. */
-const verbs: { verb: string; kind: string; trigger: string; keyframes: string; ends: string }[] = [
+/** The triggers, with what plays each one and how its motion ends. One model: each trigger takes one motion. */
+const triggers: { trigger: string; plays: string; ends: string }[] = [
   {
-    verb: 'appear',
-    kind: 'presence',
-    trigger: 'Shown or inserted: the entry plays. Hidden or removed: the exit plays.',
-    keyframes: 'Required. The entry plays them forward, the exit backward.',
-    ends: 'The entry ends at rest on the last keyframe. After the exit, the element is hidden or removed.',
+    trigger: 'presence',
+    plays: 'The element is shown or inserted: the entry plays. It is hidden or removed: the exit plays.',
+    ends: 'The entry ends at rest. After the exit, the element is hidden or removed.',
   },
   {
-    verb: 'emphasize',
-    kind: 'emphasis',
-    trigger: 'A new state value, or a call to `play()`.',
-    keyframes: 'Required. End them where they start.',
-    ends: 'At rest on the last keyframe, until the next trigger.',
+    trigger: 'change',
+    plays: 'The value of `watch` changes. A replay from a control plays it again.',
+    ends: 'At rest, until the next change.',
   },
   {
-    verb: 'reveal',
-    kind: 'view',
-    trigger: 'The element enters the view. A new state value, or `play()`, replays it.',
-    keyframes: 'Required. Out of view, the element waits on the first one.',
-    ends: 'At rest on the last keyframe, once. With `repeat: \'always\'`, again on each entry into the view.',
+    trigger: 'inView',
+    plays: 'The element enters the view. Out of view, it waits on the first keyframe.',
+    ends: 'At rest. Once, unless `once: false`, which plays it on each entry.',
   },
   {
-    verb: 'scrub',
-    kind: 'view',
-    trigger: 'The scroll, while the element crosses its `range` of the view.',
-    keyframes: 'Required. No timing: the scroll sets the progress.',
-    ends: 'Never: it follows the scroll in both directions.',
+    trigger: 'hover, focus, press',
+    plays: 'A pointer that can hover is over the element; the element has keyboard focus; a press is on it.',
+    ends: 'Held while the state lasts, unless `hold: false`.',
   },
   {
-    verb: 'loop',
-    kind: 'loop',
-    trigger: 'Being bound: it starts at once, while the element is in view.',
-    keyframes: 'Required. Its timing is a duration (a token or milliseconds) and an easing, not a spring.',
-    ends: 'Never: it repeats for ever, and rests while out of view or in a hidden tab.',
+    trigger: 'app states',
+    plays: 'The app lists the name in `state`, and the motion of that name plays while it is listed.',
+    ends: 'At rest when the name leaves the list.',
   },
   {
-    verb: 'layout',
-    kind: 'layout',
-    trigger: 'A change of the layout in its scope, a new state value (after an inline style), or a call to `play()`.',
-    keyframes: 'None: it measures the old and the new box.',
+    trigger: 'scroll',
+    plays: 'The scroll moves the element through its range: the progress follows the scroll, both ways.',
+    ends: 'Never: it follows the scroll.',
+  },
+  {
+    trigger: 'pointer',
+    plays: 'The pointer moves over an area: the place of the pointer drives the motion, on one axis.',
+    ends: 'Never: it follows the pointer.',
+  },
+  {
+    trigger: 'loop',
+    plays: 'Always, while it is in view, its tab is shown and it is not paused. It starts when it is bound.',
+    ends: 'Never: it repeats, and rests while out of view or in a hidden tab.',
+  },
+  {
+    trigger: 'layout',
+    plays: 'The box of the element changes, or its `watch` changes, or a neighbour changes the flow.',
     ends: 'At rest in the new place.',
+  },
+  {
+    trigger: 'animateStyle, play',
+    plays: 'A call from your code: `animateStyle(element, motion)`, or `play()` from a control.',
+    ends: 'At rest on the last keyframe, until the next call.',
   },
 ];
 
-const verbColumns = [
-  { key: 'kind', label: 'Kind' },
-  { key: 'trigger', label: 'What triggers it' },
-  { key: 'keyframes', label: 'Keyframes' },
+const triggerColumns = [
+  { key: 'plays', label: 'What plays it' },
   { key: 'ends', label: 'How it ends' },
 ] as const;
 
@@ -104,10 +108,10 @@ timing: { duration: 'duration.medium2', easing: 'easing.standard' }
 // …or a value of its own: milliseconds, a CSS easing.
 timing: { duration: 3000, easing: 'cubic-bezier(0.2, 0, 0, 1)' }`;
 
-/** What each nature of timing accepts, from the manifest's `timing.accepts`: four rows, one rule each. */
+/** What each nature of timing accepts: four rows, one rule each. */
 const timingNatures: { what: string; accepts: string; why: string }[] = [
   {
-    what: 'A scrub',
+    what: 'A scroll motion',
     accepts: 'No timing',
     why: 'The scroll position sets its progress.',
   },
@@ -122,26 +126,26 @@ const timingNatures: { what: string; accepts: string; why: string }[] = [
     why: 'A spring keeps its velocity when the target moves again.',
   },
   {
-    what: 'Everything else: the motions (`appear`, `emphasize`, `reveal`, `layout`), a sequence step, `animateStyle()`, `morph()`',
+    what: 'Everything else: the motions of a presence, a change, a view, a state or a layout, a sequence step, `animateStyle()`, `morph()`',
     accepts: 'A spring or a curve',
     why: 'It plays from a start to an end: a spring by default, a curve when you need a set duration.',
   },
 ];
 
-/** Combinations of names on one element, written the same way in every framework but for the attribute or prop. */
+/** Combinations of triggers on one element, written the same way in every framework but for the attribute or prop. */
 const combinations: { names: string; works: boolean; result: string }[] = [
-  { names: 'cascade reflow', works: true, result: 'A list item: it enters in a cascade (presence), and moves when its neighbours change (layout).' },
-  { names: 'slide press', works: true, result: 'It slides in and out (presence), and presses when its state changes (emphasis).' },
-  { names: 'rise breathe', works: true, result: 'It rises into view (reveal), then swells and comes back, forever (loop).' },
-  { names: 'fade slide', works: false, result: 'Two presences: `fade`, listed first, plays, and `slide` is ignored. Define one motion that fades and slides instead: `slide` already does both.' },
-  { names: 'rise parallax', works: false, result: 'A reveal and a scrub are both view motions: `rise` plays, and `parallax` is ignored. Put the scrub on a wrapper element.' },
+  { names: 'presence and layout', works: true, result: 'A list item: it enters and leaves (presence), and moves when its neighbours change (layout).' },
+  { names: 'presence and press', works: true, result: 'It fades in and out (presence), and dips when it is pressed (press).' },
+  { names: 'inView and loop', works: true, result: 'It rises into view (inView), then breathes for as long as it is in view (loop).' },
+  { names: 'hover, focus and press', works: true, result: 'Three states, one motion each: it lifts on hover, rings on focus, and dips on press.' },
+  { names: 'two motions for one trigger', works: false, result: 'One trigger takes one motion. To combine two effects, such as a fade and a rise, define one motion whose keyframes do both.' },
 ];
 
 /** The families of the API: what each is for, what you call, where you import it from, and its page. */
 const families: { family: string; purpose: string; importPath: string; pages: { label: string; href: string }[] }[] = [
   {
     family: 'Motions',
-    purpose: 'Elements that enter and leave, draw attention, follow the layout, the view or the scroll, or loop. Six verbs, one definition each.',
+    purpose: 'Elements that enter and leave, react to a change, the view, the pointer or the scroll, or loop. One definition each, and a trigger that plays it.',
     importPath: '`@udixio/motion`, and `@udixio/motion/presets` for the presets',
     pages: [
       { label: 'Presets', href: '/motion/presets' },
@@ -150,7 +154,7 @@ const families: { family: string; purpose: string; importPath: string; pages: { 
   },
   {
     family: 'Values',
-    purpose: 'A number that follows the pointer, the scroll, a state or time, written as a CSS variable that your styles use. A value is not a motion: it has no verb and no keyframes.',
+    purpose: 'A number that follows the pointer, the scroll, a state or time, written as a CSS variable that your styles use. A value is not a motion: it has no trigger and no keyframes.',
     importPath: '`@udixio/motion/value`',
     pages: [
       { label: 'Values', href: '/motion/values' },
@@ -165,7 +169,7 @@ const families: { family: string; purpose: string; importPath: string; pages: { 
   },
   {
     family: 'Sequences',
-    purpose: 'A timeline of steps on the children of one root, with one handle. Its verb, `appear` or `reveal`, says when it plays, and each step is written as an `appear` motion, plus `at`, when the step starts.',
+    purpose: 'A timeline of steps on the children of one root, with one handle. Each step plays a motion, and its `at` says when the step starts.',
     importPath: '`@udixio/motion/sequence`',
     pages: [{ label: 'Sequences', href: '/motion/sequences' }],
   },
@@ -203,16 +207,17 @@ const inlineCodeClass = 'rounded bg-surface-container-highest px-1 py-0.5 font-m
 const thClass = 'border-b border-outline-variant px-3 py-3 text-left align-bottom text-label-large text-on-surface';
 const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-medium text-on-surface-variant';
 ---
+
 <MotionPage
   slug="how-it-works"
   title="Motion: how it works"
-  description="How @udixio/motion is made: define, attach, trigger, play; the six verbs; what one element can carry; and the families of the API."
+  description="How @udixio/motion is made: define, attach, trigger, play; the triggers; what one element can carry; and the families of the API."
 >
   <ForFramework as="span" slot="summary">
-    <Fragment slot="html">You define a motion, attach it with <code>data-motion</code>, and the page triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
-    <Fragment slot="react">You define a motion, attach it with <code>&lt;Motion&gt;</code> or <code>useMotion</code>, and your state triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
-    <Fragment slot="angular">You define a motion, attach it with <code>udxMotion</code>, and your template triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
-    <Fragment slot="svelte">You define a motion, attach it with <code>motion()</code>, and your state triggers it: the runtime plays it. This page names each part, the six verbs, and what one element can carry.</Fragment>
+    <Fragment slot="html">You define a motion, attach it with <code>data-motion-presence</code>, and the page triggers it: the runtime plays it. This page names each part, the triggers, and what one element can carry.</Fragment>
+    <Fragment slot="react">You define a motion, attach it with <code>&lt;Motion&gt;</code> or <code>useMotion</code>, and your state triggers it: the runtime plays it. This page names each part, the triggers, and what one element can carry.</Fragment>
+    <Fragment slot="angular">You define a motion, attach it with <code>udxPresence</code>, and your template triggers it: the runtime plays it. This page names each part, the triggers, and what one element can carry.</Fragment>
+    <Fragment slot="svelte">You define a motion, attach it with <code>motion()</code>, and your state triggers it: the runtime plays it. This page names each part, the triggers, and what one element can carry.</Fragment>
   </ForFramework>
 
   <p>
@@ -235,8 +240,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
         <div>
           <p class={stepTitleClass}><span aria-hidden="true" class={inlineBadgeClass}>1</span>Define</p>
           <p class={bodyClass}>
-            Describe the motion once, under a name: its <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('verb')}>verb</DocLink>,
-            its keyframes, its timing. Or import the presets, which are already defined.
+            Describe the motion once, under a name: its keyframes and its timing. Or import the presets, which are already defined.
           </p>
           <p class={`${labelClass} mt-4`}>You write</p>
           <p class={bodyClass}>
@@ -260,25 +264,24 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
       <div class={cardClass}>
         <div>
           <p class={stepTitleClass}><span aria-hidden="true" class={inlineBadgeClass}>2</span>Attach</p>
-          <p class={bodyClass}>Name the motion on the element it moves.</p>
+          <p class={bodyClass}>Name the motion for each trigger of the element it moves.</p>
           <p class={`${labelClass} mt-4`}>You write</p>
           <ForFramework>
             <p slot="html" class={bodyClass}>
-              <code class={inlineCodeClass}>data-motion="toast-in"</code> on the element, and
-              <code class={inlineCodeClass}>connectMotion()</code> once for the page. It binds every
-              <code class={inlineCodeClass}>data-motion</code> element, now and as you add them.
+              <code class={inlineCodeClass}>data-motion-presence="toast-in"</code> on the element, and
+              <code class={inlineCodeClass}>connectMotion()</code> once for the page. It binds every trigger attribute, now and as you add them.
             </p>
             <p slot="react" class={bodyClass}>
-              <code class={inlineCodeClass}>&lt;Motion name="toast-in"&gt;</code>, which renders the element, or
-              <code class={inlineCodeClass}>useMotion('toast-in')</code>, whose <code class={inlineCodeClass}>ref</code> you put
+              <code class={inlineCodeClass}>&lt;Motion presence="toast-in"&gt;</code>, which renders the element, or
+              <code class={inlineCodeClass}>useMotion(&#123; presence: 'toast-in' &#125;)</code>, whose <code class={inlineCodeClass}>ref</code> you put
               on your own element. Both come from <code class={inlineCodeClass}>@udixio/ui-react</code>.
             </p>
             <p slot="angular" class={bodyClass}>
-              <code class={inlineCodeClass}>udxMotion="toast-in"</code> on the element, with <code class={inlineCodeClass}>Motion</code>
+              <code class={inlineCodeClass}>udxPresence="toast-in"</code> on the element, with <code class={inlineCodeClass}>Motion</code>
               from <code class={inlineCodeClass}>@udixio/ui-angular</code> in the component's <code class={inlineCodeClass}>imports</code>.
             </p>
             <p slot="svelte" class={bodyClass}>
-              <code class={inlineCodeClass}>&#123;&#64;attach motion('toast-in')&#125;</code> on the element, with
+              <code class={inlineCodeClass}>&#123;&#64;attach motion(&#123; presence: 'toast-in' &#125;)&#125;</code> on the element, with
               <code class={inlineCodeClass}>motion</code> from <code class={inlineCodeClass}>@udixio/ui-svelte</code>.
             </p>
           </ForFramework>
@@ -286,15 +289,14 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
         <div>
           <p class={labelClass}>You get back</p>
           <p class={bodyClass}>
-            A <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('binding')}>binding</DocLink> per element and
-            per <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('kind')}>kind</DocLink>: it replays,
-            pauses, shows or hides the element, and holds the handle of its last play.
+            A <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('binding')}>binding</DocLink> per trigger of the element:
+            it replays, shows or hides the element, and holds the handle of its last play.
           </p>
           <ForFramework>
-            <p slot="html" class={bodyClass}>Read it with <code class={inlineCodeClass}>getMotion(element, 'presence')</code>, from <code class={inlineCodeClass}>@udixio/motion</code>.</p>
+            <p slot="html" class={bodyClass}>Read it with <code class={inlineCodeClass}>getBinding(element, 'presence')</code>, from <code class={inlineCodeClass}>@udixio/motion</code>.</p>
             <p slot="react" class={bodyClass}>Read it with <code class={inlineCodeClass}>getBinding('presence')</code>, from <code class={inlineCodeClass}>useMotion</code> or from the <code class={inlineCodeClass}>motionRef</code> of a <code class={inlineCodeClass}>&lt;Motion&gt;</code>.</p>
             <p slot="angular" class={bodyClass}>Take the directive in a template reference, <code class={inlineCodeClass}>#toast="udxMotion"</code>, and read <code class={inlineCodeClass}>toast.bindingOf('presence')</code>.</p>
-            <p slot="svelte" class={bodyClass}>Take the element with <code class={inlineCodeClass}>bind:this</code>, and read <code class={inlineCodeClass}>getMotion(element, 'presence')</code>, from <code class={inlineCodeClass}>@udixio/motion</code>.</p>
+            <p slot="svelte" class={bodyClass}>Take the element with <code class={inlineCodeClass}>bind:this</code>, and read <code class={inlineCodeClass}>getBinding(element, 'presence')</code>, from <code class={inlineCodeClass}>@udixio/motion</code>.</p>
           </ForFramework>
         </div>
       </div>
@@ -307,32 +309,32 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
           <p class={stepTitleClass}><span aria-hidden="true" class={inlineBadgeClass}>3</span>Trigger</p>
           <p class={bodyClass}>
             Something happens on the page, and the binding plays. What counts as a
-            <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('trigger')}>trigger</DocLink> depends on the
-            verb: the element is shown or hidden, its state changes, it enters the view, the page scrolls, the layout around it
-            changes. A loop needs none: it starts when it is bound.
+            <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('trigger')}>trigger</DocLink> is named by the attribute
+            or prop you gave: the element is shown or hidden, a watched value changes, it enters the view, the pointer or the focus
+            comes to it, the page scrolls. A loop needs none: it starts when it is bound.
           </p>
         </div>
         <div>
           <p class={labelClass}>You write</p>
           <ForFramework>
             <p slot="html" class={bodyClass}>
-              For a presence, remove or set <code class={inlineCodeClass}>hidden</code>, or insert the element. For an emphasis,
-              change <code class={inlineCodeClass}>data-motion-state</code>.
+              For a presence, remove or set <code class={inlineCodeClass}>hidden</code>, or insert the element. For a change, set
+              <code class={inlineCodeClass}>data-motion-change-watch</code> to the new value.
             </p>
             <p slot="react" class={bodyClass}>
               For a presence, render the element or stop rendering it inside a <code class={inlineCodeClass}>&lt;Presence&gt;</code>,
-              or change its <code class={inlineCodeClass}>present</code> prop. For an emphasis, change <code class={inlineCodeClass}>state</code>,
-              or call <code class={inlineCodeClass}>play()</code> from its <code class={inlineCodeClass}>motionRef</code> (or from <code class={inlineCodeClass}>useMotion</code>).
+              or change its <code class={inlineCodeClass}>present</code> prop. For a change, change the value of its
+              <code class={inlineCodeClass}>watch</code>, or call <code class={inlineCodeClass}>play(&#123; trigger: 'change' &#125;)</code> from its <code class={inlineCodeClass}>motionRef</code>.
             </p>
             <p slot="angular" class={bodyClass}>
               For a presence, add or remove the element with <code class={inlineCodeClass}>&#64;if</code>, or bind
-              <code class={inlineCodeClass}>[udxMotionPresent]</code>. For an emphasis, change the value bound to
-              <code class={inlineCodeClass}>[udxMotionState]</code>.
+              <code class={inlineCodeClass}>[udxMotionPresent]</code>. For a change, change the value bound to
+              <code class={inlineCodeClass}>[udxChangeWatch]</code>.
             </p>
             <p slot="svelte" class={bodyClass}>
               For a presence, add or remove the element with <code class={inlineCodeClass}>&#123;#if&#125;</code> and
               <code class={inlineCodeClass}>transition:presence</code>, or pass <code class={inlineCodeClass}>present</code> in
-              the options. For an emphasis, change the <code class={inlineCodeClass}>state</code> option.
+              the options. For a change, change the value that the options watch.
             </p>
           </ForFramework>
         </div>
@@ -359,8 +361,8 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
             <code class={inlineCodeClass}>reverse()</code>, <code class={inlineCodeClass}>seek()</code>,
             <code class={inlineCodeClass}>cancel()</code>, and <code class={inlineCodeClass}>finished</code>, which resolves to
             <code class={inlineCodeClass}>'finished'</code> or <code class={inlineCodeClass}>'cancelled'</code>. A presence also
-            writes <code class={inlineCodeClass}>data-motion-presence</code> on the element: <code class={inlineCodeClass}>entering</code>,
-            <code class={inlineCodeClass}>present</code> or <code class={inlineCodeClass}>exiting</code>.
+            writes <code class={inlineCodeClass}>data-motion-phase</code> on the element: <code class={inlineCodeClass}>enter</code>,
+            <code class={inlineCodeClass}>rest</code> or <code class={inlineCodeClass}>exit</code>.
           </p>
         </div>
       </div>
@@ -370,7 +372,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   <h3>The four steps in your framework</h3>
   <ForFramework>
     <p slot="html">
-      The toast below takes the four steps. <code>defineMotion()</code> defines it, <code>data-motion</code> and
+      The toast below takes the four steps. <code>defineMotion()</code> defines it, <code>data-motion-presence</code> and
       <code>connectMotion()</code> attach it, and the button triggers it by changing <code>hidden</code>.
     </p>
     <p slot="react">
@@ -379,7 +381,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
       until its exit has played.
     </p>
     <p slot="angular">
-      The toast below takes the four steps. <code>defineMotion()</code> defines it, <code>udxMotion</code> attaches it, and the
+      The toast below takes the four steps. <code>defineMotion()</code> defines it, <code>udxPresence</code> attaches it, and the
       button triggers it: <code>&#64;if</code> adds the toast and its entry plays, and Angular removes it once its exit has
       played.
     </p>
@@ -393,44 +395,44 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
 
   <h3>The same steps without a framework</h3>
   <p>
-    Each adapter calls <code>motion()</code> from <code>@udixio/motion</code> for you. Called by hand, it shows what each step
+    Each adapter calls <code>attach()</code> from <code>@udixio/motion</code> for you. Called by hand, it shows what each step
     returns. Use it in your own code when no adapter fits, such as a web component or a script that runs before your framework.
   </p>
   <Code data-code={coreModel} data-language="ts" />
 
-  <h2 id="verbs">The six verbs</h2>
+  <h2 id="triggers">The triggers</h2>
   <p>
-    The verb of a definition says what triggers the motion and how it ends. Each verb belongs to a
-    <DocLink href={glossaryHref('kind')}>kind</DocLink>, and an element holds one motion of each kind.
+    A motion plays when its trigger fires, and each trigger takes one motion. The trigger is the attribute or prop that names the
+    motion, so the element says both what moves and what makes it move.
   </p>
   <div class="not-prose mt-6">
     <table class="hidden w-full border-collapse md:table">
-      <caption class="sr-only">The six verbs: the kind of each one, what triggers it, its keyframes, and how it ends</caption>
+      <caption class="sr-only">The triggers: what plays each one, and how its motion ends</caption>
       <thead>
         <tr>
-          <th scope="col" class={thClass}>Verb</th>
-          {verbColumns.map(({ label }) => <th scope="col" class={thClass}>{label}</th>)}
+          <th scope="col" class={thClass}>Trigger</th>
+          {triggerColumns.map(({ label }) => <th scope="col" class={thClass}>{label}</th>)}
         </tr>
       </thead>
       <tbody>
-        {verbs.map((row) => (
+        {triggers.map((row) => (
           <tr>
             <th scope="row" class={`${tdClass} text-left font-normal`}>
-              <code class={inlineCodeClass}>{row.verb}</code>
+              <code class={inlineCodeClass}>{row.trigger}</code>
             </th>
-            {verbColumns.map(({ key }) => (
+            {triggerColumns.map(({ key }) => (
               <td class={tdClass}>{parts(row[key]).map((part) => (part.code ? <code class={inlineCodeClass}>{part.value}</code> : part.value))}</td>
             ))}
           </tr>
         ))}
       </tbody>
     </table>
-    <ul class="grid gap-3 md:hidden" aria-label="The six verbs">
-      {verbs.map((row) => (
+    <ul class="grid gap-3 md:hidden" aria-label="The triggers">
+      {triggers.map((row) => (
         <li class="rounded-3xl bg-surface-container-low p-5">
-          <p><code class={inlineCodeClass}>{row.verb}</code></p>
+          <p><code class={inlineCodeClass}>{row.trigger}</code></p>
           <dl class="mt-3 grid gap-3">
-            {verbColumns.map(({ key, label }) => (
+            {triggerColumns.map(({ key, label }) => (
               <div>
                 <dt class={labelClass}>{label}</dt>
                 <dd class="mt-1 text-body-medium text-on-surface-variant">{parts(row[key]).map((part) => (part.code ? <code class={inlineCodeClass}>{part.value}</code> : part.value))}</dd>
@@ -442,20 +444,10 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     </ul>
   </div>
   <p>
-    A verb stacks with the verbs of every other kind, and not with a second motion of its own kind. Three cases follow from
-    that rule, or add to it:
-  </p>
-  <ul>
-    <li>An exit is not a second presence verb: <code>appear</code> takes its exit as <code>presence: &#123; exit &#125;</code>.</li>
-    <li><code>reveal</code> and <code>scrub</code> exclude each other: both are view. Put the scrub on a wrapper element.</li>
-    <li><code>layout</code> applies to HTML elements only: on an SVG element, <code>motion()</code> throws, and <code>connectMotion()</code> ignores the name and says so in the console.</li>
-  </ul>
-  <p>
-    <code>shared</code>, <code>split</code> and <code>stagger</code> are options, not verbs. <code>shared</code> gives a layout
-    motion a <DocLink href={glossaryHref('shared identity')}>shared identity</DocLink>. <code>split</code> plays an <code>appear</code>,
-    an <code>appear</code> or a <code>reveal</code> on the words, letters or lines of a text. <code>stagger</code> makes
-    the elements of those three verbs that start together play one after another. The options of each verb are on its
-    page, and <DocLink href="/motion/presets">Presets</DocLink> shows how to write a definition.
+    A trigger that takes options says so on its page: <DocLink href="/motion/presence">Presence</DocLink>,
+    <DocLink href="/motion/emphasis">On change</DocLink>, <DocLink href="/motion/reveal">In view</DocLink>,
+    <DocLink href="/motion/loop">Loop</DocLink>, <DocLink href="/motion/scrub">Scroll</DocLink> and <DocLink href="/motion/layout">Layout</DocLink>.
+    The app states, and the replay from a control, are on <DocLink href="/motion/choosing-an-api#replay">Choosing an API</DocLink>.
   </p>
 
   <h2 id="timing">One timing grammar</h2>
@@ -557,52 +549,34 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   </MotionUsage>
 
   <h2 id="stacking">What one element can carry</h2>
-  <p>An element can carry several motions at once, under these rules.</p>
+  <p>An element can carry several triggers at once, one motion each, under these rules.</p>
   <ul>
     <li>
-      <strong>One motion of each kind.</strong> The kinds are presence (<code>appear</code>), emphasis
-      (<code>emphasize</code>), view (<code>reveal</code>, <code>scrub</code>), loop and layout. So an element carries five
-      motions at most, and a reveal and a scrub never share an element.
+      <strong>One motion per trigger.</strong> An element carries a presence, a change, a view, each state, a scroll, a pointer, a
+      loop and a layout, one motion for each. A trigger with two motions is a value that takes one: write one motion whose
+      keyframes do both.
     </li>
     <li>
-      <strong>Several names, separated by spaces.</strong> Write the names in one place, in any order:
-      <ApiName
-        html={'data-motion="cascade reflow"'}
-        react={'<Motion name="cascade reflow">'}
-        angular={'udxMotion="cascade reflow"'}
-        svelte="motion('cascade reflow')"
-      />.
-      <ForFramework as="span">
-        <Fragment slot="react"> A list works too: <code>name=&#123;['cascade', 'reflow']&#125;</code>.</Fragment>
-        <Fragment slot="angular"> A list works too: <code>[udxMotion]="['cascade', 'reflow']"</code>.</Fragment>
-        <Fragment slot="svelte"> A list works too: <code>motion(['cascade', 'reflow'])</code>.</Fragment>
-      </ForFramework>
+      <strong>Several triggers, one element.</strong> Write them together, in any order: <code>presence</code>, <code>press</code>,
+      <code>layout</code> and the others sit on the same element, each with its own motion.
     </li>
     <li>
-      <strong>Never two names of one kind.</strong> To combine two effects, such as a fade and a slide, define one motion whose
-      keyframes do both. If you write two, the first listed is bound and the second is ignored, whatever the order in which
-      the names are defined, and in development the console says so, once per element:
-      <code>"slide" ignored on an element that already has a presence motion ("fade")</code>.
-    </li>
-    <li>
-      <strong>A component holds the kinds it animates itself.</strong> A Udixio component that animates one of its elements
-      holds that <DocLink href={glossaryHref('reserved kind')}>kind</DocLink> there, with <code>reserveMotion()</code>: a Snackbar holds
-      the presence of its panel, a NavigationRail the layout of its rail. A motion of that kind on it is ignored, and in
-      development the console names the owner; the other kinds stay free. The list is in
+      <strong>A component holds the channels it animates itself.</strong> A Udixio component that animates one of its elements
+      holds that <DocLink href={glossaryHref('reserved channel')}>channel</DocLink> there, with <code>reserveMotion()</code>: a Snackbar holds
+      the presence of its panel, a NavigationRail the layout of its rail. A motion on that channel is ignored, and in
+      development the console names the owner; the other triggers stay free. The list is in
       <DocLink href="/motion/choosing-an-api#element-or-component">Choosing an API</DocLink>.
     </li>
     <li>
-      <strong>Values, a gesture and a sequence do not count among the five.</strong> A value and a gesture are not motions:
-      they have no verb and no keyframes. A sequence has a verb and keyframes, but it is bound to its root and plays its steps
-      on the children. So an element can carry its motions, any number of values, one gesture, and be the root of one
-      sequence.
+      <strong>Values, a gesture and a sequence do not count among the triggers.</strong> A value and a gesture are not motions:
+      they have no keyframes of their own on an element. A sequence is bound to its root and plays its steps on the children. So an
+      element can carry its triggers, any number of values, one gesture, and be the root of one sequence.
     </li>
     <li>
-      <strong>Replace a motion by its kind.</strong> A list keeps the first name of a kind; a call replaces. In JavaScript,
-      <code>motion(element, name)</code> with a motion of a kind the element already holds destroys the old binding first,
-      which then does nothing when it is called, and keeps the bindings of the other kinds. Per breakpoint,
-      <code class={inlineCodeClass}>--udx-motion</code> plays another motion in place of the element's own, if both are of the same kind (and, for a
-      view motion, of the same verb): see <DocLink href="/motion/per-breakpoint">Per breakpoint</DocLink>.
+      <strong>Replace a motion by its trigger.</strong> A call replaces: in JavaScript, <code>attach(element, &#123; presence &#125;)</code>
+      with a presence the element already holds replaces it, and keeps the other triggers. Per breakpoint,
+      <code class={inlineCodeClass}>--udx-motion-&lt;trigger&gt;</code> plays another motion in place of the element's own:
+      see <DocLink href="/motion/per-breakpoint">Per breakpoint</DocLink>.
     </li>
   </ul>
   <p>
@@ -615,16 +589,16 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
       <Fragment slot="svelte">as a wrapper with <code>data-motion-box="child"</code> is; a Udixio component passes your attachment to its root, which is its own box.</Fragment>
     </ForFramework>
     Such an element gives its motion to its child marked <code>data-motion-box</code>, or else to its first element child.
-    The element you wrote keeps the state, <code>hidden</code>, <code>data-motion-presence</code> and <code>inert</code>,
+    The element you wrote keeps the state, <code>hidden</code>, <code>data-motion-phase</code> and <code>inert</code>,
     and its box takes the pixels. An element marked <code>data-motion-box="none"</code> has no box to give: a motion on it
     binds nothing.
   </p>
   <div class="not-prose mt-6 overflow-x-auto">
     <table class="w-full min-w-[20rem] border-collapse">
-      <caption class="sr-only">Combinations of motion names on one element, and what each gives</caption>
+      <caption class="sr-only">Combinations of triggers on one element, and what each gives</caption>
       <thead>
         <tr>
-          <th scope="col" class={thClass}>Names</th>
+          <th scope="col" class={thClass}>Triggers</th>
           <th scope="col" class={thClass}>What the element does</th>
         </tr>
       </thead>
@@ -681,7 +655,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
         <tr>
           <th scope="row" class={`${tdClass} text-left font-normal`}>Motion</th>
           <td class={tdClass}><code class={inlineCodeClass}>defineMotion</code></td>
-          <td class={tdClass}><ApiName html="data-motion" react="<Motion name> · useMotion" angular="udxMotion" svelte="motion()" /></td>
+          <td class={tdClass}><ApiName html="data-motion-presence" react="&lt;Motion presence&gt; · useMotion" angular="udxPresence" svelte="motion()" /></td>
         </tr>
         <tr>
           <th scope="row" class={`${tdClass} text-left font-normal`}>Value</th>
@@ -691,12 +665,12 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
         <tr>
           <th scope="row" class={`${tdClass} text-left font-normal`}>Gesture</th>
           <td class={tdClass}><code class={inlineCodeClass}>defineGesture</code></td>
-          <td class={tdClass}><ApiName html="data-motion-gesture" react="<Motion gesture> · useMotionGesture" angular="udxMotionGesture" svelte="motionGesture()" /></td>
+          <td class={tdClass}><ApiName html="data-motion-gesture" react="&lt;Motion gesture&gt; · useMotionGesture" angular="udxMotionGesture" svelte="motionGesture()" /></td>
         </tr>
         <tr>
           <th scope="row" class={`${tdClass} text-left font-normal`}>Sequence</th>
           <td class={tdClass}><code class={inlineCodeClass}>defineSequence</code></td>
-          <td class={tdClass}><ApiName html="data-motion + data-motion-step" react="useMotionSequence + <Motion sequenceStep>" angular="udxMotionSequence + data-motion-step" svelte="motionSequence() + data-motion-step" /></td>
+          <td class={tdClass}><ApiName html="data-motion-sequence + data-motion-step" react="useMotionSequence + &lt;Motion sequenceStep&gt;" angular="udxMotionSequence + data-motion-step" svelte="motionSequence() + data-motion-step" /></td>
         </tr>
       </tbody>
     </table>
@@ -710,8 +684,9 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   <p>The runtime hands each animation to the browser, or plays it itself, by what it animates:</p>
   <ul>
     <li>
-      <strong>The Web Animations API</strong> plays every motion (presence, emphasis, reveal, loop, layout), the steps of a
-      sequence, and <code>animateStyle()</code>. A scrub too: its animation runs on a view timeline, where the browser has one.
+      <strong>The Web Animations API</strong> plays every motion (presence, change, view, hover, focus, press, app states, loop, layout),
+      the steps of a sequence, and <code>animateStyle()</code>. A scroll motion too: it runs on a view timeline where the browser has
+      one. Where it has none, the scroll trigger measures the scroll position itself, with the same view range names.
     </li>
     <li>
       <strong>The runtime's frame loop</strong> moves the numbers that follow a spring: values, the release of a gesture,
@@ -726,10 +701,9 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     </li>
   </ul>
   <p>
-    Import the stylesheet <code>@udixio/motion/motion.css</code> once in the document when CSS must read the motion system:
-    for page transitions, whose route rules it holds, and for CSS that uses the <code>--udx-motion-*</code> variables, yours
-    or a Udixio component's, such as a spring, a duration or <code>--udx-motion-scale</code>. The motions, values, gestures,
-    sequences and functions play without it: the runtime holds the tokens in JavaScript and applies the reduced-motion policy
-    itself. See <DocLink href="/motion/tokens">Tokens</DocLink>.
+    Import the stylesheet <code>@udixio/motion/motion.css</code> once in the document when CSS must read the motion system: for CSS
+    that uses the <code>--udx-motion-*</code> variables, yours or a Udixio component's, such as a spring, a duration or
+    <code>--udx-motion-scale</code>. The motions, values, gestures, sequences and functions play without it: the runtime holds the
+    tokens in JavaScript and applies the reduced-motion policy itself. See <DocLink href="/motion/tokens">Tokens</DocLink>.
   </p>
 </MotionPage>

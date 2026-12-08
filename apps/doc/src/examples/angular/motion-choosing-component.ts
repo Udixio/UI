@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { Button, Motion } from '@udixio/ui-angular';
 import '@udixio/motion/presets';
 
-// udxMotion goes on the component's own tag. Its host has no box, so the press moves the Button's own <button>.
+// The trigger attribute goes on the component's own tag. Its host has no box, so the press moves the Button's own <button>.
 @Component({
   selector: 'app-save-and-share',
   standalone: true,
@@ -11,26 +11,19 @@ import '@udixio/motion/presets';
   template: `
     <!-- gap spaces the buttons: a structural utility such as space-x-4 would not reach them. -->
     <div class="flex flex-wrap items-center gap-4">
-      <!-- Each new value of the count replays the press. -->
+      <udx-button udxPress="dip" size="small" label="Save" />
+      <!-- Each new value of the count replays the shake. -->
       <udx-button
-        udxMotion="press"
-        [udxMotionState]="saves()"
-        size="small"
-        label="Save"
-        (click)="saves.update((value) => value + 1)"
-      />
-      <!-- A template reference to the directive gives play(), to replay from a handler. -->
-      <udx-button
-        udxMotion="press"
-        #share="udxMotion"
+        udxChange="shake"
+        [udxChangeWatch]="shares()"
         size="small"
         variant="tonal"
         label="Share"
-        (click)="share.play()"
+        (click)="shares.update((value) => value + 1)"
       />
     </div>
   `,
 })
 export class SaveAndShare {
-  protected readonly saves = signal(0);
+  protected readonly shares = signal(0);
 }
