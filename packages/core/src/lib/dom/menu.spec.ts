@@ -130,4 +130,111 @@ describe('createContextMenuController', () => {
     outside.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(onDismiss).toHaveBeenCalledOnce();
   });
+
+  it('keeps the menu open for a scroll that happened before it opened', () => {
+    // The scroll already moved the page; its scroll event arrives a frame later.
+    document.documentElement.scrollTop = 496;
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    const menu = createMenu();
+    root.append(trigger, menu);
+    document.body.append(root);
+    const onDismiss = vi.fn();
+    const controller = createContextMenuController({
+      root,
+      trigger,
+      menu,
+      onDismiss,
+    });
+
+    document.dispatchEvent(new Event('scroll'));
+    expect(onDismiss).not.toHaveBeenCalled();
+    controller.destroy();
+  });
+
+  it('dismisses once when the page moves after it opened', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    const menu = createMenu();
+    root.append(trigger, menu);
+    document.body.append(root);
+    const onDismiss = vi.fn();
+    const controller = createContextMenuController({
+      root,
+      trigger,
+      menu,
+      onDismiss,
+    });
+
+    document.documentElement.scrollTop = 120;
+    document.dispatchEvent(new Event('scroll'));
+    expect(onDismiss).toHaveBeenCalledOnce();
+    controller.destroy();
+  });
+
+  it('dismisses once when a scrolling ancestor of the trigger moves', () => {
+    const scroller = document.createElement('div');
+    scroller.style.overflowY = 'auto';
+    const trigger = document.createElement('button');
+    scroller.append(trigger);
+    const menu = createMenu();
+    const root = document.createElement('div');
+    root.append(scroller, menu);
+    document.body.append(root);
+    const onDismiss = vi.fn();
+    const controller = createContextMenuController({
+      root,
+      trigger,
+      menu,
+      onDismiss,
+    });
+
+    scroller.scrollTop = 40;
+    scroller.dispatchEvent(new Event('scroll'));
+    expect(onDismiss).toHaveBeenCalledOnce();
+    controller.destroy();
+  });
+
+  it('keeps the menu open when an unrelated region scrolls', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    const menu = createMenu();
+    root.append(trigger, menu);
+    const carousel = document.createElement('div');
+    carousel.style.overflowY = 'auto';
+    document.body.append(root, carousel);
+    const onDismiss = vi.fn();
+    const controller = createContextMenuController({
+      root,
+      trigger,
+      menu,
+      onDismiss,
+    });
+
+    carousel.scrollTop = 40;
+    carousel.dispatchEvent(new Event('scroll'));
+    expect(onDismiss).not.toHaveBeenCalled();
+    controller.destroy();
+  });
+
+  it('keeps the menu open when the menu itself scrolls', () => {
+    const root = document.createElement('div');
+    const trigger = document.createElement('button');
+    const menu = createMenu();
+    menu.style.overflowY = 'auto';
+    root.append(trigger, menu);
+    document.body.append(root);
+    const onDismiss = vi.fn();
+    const controller = createContextMenuController({
+      root,
+      trigger,
+      menu,
+      onDismiss,
+    });
+
+    menu.scrollTop = 30;
+    menu.dispatchEvent(new Event('scroll'));
+    expect(onDismiss).not.toHaveBeenCalled();
+    controller.destroy();
+  });
 });
