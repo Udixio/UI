@@ -469,6 +469,45 @@ describe('motion(what, live) with the real core', () => {
     sameAttachment();
   }, 10000);
 
+  it('a present false on an element with only a layout sets no presence: its layout gives no exit', async () => {
+    const starts = eventsOf('motion-start');
+    const { rerender } = render(Fixture, {
+      props: { triggers: { layout: true }, present: true },
+    });
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(getBinding(box, 'layout')).toBeDefined());
+    const layout = getBinding(box, 'layout');
+
+    await rerender({ triggers: { layout: true }, present: false });
+    flushSync();
+
+    expect(getBinding(box, 'layout')).toBe(layout);
+    expect(
+      starts.seen.some(
+        ({ target, detail }) =>
+          target === box &&
+          detail.trigger === 'layout' &&
+          detail.phase === 'exit',
+      ),
+    ).toBe(false);
+  });
+
+  it('a change of state alone leaves the hidden that the author set, when no present is given', async () => {
+    const { rerender } = render(Fixture, {
+      props: { triggers: PRESENCE, state: null },
+    });
+    flushSync();
+    const box = boxOf();
+    await vi.waitFor(() => expect(getBinding(box, 'presence')).toBeDefined());
+    box.hidden = true;
+
+    await rerender({ triggers: PRESENCE, state: 'open' });
+    flushSync();
+
+    expect(box.hidden).toBe(true);
+  });
+
   describe("A8: the start and end events reach the adapter's own listener, once", () => {
     it('calls onStart and onEnd once for each transition of the element', async () => {
       const onStart = vi.fn();
@@ -698,6 +737,105 @@ describe('motion(what, live) with the real core', () => {
     afterEach(() => {
       Reflect.deleteProperty(Element.prototype, 'animate');
       Reflect.deleteProperty(window, 'KeyframeEffect');
+    });
+
+    it('a presence restoreFocus moves focus out of its exit, before the element is inert', () => {
+      render(Fixture, {
+        props: {
+          triggers: {},
+          transient: {
+            presence: {
+              exit: 'fade',
+              restoreFocus: () => screen.getByTestId('toggle'),
+            },
+          },
+        },
+      });
+      flushSync();
+      toggleTransient();
+      const transient = screen.getByTestId('transient');
+      transient.tabIndex = -1;
+      transient.focus();
+      expect(document.activeElement).toBe(transient);
+
+      // The exit starts with focus inside: focus goes to restoreFocus first.
+      toggleTransient();
+      expect(document.activeElement).toBe(screen.getByTestId('toggle'));
+    });
+
+    it('an unmount during its exit detaches the attachment, and throws nothing', async () => {
+      render(Fixture, { props: { triggers: {} } });
+      flushSync();
+      toggleTransient();
+      const transient = screen.getByTestId('transient');
+      await vi.waitFor(() =>
+        expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
+      );
+      toggleTransient();
+      expect(getBinding(transient, 'presence')?.active).toBe(false);
+
+      cleanup();
+      await vi.waitFor(() => expect(attachmentsOf(transient)).toHaveLength(0));
+      expect(getBinding(transient, 'presence')).toBeUndefined();
+    });
+
+    it('transition:presence on an element with only a layout has no duration: it leaves at once', async () => {
+      render(Fixture, { props: { triggers: {}, transient: { layout: true } } });
+      flushSync();
+      toggleTransient();
+      const transient = screen.getByTestId('transient');
+      await vi.waitFor(() =>
+        expect(getBinding(transient, 'layout')).toBeDefined(),
+      );
+
+      toggleTransient();
+      await vi.waitFor(() => expect(transient.isConnected).toBe(false), {
+        timeout: 100,
+      });
+    });
+
+    it('transition:presence on an element with a presence and a layout exits through the presence, and leaves after it', async () => {
+      const starts = eventsOf('motion-start');
+      render(Fixture, {
+        props: {
+          triggers: {},
+          transient: { presence: 'fade', layout: true },
+        },
+      });
+      flushSync();
+      toggleTransient();
+      const transient = screen.getByTestId('transient');
+      await vi.waitFor(() =>
+        expect(getBinding(transient, 'presence')?.handle).toBeTruthy(),
+      );
+
+      toggleTransient();
+      expect(transient.isConnected).toBe(true);
+      await vi.waitFor(() => expect(transient.isConnected).toBe(false), {
+        timeout: 3000,
+      });
+      // Only the presence exits: the layout is not set to exit.
+      const exits = starts.seen.filter(
+        ({ target, detail }) => target === transient && detail.phase === 'exit',
+      );
+      expect(exits.map(({ detail }) => detail.trigger)).toEqual(['presence']);
+    });
+
+    it('a removed item of a keyed each keeps its place while its staggered exit plays', async () => {
+      const { container, rerender } = render(Fixture, {
+        props: { triggers: {}, items: [{ id: 1 }, { id: 2 }] },
+      });
+      flushSync();
+      const itemOf = (id: number) =>
+        container.querySelector<HTMLElement>(`[data-item="${id}"]`);
+      await vi.waitFor(() =>
+        expect(getBinding(itemOf(1)!, 'presence')).toBeDefined(),
+      );
+
+      await rerender({ triggers: {}, items: [{ id: 2 }] });
+      flushSync();
+      expect(itemOf(1)).not.toBeNull();
+      await vi.waitFor(() => expect(itemOf(1)).toBeNull(), { timeout: 3000 });
     });
 
     describe('A3: an element removed plays its exit before it leaves; coming back cancels it', () => {
@@ -1060,6 +1198,43 @@ describe('motion(what, live) with the real core', () => {
       expect(getBinding(panel, 'presence')?.handle).toBeNull();
       expect(starts.seen.some(({ target }) => target === panel)).toBe(false);
     });
+  });
+
+  it('a press on Button reaches its button, and follows the root when Button renders a link', async () => {
+    const { rerender } = render(Fixture, {
+      props: { triggers: {}, withControls: true },
+    });
+    flushSync();
+    const button = screen.getByRole('button', { name: 'Save' });
+    await vi.waitFor(() => expect(getBinding(button, 'press')).toBeDefined());
+
+    await rerender({ triggers: {}, withControls: true, buttonHref: '/docs' });
+    flushSync();
+    const link = screen.getByRole('link', { name: 'Save' });
+    await vi.waitFor(() => expect(getBinding(link, 'press')).toBeDefined());
+  });
+
+  it('a change on TextField is bound to its root once, and not to its input', async () => {
+    render(Fixture, { props: { triggers: {}, withControls: true } });
+    flushSync();
+    const input = screen.getByRole('textbox');
+    const root = input.closest('fieldset')!.parentElement!;
+    await vi.waitFor(() => expect(getBinding(root, 'change')).toBeDefined());
+
+    expect(attachmentsOf(root)).toHaveLength(1);
+    expect(attachmentsOf(input)).toHaveLength(0);
+  });
+
+  it('a Card absent from the first render is hidden on its root, which carries the attachment', async () => {
+    render(Fixture, {
+      props: { triggers: {}, withCard: true, cardOpen: false },
+    });
+    flushSync();
+    const card = screen.getByTestId('card');
+    await vi.waitFor(() => expect(attachmentsOf(card)).toHaveLength(1));
+
+    expect(card).toHaveAttribute('hidden');
+    expect(getComputedStyle(card).display).toBe('none');
   });
 
   it("keeps motion('fade') on the old writing: the core marks it present, and it attaches nothing", async () => {
