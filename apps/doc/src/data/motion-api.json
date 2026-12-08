@@ -1801,7 +1801,7 @@
         "kind": "tailwind",
         "on": "any element",
         "value": "a motion name",
-        "description": "Tailwind utilities from @udixio/tailwind that set the motion of one trigger, with any variant: md:motion-in-view-[fade-on-view] plays that motion on view from md up, and hover:motion-in-view-none turns the in-view trigger off on hover. `motion-none` is the live switch of the generic motion, with any variant, and `motion-[name]` is the legacy writing: it sets `--udx-motion`, the motion of each trigger in place of its own.",
+        "description": "Tailwind utilities from @udixio/tailwind that set the motion of one trigger, with any variant: md:motion-in-view-[fade-on-view] plays that motion on view from md up, and hover:motion-in-view-none turns the in-view trigger off on hover. `motion-none` is the live switch of the generic motion, with any variant, and `motion-enter-[fade]` names the motion of the enter trigger alone.",
         "equivalent": [],
         "need": "/motion/per-breakpoint",
         "tier": "advanced"
