@@ -1085,6 +1085,8 @@ Dated 2026-12-07 (the pause ruling): U5 is reversed. `loop: 'spin'` and `{ motio
 
 Dated 2026-12-07 (the pause ruling): L3 is reversed. A loop with no `paused`, from HTML, is attached and plays, and reports nothing; `data-motion-loop-paused` holds it as before.
 
+Dated 2026-12-08: a step releases (§5.2), so its reversed play reaches its first keyframe and is then released to rest; only `keep` holds a first keyframe (the model, §3.6).
+
 **The parity table** (gate 2/3). One scenario per row, written once in words, and one test per adapter that carries
 its id in its name; a script test fails when a cell has no test.
 
