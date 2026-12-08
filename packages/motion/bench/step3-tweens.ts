@@ -1,19 +1,20 @@
-// Candidate state tweens of the motion demo (spec §9.2): fixture code, not a documentation example. B is written here; C is the package's springStateTween.
+// The candidate state tweens of the step 3/8 bench (spec §9.2, §7.5): not a documentation example, and imported by step3-page.html. B is
+// written here; C is the package's springStateTween. The package is imported from its sources, as the bench page imports them.
 import {
   schemeOf,
   springParams,
   type MotionElement,
   type MotionHandle,
   type StateTween,
-} from '@udixio/motion';
-import { stepSpring, type SpringState } from '@udixio/motion/gesture';
+} from '../src/index.ts';
+import { stepSpring, type SpringState } from '../src/gesture-entry.ts';
 import {
   springEndsOf,
   springSettleTime,
   springStateTween,
   startVelocities,
   type SpringEnds,
-} from '@udixio/motion/states';
+} from '../src/state-entry.ts';
 
 /** The property the candidates spring: the scale of a card. */
 const SCALE = 'scale';

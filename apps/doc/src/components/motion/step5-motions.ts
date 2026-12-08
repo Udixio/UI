@@ -13,6 +13,14 @@ export const pulse = defineMotion('step5-pulse', {
   keyframes: [{ scale: 1 }, { scale: 1.08 }, { scale: 1 }],
 });
 
+/** A rise of 120 px: the element fades in while it travels 120 px up to its place, for the probe of the travel at each scale. */
+export const rise120 = defineMotion('step5-rise-120', {
+  keyframes: [
+    { opacity: 0, y: 120 },
+    { opacity: 1, y: 0 },
+  ],
+});
+
 /** A dim: the element fades to 40 % for as long as its state holds. */
 export const dim = defineMotion('step5-dim', { keyframes: { opacity: 0.4 } });
 

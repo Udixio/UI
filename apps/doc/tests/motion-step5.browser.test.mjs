@@ -645,3 +645,311 @@ for (const name of browsers) {
     });
   });
 }
+
+/**
+ * The probes of the new model (the step 5c plan, Task 7, gaps G1 to G3): an item a React parent adds after the first commit, and the
+ * items of the server HTML (G1); a panel re-rendered during its entry (G2); the travel and the time of a presence at three time factors,
+ * in React and in HTML (G3).
+ */
+const PROBE_SCALES = [1, 0.5, 0.25];
+/** The re-renders of the overlay probe, as its data-ticks reads them: its TICKS. */
+const PROBE_TICKS = '10';
+/** The travel of a rise of 120 px, in px: the distance a presence keeps at every time factor. */
+const RISE_PX = 120;
+/** How far the travel of a probe may differ from the rise, in px. */
+const TRAVEL_TOLERANCE_PX = 3;
+
+for (const name of browsers) {
+  describe('the probes of the new model on step5-triggers, in ' + name, () => {
+    let browser;
+
+    before(async () => {
+      browser = await browserTypes[name].launch();
+    });
+
+    after(async () => {
+      await browser?.close();
+    });
+
+    /** Opens the page, scrolls to its probes, and waits until the islands that hydrate with the page are hydrated. */
+    async function openProbes() {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      await page.goto(base + PAGE);
+      await hydratedWithPage(page);
+      await page.locator('[data-step5-probes]').scrollIntoViewIfNeeded();
+      return page;
+    }
+
+    it('G1: an item appended by a React parent reads opacity 0 and a translate of 0 24 px in the layout effect of its parent', async () => {
+      const page = await openProbes();
+      try {
+        const probe = page.locator('[data-step5-probe="appended"]');
+        await probe.getByRole('button', { name: 'Add an item' }).click();
+        const item = probe.locator('[data-probe-part="added"] > li').last();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('[data-probe-part="added"] > li:last-child')
+              ?.hasAttribute('data-first-frame'),
+          null,
+          { timeout: 5000 },
+        );
+        assert.equal(await item.getAttribute('data-first-frame'), '0|0px 24px');
+      } finally {
+        await page.close();
+      }
+    });
+
+    it('G1: the items of the server HTML hydrate with no animation, nothing inline and the phase rest', async () => {
+      const page = await openProbes();
+      try {
+        const items = page.locator('[data-probe-part="hydrated"] > li');
+        assert.equal(await items.count(), 2);
+        for (let index = 0; index < 2; index++) {
+          const state = await items.nth(index).evaluate((el) => ({
+            animations: el.getAnimations().length,
+            opacity: el.style.opacity,
+            translate: el.style.translate,
+            phase: el.getAttribute('data-motion-phase'),
+          }));
+          assert.deepEqual(
+            state,
+            { animations: 0, opacity: '', translate: '', phase: 'rest' },
+            `item ${index + 1}`,
+          );
+        }
+      } finally {
+        await page.close();
+      }
+    });
+
+    it('G2: a panel re-rendered ten times during its entry keeps one entry, one motion-start and one motion-end, and the scroll animation', async () => {
+      const page = await openProbes();
+      try {
+        const probe = page.locator('[data-step5-probe="overlay"]');
+        await probe.scrollIntoViewIfNeeded();
+        await page.waitForFunction(
+          () =>
+            document.getElementById('probe-scroll')?.getAnimations().length > 0,
+          null,
+          { timeout: 5000 },
+        );
+        await page.evaluate((ticks) => {
+          window.__probeScroll = document
+            .getElementById('probe-scroll')
+            .getAnimations()[0];
+          const panel = document.getElementById('probe-panel');
+          // One series of currentTime per animation of the panel: the entry is one animation per channel (opacity, translate).
+          const record = {
+            starts: 0,
+            ends: 0,
+            series: new Map(),
+            runningAtLastTick: undefined,
+            seen: false,
+            done: false,
+          };
+          window.__probe = record;
+          panel.addEventListener('motion-start', () => record.starts++);
+          panel.addEventListener('motion-end', () => record.ends++);
+          // The sampler runs until the panel's animations have ended (after it has seen one), or for a frame cap.
+          let frames = 0;
+          const sample = () => {
+            const animations = panel.getAnimations();
+            for (const animation of animations) {
+              if (!record.series.has(animation))
+                record.series.set(animation, []);
+              record.series.get(animation).push(animation.currentTime);
+            }
+            if (
+              panel.dataset.ticks === ticks &&
+              record.runningAtLastTick === undefined
+            ) {
+              record.runningAtLastTick = animations.some(
+                (animation) => animation.playState === 'running',
+              );
+            }
+            if (animations.length > 0) record.seen = true;
+            frames += 1;
+            if (record.seen && animations.length === 0) record.done = true;
+            if (!record.done && frames < 600) requestAnimationFrame(sample);
+            else record.done = true;
+          };
+          requestAnimationFrame(sample);
+        }, String(PROBE_TICKS));
+        await probe.getByRole('button', { name: 'Open the panel' }).click();
+        await page.waitForFunction(
+          (ticks) =>
+            document.getElementById('probe-panel').dataset.ticks === ticks,
+          String(PROBE_TICKS),
+          { timeout: 5000 },
+        );
+        await page.waitForFunction(
+          () => window.__probe.done && window.__probe.ends > 0,
+          null,
+          { timeout: 15000 },
+        );
+        const record = await page.evaluate(() => {
+          const series = [...window.__probe.series.values()];
+          return {
+            starts: window.__probe.starts,
+            ends: window.__probe.ends,
+            animations: series.length,
+            monotonic: series.every((times) =>
+              times.every(
+                (time, index) => index === 0 || time >= times[index - 1],
+              ),
+            ),
+            samples: series.reduce((total, times) => total + times.length, 0),
+            runningAtLastTick: window.__probe.runningAtLastTick,
+            sameScroll: document
+              .getElementById('probe-scroll')
+              .getAnimations()
+              .includes(window.__probeScroll),
+          };
+        });
+        assert.equal(
+          record.runningAtLastTick,
+          true,
+          'the last re-render falls in the entry',
+        );
+        assert.ok(record.samples > 0, 'the entry was sampled');
+        assert.equal(
+          record.animations,
+          2,
+          'the entry is one animation per channel, created once: opacity and translate',
+        );
+        assert.equal(
+          record.monotonic,
+          true,
+          'the currentTime of each only grows',
+        );
+        assert.equal(record.starts, 1, 'one motion-start');
+        assert.equal(record.ends, 1, 'one motion-end');
+        assert.equal(
+          record.sameScroll,
+          true,
+          'the scroll animation is the same object after the re-renders',
+        );
+      } finally {
+        await page.close();
+      }
+    });
+
+    it('O8: an exit moves focus to the restoreFocus read after the last render, not the first one', async () => {
+      const page = await openProbes();
+      try {
+        const probe = page.locator('[data-step5-probe="overlay"]');
+        await probe.getByRole('button', { name: 'Open the panel' }).click();
+        await page.waitForFunction(
+          (ticks) =>
+            document.getElementById('probe-panel').dataset.ticks === ticks,
+          String(PROBE_TICKS),
+          { timeout: 5000 },
+        );
+        await probe.getByRole('button', { name: 'Close' }).click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('[data-probe-part="latest-opener"]')
+              ?.contains(document.activeElement),
+          null,
+          { timeout: 5000 },
+        );
+        const focus = await page.evaluate(() => ({
+          latest: document
+            .querySelector('[data-probe-part="latest-opener"]')
+            .contains(document.activeElement),
+          earlier: document
+            .querySelector('[data-probe-part="earlier-opener"]')
+            .contains(document.activeElement),
+        }));
+        assert.deepEqual(focus, { latest: true, earlier: false });
+      } finally {
+        await page.close();
+      }
+    });
+
+    for (const reading of ['react', 'html']) {
+      it(`G3 in ${reading}: a rise of 120 px keeps its travel at time factors 1, 0.5 and 0.25, and its time follows the factor`, async () => {
+        const page = await openProbes();
+        try {
+          const probe = page.locator(`[data-step5-probe="travel-${reading}"]`);
+          const card = `[data-step5-target="travel-${reading}"]`;
+          const travel = {};
+          for (const scale of PROBE_SCALES) {
+            await probe.evaluate((element, factor) => {
+              element.style.setProperty('--udx-motion-scale', String(factor));
+            }, scale);
+            // The recorder starts before the click, so that the first frame of the entry is read.
+            await page.evaluate((selector) => {
+              const element = document.querySelector(selector);
+              const record = {
+                travel: [],
+                durations: [],
+                seen: false,
+                done: false,
+              };
+              window.__travel = record;
+              let frames = 0;
+              const sample = () => {
+                const translate = getComputedStyle(element).translate;
+                record.travel.push(
+                  translate === 'none'
+                    ? 0
+                    : Number.parseFloat(translate.split(' ')[1] ?? '0'),
+                );
+                const animations = element.getAnimations();
+                for (const animation of animations) {
+                  record.durations.push(
+                    animation.effect.getComputedTiming().activeDuration,
+                  );
+                }
+                if (animations.length > 0) record.seen = true;
+                frames += 1;
+                if (record.seen && animations.length === 0) record.done = true;
+                if (!record.done && frames < 600) requestAnimationFrame(sample);
+                else record.done = true;
+              };
+              requestAnimationFrame(sample);
+            }, card);
+            await probe.getByRole('button', { name: 'Show the card' }).click();
+            await page.waitForFunction(() => window.__travel.done, null, {
+              timeout: 15000,
+            });
+            const readings = await page.evaluate(() => window.__travel);
+            const range =
+              Math.max(...readings.travel) - Math.min(...readings.travel);
+            travel[scale] = { range, time: Math.max(...readings.durations) };
+            assert.ok(
+              Math.abs(range - RISE_PX) <= TRAVEL_TOLERANCE_PX,
+              `at time factor ${scale} the card travels ${range} px, not ${RISE_PX}`,
+            );
+            // Hide the card again: its exit plays, and the next entry starts from rest.
+            await probe.getByRole('button', { name: 'Hide the card' }).click();
+            await page.waitForFunction(
+              (selector) => {
+                const element = document.querySelector(selector);
+                return element.getAnimations().length === 0 && element.hidden;
+              },
+              card,
+              { timeout: 15000 },
+            );
+          }
+          const ratio = (scale) => travel[scale].time / travel[1].time;
+          assert.ok(
+            ratio(0.5) > 0.35 && ratio(0.5) < 0.65,
+            `at 0.5 the time is ${ratio(0.5).toFixed(2)} of the time at 1`,
+          );
+          assert.ok(
+            ratio(0.25) > 0.15 && ratio(0.25) < 0.4,
+            `at 0.25 the time is ${ratio(0.25).toFixed(2)} of the time at 1`,
+          );
+        } finally {
+          await page.close();
+        }
+      });
+    }
+  });
+}

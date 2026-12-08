@@ -133,25 +133,9 @@
     "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-navigation.ts": ["old-preset"],
     "apps/doc/src/examples/angular/motion-presets.ts": ["udx-motion"],
-    "apps/doc/src/examples/html/motion-fixture-step3.html": ["old-api"],
     "apps/doc/src/examples/html/motion-presets.html": ["data-motion"],
     "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
     "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
-    "apps/doc/src/examples/react/motion-fixture-step3-react.tsx": [
-      "name-prop",
-      "old-api"
-    ],
-    "apps/doc/src/examples/react/motion-fixture-step3-scale.tsx": ["verb"],
-    "apps/doc/src/examples/react/motion-fixture-step3-spring.tsx": [
-      "old-api",
-      "settled"
-    ],
-    "apps/doc/src/examples/react/motion-fixture-step3-tweens.ts": ["settled"],
-    "apps/doc/src/examples/react/motion-fixture-step3-writing.tsx": [
-      "data-motion",
-      "old-preset"
-    ],
-    "apps/doc/src/examples/react/motion-fixture-step3.tsx": ["old-api"],
     "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
       "old-preset"
     ],
