@@ -1,6 +1,6 @@
 # Motion.triggers.spec.tsx (step 5c, Task 15)
 
-Old file: `packages/ui-react/src/tests/Motion.triggers.spec.tsx` · base `2443deac` (feat/anime) · carried 0 · carried by Task 24c 0 · removed with 3 · finding 0 · total 3 · grep count at the base: 20; rows: 3. The file holds 20 `it` lines at the base: the three old tests below have rows; the other 17 are the trigger props' tests of the new model, carried as they are (they were there before this task).
+Old file: `packages/ui-react/src/tests/Motion.triggers.spec.tsx` · base `2443deac` (feat/anime) · carried 0 · carried by Task 24c 0 · removed with 3 · finding 0 · total 3 · grep count at the base: 20; rows: 3. The file holds 20 `it` lines at the base: the three old tests below have rows; the other 17 are the new half of this mixed file (the trigger props' tests of the new model), carried as they are: they were there before this task.
 
 Outcomes: **carried** (a test of the new model asserts the same behaviour: file › title; "(written by Task 15)" marks a test this task wrote, "(existing)" one that was there), **carried by Task 24c** (the task of this plan that writes it), **removed with** (the row of spec §5.2 it goes with, or of the plan's decisions), **finding** (neither: the report, section 3).
 

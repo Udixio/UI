@@ -120,8 +120,10 @@ describe('a shared layout in Chromium', () => {
     await vi.waitFor(() =>
       expect(getBinding(card, 'layout')?.handle).toBeTruthy(),
     );
-    // The flight starts where the thumbnail was: the card is drawn over it before it moves.
+    // Held where it starts, so that the read is not timed against the flight: the card is drawn over the thumbnail before it moves.
+    getBinding(card, 'layout')!.handle!.pause();
     expectNear(rectOf(card), from, 1);
+    getBinding(card, 'layout')!.handle!.play();
 
     await getBinding(card, 'layout')!.handle!.finished;
     const detail = container.children[0].children[1] as HTMLElement;

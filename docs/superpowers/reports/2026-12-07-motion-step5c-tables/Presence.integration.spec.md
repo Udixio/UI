@@ -1,6 +1,6 @@
 # Presence.integration.spec.tsx (step 5c, Task 15)
 
-Old file: `packages/ui-react/src/tests/Presence.integration.spec.tsx` · base `2443deac` (feat/anime) · carried 3 · carried by Task 24c 0 · removed with 0 · finding 0 · total 3 · grep count at the base: 4; rows: 3. The file holds 4 `it` lines at the base: the three old tests below have rows; `attaches the first element a render shows inside a Presence in that render, so that it plays its entry` is the new model's (a `presence` child), carried as it is, with no row.
+Old file: `packages/ui-react/src/tests/Presence.integration.spec.tsx` · base `2443deac` (feat/anime) · carried 3 · carried by Task 24c 0 · removed with 0 · finding 0 · total 3 · grep count at the base: 4; rows: 3. The file holds 4 `it` lines at the base: the three old tests below have rows; `attaches the first element a render shows inside a Presence in that render, so that it plays its entry` is the new half of this mixed file (a `presence` child), carried as it is, with no row.
 
 Outcomes: **carried** (a test of the new model asserts the same behaviour: file › title; "(written by Task 15)" marks a test this task wrote, "(existing)" one that was there), **carried by Task 24c** (the task of this plan that writes it), **removed with** (the row of spec §5.2 it goes with, or of the plan's decisions), **finding** (neither: the report, section 3).
 

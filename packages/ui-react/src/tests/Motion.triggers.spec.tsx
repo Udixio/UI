@@ -211,14 +211,18 @@ describe('Motion with triggers', () => {
     container.innerHTML = html;
     document.body.append(container);
     let root: Root | undefined;
+    const errors: unknown[] = [];
     act(() => {
-      root = hydrateRoot(container, <StrictMode>{tree}</StrictMode>);
+      root = hydrateRoot(container, <StrictMode>{tree}</StrictMode>, {
+        onRecoverableError: (error) => errors.push(error),
+      });
     });
     const card = byId(container, 'card');
     await waitFor(() =>
       expect(getBinding(card, 'presence')?.active).toBe(true),
     );
     expect(card.getAttribute('data-motion-phase')).toBe('rest');
+    expect(errors).toEqual([]);
     act(() => root?.unmount());
     container.remove();
   });
@@ -301,8 +305,11 @@ describe('Motion with triggers', () => {
     container.innerHTML = renderToString(tree);
     document.body.append(container);
     let root: Root | undefined;
+    const errors: unknown[] = [];
     act(() => {
-      root = hydrateRoot(container, tree);
+      root = hydrateRoot(container, tree, {
+        onRecoverableError: (error) => errors.push(error),
+      });
     });
     const card = byId(container, 'card');
     await waitFor(() => expect(getBinding(card, 'hover')).toBeDefined());
@@ -320,6 +327,7 @@ describe('Motion with triggers', () => {
     });
     expect(card.getAttribute('data-motion-phase')).toBe('rest');
     expect(getBinding(card, 'presence')?.active).toBe(true);
+    expect(errors).toEqual([]);
     act(() => root?.unmount());
     container.remove();
   });
@@ -431,7 +439,7 @@ describe('Motion with the triggers and the target of step 5a', () => {
       <Motion
         as="div"
         data-testid="card"
-        change={{ motion: 'triggers-lift', watch: 1 }}
+        change={{ motion: 'triggers-emphasis', watch: 1 }}
       />,
       'change',
     ],
@@ -559,7 +567,7 @@ describe('Motion with the triggers and the target of step 5a', () => {
       <Motion
         as="div"
         data-testid="card"
-        change={{ motion: 'triggers-lift', watch: 1 }}
+        change={{ motion: 'triggers-emphasis', watch: 1 }}
         motionRef={controls}
       />,
     );
@@ -726,15 +734,21 @@ describe('Motion: its element, its gesture, its name and its component', () => {
     }
     const { container, getByRole } = render(<Host />);
     const box = byId(container, 'box');
+    const other = byId(container, 'other');
     await waitFor(() => expect(getBinding(box, 'hover')).toBeDefined());
+    await waitFor(() => expect(attachmentsOf(other)).toHaveLength(1));
     const [attachment] = attachmentsOf(box);
+    const [otherAttachment] = attachmentsOf(other);
 
     act(() => getByRole('button').click());
     act(() => getByRole('button').click());
 
     expect(object.current).toBe(box);
-    expect(seen).toContain(byId(container, 'other'));
+    expect(seen).toContain(other);
     expect(attachmentsOf(box)).toHaveLength(1);
+    expect(attachmentsOf(box)[0]).toBe(attachment);
+    expect(attachmentsOf(other)).toHaveLength(1);
+    expect(attachmentsOf(other)[0]).toBe(otherAttachment);
     expect(attachmentsOf(box)[0]).toBe(attachment);
   });
 
@@ -745,7 +759,7 @@ describe('Motion: its element, its gesture, its name and its component', () => {
       <Motion
         as="div"
         data-testid="box"
-        change={{ motion: 'triggers-lift', watch: 0 }}
+        change={{ motion: 'triggers-emphasis', watch: 0 }}
         motionRef={controls}
         ref={element}
       />,
@@ -1107,7 +1121,7 @@ describe('a split text that React renders again', () => {
         as="p"
         data-testid="lyric"
         split="words"
-        change={{ motion: 'triggers-lift', watch: line }}
+        change={{ motion: 'triggers-emphasis', watch: line }}
       >
         {LINES[line]}
       </Motion>

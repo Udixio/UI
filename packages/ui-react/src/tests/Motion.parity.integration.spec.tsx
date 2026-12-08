@@ -320,13 +320,17 @@ describe('A5: hydrated content plays no entry; an element inserted later plays i
     container.innerHTML = renderToString(tree(false));
     document.body.append(container);
     let root: Root | undefined;
+    const errors: unknown[] = [];
     act(() => {
-      root = hydrateRoot(container, tree(false));
+      root = hydrateRoot(container, tree(false), {
+        onRecoverableError: (error) => errors.push(error),
+      });
     });
     const painted = byTestId(container, 'painted');
     await waitFor(() => expect(getBinding(painted, 'presence')).toBeDefined());
     await act(async () => {});
     expect(paintedStarts).toEqual([]);
+    expect(errors).toEqual([]);
 
     act(() => root?.render(tree(true)));
     const late = byTestId(container, 'late');
@@ -337,6 +341,58 @@ describe('A5: hydrated content plays no entry; an element inserted later plays i
     });
     act(() => root?.unmount());
     container.remove();
+  });
+});
+
+describe('hydrated children of a Presence: shown, with no entry and no recoverable error', () => {
+  it('each child keeps its server element, plays no entry, and raises no hydration error', async () => {
+    const starts: MotionStartEvent[] = [];
+    const errors: unknown[] = [];
+    const tree = (
+      <StrictMode>
+        <ul>
+          <Presence>
+            {['a', 'b'].map((id) => (
+              <Motion
+                key={id}
+                as="li"
+                presence="parity-rise"
+                data-testid={id}
+                onMotionStart={(event: MotionStartEvent) => starts.push(event)}
+              >
+                {LABEL[id]}
+              </Motion>
+            ))}
+          </Presence>
+        </ul>
+      </StrictMode>
+    );
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(tree);
+    document.body.append(container);
+    const served = ['a', 'b'].map((id) => byTestId(container, id));
+    let root: Root | undefined;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, tree, {
+          onRecoverableError: (error) => errors.push(error),
+        });
+      });
+      await waitFor(() =>
+        served.forEach((item) => expect(attachmentsOf(item)).toHaveLength(1)),
+      );
+      await act(async () => {});
+
+      expect(starts).toEqual([]);
+      expect(errors).toEqual([]);
+      expect(consoleErrors()).toEqual([]);
+      expect(orderOf(container)).toEqual(['a', 'b']);
+      expect(byTestId(container, 'a')).toBe(served[0]);
+      expect(byTestId(container, 'b')).toBe(served[1]);
+    } finally {
+      await act(async () => root?.unmount());
+      container.remove();
+    }
   });
 });
 
@@ -953,20 +1009,24 @@ describe('Presence: the children leave in order, once their exits have played', 
   });
 
   it('works in StrictMode: a removed child still plays its exit once, then leaves', async () => {
+    const starts: MotionStartEvent[] = [];
     const { container, rerender } = render(
       <StrictMode>
-        <Entries ids={['a', 'b']} />
+        <Entries ids={['a', 'b']} onStart={(event) => starts.push(event)} />
       </StrictMode>,
     );
 
     rerender(
       <StrictMode>
-        <Entries ids={['a']} />
+        <Entries ids={['a']} onStart={(event) => starts.push(event)} />
       </StrictMode>,
     );
 
     expect(orderOf(container)).toEqual(['a', 'b']);
     await waitFor(() => expect(orderOf(container)).toEqual(['a']));
+    expect(
+      starts.filter((event) => event.detail.phase === 'exit'),
+    ).toHaveLength(1);
   });
 
   it('a child unmounted during its exit detaches, with no React error', async () => {
@@ -1054,9 +1114,12 @@ describe('present: the element stays in the DOM, hidden while absent, and its ex
         <Motion
           as="div"
           data-testid="el"
-          presence="parity-rise"
+          presence={{
+            enter: 'parity-rise',
+            exit: 'parity-rise',
+            restoreFocus: back,
+          }}
           present={shown}
-          restoreFocus={back}
         >
           <button type="button">Inside</button>
         </Motion>
@@ -1071,7 +1134,34 @@ describe('present: the element stays in the DOM, hidden while absent, and its ex
     rerender(<Focus shown={false} />);
 
     expect(document.activeElement).toBe(back);
+    await waitFor(() => expect(byTestId(container, 'el').hidden).toBe(true));
     back.remove();
+  });
+
+  it('a present element unmounted during its exit detaches, with no React error', async () => {
+    const view = (shown: boolean, mounted: boolean) =>
+      mounted ? (
+        <Motion
+          as="div"
+          data-testid="el"
+          presence="parity-rise"
+          present={shown}
+        >
+          Panel
+        </Motion>
+      ) : null;
+    const { container, rerender, unmount } = render(view(true, true));
+    const element = byTestId(container, 'el');
+    await waitFor(() => expect(attachmentsOf(element)).toHaveLength(1));
+
+    rerender(view(false, true));
+    expect(element.isConnected).toBe(true);
+    unmount();
+
+    expect(element.isConnected).toBe(false);
+    expect(attachmentsOf(element)).toHaveLength(0);
+    await act(async () => {});
+    expect(consoleErrors()).toEqual([]);
   });
 });
 
@@ -1163,6 +1253,7 @@ describe('a child brought back while its exit runs takes focus, and is not inert
 describe('hydrated content under StrictMode plays no entry', () => {
   it('the painted element dispatches no motion-start', async () => {
     const starts: MotionStartEvent[] = [];
+    const errors: unknown[] = [];
     const tree = (
       <StrictMode>
         <Motion
@@ -1181,13 +1272,16 @@ describe('hydrated content under StrictMode plays no entry', () => {
     let root: Root | undefined;
     try {
       await act(async () => {
-        root = hydrateRoot(container, tree);
+        root = hydrateRoot(container, tree, {
+          onRecoverableError: (error) => errors.push(error),
+        });
       });
       const painted = byTestId(container, 'painted');
       await waitFor(() => expect(attachmentsOf(painted)).toHaveLength(1));
       await act(async () => {});
 
       expect(starts).toEqual([]);
+      expect(errors).toEqual([]);
     } finally {
       await act(async () => root?.unmount());
       container.remove();
