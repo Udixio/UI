@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { defineMotion } from '@udixio/motion';
   import { motion } from '@udixio/ui-svelte';
 
   const logos = [
@@ -15,17 +14,6 @@
     'Sable',
   ];
 
-  // A loop verb. x is a percentage, which a verb
-  // takes as a length. One cycle lasts 20 s, on
-  // a linear curve.
-  defineMotion('logo-band', {
-    verb: 'loop',
-    keyframes: [{ x: '0%' }, { x: '-50%' }],
-    timing: {
-      duration: 20000,
-      easing: 'easing.linear',
-    },
-  });
 </script>
 
 <div class="flex w-full flex-col items-start gap-6">
@@ -36,7 +24,7 @@
     <!-- The track is as wide as its two strips:
          -50% of it is one strip. -->
     <div
-      {@attach motion({ loop: 'logo-band' })}
+      {@attach motion({ loop: { motion: { keyframes: [{ x: 0 }, { x: '-50%' }], timing: { duration: 20000, easing: 'easing.linear' } } } })}
       class="flex w-max"
     >
       {#each [false, true] as copy (copy)}

@@ -1,21 +1,25 @@
 <!--
-  Two cards that move against the scroll as they cross the viewport. A browser without a view timeline keeps them in place.
+  Two cards that move against the scroll as they cross the viewport.
 -->
 <div class="flex w-full max-w-[22rem] flex-col gap-10">
   <article
-    data-motion="parallax"
+    data-motion-scroll="parallax"
     class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
-  >Now playing: Lowlands</article>
+  >
+    Now playing: Lowlands
+  </article>
   <article
-    data-motion="parallax"
+    data-motion-scroll="parallax"
     class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
-  >Up next: Ember Tide</article>
+  >
+    Up next: Ember Tide
+  </article>
 </div>
 
 <script type="module">
   import { connectMotion } from '@udixio/motion';
   import '@udixio/motion/presets';
 
-  // parallax: a scrub from 48 px below its place to 48 px above it, over the crossing of the viewport.
+  // parallax: from 48 px below its place to 48 px above it, over the crossing of the viewport.
   connectMotion();
 </script>

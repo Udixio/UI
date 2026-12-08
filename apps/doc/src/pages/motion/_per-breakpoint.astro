@@ -31,7 +31,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
     </Choice>
     <Choice when="Prefer it when" code={false} title="In view" href="/motion/reveal" link="In view">
       <Fragment slot="when">the motion is the same at every width, and plays as the element scrolls into view.</Fragment>
-      <Fragment slot="because">a plain reveal needs no breakpoint: its name in data-motion-in-view is the whole setting.</Fragment>
+      <Fragment slot="because">a plain in-view motion needs no breakpoint: its name in data-motion-in-view is the whole setting.</Fragment>
     </Choice>
     <Choice when="Prefer it when" code={false} title="Reduced motion" href="/motion/accessibility" link="Accessibility">
       <Fragment slot="when">the reader has asked for less motion: the policy covers every motion of the page, whatever the screen size.</Fragment>
@@ -59,13 +59,13 @@ import { glossaryHref } from '@/lib/motion-glossary';
   </p>
   <p>
     A trigger reads its variable each time it plays, so a window resized between two plays is seen at the next one. Any defined motion
-    fits: a reveal can play a fade, and a presence a rise. A name that is not defined is reported once in development, and the trigger
+    fits: an in-view motion can play a fade, and a presence a rise. A name that is not defined is reported once in development, and the trigger
     plays its own motion. An app state reads <code>--udx-motion-state-&lt;name&gt;</code> when it becomes active, and a defined trigger reads
     its own variable at each play; both are set with the arbitrary property, such as <code>md:[--udx-motion-state-open:fade]</code>.
   </p>
   <p>
     <code>motion-none</code> sets <code>--udx-motion: none</code>, the switch of the element, and <code>motion-layout-none</code> turns the
-    layout motion off. <code>motion-[name]</code> still serves the old writing, which sets <code>--udx-motion</code>, until that writing goes.
+    layout motion off.
   </p>
   <p>
     The binding keeps its own triggers and options, such as the <code>once</code> of in-view: no class changes them. <code>fade-on-view</code>
@@ -81,7 +81,6 @@ import { glossaryHref } from '@/lib/motion-glossary';
       { name: 'motion-<trigger>-none', values: 'none', description: 'The Tailwind utility that turns one trigger off: motion-in-view-none.' },
       { name: '--udx-motion-layout', values: 'none', description: 'Turns the layout motion off: the utility is motion-layout-none. It takes none only.' },
       { name: '--udx-motion', values: 'none', description: 'The switch of the element: none turns its motion off. The utility is motion-none.' },
-      { name: 'motion-[name]', values: 'a defined motion, in brackets', description: 'The old writing: it sets --udx-motion, and goes with that writing.' },
     ]}
   />
 
@@ -95,7 +94,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
     </Fact>
     <Fact label="Timing">
       <p>
-        Without a timing, a reveal moves on the default spatial spring and fades on the default effects spring. The fade that a card names has only
+        Without a timing, an in-view motion moves on the default spatial spring and fades on the default effects spring. The fade that a card names has only
         opacity keyframes, so it fades on the default effects spring.
       </p>
       <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects']} />

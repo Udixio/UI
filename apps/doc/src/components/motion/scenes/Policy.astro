@@ -11,7 +11,7 @@
     <div
       id="policy-card"
       class="flex items-center gap-3 rounded-2xl bg-inverse-surface px-4 py-3 text-inverse-on-surface"
-      data-motion="slide"
+      data-motion-presence="rise"
       data-motion-restore-focus="#policy-toggle"
       data-policy-card
     >
@@ -19,11 +19,11 @@
     </div>
   </div>
   <div class="flex h-9 items-center rounded-full bg-surface-container-highest p-1.5 data-[end]:justify-end" data-policy-row>
-    <span class="block size-6 rounded-full bg-primary" data-motion="reflow" data-policy-pill></span>
+    <span class="block size-6 rounded-full bg-primary" data-motion-layout data-policy-pill></span>
   </div>
   <div class="flex items-center gap-3">
-    <span class="block size-8 flex-none rounded-full bg-tertiary" data-motion="breathe" aria-hidden="true"></span>
+    <span class="block size-8 flex-none rounded-full bg-tertiary" data-motion-loop="breathe" aria-hidden="true"></span>
     <span class="text-label-large text-on-surface-variant">Loop · breathe</span>
   </div>
-  <p class="text-body-medium text-on-surface" data-policy-readout>Reduced motion is off: the card slides, the pill glides, the dot breathes.</p>
+  <p class="text-body-medium text-on-surface" data-policy-readout>Reduced motion is off: the card rises, the pill glides, the dot breathes.</p>
 </div>

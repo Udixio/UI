@@ -16,7 +16,6 @@ const beats = [
 // from its first keyframe: the last returns to it.
 for (const { name, duration } of beats) {
   defineMotion(name, {
-    verb: 'loop',
     keyframes: [
       { scaleY: 0.3 },
       { scaleY: 1 },

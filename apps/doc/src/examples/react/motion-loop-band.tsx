@@ -1,4 +1,3 @@
-import { defineMotion } from '@udixio/motion';
 import { Motion } from '@udixio/ui-react';
 
 const logos = [
@@ -13,15 +12,6 @@ const logos = [
   'Quill',
   'Sable',
 ];
-
-// A loop verb. x is a percentage, which a verb
-// takes as a length. One cycle lasts 20 s, on
-// a linear curve.
-defineMotion('logo-band', {
-  verb: 'loop',
-  keyframes: [{ x: '0%' }, { x: '-50%' }],
-  timing: { duration: 20000, easing: 'easing.linear' },
-});
 
 // The copy is decoration: hidden, and out of
 // the focus order.
@@ -55,7 +45,12 @@ export function MotionLoopBandReact() {
             -50% of it is one strip. */}
         <Motion
           as="div"
-          looping="logo-band"
+          looping={{
+            motion: {
+              keyframes: [{ x: 0 }, { x: '-50%' }],
+              timing: { duration: 20000, easing: 'easing.linear' },
+            },
+          }}
           className="flex w-max"
         >
           <Strip />

@@ -84,7 +84,7 @@ test('Loop: the equalizer beats every 800, 1100 and 1400 ms, from one definition
     const source = read(path);
     assertMeasure(path, source);
     assert.equal(
-      source.match(/verb: 'loop'/g)?.length,
+      source.match(/defineMotion\(name, \{/g)?.length,
       1,
       `${path}: the three beats are not one definition`,
     );
@@ -682,10 +682,10 @@ test('Per breakpoint: the four readings name inView and the two utilities, and n
   }
   const page = read('pages/motion/_per-breakpoint.astro');
   assert.doesNotMatch(page, /same kind/);
-  assert.match(page, /still serves the old writing/);
+  assert.doesNotMatch(page, /motion-\[name\]/);
 });
 
-test('Loop band: each reading is one strip of logos looping from 0% to -50% as a loop verb, its copy hidden and inert, and with no control', () => {
+test('Loop band: each reading is one strip of logos looping from 0 to -50% as its own loop, its copy hidden and inert, and with no control', () => {
   const readings = Object.fromEntries(
     FOUR_READINGS.map((framework) => [
       framework,
@@ -695,18 +695,13 @@ test('Loop band: each reading is one strip of logos looping from 0% to -50% as a
   for (const [framework, source] of Object.entries(readings)) {
     assert.match(
       source,
-      /logo-band/,
-      `${framework}: the band is not the logo-band motion`,
-    );
-    assert.match(
-      source,
-      /x: '-50%'/,
+      /keyframes: \[\{ x: 0 \}, \{ x: '-50%' \}\]/,
       `${framework}: the band does not travel -50%`,
     );
-    assert.match(
+    assert.doesNotMatch(
       source,
-      /verb: 'loop'/,
-      `${framework}: the band is not a loop verb`,
+      /verb/,
+      `${framework}: the band still gives a verb`,
     );
     assert.doesNotMatch(
       source,
@@ -719,11 +714,11 @@ test('Loop band: each reading is one strip of logos looping from 0% to -50% as a
     /data-motion-loop="logo-band"\s+class="flex w-max"/,
   );
   assert.match(readings.html, /aria-hidden="true"\s+inert/);
-  assert.match(readings.react, /looping="logo-band"/);
+  assert.match(readings.react, /looping=\{\{\s*motion: \{/);
   assert.match(readings.react, /aria-hidden=\{copy \? 'true' : undefined\}/);
-  assert.match(readings.angular, /udxLoop="logo-band"/);
+  assert.match(readings.angular, /\[udxLoop\]="\{\s*motion: \{/);
   assert.match(readings.angular, /\[attr\.inert\]="copy \? '' : null"/);
-  assert.match(readings.svelte, /motion\(\{ loop: 'logo-band' \}\)/);
+  assert.match(readings.svelte, /motion\(\{\s*loop: \{\s*motion: \{/);
   assert.match(readings.svelte, /inert=\{copy\}/);
   const loopPage = read('pages/motion/_loop.astro');
   assert.match(loopPage, /<MotionUsage name="motion-loop-band"/);

@@ -18,13 +18,16 @@ export function MotionPolicyReact() {
       {/* Where focus goes when the exit starts with focus inside the card (WCAG 2.4.3). */}
       <Presence>
         {open && (
-          <Motion key="saved" name="slide" restoreFocus={() => toggle.current}>
+          <Motion
+            key="saved"
+            presence={{ enter: 'rise', restoreFocus: () => toggle.current }}
+          >
             Saved
           </Motion>
         )}
       </Presence>
       {/* `motion-none` sets `--udx-motion: none`: the card shows its end state whatever the policy. */}
-      <Motion name="slide" className="motion-none">
+      <Motion presence="rise" className="motion-none">
         Shown at once
       </Motion>
     </div>

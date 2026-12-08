@@ -86,7 +86,7 @@ const springChoices = [
     name: 'spring.default.spatial',
     expressive: overshootOf('default.spatial', 'expressive'),
     standard: overshootOf('default.spatial', 'standard'),
-    use: 'Most movements: a card that moves, a panel that slides, an indicator that travels. An entry and a reveal move on it by default.',
+    use: 'Most movements: a card that moves, a panel that slides, an indicator that travels. An entry and an in-view motion move on it by default.',
   },
   {
     name: 'spring.slow.spatial',
@@ -134,7 +134,7 @@ const TABLES = [
     passes its target. The <DocLink href={glossaryHref('scheme')}>expressive scheme</DocLink>, the default, overshoots more than the standard one.
   </p>
   <SpringTrace client:visible />
-  {/* A table where the three columns have the room; on a phone, one card per spring (as the verbs of How it works). */}
+  {/* A table where the three columns have the room; on a phone, one card per spring. */}
   <div class="not-prose my-6 hidden overflow-x-auto rounded-2xl bg-surface-container-low md:block">
     <table class="w-full border-collapse text-left">
       <caption class="sr-only">Which spring to use: how far each one overshoots, in each scheme, and what it suits</caption>
@@ -217,14 +217,14 @@ const TABLES = [
   </p>
   <ForFramework>
     <p slot="html">
-      Put <code>data-motion="panel-in"</code> on the element, and call <code>connectMotion()</code> once for the page, after the definition.
+      Put <code>data-motion-presence="panel-in"</code> on the element, and call <code>connectMotion()</code> once for the page, after the definition.
     </p>
     <p slot="react">
-      Render the element as a <code>&lt;Motion name="panel-in"&gt;</code> inside a <code>&lt;Presence&gt;</code>.
+      Render the element as a <code>&lt;Motion presence="panel-in"&gt;</code> inside a <code>&lt;Presence&gt;</code>.
     </p>
-    <p slot="angular">Put <code>udxMotion="panel-in"</code> on the element, and show it with <code>&#64;if</code>.</p>
+    <p slot="angular">Put <code>udxPresence="panel-in"</code> on the element, and show it with <code>&#64;if</code>.</p>
     <p slot="svelte">
-      Attach <code>&#123;&#64;attach motion('panel-in')&#125;</code> to the element, and add <code>transition:presence</code> inside an
+      Attach <code>&#123;&#64;attach motion(&#123; presence: 'panel-in' &#125;)&#125;</code> to the element, and add <code>transition:presence</code> inside an
       <code>&#123;#if&#125;</code> block.
     </p>
   </ForFramework>
@@ -233,12 +233,12 @@ const TABLES = [
 
   <h2 id="options">Options</h2>
   <p>
-    Every verb takes a timing, except <code>scrub</code>, which follows the scroll. A loop takes a curve only, and its duration can be in
+    Every motion that plays on a timing takes one, except a scroll motion, which follows the scroll. A loop takes a curve only, and its duration can be in
     milliseconds for a slow cycle. <DocLink href="/motion/how-it-works#timing">One timing grammar</DocLink> lists what each part of the API accepts.
   </p>
   <MotionOptions
     rows={[
-      { name: 'timing', values: 'spring.* · { duration, easing }', default: "the verb's own", description: 'The timing of every field of the motion: a spring token, or a curve whose duration is a duration token or milliseconds, and whose easing is an easing token or a CSS easing function. Without it, the verb’s own timing applies: its default spring, or the curve of a loop.' },
+      { name: 'timing', values: 'spring.* · { duration, easing }', default: "the trigger's own", description: 'The timing of every field of the motion: a spring token, or a curve whose duration is a duration token or milliseconds, and whose easing is an easing token or a CSS easing function. Without it, the trigger’s own timing applies: its default spring, or the curve of a loop.' },
     ]}
   />
 
@@ -283,7 +283,7 @@ const TABLES = [
   <p>
     The distances are <code>--udx-motion-distance-sm</code>, <code>-md</code> and <code>-lg</code>: 8, 24 and 64 CSS pixels. The staggers are
     <code>--udx-motion-stagger-tight</code>, <code>-normal</code>, <code>-loose</code> and <code>-max</code>: 20, 50, 100 and 400 milliseconds.
-    <code>stagger-max</code> caps the start delay of each element of a cascade, not the end time of its last animation.
+    <code>stagger-max</code> caps the start delay of each element of a stagger, not the end time of its last animation.
   </p>
 
   <h2 id="scale-the-motion-of-the-document">Scale the motion of the document</h2>
@@ -295,7 +295,7 @@ const TABLES = [
   <p>
     A motion multiplies its durations and its delays by the scale, and never the distances of its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>. A layout
     flight keeps its real geometry, and a gesture keeps its own release. A scale of 0 is the reduced form: a motion shows its reduced frame at once,
-    chosen by each verb, and a scrub starts nothing. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+    chosen by each trigger, and a scroll motion starts nothing. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
   </p>
 
   <h2 id="values">The values and their CSS variables</h2>

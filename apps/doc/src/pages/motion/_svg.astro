@@ -25,7 +25,6 @@ const defineTravel = `import { defineMotion } from '@udixio/motion';
 
 // The dot starts at the start of its offset path, and travels to its end when it enters the view.
 defineMotion('travel', {
-  verb: 'reveal',
   keyframes: [{ along: 0 }, { along: 1 }],
   timing: { duration: 'duration.extraLong2', easing: 'easing.standard' },
 });`;
@@ -80,12 +79,12 @@ const result = await handle.finished; // 'finished', or 'cancelled' when cancel(
   </p>
   <ForFramework>
     <p slot="html">
-      Put <code>data-motion="check-draw"</code> on the path, call <code>connectMotion()</code> once, and call <code>morph()</code>
+      Put <code>data-motion-in-view="check-draw"</code> on the path, call <code>connectMotion()</code> once, and call <code>morph()</code>
       from the listener of the button.
     </p>
     <p slot="react">Render the check as a <code>&lt;Motion as="path"&gt;</code>, and call <code>morph()</code> from the handler of the button.</p>
-    <p slot="angular">Put <code>udxMotion</code> on the check, and call <code>morph()</code> from a method.</p>
-    <p slot="svelte">Attach <code>motion()</code> to the check, and call <code>morph()</code> from a function.</p>
+    <p slot="angular">Put <code>udxInView="check-draw"</code> on the check, and call <code>morph()</code> from a method.</p>
+    <p slot="svelte">Attach <code>motion(&#123; inView: 'check-draw' &#125;)</code> to the check, and call <code>morph()</code> from a function.</p>
   </ForFramework>
   {/* Hydrated when idle, below the fold: the entry plays as the demo enters the view. */}
   <MotionUsage name="motion-svg" layout="split" previewHeight={[212, 184]}>
@@ -130,7 +129,7 @@ const result = await handle.finished; // 'finished', or 'cancelled' when cancel(
 
   <h2 id="trace">Trace a stroke on its entry</h2>
   <p>
-    <code>trace</code> is a preset with no verb: <code>&#123; keyframes: [&#123; draw: 0 &#125;, &#123; draw: 1 &#125;] &#125;</code>. Name it on a presence, and the
+    <code>trace</code> is a preset: <code>&#123; keyframes: [&#123; draw: 0 &#125;, &#123; draw: 1 &#125;] &#125;</code>. Name it on a presence, and the
     stroke draws from nothing to all of it on the entry, and undraws on the exit. Name it on <code>scroll</code> instead, and the
     scroll draws it as the element crosses the view.
   </p>
@@ -153,10 +152,10 @@ const result = await handle.finished; // 'finished', or 'cancelled' when cancel(
   <h2 id="variants">Variants</h2>
   <h3 id="draw-the-check-again">Draw the check again</h3>
   <ForFramework>
-    <p slot="html">Call <code>getMotion(path, 'view')?.play()</code>, from <code>@udixio/motion</code>: the check is drawn from nothing again.</p>
-    <p slot="react">Pass a <code>motionRef</code> to the <code>&lt;Motion&gt;</code>, and call <code>play()</code> on it: the check is drawn from nothing again.</p>
+    <p slot="html">Call <code>attachmentsOf(path)[0]?.play(&#123; trigger: 'inView' &#125;)</code>, from <code>@udixio/motion</code>: the check is drawn from nothing again.</p>
+    <p slot="react">Pass a <code>motionRef</code> to the <code>&lt;Motion&gt;</code>, and call <code>play(&#123; trigger: 'inView' &#125;)</code> on it: the check is drawn from nothing again.</p>
     <p slot="angular">Take the directive in a template reference, <code>#check="udxMotion"</code>, and call <code>check.play()</code>.</p>
-    <p slot="svelte">Take the path with <code>bind:this</code>, and call <code>getMotion(path, 'view')?.play()</code>, from <code>@udixio/motion</code>.</p>
+    <p slot="svelte">Take the path with <code>bind:this</code>, and call <code>attachmentsOf(path)[0]?.play(&#123; trigger: 'inView' &#125;)</code>, from <code>@udixio/motion</code>.</p>
   </ForFramework>
 
   <h3 id="move-an-element-along-a-path">Move an element along a path</h3>

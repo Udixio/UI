@@ -4,7 +4,6 @@ import { Button, Motion } from '@udixio/ui-angular';
 
 // A spring token: the fast spatial spring moves the panel.
 defineMotion('panel-in', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 24 },
     { opacity: 1, y: 0 },
@@ -14,7 +13,6 @@ defineMotion('panel-in', {
 
 // A curve: a duration token and an easing token, in place of a spring.
 defineMotion('banner-in', {
-  verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
   timing: { duration: 'duration.medium2', easing: 'easing.standard' },
 });
@@ -27,10 +25,14 @@ defineMotion('banner-in', {
   template: `
     <div class="flex flex-col items-start gap-4">
       @if (open()) {
-        <div udxMotion="panel-in">Moves on a spring</div>
-        <div udxMotion="banner-in">Fades on a curve</div>
+        <div udxPresence="panel-in">Moves on a spring</div>
+        <div udxPresence="banner-in">Fades on a curve</div>
       }
-      <udx-button size="small" [label]="open() ? 'Hide' : 'Show'" (click)="open.set(!open())" />
+      <udx-button
+        size="small"
+        [label]="open() ? 'Hide' : 'Show'"
+        (click)="open.set(!open())"
+      />
     </div>
   `,
 })

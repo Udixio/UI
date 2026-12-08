@@ -1,11 +1,16 @@
-import { ChangeDetectionStrategy, Component, ElementRef, ViewChild, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  ViewChild,
+  signal,
+} from '@angular/core';
 import { Button, Motion } from '@udixio/ui-angular';
 import { defineMotion } from '@udixio/motion';
 import { morph } from '@udixio/motion/svg';
 
 // The check is drawn once, when it enters the view.
 defineMotion('check-draw', {
-  verb: 'reveal',
   keyframes: [{ draw: 0 }, { draw: 1 }],
   timing: {
     duration: 'duration.extraLong1',
@@ -33,11 +38,16 @@ const PAUSE = 'M7 5 H10 V19 H7 Z M14 5 H17 V19 H14 Z';
           aria-hidden="true"
         >
           <path
-            udxMotion="check-draw"
+            udxInView="check-draw"
             d="M44 24A20 20 0 1 1 4 24A20 20 0 1 1 44 24Z M16 25L22 31L33 19"
           />
         </svg>
-        <svg viewBox="0 0 24 24" class="size-16 text-primary" fill="currentColor" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          class="size-16 text-primary"
+          fill="currentColor"
+          aria-hidden="true"
+        >
           <path #icon d="M8 5 L19 12 L8 19 Z" />
         </svg>
       </div>
@@ -52,7 +62,8 @@ const PAUSE = 'M7 5 H10 V19 H7 Z M14 5 H17 V19 H14 Z';
   `,
 })
 export class MotionSvgAngular {
-  @ViewChild('icon', { static: true }) private readonly icon!: ElementRef<SVGPathElement>;
+  @ViewChild('icon', { static: true })
+  private readonly icon!: ElementRef<SVGPathElement>;
 
   protected readonly pressed = signal(false);
   private morphing?: ReturnType<typeof morph>;
