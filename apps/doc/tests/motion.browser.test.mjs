@@ -918,7 +918,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: a mini-player grows into the player, and its content keeps its shape`, async () => {
+  test(`${name}: the Expand card grows into the player, and its content keeps its shape`, async () => {
     const browser = await browserType.launch();
     try {
       const context = await browser.newContext({
@@ -929,7 +929,7 @@ for (const name of browsers) {
       const pageErrors = [];
       page.on('pageerror', (error) => pageErrors.push(error.message));
       await page.goto(base + motionUrl('layout'));
-      // The React tab of the demo: a mini-player that opens, inside its scope.
+      // The React tab of the demo (motion-layout-trigger): the Expand card, a player that opens inside its scope.
       const panel =
         '.motion-usage[data-example="motion-layout-trigger"] [data-example-panel][data-framework="react"][data-view="preview"]';
       const scope = `${panel} [data-motion-scope]`;
@@ -979,7 +979,7 @@ for (const name of browsers) {
       const coverAtRest = await rect(cover);
       assert.ok(
         closed.height < 80,
-        `the mini-player is ${closed.height}px high at first`,
+        `the Expand card is ${closed.height}px high at first`,
       );
 
       const started = await toggle('Expand');
@@ -2052,8 +2052,7 @@ for (const name of browsers) {
   test(`${name}: a sentence is revealed word by word, and read once`, async () => {
     const browser = await browserType.launch();
     try {
-      // A sentence in view when it is bound plays too, as the in-view trigger does: the
-      // window is short, so that the sentence is below the fold at load, in its first frame.
+      // The window is short, so that the heading is below the fold at load, in its first frame.
       const context = await browser.newContext({
         javaScriptEnabled: true,
         reducedMotion: 'no-preference',
@@ -2121,8 +2120,7 @@ for (const name of browsers) {
   test(`${name}: a sentence reached by a client navigation holds its first frame before it is in view`, async () => {
     const browser = await browserType.launch();
     try {
-      // A sentence in view when it is bound plays too, as the in-view trigger does: the
-      // window is short, so that the sentence is below the fold at load, in its first frame.
+      // The window is short, so that the heading is below the fold at load, in its first frame.
       const context = await browser.newContext({
         javaScriptEnabled: true,
         reducedMotion: 'no-preference',
