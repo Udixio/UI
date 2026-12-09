@@ -1,9 +1,6 @@
-# Internal reduced-render resolution
+# Reduced forms
 
-A trigger's reduced rendering is a decision of the engine, not a public API: consumers apply the form the engine selects. A reduced fade
-is never scaled by `--udx-motion-scale`, whatever the trigger and whether the fade is a default or an explicit `reduced` override:
-under reduced motion the scale is 0, which would make the fade instant, so a reduced fade plays at scale 1. Other forms carry the normal
-scaling policy. Invalid forms throw a `TypeError`.
+A trigger's reduced form is chosen by the engine when its motion plays under a reduced cause (`reducedPlan` in `src/reduced-form.ts`), and the engine plays it: consumers apply nothing themselves. A `reduced` value that is neither one of the words below nor a keyframe is refused by `defineMotion` with a `TypeError` that lists the `/spec/reduced` issue; an inline spec with one is not played, and is reported in development. The old words `instant` and `static` are read as `end` and `none`.
 
 ## The four forms, and the defaults of the triggers
 
