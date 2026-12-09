@@ -1,4 +1,4 @@
-/** A lazy entry the old bindings load on first use. */
+/** A lazy entry that a binding loads on first use. */
 export type LazyEntry = 'text' | 'layout' | 'axis-split';
 
 /** The sentence reported for each entry, which says what its motions do meanwhile. */
