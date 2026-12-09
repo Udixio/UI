@@ -3,6 +3,7 @@
 import { createFinding, formatFinding, type Finding } from './finding';
 import { labelPlace } from './finding-label';
 import { firstScreenFindings, type FirstScreen } from './first-screen-checks';
+import { firstScreenViewFindings } from './first-screen-view';
 import { compositionFindings, type Composition } from './composition-checks';
 import { findingBlocks, trailerLines } from './finding-docs';
 import { MAX_HEADING_LINES, type LayoutFindings } from './layout-checks';
@@ -260,6 +261,7 @@ export function analyzePage({
     ...analyzeTabHeights(tabHeights ?? []),
     ...compositionFindings(composition),
     ...firstScreenFindings(firstScreen ?? null, width),
+    ...firstScreenViewFindings(composition, width),
   );
   const minimum = minTarget(width);
   for (const entry of controls?.sizes ?? [])

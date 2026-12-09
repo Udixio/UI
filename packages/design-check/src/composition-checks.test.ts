@@ -9,6 +9,7 @@ import {
   type InspectCompositionOptions,
 } from './composition-checks';
 import { waitForImages } from './capture';
+import { firstScreenViewFinding } from './first-screen-view';
 import { TOP_LEVEL_SELECTOR } from './page-checks';
 import { installProbe } from './probe-page';
 import { launchBrowser } from './test-support/browser';
@@ -72,6 +73,7 @@ const compositionOf = (
       scope: null,
       emptyZones: true,
       viewsAlike: false,
+      firstScreenShapes: false,
       ...options,
     });
   });
@@ -286,12 +288,14 @@ it('with a scope only what is inside it is read', async () => {
       scope: 2,
       emptyZones: false,
       viewsAlike: false,
+      firstScreenShapes: false,
     }),
     one: await page.evaluate(inspectComposition, {
       ...COMPOSITION_OPTIONS,
       scope: 1,
       emptyZones: false,
       viewsAlike: false,
+      firstScreenShapes: false,
     }),
   }));
   assert.deepEqual(two.compressedViews, []);
@@ -778,6 +782,7 @@ it('a picture still loading when the page is read counts once it has loaded: the
       scope: null,
       emptyZones: false,
       viewsAlike: true,
+      firstScreenShapes: false,
     });
     assert.deepEqual(pictures(views), [true]);
   } finally {
@@ -802,4 +807,57 @@ it('the wait for the images gives up at its bound, and says so', async () => {
   } finally {
     await context.close();
   }
+});
+
+// The first screen of a page is judged by its largest view or picture. The page of these tests is 1200 by 800 CSS pixels, so
+// its first screen is all of it.
+const FIRST_SCREEN = { width: 1200, height: 800 };
+const firstScreenViewOf = (body: string) =>
+  compositionOf(body, { emptyZones: false, firstScreenShapes: true }).then(
+    ({ shapes }) => firstScreenViewFinding(shapes, FIRST_SCREEN),
+  );
+
+it('a small card alone is the largest view of the first screen, and takes less than 15% of it', async () => {
+  const finding = await firstScreenViewOf(CARD());
+  assert.match(
+    finding?.message ?? '',
+    /^first screen: the largest view or picture \(div\.view, section 1\) takes \d+% of it, under 15%$/,
+  );
+});
+
+it('a picture of 600 by 500 pixels is the largest of the first screen, and takes more than 15% of it', async () => {
+  assert.equal(await firstScreenViewOf(IMAGE(600, 500)), null);
+});
+
+it('a url() background image that covers two thirds of the first screen is a picture of it', async () => {
+  assert.equal(await firstScreenViewOf(URL_SWATCH(800)), null);
+});
+
+it('a gradient band is neither a view nor a picture: the small card under it is the largest view of the first screen', async () => {
+  const finding = await firstScreenViewOf(
+    '<div style="height:400px;background:linear-gradient(#99f,#f99)"></div>' +
+      CARD(),
+  );
+  assert.match(
+    finding?.message ?? '',
+    /^first screen: the largest view or picture \(div\.view(, section \d+)?\) takes \d+% of it, under 15%$/,
+  );
+});
+
+it('a card inside a large framed panel is part of the panel, which is the largest view of the first screen', async () => {
+  assert.equal(
+    await firstScreenViewOf(
+      '<div style="width:1000px;height:600px;border:1px solid #888;border-radius:16px">' +
+        CARD() +
+        '</div>',
+    ),
+    null,
+  );
+});
+
+it('nothing that begins below the first screen is in it', async () => {
+  assert.equal(
+    await firstScreenViewOf('<div style="height:900px"></div>' + CARD()),
+    null,
+  );
 });

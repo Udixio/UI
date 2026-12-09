@@ -10,6 +10,9 @@ import type { ProbeWindow } from './probe-page';
 // The widths from which a page is read as a desktop (Tailwind's lg): the empty zones are looked for there only, a
 // phone's single column has no side to leave empty.
 export const DESKTOP_MIN_WIDTH = 1024;
+// Whether a width is a desktop one: the empty zones, the views and the first screen are read at these widths only.
+export const isDesktopWidth = (width: number): boolean =>
+  width >= DESKTOP_MIN_WIDTH;
 // The empty zones are found on a grid of squares of this many CSS pixels.
 export const EMPTY_ZONE_CELL = 8;
 // A zone is a finding when it is taller than this many CSS pixels and covers more than this share of the content area
@@ -86,6 +89,8 @@ export interface InspectCompositionOptions extends CompositionOptions {
   emptyZones: boolean;
   // Whether the views are read for views-alike, which is judged on the page pass at a desktop width only.
   viewsAlike: boolean;
+  // Whether the shapes of the first screen are read, for first-screen-view: on the page pass, at the widths that judge it.
+  firstScreenShapes: boolean;
 }
 
 export const COMPOSITION_OPTIONS: CompositionOptions = {
@@ -170,13 +175,25 @@ export interface ViewReading {
   picture: boolean;
 }
 
-// What inspectComposition reads in the page: one list per kind of finding, and the views of the page (see ViewReading).
+// A view or a picture of the first screen, with its box in pixels from the top of the page (see firstScreenViewFinding).
+export interface ScreenShape {
+  selector: string;
+  section: number | null;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+// What inspectComposition reads in the page: one list per kind of finding, the views of the page (see ViewReading), and the
+// shapes of the first screen (see ScreenShape).
 export interface Composition {
   emptyZones: EmptyZone[];
   viewZones: ViewZone[];
   compressedViews: CompressedView[];
   columnZones: ColumnZone[];
   views: ViewReading[];
+  shapes: ScreenShape[];
 }
 
 // A text of the page: its text node, and the element that holds it.
@@ -249,14 +266,17 @@ type PlacedZone = Pick<EmptyZone, 'x' | 'y' | 'width' | 'height'>;
 // { emptyZones: [{ section, width, height, x, y, nearest }], viewZones: [{ view, section, width, height, x, y, nearest }],
 //   columnZones: [{ section, column, width, height, x, y, nearest }],
 //   compressedViews: [{ selector, section, labels, wrapped, examples } or { selector, section, title }],
-//   views: [{ selector, section, picture }] }:
+//   views: [{ selector, section, picture }],
+//   shapes: [{ selector, section, left, top, right, bottom }] }:
 // the largest empty zone of each section that has one (x and y are page coordinates), the largest one of each framed
 // view that has one, the empty column of each two-column row that has one, the views too narrow (by their labels, or by
-// their title), and the views of the page with whether each holds a picture (none unless viewsAlike).
+// their title), the views of the page with whether each holds a picture (none unless viewsAlike), and the shapes of the first
+// screen (none unless firstScreenShapes).
 export function inspectComposition({
   scope: scopeSpec = null,
   emptyZones,
   viewsAlike,
+  firstScreenShapes,
   cell,
   minHeight,
   minShare,
@@ -295,6 +315,7 @@ export function inspectComposition({
     compressedViews: [],
     columnZones: [],
     views: [],
+    shapes: [],
   };
 
   // The visible texts of an element, and the boxes of the lines of a text, its spaces around left out.
@@ -780,42 +801,52 @@ export function inspectComposition({
     });
   }
 
+  // ----- The boxes that the views and the first screen read, in pixels from the top of the page. A picture is a visible element
+  // of pictureSelector, or with a url() background image (a gradient is not one), that is not inside an svg, and an image that
+  // failed to load is not one.
+  type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+  const area = (box: Box): number =>
+    (box.right - box.left) * (box.bottom - box.top);
+  // The part of a box inside another, or null when the two do not meet.
+  const shared = (a: Box, b: Box): Box | null => {
+    const left = Math.max(a.left, b.left);
+    const right = Math.min(a.right, b.right);
+    const top = Math.max(a.top, b.top);
+    const bottom = Math.min(a.bottom, b.bottom);
+    return right > left && bottom > top ? { left, top, right, bottom } : null;
+  };
+  const isPicture = (element: Element): boolean => {
+    if (insideSvg(element) || !visible(element)) return false;
+    const background = /url\(/.test(getComputedStyle(element).backgroundImage);
+    if (!element.matches(pictureSelector) && !background) return false;
+    return !(
+      element instanceof HTMLImageElement &&
+      element.complete &&
+      element.naturalWidth === 0
+    );
+  };
+  // The views of a list that no other of them is inside.
+  const outermost = (elements: Element[]): Element[] =>
+    elements.filter(
+      (element) =>
+        !elements.some((other) => other !== element && other.contains(element)),
+    );
+  const viewElements = viewCandidates.map(({ element }) => element);
+
   // ----- The views of the page, for views-alike (see viewsAlikeFinding). The innermost views are counted, and a view that
   // holds another one is not: unless it holds a picture beside the views inside it, which makes it a picture view, counted
   // in their place. A picture is measured against the box of the view it is read in (picturesOf).
   if (viewsAlike) {
-    type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
-    const area = (box: Box): number =>
-      (box.right - box.left) * (box.bottom - box.top);
-    // The part of a box inside another, or null when the two do not meet.
-    const shared = (a: Box, b: Box): Box | null => {
-      const left = Math.max(a.left, b.left);
-      const right = Math.min(a.right, b.right);
-      const top = Math.max(a.top, b.top);
-      const bottom = Math.min(a.bottom, b.bottom);
-      return right > left && bottom > top ? { left, top, right, bottom } : null;
-    };
     const pictures = new Map<Element, Box[]>();
-    // The boxes of the pictures inside a view, the view itself included: its visible elements of the picture selector, and
-    // its elements with a url() background image, of at least pictureMinSide on both sides of the part inside the view and
-    // covering at least pictureMinShare of the view's box. An image that failed to load is not a picture.
+    // The boxes of the pictures inside a view, the view itself included: its pictures of at least pictureMinSide on both sides
+    // of the part inside the view, covering at least pictureMinShare of the view's box.
     const picturesOf = (view: Element): Box[] => {
       const known = pictures.get(view);
       if (known) return known;
       const viewBox = view.getBoundingClientRect();
       const boxes = [view, ...view.querySelectorAll('*')].flatMap(
         (element): Box[] => {
-          if (insideSvg(element) || !visible(element)) return [];
-          const background = /url\(/.test(
-            getComputedStyle(element).backgroundImage,
-          );
-          if (!element.matches(pictureSelector) && !background) return [];
-          if (
-            element instanceof HTMLImageElement &&
-            element.complete &&
-            element.naturalWidth === 0
-          )
-            return [];
+          if (!isPicture(element)) return [];
           const box = element.getBoundingClientRect();
           const part = shared(box, viewBox);
           if (part === null) return [];
@@ -831,18 +862,9 @@ export function inspectComposition({
       pictures.set(view, boxes);
       return boxes;
     };
-    // The views of a list that no other of them is inside.
-    const outermost = (elements: Element[]): Element[] =>
-      elements.filter(
-        (element) =>
-          !elements.some(
-            (other) => other !== element && other.contains(element),
-          ),
-      );
-    const candidates = viewCandidates.map(({ element }) => element);
     const innerViews = (view: Element): Element[] =>
       outermost(
-        candidates.filter((inner) => inner !== view && view.contains(inner)),
+        viewElements.filter((inner) => inner !== view && view.contains(inner)),
       );
     const readViews = (views: Element[]): void => {
       for (const view of views) {
@@ -865,8 +887,42 @@ export function inspectComposition({
         }
       }
     };
-    readViews(outermost(candidates));
+    readViews(outermost(viewElements));
   }
+
+  // ----- The shapes of the first screen, for first-screen-view (see firstScreenViewFinding): the outermost views of the page and
+  // its pictures of at least pictureMinSide on both sides, each with its box, of those that meet the first screen, from the top
+  // of the page to the bottom of the viewport.
+  if (firstScreenShapes) {
+    const shapeOf = (element: Element): ScreenShape | null => {
+      const box = element.getBoundingClientRect();
+      const top = box.top + window.scrollY;
+      const bottom = box.bottom + window.scrollY;
+      if (top >= window.innerHeight || bottom <= 0) return null;
+      return {
+        selector: probe.describe(element),
+        section: probe.sectionOf(element),
+        left: box.left + window.scrollX,
+        top,
+        right: box.right + window.scrollX,
+        bottom,
+      };
+    };
+    const pictureElements = [...root.querySelectorAll('*')].filter(
+      (element) => {
+        if (!isPicture(element)) return false;
+        const box = element.getBoundingClientRect();
+        return box.width >= pictureMinSide && box.height >= pictureMinSide;
+      },
+    );
+    found.shapes = [...outermost(viewElements), ...pictureElements].flatMap(
+      (element) => {
+        const shape = shapeOf(element);
+        return shape === null ? [] : [shape];
+      },
+    );
+  }
+
   return found;
 }
 

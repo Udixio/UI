@@ -51,6 +51,7 @@ const measuresOf = (sections: SectionInfo[], focus: FocusStop[]): Measures => ({
     compressedViews: [],
     columnZones: [],
     views: [],
+    shapes: [],
   },
   focus,
   states: [],

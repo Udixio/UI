@@ -92,6 +92,12 @@ The composition kinds of `probe`, read on the page with the constants of `src/co
 WARN views-alike page: 7 of the 7 views are panels of text (the first: div.card, section 3), none holds a picture, a drawing or a chart
 ```
 
+- `first-screen-view-small` (WARN): the largest view or picture of the first screen takes less than `FIRST_SCREEN_VIEW_MIN_SHARE` (0.15) of it. Read on the page pass at the desktop widths (`isDesktopWidth`, 1024 px and up) that have a usual height (`USUAL_HEIGHTS` in `src/page-session.ts`), the first screen being that height. A view is read as in `views-alike`, the outermost one when views are nested, and a picture as well, each by its part inside the first screen: a view partly below the fold counts for what shows. A gradient, a plain box and a text are neither. A first screen with no view or picture in it is no finding. The line names the largest one, with its share of the screen rounded down:
+
+```text
+WARN first-screen-view-small first screen: the largest view or picture (div.card, section 1) takes 9% of it, under 15%
+```
+
 The motion kinds of `probe --motion` compare the plan of the project, its `plan.md`, with the motion the page shows. The plan has one line per section of the page, numbered as probe reports it (1-based, top-level sections):
 
 ```text

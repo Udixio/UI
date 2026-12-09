@@ -2388,3 +2388,46 @@ describe('probe --motion judges a scroll-driven animation by what it follows', (
     TIMEOUT_MS,
   );
 });
+
+describe('probe reads the largest view or picture of the first screen at a desktop width', () => {
+  const PARAGRAPH = 'A paragraph of the first screen. '.repeat(6);
+  // A first screen of text, with one small card at its foot: the card is its largest view.
+  const TEXT_FIRST_SCREEN =
+    '<!doctype html><html><head><style>' +
+    'body { margin: 0; font: 16px/24px sans-serif } ' +
+    '.card { box-sizing: border-box; width: 240px; padding: 12px; border: 1px solid #888; border-radius: 16px }' +
+    '</style></head><body><main>' +
+    '<section><h1>Our service</h1><p>' +
+    PARAGRAPH +
+    '</p>' +
+    '<div class="card"><h2>Plan</h2><p>One</p><p>Two</p><p>Three</p></div></section>' +
+    '<section><h2>Second</h2><p>Text.</p></section>' +
+    '</main></body></html>';
+
+  it(
+    'raises first-screen-view-small at a desktop width with a usual height, naming the card',
+    async () => {
+      const { stdout } = await probe(TEXT_FIRST_SCREEN, ['--width', '1440']);
+      expect(stdout).toMatch(
+        /^WARN first-screen-view-small first screen: the largest view or picture \(div\.card(, section \d+)?\) takes \d+% of it, under 15%$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'raises no first-screen-view-small for a --section, nor at a phone width',
+    async () => {
+      const section = await probe(TEXT_FIRST_SCREEN, [
+        '--width',
+        '1440',
+        '--section',
+        '1',
+      ]);
+      expect(section.stdout).not.toMatch(/first-screen-view-small/);
+      const phone = await probe(TEXT_FIRST_SCREEN, ['--width', '390']);
+      expect(phone.stdout).not.toMatch(/first-screen-view-small/);
+    },
+    TIMEOUT_MS,
+  );
+});
