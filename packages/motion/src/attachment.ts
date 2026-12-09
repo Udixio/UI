@@ -9,7 +9,7 @@ import {
   type MotionHandle,
 } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
-import { onMotionDefined, onMotionDefinedFirst } from './definition-store.js';
+import { onMotionDefined } from './definition-store.js';
 import { reducedCauseOf } from './manual-play.js';
 import { playManualOnTarget, releaseCut } from './target.js';
 import { isMotionDevelopment } from './development.js';
@@ -31,20 +31,13 @@ import {
   readingOf,
   targetOf,
 } from './attachment-description.js';
-import { addBinder, addBuiltIn, definitionOf } from './trigger-definitions.js';
+import { definitionOf } from './trigger-definitions.js';
 import { channelsOf } from './keyframes.js';
-import {
-  isReservedTriggerName,
-  onTriggerDefinedFirst,
-  resolveTrigger,
-  type DriverTrigger,
-  type StateTrigger,
-} from './trigger.js';
+import { isReservedTriggerName } from './trigger.js';
 import { builtInFactsOf } from './built-in-triggers.js';
 import { keyOf, nameOf, parseOf } from './trigger-value.js';
 import type {
   Attached,
-  Attachment,
   AttachmentRecord,
   Binding,
   BoundAttachment,
@@ -56,73 +49,13 @@ import type {
   TriggerRuntime,
 } from './attach.js';
 import { bindDefined } from './binders/defined.js';
+import { addWaiting, isWaiting, stopWaiting } from './attachment-waiting.js';
+import { listView, unlistView, type AttachedView } from './attached-views.js';
 import { syncAppStates, type AppStatesBinding } from './binders/app-states.js';
-import {
-  reportUnread,
-  reportOnce,
-  onReducedChange,
-  type BuiltInBinder,
-} from './binders/shared.js';
-
-/** An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims. */
-export interface AttachedView {
-  /** The attachment this is the view of, as `attachmentsOf` gives it. */
-  readonly attachment: Attachment;
-  /** The triggers the attachment names, built in or defined, in the order of its description. */
-  readonly triggers: readonly string[];
-  /** The element that holds its claims: the element, or its box when it is boxless. */
-  readonly box: MotionElement;
-  /** The identity its claims carry (`ClaimView.owner`). */
-  readonly owner: object;
-}
-
-/** The views of the attachments the engine has bound, by element, in the order they were bound. */
-const boundViews = new WeakMap<Element, AttachedView[]>();
-
-/**
- * The attachments bound on an element, in the order they were bound. Nothing is listed for an attachment whose box is marked none.
- * @param element - The element the attachments were made on.
- * @returns The views: a copy, which the caller may keep.
- */
-export function attachedViewsOf(element: Element): readonly AttachedView[] {
-  return [...(boundViews.get(element) ?? [])];
-}
-
-/** Lists a bound attachment on its element. */
-function listView(element: Element, view: AttachedView): void {
-  boundViews.set(element, [...(boundViews.get(element) ?? []), view]);
-}
-
-/** Removes a detached attachment from the list of its element. */
-function unlistView(element: Element, view: AttachedView): void {
-  const rest = (boundViews.get(element) ?? []).filter(
-    (other) => other !== view,
-  );
-  if (rest.length === 0) boundViews.delete(element);
-  else boundViews.set(element, rest);
-}
+import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
 /** The owner of each trigger name an element holds: a name is held once per element. */
 const holders = new WeakMap<Element, Map<string, object>>();
-/** The slots waiting for a trigger, a motion or a built-in binder to be defined. */
-const waiting = new Set<Slot>();
-/** Whether `retryWaiting` is subscribed to the definitions: `addWaiting` subscribes it at the first wait. */
-let subscribed = false;
-
-/**
- * Makes a slot wait: the only place that adds to `waiting`. The first wait subscribes `retryWaiting` to the definitions of triggers and of
- * motions, first among their listeners, so that a listener of the public lists finds the waiting attachments bound. A definition made
- * before this call is read by the slot itself, in the same synchronous call, so no definition falls between the two.
- * @param slot - The slot that waits.
- */
-function addWaiting(slot: Slot): void {
-  if (!subscribed) {
-    subscribed = true;
-    onTriggerDefinedFirst(retryWaiting);
-    onMotionDefinedFirst(retryWaiting);
-  }
-  waiting.add(slot);
-}
 
 /** The record of one trigger of an attachment: the value it was given, and its binding once it is bound. */
 interface Slot {
@@ -163,46 +96,6 @@ interface Slot {
 interface Sources {
   readonly reading: MotionReading | undefined;
   readonly exit: MotionReading | 'none' | undefined;
-}
-
-/**
- * Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined
- * trigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be
- * defined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.
- * @param name - The built-in trigger.
- * @param trigger - Its trigger: a state or a driver.
- */
-export function registerBuiltInTrigger(
-  name: string,
-  trigger: StateTrigger | DriverTrigger,
-): void {
-  if (!isReservedTriggerName(name))
-    throw new TypeError(
-      `"${name}" is not a name reserved for a built-in trigger`,
-    );
-  if (resolveTrigger(name) !== undefined)
-    throw new TypeError(`Trigger name "${name}" is already defined`);
-  addBuiltIn(name, trigger);
-  retryWaiting();
-}
-
-/**
- * Registers the binder of a built-in trigger of a lazy entry, such as `loop` from the drivers entry. A registration made here is found before
- * the engine's own table of binders (`trigger-definitions.ts`), and the last registration of a name wins. An attachment that names the
- * trigger binds once it is registered, and the attachments waiting for it bind now.
- * @param name - The built-in trigger.
- * @param binder - Its binder.
- */
-export function registerBuiltInBinder(
-  name: string,
-  binder: BuiltInBinder,
-): void {
-  if (!isReservedTriggerName(name))
-    throw new TypeError(
-      `"${name}" is not a name reserved for a built-in trigger`,
-    );
-  addBinder(name, binder);
-  retryWaiting();
 }
 
 /**
@@ -284,7 +177,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       !presentWanted &&
       presence !== undefined &&
       presence.bound === undefined &&
-      waiting.has(presence)
+      isWaiting(presence)
     ) {
       if (absent === undefined)
         absent = holdAbsent(
@@ -336,7 +229,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (detached || slot.failed || !live) return;
     if (slot.bound !== undefined) return reviseBound(slot);
     // The slot waits only while this attempt finds something to wait for: `waitFor` puts it back, and every other outcome leaves it out.
-    waiting.delete(slot);
+    stopWaiting(slot);
     const definition = definitionOf(slot.name);
     if (definition === undefined) {
       // A reserved name is reported and not waited for: no trigger can be defined under it.
@@ -482,7 +375,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       releaseSlot(slot);
       return;
     }
-    waiting.delete(slot);
+    stopWaiting(slot);
     slot.reading = read.reading;
     slot.exitReading = read.exit;
     refresh(slot);
@@ -585,7 +478,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   /** Stops a slot's trigger at once: its claims end, its name is freed, and the kind it takes is given back, bound or still waiting. */
   function detachSlot(slot: Slot): void {
     settleArrival(slot);
-    waiting.delete(slot);
+    stopWaiting(slot);
     const bound = slot.bound;
     if (bound !== undefined) {
       slot.bound = undefined;
@@ -609,7 +502,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   /** Releases a slot's trigger: its claims go back with their return, which `detach` cancels if it is still running. */
   function releaseSlot(slot: Slot): void {
     settleArrival(slot);
-    waiting.delete(slot);
+    stopWaiting(slot);
     const bound = slot.bound;
     if (bound === undefined) return;
     slot.bound = undefined;
@@ -798,7 +691,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (presence.bound !== undefined)
       return presentBound(presence, present) ?? Promise.resolve('finished');
     // A presence whose motion has not landed takes the call when it binds; the call it supersedes is cancelled.
-    if (!waiting.has(presence)) return Promise.resolve('finished');
+    if (!isWaiting(presence)) return Promise.resolve('finished');
     settleArrival(presence);
     return new Promise<'finished' | 'cancelled'>((resolve) => {
       presence.arrival = resolve;
@@ -892,7 +785,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     }
     const awaitsMotion =
       slot !== undefined &&
-      waiting.has(slot) &&
+      isWaiting(slot) &&
       slot.motion !== undefined &&
       readingOf(slot.motion) === undefined;
     reportOnce(
@@ -1004,12 +897,4 @@ function holdersOf(element: Element): Map<string, object> {
     holders.set(element, held);
   }
   return held;
-}
-
-/**
- * Calls each waiting slot again: a trigger, a motion or a built-in binder was defined. `addWaiting` subscribes it, before the public
- * listeners of the definitions.
- */
-function retryWaiting(): void {
-  for (const slot of [...waiting]) slot.attempt();
 }

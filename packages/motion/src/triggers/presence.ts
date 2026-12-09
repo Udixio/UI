@@ -24,7 +24,7 @@ import {
   isHiddenDisplayHeld,
   releaseHiddenHold,
 } from '../hidden-presence.js';
-import { pinOutOfFlow } from '../pin.js';
+import { presenceFlow } from '../presence-flow.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
 import { playOnTarget, wholeOf } from '../target.js';
 import { CLAIM_LEVELS } from '../claims.js';
@@ -88,8 +88,8 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
   let held: MotionHandle | null = null;
   /** The exit that is playing, if any: while it plays, a hide is told to the layout when the exit ends, not before (spec §3.9). */
   let leaving: MotionHandle | null = null;
-  /** The element an exit with `flow: 'release'` took out of the flow, with the function that puts its inline styles back: set until it is shown again or removed. */
-  let pinned: { box: HTMLElement; restore: () => void } | undefined;
+  /** The out-of-flow exit of `flow: 'release'`: the box it took out of the flow, until the element is shown again or removed. */
+  const flow = presenceFlow();
   const stopWatchingPolicy = first.onReducedChange(() => {
     // The policy turning reduced seeks a play in progress to its end (spec §3.8).
     if (handle !== null && current.reducedCause() !== null) seekToEnd(handle);
@@ -195,7 +195,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     hold = undefined;
     held = null;
     abandonLeaving();
-    returnToFlow();
+    flow.restore();
     const previous = handle;
     const entry = playedMotion(
       element,
@@ -252,7 +252,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       return Promise.resolve('finished');
     }
     // The element leaves the flow as its exit starts, when the presence says so: its neighbours close the gap while it fades.
-    if (!atOnce) leaveFlow();
+    if (!atOnce) flow.leave(current);
     const played = play(exit, 'exit', 'hold', atOnce);
     handle = played;
     leaving = played;
@@ -289,33 +289,6 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     if (leaving === null) return;
     leaving = null;
     if (element.hasAttribute('hidden')) announce();
-  }
-
-  /**
-   * Takes the element out of the flow as its exit starts, when the presence says `flow: 'release'` (the out-of-flow exit of the old model):
-   * the element keeps its box where it stands, its neighbours close the gap while it fades. Under reduced motion it stays in the flow, as its
-   * exit plays in place then; a binding that is already out of the flow keeps its pin.
-   */
-  function leaveFlow(): void {
-    const box = current.box;
-    if (
-      pinned !== undefined ||
-      current.option<string>('flow') !== 'release' ||
-      current.reducedCause() !== null ||
-      !isHtmlElement(box)
-    )
-      return;
-    pinned = { box, restore: pinOutOfFlow(box) };
-    flushLayoutAround(box);
-  }
-
-  /** Puts the element back into the flow, if its exit took it out: its neighbours make room again. */
-  function returnToFlow(): void {
-    if (pinned === undefined) return;
-    const { box, restore } = pinned;
-    pinned = undefined;
-    restore();
-    if (box.isConnected) flushLayoutAround(box);
   }
 
   /** Shows or hides the element: resolves when its entry or its exit has ended, and never rejects. */
@@ -355,7 +328,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     hold = undefined;
     watchHidden.disconnect();
     releaseHiddenHold(element);
-    returnToFlow();
+    flow.restore();
     writePhase(element, null);
   }
 

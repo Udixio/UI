@@ -12,7 +12,7 @@
  *   external, gzipped at level 9. They are measured on the TypeScript source: Angular's decorators and Svelte's runes are
  *   not compiled by their own compilers, so an application's bundle can differ from these figures.
  *
- * - Tree-shaking (treeShaking, plainPage): the seven scenarios of scripts/tree-shake-bundle.mjs bundled by each of the four
+ * - Tree-shaking (treeShaking, plainPage): the six scenarios of scripts/tree-shake-bundle.mjs bundled by each of the four
  *   bundlers from the default build, each gzipped, and the plain page: the files its three mapped entries load at once, as
  *   requests, bytes and gzipped bytes. The scenarios are the measure of spec §7.6; they are read here and gate nothing.
  *

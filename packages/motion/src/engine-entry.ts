@@ -23,11 +23,11 @@ export {
   toWaapiKeyframes,
 } from './keyframes.js';
 export { dispatchMotionEnd, dispatchMotionStart } from './events.js';
+export { attachedViewsOf } from './attached-views.js';
 export {
-  attachedViewsOf,
   registerBuiltInTrigger,
   registerBuiltInBinder,
-} from './attachment.js';
+} from './attachment-waiting.js';
 export {
   BUILT_IN_FACTS,
   DEFINED_TRIGGER_FACTS,

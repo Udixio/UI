@@ -660,9 +660,10 @@ test('the main entry reaches the text module only through a dynamic import, and 
     );
     for (const code of sources) {
       assert.doesNotMatch(code, staticImport);
+      // The core reads the names of the split's nodes (box.ts skips them in its walk): only the split writes them.
       assert.doesNotMatch(
         code,
-        /data-udx-piece|data-udx-split-source|data-udx-line-word|splitText: /,
+        /data-udx-piece|setAttribute\(["`]data-udx-split-source|data-udx-line-word|splitText: /,
       );
     }
   }
@@ -690,7 +691,7 @@ test('the text entry imports only shared chunks, and the core holds none of the 
   for (const code of await staticClosure('dist/index.js')) {
     assert.doesNotMatch(
       code,
-      /data-udx-piece|data-udx-split-source|data-udx-line-word|function textRanks|function splitPieces/,
+      /data-udx-piece|setAttribute\(["`]data-udx-split-source|data-udx-line-word|function textRanks|function splitPieces/,
     );
   }
 });

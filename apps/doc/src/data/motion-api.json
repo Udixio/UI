@@ -2673,7 +2673,7 @@
         "@udixio/motion"
       ],
       "name": "AttachedView",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attached-views.ts",
       "kind": "interface",
       "signatures": [
         "interface AttachedView"
@@ -2727,7 +2727,7 @@
         "@udixio/motion/engine"
       ],
       "name": "attachedViewsOf",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attached-views.ts",
       "kind": "function",
       "signatures": [
         "attachedViewsOf(element: Element): readonly AttachedView[]"
@@ -6721,10 +6721,10 @@
       "source": "packages/motion/src/ignored-report.ts",
       "kind": "type",
       "signatures": [
-        "type IgnoredReason = 'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'"
+        "type IgnoredReason = 'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'variable-names-no-motion'"
       ],
-      "type": "'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'",
-      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
+      "type": "'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'variable-names-no-motion'",
+      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -11960,7 +11960,7 @@
         "@udixio/motion/engine"
       ],
       "name": "registerBuiltInBinder",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attachment-waiting.ts",
       "kind": "function",
       "signatures": [
         "registerBuiltInBinder(name: string, binder: BuiltInBinder): void"
@@ -12000,7 +12000,7 @@
         "@udixio/motion/engine"
       ],
       "name": "registerBuiltInTrigger",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attachment-waiting.ts",
       "kind": "function",
       "signatures": [
         "registerBuiltInTrigger(name: string, trigger: StateTrigger | DriverTrigger): void"

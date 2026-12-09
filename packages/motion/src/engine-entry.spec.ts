@@ -6,7 +6,7 @@ import {
   compareClaims,
   handBackAim,
 } from './claims.js';
-import { registerBuiltInTrigger } from './attachment.js';
+import { registerBuiltInTrigger } from './attachment-waiting.js';
 import { readMotion } from './read-motion.js';
 import { defineTrigger } from './trigger.js';
 import * as main from './index.js';
