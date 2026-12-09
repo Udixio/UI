@@ -237,7 +237,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const waits = new Map<unknown, ReturnType<typeof deferredHandle>>();
   /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
   let presentWanted = record.description.present ?? true;
-  /** Whether the presence was set absent after it was shown, and not shown since: a presence that waited then leaves with its exit (`exitOnBind`). */
+  /** Whether the presence owes its exit: it was set absent after it was shown, and no bind has paid that exit yet (`exitOnBind`). */
   let leftShown = false;
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
@@ -403,6 +403,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     // The started trigger is recorded before its kind is refreshed: a refresh that throws releases it, below.
     slot.last = trigger;
     slot.bound = { trigger, binding: bindingOf(slot) };
+    // The bind pays the exit a presence owed while it waited (`exitOnBind`): a later bind of the same slot owes none.
+    if (slot.name === 'presence') leftShown = false;
     // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
     if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
       // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
