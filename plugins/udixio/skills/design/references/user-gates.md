@@ -13,7 +13,7 @@ The user holds the facts of their business, spends none of them unprompted, and 
 
 **Rounds.** One message per round, at most 7 short questions each. What their request, their site or a document they pasted already answers is written to `plan.md` and not asked again.
 
-- **Round one**, in this order: what they already have, when they mentioned it; what the request left unsaid of what they sell and to whom; the buyer's problems; what changes for the buyer; the first doubts, as choices to rank; the proof they hold and the proof they can show, as one question (a line per doubt, a line per thing sold, and what a customer who compared said when choosing them); how customers start. Then the identity and the movement questions, only where not already known; past 7, these two wait for round two.
+- **Round one**, in this order: what they already have, when they mentioned it; what the request left unsaid of what they sell and to whom; the buyer's problems; what changes for the buyer; the first doubts, as choices to rank; the proof they hold, the proof they can show and the media they hold of it, as one question (a line per doubt, a line per thing sold, and what a customer who compared said when choosing them); how customers start. Then the identity and the movement questions, only where not already known; past 7, these two wait for round two.
 - **Round two**, only when round one left something thin: what is thin, asked once more as choices, and the voice references. No third round: what is still missing takes its label, and the writing starts (step 2).
 
 What step 1 must find:
@@ -24,7 +24,7 @@ What step 1 must find:
 - **What changes for the buyer** with each thing sold, in the buyer's words ("with it I no longer ...").
 - **The visitor's first doubts, in order**: those of a buyer of this trade, worked out before asking. The usual ones, as examples: who else uses it, does it do what I need, is it safe or reliable, what does it cost, how long before it works. They rank them; the first two are the page's first doubts.
 - **The proof the company holds** for each doubt: figures it gives when it sells face to face, customers who agreed to be named and what changed for them, guarantees or certifications, existing material they can paste (whatever they already hand to a prospect). Ask "what do you hold", never "what do you want on the page".
-- **The proof they can show**, for each thing sold: what the company shows a prospect to prove it (what they would point at: a part of the product, a before and after, a place, a moment). Ask it with an example from their trade: a page that claims without showing is believed less. Skipped, not thin, or when you work alone, it is not asked again and becomes a choice: the view you would show, `chosen for you`, with fictional data marked as sample. It feeds "what is shown" in the content file.
+- **The proof they can show**, for each thing sold: what the company shows a prospect to prove it (what they would point at: a part of the product, a before and after, a place, a moment), and the media it holds of it, sent as files, or as links to what is theirs: photographs, films, captures of the product, the logos of the customers it may name. Ask it with an example from their trade: a page that claims without showing is believed less. A medium they do not hold or skip is not asked again: it goes to the missing-facts choices below, named by what it must show, and the view you would show rests on that choice. Skipped, not thin, or when you work alone, it is not asked again and becomes a choice: the view you would show, `chosen for you`, with fictional data marked as sample. It feeds "what is shown" in the content file.
 - **Why them rather than a competitor**, as a fact they hold: what a customer who compared said when choosing them. The claim the page proves is written from it in step 2, as an angle; never state a superiority they did not confirm.
 - **How customers start**: the steps from the lightest commitment to the heaviest, and which one most take. The one thing a visitor must do on the page is one of them, or a lighter one the user names; it is a choice: not named, you choose it, `chosen for you`.
 - **The voice**: a site whose voice they would sign and one they would refuse, and the words the company never uses, if any: no answer there never keeps the step open. The headings themselves are step 2's work.
@@ -39,13 +39,13 @@ In the message of step 2, propose two or three really different directions, and 
 
 ## Missing facts (step 2)
 
-List, by group, the company facts step 1 asked for and did not get (figures, customer names, testimonials, prices, certifications). Per group, they choose:
+List, by group, the company facts step 1 asked for and did not get (figures, customer names, testimonials, prices, certifications), and the media a `Shown` line needs and they did not give, each named by what it must show ("a photograph of the dish as it is served"). Per group, they choose:
 
-1. give the real values now;
-2. clearly fictional sample values for now, listed for replacement before publishing;
+1. give the real values or files now;
+2. clearly fictional sample values, or free-licence pictures (SKILL.md, Sample content), for now, listed for replacement before publishing;
 3. leave that part out until the values exist.
 
-Recommend one option per group and say why. With no answer: option 2 for illustrative content (sample customers, the data shown in a view), option 3 for facts about the company itself. A section left without its facts shrinks to a line or a link inside another section. A doubt left without proof is said, never filled. When what is left out answers one of the visitor's first doubts, the content gate says what the page loses. The report names that doubt as unanswered. A doubt answered only by sample values counts as unanswered until real ones replace them.
+Recommend one option per group and say why. With no answer: option 2 for illustrative content (sample customers, the data shown in a view, a picture of a kind of object or of a situation), option 3 for facts about the company itself and for the pictures that would show them (its own product, place, people or result). A customer's logo is never stood in for: their name is set in text. A section left without its facts shrinks to a line or a link inside another section. A doubt left without proof is said, never filled. When what is left out answers one of the visitor's first doubts, the content gate says what the page loses. The report names that doubt as unanswered. A doubt answered only by sample values counts as unanswered until real ones replace them.
 
 ## The gates
 

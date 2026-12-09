@@ -18,7 +18,7 @@ Status: draft <n>, <what you wait for> | agreed on <date> | not shown to the use
 Heading:   <the one kept>          (the first screen: the three that survived)
 Text:      <every sentence, as it will be on the page>
 Action:    <the label, and what happens next>
-Shown:     <the view: what is in it, its sample data marked as sample>
+Shown:     <the view: what is in it, its medium and where it comes from (their file; or missing, then as they chose: a stand-in to replace, or left out), its sample data marked as sample>
 Moves:     <what the visitor watches happen, in plain words; "nothing" when nothing does>
 Rests on:  <the fact of theirs each claim uses; `sample` or `none yet` where there is none>
 Question:  <only where they must decide>
