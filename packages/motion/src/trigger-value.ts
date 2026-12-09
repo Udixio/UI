@@ -2,6 +2,7 @@
 // The engine parses and compares the values through this module, so that the bindings of `attachment.ts` stay about the slots they hold.
 import { builtInFactsOf } from './built-in-triggers.js';
 import type { MotionSource } from './define-motion.js';
+import { REMOVED_FIELDS } from './motion-spec.js';
 import { readMotion } from './read-motion.js';
 
 /** A trigger's value, parsed: its motion (a presence's entry), its exit (a presence's, else undefined), and its options. */
@@ -47,9 +48,16 @@ export function parseOf(name: string, value: unknown): Parsed {
   return { motion: value as MotionSource, exit: undefined, options: {} };
 }
 
+/** The keys that make a presence's value a motion: a spec's keys, and the fields a spec does not take. `exit` is the presence's own option. */
+const MOTION_MARKS: readonly string[] = [
+  'keyframes',
+  'spec',
+  ...REMOVED_FIELDS.filter((field) => field !== 'exit'),
+];
+
 /**
- * A presence's value: `{ enter, exit }` with its options, unless it is a motion itself. A motion has a `verb` (a legacy spec), `keyframes`
- * (a spec without a verb) or `spec` (a definition).
+ * A presence's value: `{ enter, exit }` with its options, unless it is a motion itself. A motion has `keyframes` (a spec), `spec` (a
+ * definition), or a field a spec does not take, so that it is read and refused with that field as its reason.
  * @param value - The value of the presence.
  * @returns The parsed value.
  */
@@ -57,7 +65,7 @@ function parsePresenceOf(value: unknown): Parsed {
   if (
     typeof value === 'object' &&
     value !== null &&
-    !('verb' in value || 'keyframes' in value || 'spec' in value)
+    !MOTION_MARKS.some((mark) => mark in value)
   ) {
     const { enter, exit, ...options } = value as {
       enter?: MotionSource;

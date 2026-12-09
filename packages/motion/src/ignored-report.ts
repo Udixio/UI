@@ -1,4 +1,4 @@
-import type { MotionKind } from './define-motion.js';
+import type { TriggerKind } from './built-in-triggers.js';
 // The development reports of a motion that an element leaves out. Shared by the old bindings (slots.ts) and the attachments of the engine
 // (attachment.ts), so that both report it the same way: once per element and reason, on console.error.
 
@@ -61,7 +61,7 @@ export function reportNoBox(
 }
 
 /** A kind with its article, as a message says it: "a presence", "an emphasis". */
-const withArticle = (kind: MotionKind): string =>
+const withArticle = (kind: TriggerKind): string =>
   `${kind.startsWith('e') ? 'an' : 'a'} ${kind}`;
 
 /**
@@ -76,7 +76,7 @@ export function reportReserved(
   target: Element,
   ignored: string,
   owner: string,
-  kind: MotionKind,
+  kind: TriggerKind,
 ): void {
   reportIgnored(
     target,

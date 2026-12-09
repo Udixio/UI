@@ -31,7 +31,7 @@ export type {
   SpringSupport,
   ResolvedSpring,
 } from './tokens.js';
-export type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
+export type { SpringRef, ReducedRender } from './motion-spec.js';
 export {
   defineMotion,
   defineShared,
@@ -39,21 +39,14 @@ export {
   resolveMotion,
   onMotionDefined,
   validateMotionSpec,
-  validateVerblessSpec,
   definedMotions,
-  isPresenceVerb,
-  isVerbless,
-  kindOf,
   contentKeyOf,
 } from './define-motion.js';
 export type {
   MotionSpec,
-  LegacySpec,
-  VerblessSpec,
   MotionSource,
   MotionReading,
   MotionRef,
-  MotionKind,
   MotionName,
   MotionRegistry,
 } from './define-motion.js';

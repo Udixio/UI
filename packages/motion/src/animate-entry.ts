@@ -4,7 +4,6 @@
 export { animateStyle } from './animate.js';
 // A component that animates its own element reserves the kind it holds there, so that a motion of that kind is not bound on it.
 export { reserveMotion } from './slots.js';
-export type { MotionKind } from './define-motion.js';
 export type { AnimateStyleOptions, StyleKeyframe } from './animate.js';
 export { composeHandles } from './compose.js';
 export { staggerCap, staggerDelay, staggerStep } from './stagger.js';

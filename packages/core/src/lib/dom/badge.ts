@@ -2,7 +2,7 @@ import {
   attach,
   seekToEnd,
   type Attachment,
-  type VerblessSpec,
+  type MotionSpec,
 } from '@udixio/motion';
 import { motionPolicy } from '@udixio/motion/policy';
 import type { BadgeMotion } from '../interfaces/badge.interface.js';
@@ -105,7 +105,7 @@ export function createBadgeAnchorController({
 }
 
 /** The badge's show-hide motion: from nothing (faded, scaled to 0) to its full size. */
-export const badgeVisibility: VerblessSpec = {
+export const badgeVisibility: MotionSpec = {
   keyframes: [
     { opacity: 0, scale: 0 },
     { opacity: 1, scale: 1 },
@@ -141,7 +141,7 @@ export function createBadgeTransitionController({
   motion: badgeMotion,
   reducedMotion = () => false,
 }: BadgeTransitionOptions): BadgeTransitionController {
-  const spec: VerblessSpec =
+  const spec: MotionSpec =
     badgeMotion?.timing === undefined
       ? badgeVisibility
       : { ...badgeVisibility, timing: badgeMotion.timing };

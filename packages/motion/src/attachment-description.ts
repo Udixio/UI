@@ -1,6 +1,10 @@
 // What an attachment was given, read (spec §3.2 to §3.4): its entries, its target, the value it gives each built-in trigger, the motion a
 // report names, and the reading of a motion it names. The engine in `attachment.ts` and the facade in `attach.ts` read it through here.
-import { BUILT_IN_TRIGGERS, builtInFactsOf } from './built-in-triggers.js';
+import {
+  APP_STATE_PREFIX,
+  BUILT_IN_TRIGGERS,
+  builtInFactsOf,
+} from './built-in-triggers.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { reportOnce } from './binders/shared.js';
 import { readMotion, type UnreadMotion } from './read-motion.js';
@@ -26,6 +30,31 @@ export function motionLabelOf(description: Attached): string {
     if (motion !== undefined) return nameOf(motion) ?? 'a motion spec';
   }
   return 'a motion spec';
+}
+
+/**
+ * The motion a trigger of a description plays, by name: the motion's name, `inline` for a spec given in the call, or null for a trigger
+ * that plays none (a layout, a driver). `inspect` reads it per trigger.
+ * @param what - The description of the attachment.
+ * @param name - The trigger: a built-in one, an app state (`state-<name>`), or a defined one.
+ * @returns The name, `inline`, or null.
+ */
+export function motionOfTrigger(what: Attached, name: string): string | null {
+  const value = valueOfTrigger(what, name);
+  if (value === undefined) return null;
+  const { motion } = parseOf(name, value);
+  if (motion === undefined) return null;
+  return nameOf(motion) ?? 'inline';
+}
+
+/** The value a trigger of a description gives: a built-in row, an app state's motion, or a defined trigger's value. */
+function valueOfTrigger(what: Attached, name: string): unknown {
+  if (builtInFactsOf(name) !== undefined) return builtInValueOf(what, name);
+  if (name.startsWith(APP_STATE_PREFIX))
+    return (what.states as Record<string, unknown> | undefined)?.[
+      name.slice(APP_STATE_PREFIX.length)
+    ];
+  return (what.triggers as Record<string, unknown> | undefined)?.[name];
 }
 
 /** The readings of the motions defined by name: one reading, so one frames array, per motion. */

@@ -1,8 +1,6 @@
 import { declaredBox } from './box.js';
 import type { MotionElement } from './contract.js';
 import {
-  isVerbless,
-  kindOf,
   resolveMotion,
   type MotionRef,
   type MotionSource,
@@ -142,26 +140,21 @@ export function holdAbsent(
 }
 
 /** What a list of motions bound on an element does with the rest phase that a server render marks on it (`data-motion-phase="rest"`). */
-export type PresenceMarkTaking = 'takes' | 'none' | 'waiting';
+export type PresenceMarkTaking = 'none' | 'waiting';
 
 function isRef(source: MotionSource): source is MotionRef {
   return typeof source === 'object' && 'name' in source && 'spec' in source;
 }
 
 /**
- * Whether a presence of a list of motions bound on `host` takes its rest phase. A server render marks a present element with
- * `data-motion-phase="rest"` so that its presence binds settled in the browser: the presence reads the phase, and owns it from then
- * on. A phase that no presence takes would stay on the element for good, and say that it holds a presence.
+ * Whether a list of motions bound on `host` waits for its rest phase, which a server render marks on it (`data-motion-phase="rest"`).
  *
- * - `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host has
- *   no box to give (`data-motion-box="none"`), a component reserves the presence on the host's box (`reserveMotion`), or a trigger of
- *   an attachment takes the kind (spec §5.1).
- * - `'takes'`: a defined motion of the list is a presence, and nothing refuses it.
- * - `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined.
+ * - `'none'`: the host has no box to give (`data-motion-box="none"`), a component reserves the presence on the host's box
+ *   (`reserveMotion`), a trigger of an attachment takes the kind (spec §5.1), or every name of the list is defined.
+ * - `'waiting'`: a name of the list is not defined yet: ask again once it is defined.
  *
  * The box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are
- * made in the browser: on the server neither is known, so a presence that a component will reserve reads `'takes'` there, and `'none'`
- * in the browser once it is reserved.
+ * made in the browser: on the server neither is known, so the answer there is the markup's alone.
  * @param host - The element the list is bound to: the element that carries the phase.
  * @param sources - The motions of the list, in order.
  * @param options - The `boxless` option of the binding.
@@ -185,8 +178,6 @@ export function presenceMarkTaking(
           ? source.spec
           : source;
     if (spec === undefined) waiting = true;
-    else if (!isVerbless(spec) && kindOf(spec.verb) === 'presence')
-      return 'takes';
   }
   return waiting ? 'waiting' : 'none';
 }

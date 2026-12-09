@@ -1,25 +1,23 @@
 // The reader of a motion for the new model (spec §3.1, "Reading a motion"). The core defines motions; the engine reads them into
 // what `attach` plays, or into an `UnreadMotion` when it cannot play one.
 import {
-  canonicalOf,
   contentKeyOf,
-  isVerbless,
   resolveMotion,
-  specIssuesOf,
+  validateMotionSpec,
   type MotionReading,
   type MotionRef,
   type MotionSource,
   type MotionSpec,
 } from './define-motion.js';
+import { canonicalOf } from './definition-store.js';
+import { REMOVED_FIELDS, type RemovedFieldPath } from './motion-spec.js';
 import { isRecord } from './record.js';
-import { motionManifestBase } from './manifest-contract.js';
 import {
   isMotionFrames,
   keyframeList,
   readKeyframes,
   type StyleKeyframe,
 } from './keyframes.js';
-import { readReducedWord, type ReducedForm } from './reduced-form.js';
 import type { Timing } from './tokens.js';
 
 /**
@@ -31,19 +29,15 @@ export interface TimingOverlay {
   readonly timingBy?: Readonly<Record<string, Timing>>;
 }
 
-/** A verb the new model refuses, as the manifest names it (`domains.refusedVerbs`): the reason of an unread motion of that verb is the verb. */
-type RefusedVerb = (typeof motionManifestBase.domains.refusedVerbs)[number];
+/** The paths of the fields that a motion spec does not take, as the validator names them. */
+const REMOVED_FIELD_PATHS: readonly string[] = REMOVED_FIELDS.map(
+  (field) => `/spec/${field}`,
+);
 
-/** Whether a verb is one the new model refuses. */
-function isRefusedVerb(verb: string): verb is RefusedVerb {
-  return (motionManifestBase.domains.refusedVerbs as readonly string[]).includes(verb);
+/** Whether a path is the path of a removed field. */
+function isRemovedFieldPath(path: string): path is RemovedFieldPath {
+  return REMOVED_FIELD_PATHS.includes(path);
 }
-
-/** What an unread motion of a refused verb says: the new model refuses each one, and names what to write instead. */
-const REFUSED_VERB_REASON: Readonly<Record<RefusedVerb, string>> = {
-  disappear:
-    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.',
-};
 
 /** A defined motion that the new model cannot play: it has no frames, and `reason` says why. */
 export interface UnreadMotion {
@@ -54,42 +48,29 @@ export interface UnreadMotion {
   /** Nothing to play. */
   readonly frames: null;
   /**
-   * `no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.
-   * A refused verb, such as `disappear`: the old verb, which the new model does not play; the reason is that verb. `invalid`: an inline spec that its validator refuses.
+   * `no-keyframes`: a spec with no keyframe. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.
+   * `invalid`: a spec its validator refuses. A spec that carries a field it does not take, such as `verb`, gives the path of that field.
    */
-  readonly reason: 'no-keyframes' | 'empty-keyframe' | 'invalid' | RefusedVerb;
+  readonly reason:
+    'no-keyframes' | 'empty-keyframe' | 'invalid' | RemovedFieldPath;
   /** The issues of an invalid spec, as `path: code`: present for the reason `invalid` only. */
   readonly issues?: readonly string[];
 }
 
-/** The keyframes of a spec as a list; none for a layout motion, which has no keyframes. */
+/** The keyframes of a spec as a list; none when it has none. */
 function framesOf(
   keyframes: StyleKeyframe | readonly StyleKeyframe[] | undefined,
 ): readonly StyleKeyframe[] {
   return keyframes === undefined ? [] : keyframeList(keyframes);
 }
 
-/** The reduced form of a spec: a spec without a verb as written, a spec with one with its old word read as the new one. */
-function reducedOf(spec: Readonly<MotionSpec>): ReducedForm | undefined {
-  if (isVerbless(spec)) return spec.reduced;
-  return typeof spec.reduced === 'string'
-    ? readReducedWord(spec.reduced)
-    : undefined;
-}
-
 /**
- * The spec with the timing of a call, for a spec without a verb: the timing the validator reads. An option wins over the same key of the
- * spec. A spec with a verb keeps its own timing here, and the reading takes the call's timing over it (`playRead`).
- * A value that is not an object is returned as it is: the validator reads it unread.
- * @param spec - The spec, as written.
- * @param overlay - The timing of the call; a key it does not give keeps the spec's own.
- * @returns The spec with the timing of the call.
+ * Whether a spec gives a timing, and so changes when a call adds one: only then is the spec validated again.
+ * @param overlay - The timing of the call.
+ * @returns Whether the call gives a timing.
  */
-function withTiming(
-  spec: Readonly<MotionSpec>,
-  overlay: TimingOverlay,
-): Readonly<MotionSpec> {
-  return isRecord(spec) && isVerbless(spec) ? { ...spec, ...overlay } : spec;
+function changesSpec(overlay: TimingOverlay): boolean {
+  return overlay.timing !== undefined || overlay.timingBy !== undefined;
 }
 
 /** An unread motion: its name and key, and the reason it has nothing to play. */
@@ -115,7 +96,8 @@ export function unreadSubjectOf(read: UnreadMotion): string {
  * @returns The reason, as a sentence in lower case.
  */
 export function unreadReasonOf(read: UnreadMotion): string {
-  if (isRefusedVerb(read.reason)) return REFUSED_VERB_REASON[read.reason];
+  if (isRemovedFieldPath(read.reason))
+    return `it carries "${read.reason.slice('/spec/'.length)}", a field that a motion spec does not take: a motion has its keyframes and its timing, and its trigger is given to attach.`;
   switch (read.reason) {
     case 'invalid':
       return `it is invalid (${(read.issues ?? []).join('; ')}).`;
@@ -126,26 +108,38 @@ export function unreadReasonOf(read: UnreadMotion): string {
   }
 }
 
-/** The unread motion of a spec that its validator refuses: its name if it is defined, and its key is its issues. */
+/** The path of the first removed field among the issues of a spec, if it has one. */
+function removedFieldOf(
+  issues: readonly string[],
+): RemovedFieldPath | undefined {
+  for (const issue of issues) {
+    const path = issue.slice(0, issue.indexOf(':'));
+    if (isRemovedFieldPath(path)) return path;
+  }
+  return undefined;
+}
+
+/**
+ * The unread motion of a spec that its validator refuses: a removed field is the reason, any other issue makes it `invalid`.
+ * @param issues - The issues of the spec.
+ * @param name - The name the spec is defined with, if it is.
+ * @returns The unread motion.
+ */
 function invalidUnread(issues: readonly string[], name?: string): UnreadMotion {
+  const removed = removedFieldOf(issues);
   const read: UnreadMotion = {
     ...(name !== undefined && { name }),
     key: `invalid:${issues.join('; ')}`,
     frames: null,
-    reason: 'invalid',
-    issues: Object.freeze([...issues]),
+    reason: removed ?? 'invalid',
+    ...(removed === undefined && { issues: Object.freeze([...issues]) }),
   };
   return Object.freeze(read);
 }
 
-/** Whether a call gives a timing, which changes a spec without a verb: only then is the spec validated again. */
-function changesSpec(overlay: TimingOverlay): boolean {
-  return overlay.timing !== undefined || overlay.timingBy !== undefined;
-}
-
 /**
- * The reading of a defined spec under the timing of a call. A call that changes a spec without a verb validates the merged spec, as an
- * inline spec is validated: a keyframe easing under a spring, or a bad timingBy, is an unread motion, never a throw.
+ * The reading of a defined spec under the timing of a call. A call that changes a spec validates the merged spec, as an inline spec is
+ * validated: a keyframe easing under a spring, or a bad timingBy, is an unread motion, never a throw.
  * @param spec - The defined spec, as it was defined.
  * @param name - The name the spec is defined with.
  * @param overlay - The timing of the call.
@@ -156,12 +150,26 @@ function readDefined(
   name: string,
   overlay: TimingOverlay,
 ): MotionReading | UnreadMotion {
-  if (!isVerbless(spec) || !changesSpec(overlay)) return readSpec(spec, name);
+  if (!changesSpec(overlay)) return readSpec(spec, name);
   const merged = withTiming(spec, overlay);
-  const issues = specIssuesOf(merged);
+  const issues = validateMotionSpec(merged);
   return issues.length > 0
     ? invalidUnread(issues, name)
     : readSpec(canonicalOf(merged), name);
+}
+
+/**
+ * The spec with the timing of a call: an option wins over the same key of the spec. A value that is not an object is returned as it
+ * is: the validator reads it unread.
+ * @param spec - The spec, as written.
+ * @param overlay - The timing of the call; a key it does not give keeps the spec's own.
+ * @returns The spec with the timing of the call.
+ */
+function withTiming(
+  spec: Readonly<MotionSpec>,
+  overlay: TimingOverlay,
+): Readonly<MotionSpec> {
+  return isRecord(spec) ? { ...spec, ...overlay } : spec;
 }
 
 /** The reading of a validated spec, under the name it is defined with, if any: a motion the new model cannot play is unread. */
@@ -171,24 +179,18 @@ function readSpec(
 ): MotionReading | UnreadMotion {
   const key = contentKeyOf(spec);
   const named = { ...(name !== undefined && { name }), key };
-  if (!isVerbless(spec) && isRefusedVerb(spec.verb))
-    return unread(named, spec.verb);
   const frames = framesOf(spec.keyframes);
   if (frames.length === 0) return unread(named, 'no-keyframes');
   if (!isMotionFrames(frames)) return unread(named, 'empty-keyframe');
-  const reduced = reducedOf(spec);
   return Object.freeze({
     ...named,
     frames: readKeyframes(frames),
     ...(spec.timing !== undefined && { timing: spec.timing }),
-    ...(isVerbless(spec) &&
-      spec.timingBy !== undefined && { timingBy: spec.timingBy }),
-    ...(isVerbless(spec) &&
-      spec.iterations !== undefined && { iterations: spec.iterations }),
-    ...(isVerbless(spec) &&
-      spec.alternate !== undefined && { alternate: spec.alternate }),
-    delay: isVerbless(spec) ? (spec.delay ?? 0) : 0,
-    ...(reduced !== undefined && { reduced }),
+    ...(spec.timingBy !== undefined && { timingBy: spec.timingBy }),
+    ...(spec.iterations !== undefined && { iterations: spec.iterations }),
+    ...(spec.alternate !== undefined && { alternate: spec.alternate }),
+    delay: spec.delay ?? 0,
+    ...(spec.reduced !== undefined && { reduced: spec.reduced }),
   });
 }
 
@@ -217,11 +219,10 @@ export function readNamedMotion(
 }
 
 /**
- * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a
- * spec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid
- * one is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,
- * and is unread when its verb is refused (`disappear`). A motion left with nothing to play (a layout, or a keyframe that holds no property) is
- * an `UnreadMotion`, whole.
+ * Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a spec.
+ * A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid one is unread, with its
+ * issues, and is never thrown. A spec that carries a field it does not take (`verb`, `repeat`…) is unread with that field as its reason.
+ * A motion left with nothing to play (a keyframe that holds no property) is an `UnreadMotion`, whole.
  * @param source - The motion to read.
  * @param overlay - The timing of the call, which joins the spec before it is validated and read.
  * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
@@ -238,7 +239,7 @@ export function readMotion(
   if (isMotionRef(source))
     return readDefined(source.spec, source.name, overlay);
   const spec = withTiming(source, overlay);
-  const issues = specIssuesOf(spec);
+  const issues = validateMotionSpec(spec);
   if (issues.length > 0) return invalidUnread(issues);
   return readSpec(canonicalOf(spec), undefined);
 }

@@ -62,4 +62,12 @@ export const REMOVED_NAMES = Object.freeze([
   'dispatchMotionStart',
   'dispatchMotionEnd',
   'springEasing',
+  'LegacySpec',
+  'VerblessSpec',
+  'Verb',
+  'MotionKind',
+  'kindOf',
+  'isPresenceVerb',
+  'isVerbless',
+  'validateVerblessSpec',
 ]);

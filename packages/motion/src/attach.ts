@@ -3,15 +3,11 @@
 import type { ClaimRegistry } from './claims.js';
 import { cancelledHandle } from './compose.js';
 import type { LoopHandle, MotionElement, MotionHandle } from './contract.js';
-import type {
-  MotionKind,
-  MotionReading,
-  MotionSource,
-} from './define-motion.js';
+import type { MotionReading, MotionSource } from './define-motion.js';
 import { takenKinds } from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
 import { bindAttachment } from './attachment.js';
-import { builtInValueOf } from './attachment-description.js';
+import { builtInValueOf, motionOfTrigger } from './attachment-description.js';
 import { failedNamesOf } from './attachment-failures.js';
 import { hasBuiltInDefinition } from './trigger-definitions.js';
 import {
@@ -29,6 +25,7 @@ import {
   APP_STATE_PREFIX,
   BUILT_IN_TRIGGERS,
   builtInFactsOf,
+  type TriggerKind,
 } from './built-in-triggers.js';
 import type { SplitBy } from './text.js';
 import type { Timing } from './tokens.js';
@@ -511,6 +508,25 @@ export function triggerNamesOf(attachment: Attachment): readonly string[] {
 }
 
 /**
+ * The motion each trigger of an attachment plays, by trigger name (`motionOfTrigger`), in the order of `triggerNamesOf`. Empty once it is
+ * detached. `inspect` reads it.
+ * @param attachment - The attachment that `attach` returned.
+ * @returns Each trigger's motion: its name, `inline`, or null for a trigger that plays none.
+ */
+export function motionNamesOf(
+  attachment: Attachment,
+): ReadonlyMap<string, string | null> {
+  const made = madeOf.get(attachment);
+  if (made === undefined || made.detached) return new Map();
+  return new Map(
+    triggerNamesOf(attachment).map((name): [string, string | null] => [
+      name,
+      motionOfTrigger(made.description, name),
+    ]),
+  );
+}
+
+/**
  * The binding of a trigger on an element, looked through every attachment of the element.
  * @param element - The element.
  * @param trigger - The name of the trigger: a built-in one, or a defined one.
@@ -544,8 +560,8 @@ function removeAttachment(element: Element, owner: Attachment): void {
 function releaseKinds(
   element: Element,
   owner: Attachment,
-): Map<MotionKind, object> {
-  const kinds = takenKinds.get(element) ?? new Map<MotionKind, object>();
+): Map<TriggerKind, object> {
+  const kinds = takenKinds.get(element) ?? new Map<TriggerKind, object>();
   takenKinds.set(element, kinds);
   for (const [kind, holder] of kinds) if (holder === owner) kinds.delete(kind);
   return kinds;
