@@ -152,10 +152,10 @@ const result = await handle.finished; // 'finished', or 'cancelled' when cancel(
   <h2 id="variants">Variants</h2>
   <h3 id="draw-the-check-again">Draw the check again</h3>
   <ForFramework>
-    <p slot="html">Call <code>attachmentsOf(path)[0]?.play(&#123; trigger: 'inView' &#125;)</code>, from <code>@udixio/motion</code>: the check is drawn from nothing again.</p>
-    <p slot="react">Pass a <code>motionRef</code> to the <code>&lt;Motion&gt;</code>, and call <code>play(&#123; trigger: 'inView' &#125;)</code> on it: the check is drawn from nothing again.</p>
+    <p slot="html">Call <code>attachmentsOf(path)[0]?.play(&#123; trigger: 'in-view' &#125;)</code>, from <code>@udixio/motion</code>: the check is drawn from nothing again.</p>
+    <p slot="react">Pass a <code>motionRef</code> to the <code>&lt;Motion&gt;</code>, and call <code>play(&#123; trigger: 'in-view' &#125;)</code> on it: the check is drawn from nothing again.</p>
     <p slot="angular">Take the directive in a template reference, <code>#check="udxMotion"</code>, and call <code>check.play()</code>.</p>
-    <p slot="svelte">Take the path with <code>bind:this</code>, and call <code>attachmentsOf(path)[0]?.play(&#123; trigger: 'inView' &#125;)</code>, from <code>@udixio/motion</code>.</p>
+    <p slot="svelte">Take the path with <code>bind:this</code>, and call <code>attachmentsOf(path)[0]?.play(&#123; trigger: 'in-view' &#125;)</code>, from <code>@udixio/motion</code>.</p>
   </ForFramework>
 
   <h3 id="move-an-element-along-a-path">Move an element along a path</h3>

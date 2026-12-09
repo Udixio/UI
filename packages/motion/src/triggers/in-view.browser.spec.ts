@@ -387,6 +387,17 @@ it("play({ trigger: 'in-view' }) replays the motion from its first keyframe, in 
   expect(getComputedStyle(element).opacity).toBe('1');
 });
 
+it('F-6: a replay asked before the first in-view report of a repeating reveal out of view ends visible', async () => {
+  const element = item();
+  const attachment = attached(
+    attach(element, { inView: { motion: 'iv-rise', once: false } }),
+  );
+  attachment.play({ trigger: 'in-view' });
+  await played(element);
+  expect(getComputedStyle(element).opacity).toBe('1');
+  expect(element.style.opacity).toBe('');
+});
+
 it("play({ trigger: 'in-view' }) with once false holds the first keyframe again when the element next leaves", async () => {
   const element = item();
   scrollToTop(element);

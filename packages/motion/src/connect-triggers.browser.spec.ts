@@ -521,6 +521,28 @@ describe('the scanner of the trigger attributes', () => {
     await until(() => getBinding(el, 'presence')?.active === true);
   });
 
+  it('F8: a page that sets hidden on an HTML presence keeps the element displayed while its exit plays, then hides it, and shows it again once hidden is removed', async () => {
+    connect();
+    const el = markup(
+      '<p data-motion-presence="trig-rise" data-motion-presence-exit="trig-out">x</p>',
+    );
+    root.append(el);
+    await until(() => getBinding(el, 'presence')?.active === true);
+    await nextFrame();
+    el.setAttribute('hidden', '');
+    await nextFrame();
+    // As setPresentByHidden holds it: the exit plays on the element's own display, and the element is drawn until the exit has ended.
+    expect(getBinding(el, 'presence')?.active).toBe(false);
+    expect(getComputedStyle(el).display).not.toBe('none');
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+    await until(() => getComputedStyle(el).display === 'none');
+    expect(el.style.display).toBe('');
+    el.removeAttribute('hidden');
+    await until(() => getBinding(el, 'presence')?.active === true);
+    expect(getComputedStyle(el).display).not.toBe('none');
+    expect(el.getClientRects().length).toBeGreaterThan(0);
+  });
+
   it('a presence on a declared host with no box: its first child is the box, and hidden puts the state on the host and the pixels on the box', async () => {
     connect();
     const host = markup(
@@ -1272,6 +1294,25 @@ describe('the focus an exit or a swipe gives back (WCAG 2.4.3)', () => {
     await nextFrame();
     expect(el.hasAttribute('inert')).toBe(true);
     await leaving;
+  });
+
+  it('F8: a page that sets hidden on an HTML exit keeps focus inside until it leaves, then sets inert', async () => {
+    const el = presenceWith('#ct-no-such-target');
+    const inside = document.createElement('button');
+    el.append(inside);
+    root.append(el);
+    connect();
+    await until(() => attachmentsOf(el).length === 1);
+    inside.focus();
+    el.hidden = true;
+    // Two frames: the first runs before the rendering in which a hidden element loses its focus.
+    await nextFrame();
+    await nextFrame();
+    expect(document.activeElement).toBe(inside);
+    expect(el.hasAttribute('inert')).toBe(false);
+    inside.blur();
+    await nextFrame();
+    expect(el.hasAttribute('inert')).toBe(true);
   });
 
   it('reads data-motion-restore-focus when the exit starts, so an attribute set after connect is used', async () => {

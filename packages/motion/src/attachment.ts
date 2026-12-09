@@ -41,7 +41,7 @@ import {
   type StateTrigger,
 } from './trigger.js';
 import { builtInFactsOf } from './built-in-triggers.js';
-import { keyOf, parseOf } from './trigger-value.js';
+import { keyOf, nameOf, parseOf } from './trigger-value.js';
 import type {
   Attached,
   Attachment,
@@ -233,10 +233,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const ranks = new Map<string, number>();
   /** The handles of the returns of the triggers that `update` released: `detach` cancels the ones still running. */
   const returning = new Set<MotionHandle>();
-  /** The plays waiting for a name to be defined. */
-  const waits = new Set<ReturnType<typeof deferredHandle>>();
+  /** The plays waiting for a name to be defined, by name: a play asked again for the name replaces the one waiting (F-5). */
+  const waits = new Map<unknown, ReturnType<typeof deferredHandle>>();
   /** Whether the attachment is present, as its presence trigger is told: a trigger bound later reads it too. */
   let presentWanted = record.description.present ?? true;
+  /** Whether the presence was set absent after it was shown, and not shown since: a presence that waited then leaves with its exit (`exitOnBind`). */
+  let leftShown = false;
   let detached = false;
   /** Whether the first description is being applied: a trigger that an update adds after it is late (`late`). */
   let attaching = true;
@@ -251,6 +253,17 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function freeName(name: string): void {
     const held = holders.get(element);
     if (held?.get(name) === owner) held.delete(name);
+  }
+
+  /**
+   * Changes the presence of the attachment. Set absent after it was shown, a presence that waits for its motion leaves with its exit once
+   * the motion lands (`exitOnBind`); set present, it is shown again and the next absence is a new one.
+   * @param next - Whether the attachment is present from now on.
+   */
+  function changePresent(next: boolean): void {
+    if (next === presentWanted) return;
+    leftShown = !next;
+    presentWanted = next;
   }
 
   /** Makes a slot wait for the motion, the definition or the name it needs: it binds once they are all here. */
@@ -545,11 +558,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       ...runtimeOf(slot),
       present: () => presentWanted,
       shownByHand: () => {
-        presentWanted = true;
+        changePresent(true);
         syncHold();
       },
       enterOnAttach:
         !slot.waited && !slot.late && slot.options.enterOnAttach !== false,
+      exitOnBind: slot.waited && !slot.late && leftShown,
     };
   }
 
@@ -666,7 +680,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       if (!ranks.has(name)) ranks.set(name, ranks.size);
     const names = new Set(next.map((entry) => entry.name));
     const presentBefore = presentWanted;
-    presentWanted = what.present ?? presentWanted;
+    changePresent(what.present ?? presentWanted);
     for (const [name, slot] of slots) {
       if (names.has(name)) continue;
       slots.delete(name);
@@ -775,7 +789,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
 
   /** Shows or hides the element through the presence trigger: resolves when its entry or its exit has ended, and never rejects. */
   function setPresent(present: boolean): Promise<'finished' | 'cancelled'> {
-    presentWanted = present;
+    changePresent(present);
     syncHold();
     const presence = slots.get('presence');
     if (presence === undefined) return Promise.resolve('finished');
@@ -797,7 +811,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     boxWatcher = undefined;
     absent?.release();
     absent = undefined;
-    for (const waiting of [...waits]) waiting.handle.cancel();
+    for (const waiting of [...waits.values()]) waiting.handle.cancel();
     for (const slot of slots.values()) {
       forgetFailure(element, slot.name, owner);
       detachSlot(slot);
@@ -891,29 +905,32 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   }
 
   /**
-   * A name not defined yet: nothing is written, and the play starts when the name is defined. Cancelled first, it ends at once, and it
+   * A name not defined yet: nothing is written, and the play starts when the name is defined. A play asked again for the same name before
+   * it lands replaces the one waiting, which is cancelled, so that the motion plays once. Cancelled first, a play ends at once, and it
    * stops waiting for the name.
    */
   function playWhenDefined(
     what: MotionSource,
     atEnd: 'release' | 'keep',
   ): MotionHandle {
+    const key: unknown = nameOf(what) ?? what;
+    waits.get(key)?.handle.cancel();
     let stop = (): void => undefined;
     const waiting = deferredHandle(() => {
       stop();
-      waits.delete(waiting);
+      if (waits.get(key) === waiting) waits.delete(key);
     });
     stop = onMotionDefined(() => {
       const reading = readingOf(what);
       if (reading === undefined) return;
       stop();
-      waits.delete(waiting);
+      if (waits.get(key) === waiting) waits.delete(key);
       if (reading.frames === null) {
         reportUnread(element, 'manual', reading, development);
         waiting.handle.cancel();
       } else waiting.resolve(playReading(reading, atEnd));
     });
-    waits.add(waiting);
+    waits.set(key, waiting);
     return waiting.handle;
   }
 

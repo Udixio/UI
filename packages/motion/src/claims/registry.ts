@@ -21,7 +21,7 @@ import { playOn } from './play.js';
 import { driveOn } from './drive.js';
 import { externalOn } from './external.js';
 import { reconcileSplits } from './split-port.js';
-import { reportTransform } from './reports.js';
+import { reportNoAnimate, reportTransform } from './reports.js';
 
 /** The registries, by element. */
 const registries = new WeakMap<MotionElement, ClaimRegistry>();
@@ -80,12 +80,14 @@ function registryOf(element: MotionElement): ClaimRegistry {
     },
     play: (source, frames, plan, atEnd, options = {}) => {
       checkTransform(element, source, frames);
+      reportNoAnimate(element);
       return working(state, () =>
         playOn(state, source, frames, plan, atEnd, options, options.from),
       );
     },
     drive: (source, frames, timeline, range, period) => {
       checkTransform(element, source, frames);
+      reportNoAnimate(element);
       return working(state, () =>
         driveOn(state, source, frames, timeline, range, period),
       );

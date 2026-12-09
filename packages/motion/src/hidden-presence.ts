@@ -50,6 +50,35 @@ export function endHiddenExit(target: MotionElement, natural: string): void {
 }
 
 /**
+ * Holds the display an element has of its own while its `hidden` attribute is set, so that it stays displayed while its exit plays: the
+ * display is read with the attribute removed, and held inline, `!important`, in place of the author's inline value, which
+ * `releaseHiddenHold` or `endHiddenExit` gives back. The attribute keeps its value.
+ * @param target - The element, hidden or about to be.
+ * @returns The display the element has of its own.
+ */
+export function holdHiddenDisplay(target: MotionElement): string {
+  const attribute = target.getAttribute('hidden') ?? '';
+  target.removeAttribute('hidden');
+  const natural = getComputedStyle(target).display;
+  target.setAttribute('hidden', attribute);
+  holds.set(target, {
+    value: target.style.getPropertyValue('display'),
+    priority: target.style.getPropertyPriority('display'),
+  });
+  target.style.setProperty('display', natural, 'important');
+  return natural;
+}
+
+/**
+ * Whether the display of an element is held for an exit under `hidden` (`holdHiddenDisplay`), and not given back yet.
+ * @param target - The element.
+ * @returns True while the hold is there.
+ */
+export function isHiddenDisplayHeld(target: MotionElement): boolean {
+  return holds.has(target);
+}
+
+/**
  * Show or hide an element that stays in the DOM, through its `hidden` attribute, with the entry and the exit of its motions.
  * This is the rule of `connectMotion()`, which the framework adapters follow for `present` too.
  *
@@ -85,16 +114,8 @@ export function setPresentByHidden(
     if (isHtmlElement(target)) flushLayoutAround(target);
     return done;
   }
-  const attribute = target.getAttribute('hidden') ?? '';
-  target.removeAttribute('hidden');
-  const natural = getComputedStyle(target).display;
-  target.setAttribute('hidden', attribute);
-  const hold: Hold = {
-    value: target.style.getPropertyValue('display'),
-    priority: target.style.getPropertyPriority('display'),
-  };
-  holds.set(target, hold);
-  target.style.setProperty('display', natural, 'important');
+  const natural = holdHiddenDisplay(target);
+  const hold = holds.get(target);
   return settle(motions, false).then((result) => {
     if (result !== 'finished' || holds.get(target) !== hold) return result;
     endHiddenExit(target, natural);

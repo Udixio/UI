@@ -73,6 +73,25 @@ afterEach(async () => {
   await restoreLoads(LAYOUT);
   vi.restoreAllMocks();
 });
+it('F-7: development false: a split attach whose text entry fails reports nothing, and the text plays whole', async () => {
+  expect(textModule()).toBeUndefined();
+  await watchLoads(TEXT, 'all');
+  const el = element('Hello big world');
+  made.push(
+    attach(
+      el,
+      { presence: 'acl-rise', split: 'words' },
+      { development: false },
+    ),
+  );
+  expect(await until(async () => (await loadRequests(TEXT)) >= 1)).toBe(true);
+  await afterLoadCooldown();
+  expect(textModule()).toBeUndefined();
+  expect(warn).not.toHaveBeenCalled();
+  expect(await until(() => getComputedStyle(el).opacity === '1')).toBe(true);
+  expect(el.querySelector('[data-udx-split]')).toBeNull();
+});
+
 it('the text entry failing: a split attach reports it once and plays whole, and a later split attach plays whole without reporting it again', async () => {
   expect(textModule()).toBeUndefined();
   await afterLoadCooldown();

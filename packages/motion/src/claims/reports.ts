@@ -6,7 +6,7 @@ import {
   type Channel,
   type StyleKeyframe,
 } from '../keyframes.js';
-import { valuesNow } from '../player.js';
+import { canAnimate, valuesNow } from '../player.js';
 import { isHtmlElement, layoutEngine } from '../layout-loader.js';
 import {
   checkSources,
@@ -239,5 +239,26 @@ export function reportTransform(
     '[@udixio/motion] ' +
       source.name +
       ' writes transform on an element with a layout: the layout corrects translate and scale, not transform: use the shorthands.',
+  );
+}
+
+/** The elements reported in development for a play on an element that cannot animate: once per element. */
+const reportedNoAnimate = new WeakSet<MotionElement>();
+
+/**
+ * Development: reports once per element a play or a driver of the new model on an element without `Element.prototype.animate`: nothing
+ * animates there, and the motions played on it are written at their end, at once.
+ * @param element - The element the play is on.
+ */
+export function reportNoAnimate(element: MotionElement): void {
+  if (
+    !__MOTION_CHECKS__ ||
+    canAnimate(element) ||
+    reportedNoAnimate.has(element)
+  )
+    return;
+  reportedNoAnimate.add(element);
+  console.warn(
+    '[@udixio/motion] this element cannot animate (it has no Element.animate): the motions played on it are written at their end, at once.',
   );
 }
