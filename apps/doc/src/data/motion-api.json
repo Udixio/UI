@@ -4170,7 +4170,7 @@
       "source": "packages/motion/src/css-timing.ts",
       "kind": "function",
       "signatures": [
-        "cssTiming(timing: Timing): { duration: string; easing: string }"
+        "cssTiming(timing: Timing): { duration: string; easing: string; }"
       ],
       "params": [
         {
@@ -4182,10 +4182,10 @@
         }
       ],
       "returns": {
-        "type": "{ duration: string; easing: string }",
+        "type": "{ duration: string; easing: string; }",
         "description": "A CSS `duration` and `easing`, for a transition or an animation."
       },
-      "description": "The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the\n`--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the\nstylesheet is absent. A free spring is its settle time in milliseconds, rounded to 3 decimals, and its `linear()` easing, as `springEasing` gives them, so that a\ncomponent moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,\nso it is safe on the server.",
+      "description": "The CSS `transition-duration` and `transition-timing-function` of a motion timing, for a stylesheet. A spring token names the\n`--udx-motion-spring-*` custom properties of `motion.css`, with the official cubic-bezier fallback of the expressive scheme when the\nstylesheet is absent. A free spring is its settle time in milliseconds, rounded to 3 decimals, and its `linear()` easing, as the spring model gives them, so that a\ncomponent moves on the spring the model accepts. A curve is its duration in milliseconds and its CSS easing. Pure: it reads no document,\nso it is safe on the server.",
       "tags": {},
       "examples": [],
       "group": "play",
