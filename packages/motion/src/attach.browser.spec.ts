@@ -387,6 +387,26 @@ describe('attach: a presence that binds in its call, and the calls it takes', ()
     expect(el.hasAttribute('inert')).toBe(true);
   });
 
+  it('a presence bound again while absent holds at once: the exit it played when it bound is not replayed', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { presence: 'attach-rebound-leaves' }),
+    );
+    void attachment.setPresent(false);
+    defineMotion('attach-rebound-leaves', {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+    expect(await getBinding(el, 'presence')?.handle?.finished).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('0');
+    attachment.update({});
+    attachment.update({ presence: 'attach-rebound-leaves', present: false });
+    expect(
+      el.getAnimations().some((each) => each.playState === 'running'),
+    ).toBe(false);
+    expect(getComputedStyle(el).opacity).toBe('0');
+    expect(el.hasAttribute('inert')).toBe(true);
+  });
+
   it('a waiting presence that update removes, or that detach ends, releases the hold of its element', () => {
     const removed = element();
     const kept = attached(
