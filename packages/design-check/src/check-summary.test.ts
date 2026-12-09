@@ -238,3 +238,62 @@ describe('summarize: the agreement an accept entry carries', () => {
     );
   });
 });
+
+describe('summarize: the agreement and the reason of an entry, on one line', () => {
+  it('keys two entries that differ only by their agreed words apart: one line each', () => {
+    const stage = (name: string, agreed: string) => ({
+      name,
+      stderr: [],
+      findings: applyAccepted(
+        [
+          createFinding(
+            'WARN',
+            'views-alike',
+            'page',
+            '5 of the 5 views are panels of text',
+          ),
+        ],
+        [{ kind: 'views-alike', reason: 'a list of data cards', agreed }],
+      ),
+    });
+    const text = gate([
+      stage('probe every width light', 'yes, in the review'),
+      stage('look', 'yes, on the call'),
+    ]);
+    expect(text).toContain(
+      'accepted views-alike: 1 finding: a list of data cards (agreed: yes, in the review)',
+    );
+    expect(text).toContain(
+      'accepted views-alike: 1 finding: a list of data cards (agreed: yes, on the call)',
+    );
+  });
+
+  it('prints a reason and agreed words that hold line breaks on one line', () => {
+    const found = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'views-alike',
+          'page',
+          '5 of the 5 views are panels of text',
+        ),
+      ],
+      [
+        {
+          kind: 'views-alike',
+          reason: 'a list of data\n  cards',
+          agreed: 'yes,\nin the review',
+        },
+      ],
+    );
+    const text = gate([
+      { name: 'probe every width light', stderr: [], findings: found },
+    ]);
+    expect(text).toContain(
+      'accepted views-alike: 1 finding: a list of data cards (agreed: yes, in the review)',
+    );
+    expect(
+      text.filter((line) => line.startsWith('accepted views-alike')),
+    ).toHaveLength(1);
+  });
+});

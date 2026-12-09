@@ -109,10 +109,23 @@ function stagePieces(stage: StageReport, base: string | null): Piece[] {
   return pieces;
 }
 
+// An accept entry as the summary keys and prints it: its reason and its agreed words on one line, whatever their line breaks.
+const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+const summaryEntry = (entry: AcceptEntry): AcceptEntry => ({
+  ...entry,
+  reason: oneLine(entry.reason),
+  ...(entry.agreed === undefined ? {} : { agreed: oneLine(entry.agreed) }),
+});
+
 // The key of an accept entry. Each command reads the accept list itself, so one entry is another object in each stage's
-// findings: entries are told apart by what they say.
+// findings: entries are told apart by what they say, and by the words the user agreed to.
 function entryKey(entry: AcceptEntry): string {
-  return JSON.stringify([entry.kind, entry.where ?? null, entry.reason]);
+  return JSON.stringify([
+    entry.kind,
+    entry.where ?? null,
+    entry.reason,
+    entry.agreed ?? null,
+  ]);
 }
 
 // The accepted and silenced lines: one line per accept entry that took findings in this run, in the order the entries
@@ -125,8 +138,9 @@ function summaryPieces(stages: readonly StageReport[]): Piece[] {
     for (const finding of stage.findings) {
       if (finding.level !== 'INFO') continue;
       if (finding.kind === ACCEPTED_KIND) {
-        const entry = acceptingEntryOf(finding);
-        if (entry === undefined) continue;
+        const accepting = acceptingEntryOf(finding);
+        if (accepting === undefined) continue;
+        const entry = summaryEntry(accepting);
         const key = entryKey(entry);
         const count = (took.get(key)?.count ?? 0) + 1;
         took.set(key, { entry, count });

@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { FIRST_SCREEN_VIEW_KIND, VIEWS_ALIKE_KIND } from './finding';
 
 /** Where a project records how its pages are served: relative to the project directory. */
 export const DESIGN_CONFIG_PATH = '.udixio/design.json';
@@ -18,8 +19,8 @@ export const AGREED_PLACEHOLDER = '<what the user said, and when>';
  * the agent must not accept itself. An accept entry of one of them must carry "agreed" (see AcceptEntry).
  */
 export const USER_AGREED_KINDS: readonly string[] = [
-  'views-alike',
-  'first-screen-view-small',
+  VIEWS_ALIKE_KIND,
+  FIRST_SCREEN_VIEW_KIND,
 ];
 
 /**
@@ -96,7 +97,7 @@ function acceptEntries(value: unknown): AcceptEntry[] {
   if (!Array.isArray(value))
     throw new Error(
       DESIGN_CONFIG_PATH +
-        ': "accept" must be a list of { "kind", "where", "reason" } entries',
+        ': "accept" must be a list of { "kind", "where", "reason", "agreed" } entries',
     );
   return value.map((entry: unknown, index: number): AcceptEntry => {
     const name = DESIGN_CONFIG_PATH + ': accept[' + index + ']';
@@ -114,7 +115,7 @@ function acceptEntries(value: unknown): AcceptEntry[] {
       throw new Error(
         name + ' needs a "reason": say why the finding is accepted',
       );
-    if (record.reason === REASON_PLACEHOLDER)
+    if (record.reason.trim() === REASON_PLACEHOLDER)
       throw new Error(
         name + ' needs a "reason": write it in place of ' + REASON_PLACEHOLDER,
       );
@@ -129,11 +130,16 @@ function acceptEntries(value: unknown): AcceptEntry[] {
       (typeof agreed !== 'string' || agreed.trim() === '')
     )
       throw new Error(name + ' "agreed" must be a non-empty string');
-    if (agreed === AGREED_PLACEHOLDER)
+    if (typeof agreed === 'string' && agreed.trim() === AGREED_PLACEHOLDER)
       throw new Error(
         name +
           ' needs an "agreed": write what the user said, and when, in place of ' +
           AGREED_PLACEHOLDER,
+      );
+    if (typeof agreed === 'string' && agreed.trim() === record.reason.trim())
+      throw new Error(
+        name +
+          ' "agreed" repeats the reason: write what the user said, and when',
       );
     if (agreed === undefined && USER_AGREED_KINDS.includes(record.kind))
       throw new Error(
