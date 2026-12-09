@@ -17,7 +17,7 @@ export const VIEWS_ALIKE_MIN_SHARE = 0.75;
 export function viewsAlikeFinding(
   views: readonly ViewReading[],
 ): Finding | null {
-  const panels = views.filter((view) => !view.media);
+  const panels = views.filter((view) => !view.picture);
   const [first] = panels;
   if (
     first === undefined ||

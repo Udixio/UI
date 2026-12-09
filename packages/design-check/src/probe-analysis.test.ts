@@ -586,7 +586,7 @@ describe('pageFindings', () => {
     Array.from({ length: count }, (_, index) => ({
       selector: 'div.card',
       section: index + 1,
-      media: false,
+      picture: false,
     }));
 
   it('raises views-alike once, at the first width that raises it, and names no width', () => {

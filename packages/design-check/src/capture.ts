@@ -126,6 +126,29 @@ export async function scrollThroughPage(
   await page.evaluate(() => window.scrollTo(0, 0));
 }
 
+// The longest wait for the images of a page to complete (loaded, or failed to load), in milliseconds.
+export const IMAGES_MAX_WAIT_MS = 10000;
+
+/**
+ * Waits, for at most timeoutMs, until every image of the page is complete. Resolves whether they all are: an image still
+ * loading after the bound is left as it is, and the read of the page goes on.
+ */
+export async function waitForImages(
+  page: Page,
+  timeoutMs: number = IMAGES_MAX_WAIT_MS,
+): Promise<boolean> {
+  return page
+    .waitForFunction(
+      () => [...document.images].every((image) => image.complete),
+      undefined,
+      { timeout: timeoutMs },
+    )
+    .then(
+      () => true,
+      () => false,
+    );
+}
+
 /** An error the page raised: a console error or an exception, with the capture it came in. */
 export interface PageError {
   readonly capture: string;

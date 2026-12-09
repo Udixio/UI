@@ -463,6 +463,21 @@ describe('probe on a page whose product views are all panels of text', () => {
     },
     TIMEOUT_MS,
   );
+
+  it(
+    'gives no views-alike line for a --section: the views are read on the page pass only',
+    async () => {
+      const { stdout } = await probe(CARDS_PAGE(CARD_TEXT.repeat(5)), [
+        '--section',
+        '1',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout).toMatch(/\(width 1440, light, section 1\)/);
+      expect(stdout).not.toMatch(/views-alike/);
+    },
+    TIMEOUT_MS,
+  );
 });
 
 // A page whose title touches the cut edge of a clipped field, and whose one action ends at 840px: below the first screen

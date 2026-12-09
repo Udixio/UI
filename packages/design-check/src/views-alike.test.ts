@@ -5,7 +5,7 @@ import { viewsAlikeFinding } from './views-alike';
 const panel = (selector: string, section: number | null = 1): ViewReading => ({
   selector,
   section,
-  media: false,
+  picture: false,
 });
 const picture = (
   selector: string,
@@ -13,7 +13,7 @@ const picture = (
 ): ViewReading => ({
   selector,
   section,
-  media: true,
+  picture: true,
 });
 const panels = (count: number): ViewReading[] =>
   Array.from({ length: count }, (_, index) => panel('div.card', index + 1));
