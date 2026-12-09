@@ -330,6 +330,55 @@ describe('Motion with triggers', () => {
   });
 });
 
+describe('a presence with its flow', () => {
+  it('flow release takes the element out of the flow as its exit starts', async () => {
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="released"
+        presence={{ enter: 'triggers-rise', flow: 'release' }}
+        present
+      />,
+    );
+    const released = byId(container, 'released');
+    await waitFor(() => expect(getBinding(released, 'presence')).toBeDefined());
+    expect(released.style.position).toBe('');
+    rerender(
+      <Motion
+        as="div"
+        data-testid="released"
+        presence={{ enter: 'triggers-rise', flow: 'release' }}
+        present={false}
+      />,
+    );
+    await waitFor(() => expect(released.style.position).toBe('absolute'));
+  });
+
+  it('flow release takes a child that a Presence removes out of the flow as its exit starts, and keeps it until the exit has played', async () => {
+    const releasedChild = (open: boolean) => (
+      <Presence>
+        {open && (
+          <Motion
+            key="released"
+            as="div"
+            data-testid="released"
+            presence={{ enter: 'triggers-rise', flow: 'release' }}
+          />
+        )}
+      </Presence>
+    );
+    const { container, rerender } = render(releasedChild(true));
+    const element = byId(container, 'released');
+    await waitFor(() => expect(getBinding(element, 'presence')).toBeDefined());
+    expect(element.style.position).toBe('');
+
+    rerender(releasedChild(false));
+    expect(element.isConnected).toBe(true);
+    await waitFor(() => expect(element.style.position).toBe('absolute'));
+    await waitFor(() => expect(element.isConnected).toBe(false));
+  });
+});
+
 describe('useMotion object form', () => {
   it('useMotion({ presence }) plays a motion, binds the presence, and toggles it with an exit', async () => {
     let controls: UseMotionReturn<HTMLDivElement> | undefined;

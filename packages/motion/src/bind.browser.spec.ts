@@ -1,17 +1,59 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getMotion, getMotions, motion, motionsWhenDefined, motionWhenDefined, playListed, type DeferredMotion, type MotionBinding, type MotionSource } from './bind.js';
+import {
+  getMotion,
+  getMotions,
+  motion,
+  motionsWhenDefined,
+  motionWhenDefined,
+  playListed,
+  type DeferredMotion,
+  type MotionBinding,
+  type MotionSource,
+} from './bind.js';
 import { defineMotion, type MotionSpec } from './define-motion.js';
-import { fade, press, reflow, shake, slide } from './presets.js';
 import { waapiProvider } from './providers/waapi.js';
 import { loadLayoutEngine } from './layout-loader.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+const reflow = defineMotion('reflow', { verb: 'layout' });
+const shake = defineMotion('shake', {
+  verb: 'emphasize',
+  keyframes: [{ x: 0 }, { x: -6 }, { x: 6 }, { x: -4 }, { x: 4 }, { x: 0 }],
+  timing: { duration: 'duration.medium4', easing: 'easing.linear' },
+});
+const slide = defineMotion('slide', {
+  verb: 'appear',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+});
 
 // The layout motions of this file follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();
 
-const disappear: MotionSpec = { verb: 'disappear', keyframes: [{ opacity: 1 }, { opacity: 0 }] };
+const disappear: MotionSpec = {
+  verb: 'disappear',
+  keyframes: [{ opacity: 1 }, { opacity: 0 }],
+};
 /** A reveal without a stagger: a single element, so that its replay is a single animation. */
-const reveal: MotionSpec = { verb: 'reveal', keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }] };
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+const reveal: MotionSpec = {
+  verb: 'reveal',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+};
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 let target: HTMLElement;
 let bindings: MotionBinding[];
@@ -25,14 +67,18 @@ function bindTo(...args: Parameters<typeof motion>): MotionBinding {
 }
 
 /** Bind when defined and remember the handle so that cleanup destroys it. */
-function deferTo(...args: Parameters<typeof motionWhenDefined>): DeferredMotion {
+function deferTo(
+  ...args: Parameters<typeof motionWhenDefined>
+): DeferredMotion {
   const deferred = motionWhenDefined(...args);
   deferreds.push(deferred);
   return deferred;
 }
 
 /** Bind a list when defined and remember its motions so that cleanup destroys them. */
-function listTo(...args: Parameters<typeof motionsWhenDefined>): DeferredMotion[] {
+function listTo(
+  ...args: Parameters<typeof motionsWhenDefined>
+): DeferredMotion[] {
   const motions = motionsWhenDefined(...args);
   deferreds.push(...motions);
   return motions;
@@ -49,7 +95,8 @@ afterEach(() => {
   for (const deferred of deferreds) deferred.destroy();
   for (const binding of bindings) binding.destroy();
   target.remove();
-  for (const probe of document.querySelectorAll('[data-focus-probe]')) probe.remove();
+  for (const probe of document.querySelectorAll('[data-focus-probe]'))
+    probe.remove();
   delete document.documentElement.dataset.motionPolicy;
   vi.restoreAllMocks();
 });
@@ -197,7 +244,9 @@ function focusedButton(): HTMLButtonElement {
 it('moves focus to restoreFocus before inert is set when an exit starts with focus inside', async () => {
   const back = outsideProbe();
   const inertAtArrival: boolean[] = [];
-  back.addEventListener('focus', () => inertAtArrival.push(target.hasAttribute('inert')));
+  back.addEventListener('focus', () =>
+    inertAtArrival.push(target.hasAttribute('inert')),
+  );
   focusedButton();
   const binding = bindTo(target, fade, { settled: true, restoreFocus: back });
   const exit = binding.setPresent(false);
@@ -212,7 +261,10 @@ it('reads a restoreFocus function when the exit starts, not when it is bound', a
   const back = outsideProbe();
   const restore = vi.fn(() => back);
   focusedButton();
-  const binding = bindTo(target, fade, { settled: true, restoreFocus: restore });
+  const binding = bindTo(target, fade, {
+    settled: true,
+    restoreFocus: restore,
+  });
   expect(restore).not.toHaveBeenCalled();
   const exit = binding.setPresent(false);
   expect(restore).toHaveBeenCalledTimes(1);
@@ -350,7 +402,9 @@ it('play() on a presence returns undefined and touches nothing: in development i
   expect(reported.play()).toBeUndefined();
   expect(reported.play()).toBeUndefined();
   expect(error).toHaveBeenCalledTimes(1);
-  expect(String(error.mock.calls[0]?.[0])).toBe('[@udixio/motion] play() plays nothing here: a presence is shown or hidden: use present or setPresent().');
+  expect(String(error.mock.calls[0]?.[0])).toBe(
+    '[@udixio/motion] play() plays nothing here: a presence is shown or hidden: use present or setPresent().',
+  );
   expect(other.getAnimations()).toHaveLength(0);
   expect(reported.present).toBe(true);
   other.remove();
@@ -362,18 +416,25 @@ it('play() on a presence without a development option reports the mistake in a d
   const binding = bindTo(target, fade, { settled: true });
   expect(binding.play()).toBeUndefined();
   expect(error).toHaveBeenCalledTimes(1);
-  expect(String(error.mock.calls[0]?.[0])).toBe('[@udixio/motion] play() plays nothing here: a presence is shown or hidden: use present or setPresent().');
+  expect(String(error.mock.calls[0]?.[0])).toBe(
+    '[@udixio/motion] play() plays nothing here: a presence is shown or hidden: use present or setPresent().',
+  );
   expect(binding.present).toBe(true);
 });
 
 it('play() on a scrub returns undefined: in development it warns once per element', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const scrub: MotionSpec = { verb: 'scrub', keyframes: [{ opacity: 0 }, { opacity: 1 }] };
+  const scrub: MotionSpec = {
+    verb: 'scrub',
+    keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  };
   const binding = bindTo(target, scrub, { development: true });
   expect(binding.play()).toBeUndefined();
   expect(binding.play()).toBeUndefined();
   expect(warn).toHaveBeenCalledTimes(1);
-  expect(String(warn.mock.calls[0]?.[0])).toBe('[@udixio/motion] play() plays nothing here: a scrub follows the scroll.');
+  expect(String(warn.mock.calls[0]?.[0])).toBe(
+    '[@udixio/motion] play() plays nothing here: a scrub follows the scroll.',
+  );
 });
 
 it('play() of a layout compares the layout and moves the element now, after an inline style change the engine does not watch', async () => {
@@ -538,7 +599,9 @@ it('destroys its binding when destroyed after the binding exists', () => {
 });
 
 it('throws a TypeError for an invalid spec, whatever the definition state', () => {
-  expect(() => deferTo(target, { verb: 'nope', keyframes: [] } as unknown as MotionSpec)).toThrow(TypeError);
+  expect(() =>
+    deferTo(target, { verb: 'nope', keyframes: [] } as unknown as MotionSpec),
+  ).toThrow(TypeError);
 });
 
 it('holds one binding of each kind on an element, and reads each one by its kind', () => {
@@ -561,7 +624,11 @@ it('lists the bindings of an element in the order of the calls, and getMotion() 
   bindTo(target, fade);
   bindTo(target, reflow);
   bindTo(target, press);
-  expect(getMotions(target).map(binding => binding.kind)).toEqual(['presence', 'layout', 'emphasis']);
+  expect(getMotions(target).map((binding) => binding.kind)).toEqual([
+    'presence',
+    'layout',
+    'emphasis',
+  ]);
   expect(getMotion(target)?.kind).toBe('layout');
 });
 
@@ -590,8 +657,20 @@ it('destroying one kind leaves the other registered and working, and the last de
   expect(getMotion(target)).toBeUndefined();
 });
 
-const out: MotionSpec = { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }], exit: 'out-of-flow' };
-const INLINE_LAYOUT = ['position', 'left', 'top', 'width', 'height', 'margin', 'box-sizing'];
+const out: MotionSpec = {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  exit: 'out-of-flow',
+};
+const INLINE_LAYOUT = [
+  'position',
+  'left',
+  'top',
+  'width',
+  'height',
+  'margin',
+  'box-sizing',
+];
 
 /** Three items in a relative column (the test target): 40px high, with 8px below each one, from a stylesheet, not inline. */
 function column(): HTMLElement[] {
@@ -619,19 +698,32 @@ function listOf(presence: MotionSource): HTMLElement[] {
 
 /** Whether an element is moving: a layout move animates its translate. */
 function movingOnTranslate(element: HTMLElement): boolean {
-  return element.getAnimations().some(animation => (animation.effect as KeyframeEffect).getKeyframes().some(frame => frame.translate != null));
+  return element
+    .getAnimations()
+    .some((animation) =>
+      (animation.effect as KeyframeEffect)
+        .getKeyframes()
+        .some((frame) => frame.translate != null),
+    );
 }
 
 /** Resolve once no animation under `root` is still playing, the moves that a finished one starts included. */
 async function settle(root: HTMLElement): Promise<void> {
-  const playing = () => root.getAnimations({ subtree: true }).filter(animation => animation.playState === 'running');
-  while (playing().length > 0) await Promise.allSettled(playing().map(animation => animation.finished));
+  const playing = () =>
+    root
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running');
+  while (playing().length > 0)
+    await Promise.allSettled(playing().map((animation) => animation.finished));
 }
 
 /** Each edge and size of the box agrees with the expected one, within half a pixel. */
 function expectSameBox(actual: DOMRect, expected: DOMRect): void {
   for (const key of ['left', 'top', 'width', 'height'] as const) {
-    expect(Math.abs(actual[key] - expected[key]), `${key} measured ${actual[key]}, expected ${expected[key]}`).toBeLessThanOrEqual(0.5);
+    expect(
+      Math.abs(actual[key] - expected[key]),
+      `${key} measured ${actual[key]}, expected ${expected[key]}`,
+    ).toBeLessThanOrEqual(0.5);
   }
 }
 
@@ -653,25 +745,31 @@ it('out-of-flow: a leaving item stays where it stands, and its neighbours close 
 it('out-of-flow: setPresent(true) before the exit ends takes the item back into the flow, and the neighbours make room again', async () => {
   const items = listOf(out);
   const [first, second, third] = items;
-  const natural = items.map(item => item.getBoundingClientRect());
+  const natural = items.map((item) => item.getBoundingClientRect());
   const presence = getMotion(first, 'presence')!;
   presence.setPresent(false);
   await Promise.resolve();
   // Freeze every animation 40 ms in: the neighbours are visibly on their way and the exit still runs, whatever the
   // machine load (two real frames can outlast the exit on a loaded machine).
-  for (const animation of items.flatMap(item => item.getAnimations())) {
+  for (const animation of items.flatMap((item) => item.getAnimations())) {
     animation.pause();
     animation.currentTime = 40;
   }
-  expect(first.getAnimations().length, 'the exit is still running').toBeGreaterThan(0);
+  expect(
+    first.getAnimations().length,
+    'the exit is still running',
+  ).toBeGreaterThan(0);
   expect(movingOnTranslate(second)).toBe(true);
   const enter = presence.setPresent(true);
-  for (const property of INLINE_LAYOUT) expect(first.style.getPropertyValue(property), property).toBe('');
+  for (const property of INLINE_LAYOUT)
+    expect(first.style.getPropertyValue(property), property).toBe('');
   expect(movingOnTranslate(second)).toBe(true);
   expect(movingOnTranslate(third)).toBe(true);
   expect(await enter).toBe('finished');
   await settle(target);
-  items.forEach((item, index) => expectSameBox(item.getBoundingClientRect(), natural[index]));
+  items.forEach((item, index) =>
+    expectSameBox(item.getBoundingClientRect(), natural[index]),
+  );
 });
 
 it('out-of-flow: under reduced motion a leaving item is not pinned', async () => {
@@ -688,23 +786,29 @@ it('out-of-flow: destroying the binding during the exit gives the item back its 
   presence.setPresent(false);
   expect(first.style.getPropertyValue('position')).toBe('absolute');
   presence.destroy();
-  for (const property of INLINE_LAYOUT) expect(first.style.getPropertyValue(property), property).toBe('');
+  for (const property of INLINE_LAYOUT)
+    expect(first.style.getPropertyValue(property), property).toBe('');
 });
 
 it('out-of-flow: destroying the presence binding of a pinned element puts it back, and its neighbours make room', async () => {
   const items = listOf(out);
   const [first, second, third] = items;
-  const natural = items.map(item => item.getBoundingClientRect());
+  const natural = items.map((item) => item.getBoundingClientRect());
   const presence = getMotion(first, 'presence')!;
   presence.setPresent(false);
   await Promise.resolve();
   // Freeze every animation 40 ms in, so that the exit is still running whatever the machine load.
-  for (const animation of items.flatMap(item => item.getAnimations())) {
+  for (const animation of items.flatMap((item) => item.getAnimations())) {
     animation.pause();
     animation.currentTime = 40;
   }
-  expect(first.getAnimations().length, 'the exit is still running').toBeGreaterThan(0);
-  const [secondBefore, thirdBefore] = [second, third].map(item => item.getBoundingClientRect());
+  expect(
+    first.getAnimations().length,
+    'the exit is still running',
+  ).toBeGreaterThan(0);
+  const [secondBefore, thirdBefore] = [second, third].map((item) =>
+    item.getBoundingClientRect(),
+  );
   presence.destroy();
   expect(first.style.getPropertyValue('position')).toBe('');
   // The neighbours do not jump when the element comes back: they fly on from where they are.
@@ -713,7 +817,9 @@ it('out-of-flow: destroying the presence binding of a pinned element puts it bac
   expect(movingOnTranslate(second)).toBe(true);
   expect(movingOnTranslate(third)).toBe(true);
   await settle(target);
-  items.forEach((item, index) => expectSameBox(item.getBoundingClientRect(), natural[index]));
+  items.forEach((item, index) =>
+    expectSameBox(item.getBoundingClientRect(), natural[index]),
+  );
 });
 
 it('in-place: a leaving item keeps its place, and its neighbours do not move', async () => {
@@ -832,7 +938,9 @@ it('a replay asked before the first in-view report of a repeating reveal out of 
   const binding = bindTo(target, { ...reveal, repeat: 'always' });
   binding.play();
   await nextFrame();
-  await Promise.all(target.getAnimations().map(animation => animation.finished));
+  await Promise.all(
+    target.getAnimations().map((animation) => animation.finished),
+  );
   await nextFrame();
   expect(getComputedStyle(target).opacity).toBe('1');
   expect(target.style.opacity).toBe('');
@@ -867,8 +975,16 @@ it('a destroyed binding is inert: its setPresent and its play do nothing', async
 
 it('binds one motion of each kind from a list: the first listed name of a kind, the others ignored and reported once', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['fade', 'slide', 'press', 'shake'], { settled: true, development: true });
-  expect(motions.map(each => each.binding?.kind)).toEqual(['presence', undefined, 'emphasis', undefined]);
+  const motions = listTo(target, ['fade', 'slide', 'press', 'shake'], {
+    settled: true,
+    development: true,
+  });
+  expect(motions.map((each) => each.binding?.kind)).toEqual([
+    'presence',
+    undefined,
+    'emphasis',
+    undefined,
+  ]);
   expect(getMotions(target)).toEqual([motions[0].binding, motions[2].binding]);
   for (const each of motions) void each.setPresent(false);
   expect(target.getAnimations()).toHaveLength(1);
@@ -878,7 +994,9 @@ it('binds one motion of each kind from a list: the first listed name of a kind, 
 });
 
 it('playListed() plays the first listed motion that is not a presence: an emphasis listed after a presence', () => {
-  const motions = listTo(target, ['fade', 'press', 'reflow'], { settled: true });
+  const motions = listTo(target, ['fade', 'press', 'reflow'], {
+    settled: true,
+  });
   const handle = playListed(motions);
   expect(handle).toBeDefined();
   expect(handle).toBe(motions[1].binding?.handle);
@@ -897,13 +1015,18 @@ it('playListed() with a kind plays the binding of that kind: a layout compares a
 
 it('playListed() on a list of presences only reports the presence, in development, and returns undefined', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['fade'], { settled: true, development: true });
+  const motions = listTo(target, ['fade'], {
+    settled: true,
+    development: true,
+  });
   expect(playListed(motions)).toBeUndefined();
   expect(error).toHaveBeenCalledTimes(1);
 });
 
 it('playListed() passes a motion not defined yet: the first bound motion that is not a presence plays', () => {
-  const motions = listTo(target, ['listed-late-press', 'shake'], { settled: true });
+  const motions = listTo(target, ['listed-late-press', 'shake'], {
+    settled: true,
+  });
   expect(playListed(motions)).toBe(motions[1].binding?.handle);
   expect(playListed(motions)).toBeDefined();
   defineMotion('listed-late-press', press.spec);
@@ -913,7 +1036,10 @@ it('playListed() passes a motion not defined yet: the first bound motion that is
 
 it('playListed() with nothing to play but a presence while a name is undefined waits for it: the motion plays once defined', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['listed-wait-press', 'fade'], { settled: true, development: true });
+  const motions = listTo(target, ['listed-wait-press', 'fade'], {
+    settled: true,
+    development: true,
+  });
   error.mockClear();
   expect(playListed(motions)).toBeUndefined();
   expect(playListed(motions)).toBeUndefined();
@@ -926,7 +1052,9 @@ it('playListed() with nothing to play but a presence while a name is undefined w
 });
 
 it('playListed(kind) before the motion of that kind is defined plays it once defined', () => {
-  const motions = listTo(target, ['press', 'listed-wait-rise'], { settled: true });
+  const motions = listTo(target, ['press', 'listed-wait-rise'], {
+    settled: true,
+  });
   expect(playListed(motions, 'view')).toBeUndefined();
   expect(motions[0].binding?.handle).toBeNull();
   defineMotion('listed-wait-rise', reveal);
@@ -938,18 +1066,25 @@ it('playListed(kind) before the motion of that kind is defined plays it once def
 
 it('playListed() that waited and finds only a presence once every name is known plays it, as play() does: reported', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['listed-wait-slide'], { settled: true, development: true });
+  const motions = listTo(target, ['listed-wait-slide'], {
+    settled: true,
+    development: true,
+  });
   error.mockClear();
   expect(playListed(motions)).toBeUndefined();
   expect(error).not.toHaveBeenCalled();
   defineMotion('listed-wait-slide', slide.spec);
   expect(error).toHaveBeenCalledTimes(1);
-  expect(String(error.mock.calls[0]?.[0])).toContain('a presence is shown or hidden');
+  expect(String(error.mock.calls[0]?.[0])).toContain(
+    'a presence is shown or hidden',
+  );
   expect(motions[0].binding?.present).toBe(true);
 });
 
 it('a play that matched drops the wait: a name defined afterwards does not play', () => {
-  const motions = listTo(target, ['listed-wait-a', 'listed-wait-b'], { settled: true });
+  const motions = listTo(target, ['listed-wait-a', 'listed-wait-b'], {
+    settled: true,
+  });
   playListed(motions);
   defineMotion('listed-wait-b', press.spec);
   expect(motions[1].binding?.handle).not.toBeNull();
@@ -960,9 +1095,11 @@ it('a play that matched drops the wait: a name defined afterwards does not play'
 });
 
 it('getMotion() without a kind finds what play() without a kind plays: the first listed motion that is not a presence', () => {
-  const motions = listTo(target, ['fade', 'press', 'reflow'], { settled: true });
+  const motions = listTo(target, ['fade', 'press', 'reflow'], {
+    settled: true,
+  });
   expect(getMotion(target)).toBe(motions[1].binding);
-  expect(getMotions(target)).toEqual(motions.map(each => each.binding));
+  expect(getMotions(target)).toEqual(motions.map((each) => each.binding));
   const alone = document.createElement('div');
   document.body.append(alone);
   const presence = bindTo(alone, fade, { settled: true });
@@ -971,7 +1108,9 @@ it('getMotion() without a kind finds what play() without a kind plays: the first
 });
 
 it('getMotion() and getMotions() keep the listed order whatever the order of definition', () => {
-  const motions = listTo(target, ['order-late-press', 'reflow'], { settled: true });
+  const motions = listTo(target, ['order-late-press', 'reflow'], {
+    settled: true,
+  });
   expect(getMotion(target)).toBe(motions[1].binding);
   defineMotion('order-late-press', press.spec);
   expect(getMotion(target)).toBe(motions[0].binding);
@@ -982,20 +1121,27 @@ it('replays only the first listed emphasis of a list', () => {
   const motions = listTo(target, ['press', 'shake']);
   for (const each of motions) each.play();
   expect(target.getAnimations()).toHaveLength(1);
-  const frames = (target.getAnimations()[0].effect as KeyframeEffect).getKeyframes();
-  expect(frames.some(frame => frame.translate != null)).toBe(false);
+  const frames = (
+    target.getAnimations()[0].effect as KeyframeEffect
+  ).getKeyframes();
+  expect(frames.some((frame) => frame.translate != null)).toBe(false);
 });
 
 it('keeps the first listed name of a kind whatever the order of definition: a name defined later takes its kind over', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['list-late-presence', 'fade'], { settled: true, development: true });
+  const motions = listTo(target, ['list-late-presence', 'fade'], {
+    settled: true,
+    development: true,
+  });
   expect(getMotion(target, 'presence')).toBe(motions[1].binding);
   defineMotion('list-late-presence', slide.spec);
   expect(motions[1].binding).toBeUndefined();
   expect(getMotions(target)).toEqual([motions[0].binding]);
   expect(motions[0].binding?.kind).toBe('presence');
   expect(String(error.mock.calls.at(-1)?.[0])).toContain('"fade" ignored');
-  expect(String(error.mock.calls.at(-1)?.[0])).toContain('"list-late-presence"');
+  expect(String(error.mock.calls.at(-1)?.[0])).toContain(
+    '"list-late-presence"',
+  );
 });
 
 it('a name defined later as a motion without a verb binds nothing: reported once, and the wait is over', () => {
@@ -1020,7 +1166,9 @@ it('a name defined later as a motion without a verb binds nothing: reported once
 it('a name defined before the call as a motion without a verb binds nothing, and is reported once', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   defineMotion('verbless-early-name', { keyframes: { opacity: 0.5 } });
-  const deferred = deferTo(target, 'verbless-early-name', { development: true });
+  const deferred = deferTo(target, 'verbless-early-name', {
+    development: true,
+  });
   expect(deferred.pending).toBe(false);
   expect(deferred.binding).toBeUndefined();
   expect(getMotions(target)).toEqual([]);
@@ -1032,32 +1180,51 @@ it('a name defined before the call as a motion without a verb binds nothing, and
 
 it('a reference or an inline spec without a verb is refused the same way, and an inline one is named as such', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const ref = defineMotion('verbless-ref-refused', { keyframes: { scale: 1.04 } });
+  const ref = defineMotion('verbless-ref-refused', {
+    keyframes: { scale: 1.04 },
+  });
   expect(deferTo(target, ref, { development: true }).binding).toBeUndefined();
-  expect(deferTo(target, { keyframes: { opacity: 0.5 } }, { development: true }).binding).toBeUndefined();
+  expect(
+    deferTo(target, { keyframes: { opacity: 0.5 } }, { development: true })
+      .binding,
+  ).toBeUndefined();
   expect(error).toHaveBeenCalledTimes(2);
-  expect(String(error.mock.calls[0]?.[0])).toContain('"verbless-ref-refused" ignored');
-  expect(String(error.mock.calls[1]?.[0])).toContain('[@udixio/motion] An inline motion ignored');
+  expect(String(error.mock.calls[0]?.[0])).toContain(
+    '"verbless-ref-refused" ignored',
+  );
+  expect(String(error.mock.calls[1]?.[0])).toContain(
+    '[@udixio/motion] An inline motion ignored',
+  );
   expect(String(error.mock.calls[1]?.[0])).toContain('motionWhenDefined()');
   expect(getMotions(target)).toEqual([]);
 });
 
 it('a list with a motion without a verb binds the others in order, and reports the one it leaves out once', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const lifted = defineMotion('verbless-listed', { keyframes: { scale: 1.04 } });
-  const motions = listTo(target, [lifted, 'fade'], { settled: true, development: true });
+  const lifted = defineMotion('verbless-listed', {
+    keyframes: { scale: 1.04 },
+  });
+  const motions = listTo(target, [lifted, 'fade'], {
+    settled: true,
+    development: true,
+  });
   expect(motions[0].binding).toBeUndefined();
   expect(motions[0].pending).toBe(false);
   expect(motions[1].binding?.present).toBe(true);
   expect(getMotions(target)).toEqual([motions[1].binding]);
   expect(error).toHaveBeenCalledTimes(1);
-  expect(String(error.mock.calls[0]?.[0])).toContain('"verbless-listed" ignored');
+  expect(String(error.mock.calls[0]?.[0])).toContain(
+    '"verbless-listed" ignored',
+  );
   expect(String(error.mock.calls[0]?.[0])).toContain('motionsWhenDefined()');
 });
 
 it('a play waiting for a name defined as a motion without a verb is not lost: it plays once the rest of the list is defined', () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['queued-verbless', 'queued-press'], { settled: true, development: true });
+  const motions = listTo(target, ['queued-verbless', 'queued-press'], {
+    settled: true,
+    development: true,
+  });
   expect(playListed(motions)).toBeUndefined();
   defineMotion('queued-verbless', { keyframes: { opacity: 0.5 } });
   expect(motions[0].binding).toBeUndefined();
@@ -1071,12 +1238,19 @@ it('a play waiting for a name defined as a motion without a verb is not lost: it
 
 it('a play waiting for a name defined as a motion without a verb is asked again once it is defined, as after any other definition', () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const motions = listTo(target, ['fade', 'queued-verbless-presence'], { settled: true, development: true });
+  const motions = listTo(target, ['fade', 'queued-verbless-presence'], {
+    settled: true,
+    development: true,
+  });
   expect(playListed(motions)).toBeUndefined();
   error.mockClear();
   defineMotion('queued-verbless-presence', { keyframes: { opacity: 0.5 } });
   // The list is ordered and the wait is asked again: only the presence is left, which reports the play it cannot make.
   expect(error).toHaveBeenCalledTimes(2);
-  expect(String(error.mock.calls[0]?.[0])).toContain('"queued-verbless-presence" ignored');
-  expect(String(error.mock.calls[1]?.[0])).toContain('a presence is shown or hidden');
+  expect(String(error.mock.calls[0]?.[0])).toContain(
+    '"queued-verbless-presence" ignored',
+  );
+  expect(String(error.mock.calls[1]?.[0])).toContain(
+    'a presence is shown or hidden',
+  );
 });

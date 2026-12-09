@@ -806,7 +806,7 @@ test(
       .filter((file) => !existsSync(join(STATIC, file)));
     assert.deepEqual(missing, []);
     const loop = readFileSync(join(STATIC, 'react/motion/loop.md'), 'utf8');
-    assert.match(loop, /defineMotion\('spin'/);
+    assert.match(loop, /defineMotion\('turn'/);
     assert.doesNotMatch(loop, /Skip to content/);
     const bare = readFileSync(join(STATIC, 'motion/loop.md'), 'utf8');
     assert.match(bare, /^> The React reading of this page\./);

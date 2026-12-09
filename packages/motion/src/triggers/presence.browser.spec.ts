@@ -1687,3 +1687,233 @@ describe('presence: the holds, the focus and the calls of an exit (carried from 
     expect(translateOf(el).y).toBeCloseTo(24, 0);
   });
 });
+
+describe('presence: the flow of an exit (flow keep or release, the out-of-flow exit of the old model)', () => {
+  type Stack = [HTMLElement, HTMLElement, HTMLElement];
+  const PINNED = [
+    'position',
+    'left',
+    'top',
+    'width',
+    'height',
+    'margin-top',
+    'margin-right',
+    'margin-bottom',
+    'margin-left',
+    'box-sizing',
+  ] as const;
+  /** The inline values of the properties that a pin writes, as the element holds them now. */
+  const inline = (element: HTMLElement): string[] =>
+    PINNED.map((property) => element.style.getPropertyValue(property));
+
+  /** Three 40 px items in a positioned column, 8 px apart: the column is the parent a pinned item is measured against. */
+  function stack(): Stack {
+    const column = document.createElement('div');
+    column.style.position = 'relative';
+    root.append(column);
+    const item = (): HTMLElement => {
+      const element = document.createElement('div');
+      element.style.height = '40px';
+      element.style.marginBottom = '8px';
+      column.append(element);
+      return element;
+    };
+    return [item(), item(), item()];
+  }
+
+  /** The first item is the presence under test, with the flow given; the two others are laid out, so that a gap moves them. */
+  function leaving(flow: 'keep' | 'release'): {
+    items: Stack;
+    att: Attachment;
+  } {
+    const items = stack();
+    const att = attached(
+      attach(items[0], {
+        presence: { enter: 'pres-rise', exit: 'pres-fade-out', flow },
+      }),
+    );
+    attached(attach(items[1], { layout: true }));
+    attached(attach(items[2], { layout: true }));
+    return { items, att };
+  }
+
+  /** The boxes of the three items, as they are measured now. */
+  const boxesOf = (items: Stack): [DOMRect, DOMRect, DOMRect] => [
+    items[0].getBoundingClientRect(),
+    items[1].getBoundingClientRect(),
+    items[2].getBoundingClientRect(),
+  ];
+
+  /** Each edge and size of the box agrees with the expected one, within half a pixel. */
+  function expectSameBox(actual: DOMRect, expected: DOMRect): void {
+    for (const key of ['left', 'top', 'width', 'height'] as const)
+      expect(
+        Math.abs(actual[key] - expected[key]),
+        `${key} measured ${actual[key]}, expected ${expected[key]}`,
+      ).toBeLessThanOrEqual(0.5);
+  }
+
+  /** The top edge of the element agrees with `top` within half a pixel. */
+  function expectTop(element: Element, top: number): void {
+    const measured = element.getBoundingClientRect().top;
+    expect(
+      Math.abs(measured - top),
+      `top measured ${measured}, expected ${top}`,
+    ).toBeLessThanOrEqual(0.5);
+  }
+
+  /** Whether an element is moving: a layout flight animates its translate. */
+  const movingOnTranslate = (element: Element): boolean =>
+    element
+      .getAnimations()
+      .some((animation) =>
+        (animation.effect as KeyframeEffect)
+          .getKeyframes()
+          .some((frame) => frame.translate != null),
+      );
+
+  /** Resolves once no animation under `scope` is running, the flights that a finished one starts included. */
+  async function settled(scope: HTMLElement): Promise<void> {
+    const playing = () =>
+      scope
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.playState === 'running');
+    while (playing().length > 0)
+      await Promise.allSettled(
+        playing().map((animation) => animation.finished),
+      );
+  }
+
+  it('release: the leaving element stays where it stands, out of the flow, and its neighbours close the gap as its exit starts', async () => {
+    const { items, att } = leaving('release');
+    const [first, second, third] = items;
+    await entryEnded(first);
+    const before = boxesOf(items);
+    const leave = att.setPresent(false);
+    expect(first.style.getPropertyValue('position')).toBe('absolute');
+    expectSameBox(first.getBoundingClientRect(), before[0]);
+    expect(movingOnTranslate(second)).toBe(true);
+    expect(movingOnTranslate(third)).toBe(true);
+    expect(await leave).toBe('finished');
+  });
+
+  it('release: shown again during its exit, the element goes back into the flow and its neighbours make room again', async () => {
+    const { items, att } = leaving('release');
+    const [first, second, third] = items;
+    await entryEnded(first);
+    const natural = boxesOf(items);
+    const inlineBefore = inline(first);
+    void att.setPresent(false);
+    // The animations are frozen 40 ms in: the exit still runs, and the neighbours are on their way.
+    for (const animation of root.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = 40;
+    }
+    expect(
+      first.getAnimations().length,
+      'the exit is still running',
+    ).toBeGreaterThan(0);
+    const entering = att.setPresent(true);
+    expect(inline(first)).toEqual(inlineBefore);
+    expect(movingOnTranslate(second)).toBe(true);
+    expect(movingOnTranslate(third)).toBe(true);
+    expect(await entering).toBe('finished');
+    await settled(root);
+    expectSameBox(first.getBoundingClientRect(), natural[0]);
+    expectSameBox(second.getBoundingClientRect(), natural[1]);
+    expectSameBox(third.getBoundingClientRect(), natural[2]);
+  });
+
+  it('release: under reduced motion the leaving element is not pinned, and its neighbours do not move', async () => {
+    const { items, att } = leaving('release');
+    const [first, second, third] = items;
+    await entryEnded(first);
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    await nextFrame();
+    const leave = att.setPresent(false);
+    expect(first.style.getPropertyValue('position')).toBe('');
+    expect(second.getAnimations()).toHaveLength(0);
+    expect(third.getAnimations()).toHaveLength(0);
+    expect(await leave).toBe('finished');
+  });
+
+  it('keep: the leaving element stays in the flow while its exit plays, and its neighbours do not move', async () => {
+    const { items, att } = leaving('keep');
+    const [first, second, third] = items;
+    await entryEnded(first);
+    const before = boxesOf(items);
+    const leave = att.setPresent(false);
+    expect(first.style.getPropertyValue('position')).toBe('');
+    expectSameBox(second.getBoundingClientRect(), before[1]);
+    expectSameBox(third.getBoundingClientRect(), before[2]);
+    expect(second.getAnimations()).toHaveLength(0);
+    expect(third.getAnimations()).toHaveLength(0);
+    expect(await leave).toBe('finished');
+  });
+
+  it('release with an exit of none pins nothing: no exit starts, so the element stays in the flow until it is hidden', async () => {
+    const items = stack();
+    const att = attached(
+      attach(items[0], {
+        presence: { enter: 'pres-rise', exit: 'none', flow: 'release' },
+      }),
+    );
+    await entryEnded(items[0]);
+    const before = boxesOf(items);
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(items[0].style.getPropertyValue('position')).toBe('');
+    expectSameBox(items[0].getBoundingClientRect(), before[0]);
+    expectSameBox(items[1].getBoundingClientRect(), before[1]);
+    expectSameBox(items[2].getBoundingClientRect(), before[2]);
+  });
+
+  it('release: once its exit has ended the neighbours keep the gap closed, and the element is in the flow again once shown', async () => {
+    const { items, att } = leaving('release');
+    const [first, second, third] = items;
+    await entryEnded(first);
+    const natural = boxesOf(items);
+    expect(await att.setPresent(false)).toBe('finished');
+    await settled(root);
+    expect(first.style.getPropertyValue('position')).toBe('absolute');
+    expectTop(second, natural[0].top);
+    expectTop(third, natural[1].top);
+    expect(await att.setPresent(true)).toBe('finished');
+    await settled(root);
+    expect(first.style.getPropertyValue('position')).toBe('');
+    expectSameBox(first.getBoundingClientRect(), natural[0]);
+    expectSameBox(second.getBoundingClientRect(), natural[1]);
+    expectSameBox(third.getBoundingClientRect(), natural[2]);
+  });
+
+  it('release: detaching during the exit gives the element its inline styles back, and its neighbours fly back into place', async () => {
+    const { items, att } = leaving('release');
+    const [first, second, third] = items;
+    await entryEnded(first);
+    const natural = boxesOf(items);
+    const inlineBefore = inline(first);
+    void att.setPresent(false);
+    // The exit and the flights are frozen 40 ms in: the neighbours are on their way to the closed gap.
+    for (const animation of root.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = 40;
+    }
+    expect(
+      first.getAnimations().length,
+      'the exit is still running',
+    ).toBeGreaterThan(0);
+    const [secondBefore, thirdBefore] = [second, third].map((item) =>
+      item.getBoundingClientRect(),
+    );
+    att.detach();
+    expect(inline(first)).toEqual(inlineBefore);
+    // The neighbours do not jump when the element comes back: they fly on from where they are.
+    expectSameBox(second.getBoundingClientRect(), secondBefore);
+    expectSameBox(third.getBoundingClientRect(), thirdBefore);
+    expect(movingOnTranslate(second)).toBe(true);
+    expect(movingOnTranslate(third)).toBe(true);
+    await settled(root);
+    expectSameBox(first.getBoundingClientRect(), natural[0]);
+    expectSameBox(second.getBoundingClientRect(), natural[1]);
+    expectSameBox(third.getBoundingClientRect(), natural[2]);
+  });
+});

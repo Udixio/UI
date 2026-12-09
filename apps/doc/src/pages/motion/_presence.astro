@@ -83,6 +83,12 @@ const presenceRows = [
     default: 'none',
     description: 'Where focus goes when the element leaves with focus inside it, read when the exit starts.',
   },
+  {
+    name: 'flow',
+    values: 'keep or release',
+    default: 'keep',
+    description: 'What the neighbours of the element do when its exit starts. keep leaves it in the flow until the exit has played; release takes it out of the flow as the exit starts, so they close the gap while it fades, and puts it back once it is shown again. The parent needs position: relative. Under reduced motion it stays in the flow.',
+  },
 ];
 ---
 <MotionPage
@@ -218,7 +224,7 @@ const presenceRows = [
   <ForFramework>
     <p slot="html">Set <code>data-motion-restore-focus</code> to a CSS selector: it is looked up when the exit starts, and it must match an element outside the one that leaves.</p>
     <p slot="react">Put <code>restoreFocus</code> in the <code>presence</code> option: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
-    <p slot="angular">Put <code>restoreFocus</code> in the presence object, <code>[udxPresence]="{ enter: 'fade', restoreFocus: openerButton }"</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
+    <p slot="angular">Put <code>restoreFocus</code> in the presence object, <code>[udxPresence]="&#123; enter: 'fade', restoreFocus: openerButton &#125;"</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
     <p slot="svelte">Put <code>restoreFocus</code> in the presence option of <code>motion()</code>: an element, or a function that returns one when the exit starts, such as the button that opened the panel.</p>
   </ForFramework>
   <MotionUsage name="motion-presence-focus" live={false} />

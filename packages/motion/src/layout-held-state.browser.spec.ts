@@ -6,7 +6,6 @@ import { defineMotion } from './define-motion.js';
 import './engine-entry.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import { retarget } from './layout.js';
-import { reflow } from './presets.js';
 import { springOffset, springVelocity, type SpringParams } from './spring.js';
 import type { SpringRef } from './motion-spec.js';
 import { springParams } from './tokens.js';
@@ -16,6 +15,9 @@ import {
   readSampled,
   readsAnimationsLive,
 } from './test-utils/sample-clock.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const reflow = defineMotion('reflow', { verb: 'layout' });
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
 

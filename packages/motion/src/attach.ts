@@ -52,6 +52,13 @@ export interface PresenceOptions {
   enterOnAttach?: boolean;
   /** Where focus goes when the element exits with focus inside it: an element, or a function read when the exit starts. */
   restoreFocus?: Element | (() => Element | null | undefined);
+  /**
+   * What the neighbours of the element do when its exit starts: `keep` (the default) leaves the element in the flow, so that it fades in
+   * place; `release` takes it out of the flow as the exit starts, so that its neighbours close the gap while it fades, and puts it back
+   * once it is shown again. The parent of the element must be positioned (`position: relative`), since the element keeps its place
+   * against it. Under reduced motion the element stays in the flow.
+   */
+  flow?: 'keep' | 'release';
 }
 
 /** A view range: where the element is in the view, by name. */

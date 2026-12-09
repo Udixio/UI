@@ -2461,7 +2461,13 @@ for (const name of browsers) {
           .locator('tbody th')
           .allTextContents()
       ).map((row) => row.trim());
-      assert.deepEqual(rows, ['timing', 'reduced', 'exit']);
+      assert.deepEqual(rows, [
+        'enter',
+        'exit',
+        'enterOnAttach',
+        'restoreFocus',
+        'flow',
+      ]);
       const lead = page.locator('#options + p');
       assert.equal(
         await lead.getByRole('link', { name: 'Lists' }).getAttribute('href'),

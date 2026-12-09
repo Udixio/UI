@@ -6,7 +6,10 @@ import { defineGesture } from './gesture.js';
 import { gesture, getGesture, type GestureBinding } from './gesture-binding.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { loadLayoutEngine } from './layout-loader.js';
-import { reflow } from './presets.js';
+import { defineMotion } from './define-motion.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // The layout motions of the reorder test follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();

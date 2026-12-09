@@ -19,8 +19,20 @@ import { readMotion } from './read-motion.js';
 import { defineTrigger } from './trigger.js';
 import { backwardsOf } from './keyframes.js';
 import { motionManifest, type MotionDocument } from './manifest.js';
-import { dip, grow, press } from './presets.js';
 import { defineSequence } from './sequence.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const dip = defineMotion('dip', { keyframes: { scale: 0.96 } });
+const grow = defineMotion('grow', {
+  keyframes: [
+    { opacity: 0, scale: 0.8 },
+    { opacity: 1, scale: 1 },
+  ],
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
 
 type MotionSpec = MotionDocument['spec'];
 

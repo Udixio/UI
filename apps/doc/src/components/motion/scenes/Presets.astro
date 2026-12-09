@@ -1,74 +1,67 @@
 ---
 /**
- * The markup of the hero of /motion/presets (`presets.ts`): the thirteen of the seventeen presets that have a verb in one wall, one tile each, with the verb
- * of each as a chip. A tile is a Udixio Card (`PresetTile.tsx`) in the mode of its role: interactive when pressing it
- * replays the preset (appear, emphasize, layout and reveal), a link when it leads elsewhere (scrub), and a plain Card when
- * it runs by itself (loop, not hydrated: it has nothing to do). Its specimen is the element that carries the preset in
- * data-motion (see PresetSpecimen.astro): neutral markup inside the Card. The two presets that travel (reflow, parallax)
- * have wide tiles.
+ * The markup of the hero of /motion/presets (`presets.ts`): the ten presets in one wall, one tile each, with the trigger that
+ * plays each as a label. A tile is a Udixio Card (`PresetTile.tsx`): interactive when pressing it replays the preset (presence,
+ * change), a plain Card when it runs by itself or by the scroll of its own container (scroll, loop). Its specimen is the element
+ * that carries the preset in its trigger's attribute (see PresetSpecimen.astro), inside neutral markup. The parallax tile is wide, and its
+ * name links to Scroll: the link is stretched over the tile, and the track above it stays a focusable scroll region of its own.
  */
 import PresetSpecimen from './PresetSpecimen.astro';
 import { PresetTile } from './PresetTile';
 import { docLink, readingFramework } from '@/lib/framework-url';
 
 const PRESETS = [
-  { name: 'fade', verb: 'appear', role: 'button' },
-  { name: 'slide', verb: 'appear', role: 'button' },
-  { name: 'cascade', verb: 'appear', role: 'button' },
-  { name: 'scale', verb: 'appear', role: 'button' },
-  { name: 'draw', verb: 'appear', role: 'button' },
-  { name: 'press', verb: 'emphasize', role: 'button' },
-  { name: 'shake', verb: 'emphasize', role: 'button' },
-  { name: 'reflow', verb: 'layout', role: 'button', wide: true },
-  { name: 'rise', verb: 'reveal', role: 'button' },
-  { name: 'parallax', verb: 'scrub', role: 'link', wide: true },
-  { name: 'rotate', verb: 'loop', role: 'box' },
-  { name: 'breathe', verb: 'loop', role: 'box' },
-  { name: 'blink', verb: 'loop', role: 'box' },
+  { name: 'fade', trigger: 'presence', role: 'button' },
+  { name: 'rise', trigger: 'presence', role: 'button' },
+  { name: 'grow', trigger: 'presence', role: 'button' },
+  { name: 'trace', trigger: 'presence', role: 'button' },
+  { name: 'dip', trigger: 'change', role: 'button' },
+  { name: 'shake', trigger: 'change', role: 'button' },
+  { name: 'parallax', trigger: 'scroll', role: 'link', wide: true },
+  { name: 'spin', trigger: 'loop', role: 'box' },
+  { name: 'breathe', trigger: 'loop', role: 'box' },
+  { name: 'blink', trigger: 'loop', role: 'box' },
 ] as const;
 
-/** The link of the scrub tile, in the reader's framework (a reading always has one). */
-const scrubHref = docLink('/motion/scrub', readingFramework(Astro.params.framework)).href;
-
-// The specimen is clipped to its box: a parallax tile drifts up and down, and must not reach the name under it.
+// The specimen is clipped to its box: a parallax tile drifts in its own container, and must not reach the name under it.
 const specimen = 'flex h-16 w-full items-center justify-center overflow-clip';
-// The verb of a tile is plain mono text: a chip background would be the tile's own colour.
-const verbClass = 'font-mono text-label-medium text-on-surface-variant';
+// The trigger of a tile is plain mono text: a chip background would be the tile's own colour.
+const triggerClass = 'font-mono text-label-medium text-on-surface-variant';
+// The parallax tile leads to Scroll, in the reader's framework.
+const scrubHref = docLink('/motion/scrub', readingFramework(Astro.params.framework)).href;
 ---
 <div class="@container w-full">
   {/*
-    Three columns where they have the room: the two presets that travel (reflow, parallax) take two cells each, so the
-    thirteen tiles fill five full rows, the three loops together in the last. Two columns (from 20 rem of wall): parallax
-    alone is wide, its tenth child, and the grid packs the tiles densely. One column on a phone. From 30 rem the flow is
-    row again, so that the tiles keep their order.
+    Three columns where they have the room: the parallax tile, which is wide, takes two cells, so that the ten tiles fill four
+    rows. Two columns from 20 rem of wall, one column on a phone. From 30 rem the flow is row again, so that the tiles keep their order.
   */}
-  <ul class="grid grid-cols-1 gap-3 @min-[20rem]:grid-cols-2 @min-[20rem]:grid-flow-row-dense @min-[20rem]:[&>li:nth-child(10)]:col-span-2 @min-[30rem]:grid-cols-3 @min-[30rem]:grid-flow-row" aria-label="Presets">
-    {PRESETS.map(({ name, verb, role, ...rest }) => (
-      <li class:list={['flex min-w-0', { '@min-[30rem]:col-span-2': 'wide' in rest }]}>
+  <ul class="grid grid-cols-1 gap-3 @min-[20rem]:grid-cols-2 @min-[20rem]:grid-flow-row-dense @min-[30rem]:grid-cols-3 @min-[30rem]:grid-flow-row" aria-label="Presets">
+    {PRESETS.map(({ name, trigger, role, ...rest }) => (
+      <li class:list={['flex min-w-0', { 'col-span-full @min-[30rem]:col-span-2': 'wide' in rest }]}>
         {role === 'button' && (
-          <PresetTile client:visible name={name} verb={verb} role="button">
+          <PresetTile client:visible name={name} trigger={trigger} role="button">
             <span class={specimen}><PresetSpecimen name={name} /></span>
             <span class="flex flex-col gap-0.5">
               <span class="text-title-small text-on-surface">{name}</span>
-              <span class={verbClass}>{verb}</span>
+              <span class={triggerClass}>{trigger}</span>
             </span>
           </PresetTile>
         )}
         {role === 'link' && (
-          <PresetTile client:visible name={name} verb={verb} role="link" href={scrubHref}>
+          <PresetTile name={name} trigger={trigger} role="box">
             <span class={specimen}><PresetSpecimen name={name} /></span>
             <span class="flex flex-col gap-0.5">
-              <span class="text-title-small text-on-surface">{name}</span>
-              <span class={verbClass}>{verb}</span>
+              <a href={scrubHref} class="text-title-small text-on-surface no-underline after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-surface">{name}</a>
+              <span class={triggerClass}>{trigger}</span>
             </span>
           </PresetTile>
         )}
         {role === 'box' && (
-          <PresetTile name={name} verb={verb} role="box">
+          <PresetTile name={name} trigger={trigger} role="box">
             <span class={specimen}><PresetSpecimen name={name} /></span>
             <span class="flex flex-col gap-0.5">
               <span class="text-title-small text-on-surface">{name}</span>
-              <span class={verbClass}>{verb}</span>
+              <span class={triggerClass}>{trigger}</span>
             </span>
           </PresetTile>
         )}

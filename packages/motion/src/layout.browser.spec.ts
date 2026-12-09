@@ -7,7 +7,6 @@ import {
   type MotionBinding,
 } from './bind.js';
 import type { MotionHandle } from './contract.js';
-import { fade, reflow } from './presets.js';
 import { attach, type Attachment } from './attach.js';
 import { animateStyle } from './animate.js';
 import { defineMotion } from './define-motion.js';
@@ -16,6 +15,13 @@ import { springParams } from './tokens.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import { isFlying, retarget } from './layout.js';
 import { ownOf } from './layout/measure.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // Every test here binds a layout motion and expects it to follow at once: the layout engine is loaded before the first test.
 await loadLayoutEngine();

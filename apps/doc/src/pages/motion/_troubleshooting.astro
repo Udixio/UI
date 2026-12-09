@@ -43,7 +43,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <strong>Fix.</strong> Make the change after binding: insert the element, or make its state change, such as its
     <code>present</code>, <code>&#64;if</code> or <code>&#123;#if&#125;</code> turning true; in HTML, remove its
     <code>hidden</code> attribute. To play an entry as the page opens, bind the element yourself with
-    <code>attach(element, { presence: 'rise' })</code> from <code>@udixio/motion</code>: it plays the entry of an element that carries no
+    <code>attach(element, &#123; presence: 'rise' &#125;)</code> from <code>@udixio/motion</code>: it plays the entry of an element that carries no
     trigger attribute.
   </p>
 
@@ -382,7 +382,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     setting alone.
   </p>
   <ForFramework>
-    <p slot="html">In HTML, <code>connectMotion()</code> scans the document, not the shadow roots in it, and its <code>root</code> option takes a Document or an Element: bind the elements of a shadow root yourself with <code>attach(element, { presence: 'fade' })</code>.</p>
+    <p slot="html">In HTML, <code>connectMotion()</code> scans the document, not the shadow roots in it, and its <code>root</code> option takes a Document or an Element: bind the elements of a shadow root yourself with <code>attach(element, &#123; presence: 'fade' &#125;)</code>.</p>
     <p>React, Angular and Svelte bind the element that their components render, not by searching the document, so their motions bind in a shadow root as they do elsewhere.</p>
   </ForFramework>
   <p>

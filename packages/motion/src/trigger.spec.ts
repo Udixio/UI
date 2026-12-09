@@ -121,7 +121,7 @@ describe('the built-in triggers', () => {
         key: 'presence',
         contract: 'event',
         level: 9,
-        options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus'],
+        options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus', 'flow'],
         reduced: 'fade',
         module: 'core',
         kind: 'presence',

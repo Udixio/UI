@@ -212,7 +212,7 @@ import {
 })
 export class MotionFixtureStep5AdaptersAngular {
   /** The scenario this reading shows: A1 to A10. */
-  readonly figure = input.required<AdapterFigure>();
+  readonly figure = input<AdapterFigure>();
 
   protected readonly cardClass = CARD_CLASS;
   protected readonly readoutClass = READOUT_CLASS;
@@ -229,7 +229,9 @@ export class MotionFixtureStep5AdaptersAngular {
   protected readonly isShown = computed(
     () =>
       this.shown() ??
-      (['A1', 'A3', 'A10'] as AdapterFigure[]).includes(this.figure()),
+      (['A1', 'A3', 'A10'] as (AdapterFigure | undefined)[]).includes(
+        this.figure(),
+      ),
   );
   protected readonly count = signal(0);
   protected readonly starts = signal(0);
@@ -257,7 +259,7 @@ export class MotionFixtureStep5AdaptersAngular {
   }
 
   private describeOf(
-    figure: AdapterFigure,
+    figure: AdapterFigure | undefined,
   ): ((element: Element) => string) | undefined {
     switch (figure) {
       case 'A1':

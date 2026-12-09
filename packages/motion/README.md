@@ -142,7 +142,7 @@ card.detach(); // ends every trigger, and leaves nothing on the element
 
 | Trigger    | Contract         | Plays or holds when                                                                                                 | Options                                                                | Reduced form |
 | ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------ |
-| `presence` | event, two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed | `enter`, `exit`, `enterOnAttach`, `restoreFocus`                       | `fade`       |
+| `presence` | event, two slots | `enter`: the element is attached, or `present` turns true. `exit`: `present` turns false, or the element is removed | `enter`, `exit`, `enterOnAttach`, `restoreFocus`, `flow`               | `fade`       |
 | `change`   | event            | the value `watch` changes                                                                                           | `watch`, `interrupt`, `atEnd`                                          | `none`       |
 | `inView`   | event            | the element enters the view; before that it waits in the motion's first keyframe                                    | `once`, `root`, `margin`, `amount`, `axis`, `playWhenVisible`, `atEnd` | `end`        |
 | `hover`    | state            | a pointer that can hover is over the element                                                                        | `hold`                                                                 | `end`        |
@@ -171,6 +171,7 @@ The three contracts say what a trigger does with its motion:
 - `{ exit }` alone is an element with no entry. `{ enter, exit: 'none' }` leaves at once.
 - `enterOnAttach: false` asks for no entry when an element that is present is attached: the content the page painted before it. It is `true` by default; an update that adds the presence plays no entry.
 - `restoreFocus` names where focus goes when the exit starts with focus inside the element; see [Presence state](#presence-state).
+- `flow` sets what the neighbours of the element do when its exit starts. `keep`, the default, leaves the element in the flow until its exit has ended. `release` takes it out of the flow as the exit starts, so that its neighbours close the gap while it fades, and puts it back once it is shown again. The parent must be positioned (`position: relative`): the element keeps its place against it. Under reduced motion the element stays in the flow.
 
 ```tsx
 import { Motion, Presence } from '@udixio/ui-react';
@@ -331,52 +332,53 @@ Limits: the two elements do not cross-fade; the arriving element moves and scale
 
 The markup gives each trigger an attribute: `data-motion-<trigger>` holds the motion, and `data-motion-<trigger>-<option>` gives an option. A flag is `true` when it is given bare. An option that cannot be read is reported in development, and its default applies. The scanner of `connectMotion()` attaches, updates or detaches each element as its attributes change; the rule for app states is that an element writes them with `data-motion-state`, even when it is empty, and its `data-motion-state-<name>` attributes name their motions.
 
-| Attribute                                              | Gives                                                                                                             |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `data-motion-presence`                                 | the motion of the entry, played when the element is shown, and the exit when it is hidden                         |
-| `data-motion-presence-exit`                            | the motion of the exit, or `none`                                                                                 |
-| `data-motion-presence-enter-on-attach`                 | `true` or `false`: whether attaching a present element plays its entry (`true` by default)                        |
-| `data-motion-restore-focus`                            | a selector: where focus goes when the element exits with focus inside it                                          |
-| `data-motion-hover`                                    | the motion held while the pointer is over the element                                                             |
-| `data-motion-hover-hold`                               | `true` or `false`: `false` plays the motion once for each hover, and holds nothing                                |
-| `data-motion-press`                                    | the motion held while the element is pressed                                                                      |
-| `data-motion-press-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                |
-| `data-motion-focus`                                    | the motion held while the element has keyboard focus                                                              |
-| `data-motion-focus-within`                             | bare or `true`: focus inside the element counts, not only focus on the element                                    |
-| `data-motion-focus-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                |
-| `data-motion-scroll`                                   | the motion driven by the scroll over the element                                                                  |
-| `data-motion-scroll-range`                             | a view range by name (`cover`, `contain`, `entry`, `exit`), or two offsets: `entry 0%, cover 50%`                 |
-| `data-motion-scroll-axis`                              | `block` or `inline`: the axis the scroll runs along                                                               |
-| `data-motion-scroll-track`                             | `element` or `container`: whether the progress reads the element's view or its container's scroll                 |
-| `data-motion-scroll-container`                         | a selector: the scroller the progress reads                                                                       |
-| `data-motion-change`                                   | the motion played each time the value of `data-motion-change-watch` changes                                       |
-| `data-motion-change-watch`                             | the value watched: a change plays it, and updates the trigger without attaching it again                          |
-| `data-motion-change-interrupt`                         | `restart` or `carry`: how a play that starts during another goes on                                               |
-| `data-motion-change-at-end`                            | `release` or `keep`: what the play leaves when it ends                                                            |
-| `data-motion-in-view`                                  | the motion played when the element enters the view                                                                |
-| `data-motion-in-view-once`                             | `true` or `false`: `false` plays at each entry, not only the first                                                |
-| `data-motion-in-view-root`                             | a selector: the element the view is read in, the viewport by default                                              |
-| `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                |
-| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end |
-| `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                              |
-| `data-motion-in-view-play-when-visible`                | bare or `true`: in view when attached, it plays too; `false`: it rests; with `once` false it plays on each entry  |
-| `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                           |
-| `data-motion-pointer`                                  | the motion driven by the place of the pointer over the area                                                       |
-| `data-motion-pointer-area`                             | a selector, or the word `window`: the area the pointer moves over, the element by default                         |
-| `data-motion-pointer-axis`                             | `x` or `y`: the axis the place of the pointer is read along                                                       |
-| `data-motion-loop`                                     | the motion that repeats while the loop runs, alone or with `data-motion-loop-paused`                              |
-| `data-motion-loop-paused`                              | `true` or `false`: a live flag that holds the loop while it is `true`                                             |
-| `data-motion-layout`                                   | bare or `true`: the flight of the element when its box moves                                                      |
-| `data-motion-layout-watch`                             | a value whose change re-plans the flight: a live option                                                           |
-| `data-motion-layout-timing`                            | a spring of the manifest, for example `spring.slow.spatial`                                                       |
-| `data-motion-layout-interrupt`                         | `carry` or `restart`: how a flight that starts during another goes on                                             |
-| `data-motion-state`                                    | the names of the app states held, as words; the element carries it even when empty                                |
-| `data-motion-state-<name>`                             | the motion of the app state `<name>`, played while the state is held                                              |
-| `data-motion-stagger`                                  | `tight`, `normal` or `loose`: the step of the stagger among the elements that start together                      |
-| `data-motion-stagger-origin`                           | `first`, `last` or `center`: the element the stagger starts from, in visual order                                 |
-| `data-motion-split`                                    | `chars`, `words` or `lines`: the pieces the event plays go to                                                     |
-| `data-motion-shared`                                   | a kebab-case key: the name the element's layout is shared under                                                   |
-| `data-motion-<name>` and `data-motion-<name>-<option>` | a defined trigger, by its motion, and each option it declares                                                     |
+| Attribute                                              | Gives                                                                                                                          |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `data-motion-presence`                                 | the motion of the entry, played when the element is shown, and the exit when it is hidden                                      |
+| `data-motion-presence-exit`                            | the motion of the exit, or `none`                                                                                              |
+| `data-motion-presence-enter-on-attach`                 | `true` or `false`: whether attaching a present element plays its entry (`true` by default)                                     |
+| `data-motion-presence-flow`                            | `keep` or `release`: what the neighbours of the element do when its exit starts (`keep` by default; see [Presence](#presence)) |
+| `data-motion-restore-focus`                            | a selector: where focus goes when the element exits with focus inside it                                                       |
+| `data-motion-hover`                                    | the motion held while the pointer is over the element                                                                          |
+| `data-motion-hover-hold`                               | `true` or `false`: `false` plays the motion once for each hover, and holds nothing                                             |
+| `data-motion-press`                                    | the motion held while the element is pressed                                                                                   |
+| `data-motion-press-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                             |
+| `data-motion-focus`                                    | the motion held while the element has keyboard focus                                                                           |
+| `data-motion-focus-within`                             | bare or `true`: focus inside the element counts, not only focus on the element                                                 |
+| `data-motion-focus-hold`                               | `true` or `false`, as for `data-motion-hover-hold`                                                                             |
+| `data-motion-scroll`                                   | the motion driven by the scroll over the element                                                                               |
+| `data-motion-scroll-range`                             | a view range by name (`cover`, `contain`, `entry`, `exit`), or two offsets: `entry 0%, cover 50%`                              |
+| `data-motion-scroll-axis`                              | `block` or `inline`: the axis the scroll runs along                                                                            |
+| `data-motion-scroll-track`                             | `element` or `container`: whether the progress reads the element's view or its container's scroll                              |
+| `data-motion-scroll-container`                         | a selector: the scroller the progress reads                                                                                    |
+| `data-motion-change`                                   | the motion played each time the value of `data-motion-change-watch` changes                                                    |
+| `data-motion-change-watch`                             | the value watched: a change plays it, and updates the trigger without attaching it again                                       |
+| `data-motion-change-interrupt`                         | `restart` or `carry`: how a play that starts during another goes on                                                            |
+| `data-motion-change-at-end`                            | `release` or `keep`: what the play leaves when it ends                                                                         |
+| `data-motion-in-view`                                  | the motion played when the element enters the view                                                                             |
+| `data-motion-in-view-once`                             | `true` or `false`: `false` plays at each entry, not only the first                                                             |
+| `data-motion-in-view-root`                             | a selector: the element the view is read in, the viewport by default                                                           |
+| `data-motion-in-view-margin`                           | the margin around the root, as `IntersectionObserver` takes it, for example `-20%`                                             |
+| `data-motion-in-view-amount`                           | a number from 0 to 1: the part of the element that must be in view; out of range, it is clamped to the nearer end              |
+| `data-motion-in-view-axis`                             | `block` or `inline`: the axis the view is read along                                                                           |
+| `data-motion-in-view-play-when-visible`                | bare or `true`: in view when attached, it plays too; `false`: it rests; with `once` false it plays on each entry               |
+| `data-motion-in-view-at-end`                           | `release` or `keep`, as for `data-motion-change-at-end`                                                                        |
+| `data-motion-pointer`                                  | the motion driven by the place of the pointer over the area                                                                    |
+| `data-motion-pointer-area`                             | a selector, or the word `window`: the area the pointer moves over, the element by default                                      |
+| `data-motion-pointer-axis`                             | `x` or `y`: the axis the place of the pointer is read along                                                                    |
+| `data-motion-loop`                                     | the motion that repeats while the loop runs, alone or with `data-motion-loop-paused`                                           |
+| `data-motion-loop-paused`                              | `true` or `false`: a live flag that holds the loop while it is `true`                                                          |
+| `data-motion-layout`                                   | bare or `true`: the flight of the element when its box moves                                                                   |
+| `data-motion-layout-watch`                             | a value whose change re-plans the flight: a live option                                                                        |
+| `data-motion-layout-timing`                            | a spring of the manifest, for example `spring.slow.spatial`                                                                    |
+| `data-motion-layout-interrupt`                         | `carry` or `restart`: how a flight that starts during another goes on                                                          |
+| `data-motion-state`                                    | the names of the app states held, as words; the element carries it even when empty                                             |
+| `data-motion-state-<name>`                             | the motion of the app state `<name>`, played while the state is held                                                           |
+| `data-motion-stagger`                                  | `tight`, `normal` or `loose`: the step of the stagger among the elements that start together                                   |
+| `data-motion-stagger-origin`                           | `first`, `last` or `center`: the element the stagger starts from, in visual order                                              |
+| `data-motion-split`                                    | `chars`, `words` or `lines`: the pieces the event plays go to                                                                  |
+| `data-motion-shared`                                   | a kebab-case key: the name the element's layout is shared under                                                                |
+| `data-motion-<name>` and `data-motion-<name>-<option>` | a defined trigger, by its motion, and each option it declares                                                                  |
 
 ### Presence state
 
@@ -593,7 +595,7 @@ await handle.finished; // 'finished' or 'cancelled'
 ```
 
 `binding.handle` is the handle of the latest play. `getSequence(root)` returns the binding of a
-root, and `destroy()` releases the inline styles. In the frameworks: `useMotionSequence` (React),
+root, and `destroy()` releases what its steps hold. In the frameworks: `useMotionSequence` (React),
 `[udxMotionSequence]` (Angular) and the `motionSequence` attachment (Svelte).
 
 Under reduced motion every delay is 0, so the steps play together, each with its reduced render.
