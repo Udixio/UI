@@ -9,11 +9,26 @@ import {
 } from './bind.js';
 import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
-import { fade, parallax, press, reflow } from './presets.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { defineTrigger } from './trigger.js';
 import { planTiming } from './timing-plan.js';
 import { expectNoJump, NO_JUMP, sampleFrames } from './test-utils/no-jump.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const parallax = defineMotion('parallax', {
+  verb: 'scrub',
+  keyframes: [{ y: 48 }, { y: -48 }],
+  range: 'cross',
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+const reflow = defineMotion('reflow', { verb: 'layout' });
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
 

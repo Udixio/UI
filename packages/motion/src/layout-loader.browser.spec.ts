@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { motion, type MotionBinding } from './bind.js';
 import { layoutEngine, loadLayoutEngine } from './layout-loader.js';
-import { reflow } from './presets.js';
+import { defineMotion } from './define-motion.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // The first test checks a cold page, so it must run before anything loads the engine: this file does not load it at
 // its top level, and its tests run in order.
@@ -24,12 +27,20 @@ const byId = (id: string) => document.getElementById(id) as HTMLElement;
 function local(element: HTMLElement, origin: HTMLElement): Rect {
   const r = element.getBoundingClientRect();
   const o = origin.getBoundingClientRect();
-  return { left: r.left - o.left, top: r.top - o.top, width: r.width, height: r.height };
+  return {
+    left: r.left - o.left,
+    top: r.top - o.top,
+    width: r.width,
+    height: r.height,
+  };
 }
 
 function expectNear(actual: Rect, expected: Rect, tolerance: number): void {
   for (const key of ['left', 'top', 'width', 'height'] as const) {
-    expect(Math.abs(actual[key] - expected[key]), `${key} measured ${actual[key]}, expected ${expected[key]}`).toBeLessThanOrEqual(tolerance);
+    expect(
+      Math.abs(actual[key] - expected[key]),
+      `${key} measured ${actual[key]}, expected ${expected[key]}`,
+    ).toBeLessThanOrEqual(tolerance);
   }
 }
 

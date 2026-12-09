@@ -4,11 +4,34 @@
  * host is already `display: contents`, and React's `<Motion as={Component}>` renders one around the component.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getMotion, getMotions, hasNoBox, motion, motionBox, motionsWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
+import {
+  getMotion,
+  getMotions,
+  hasNoBox,
+  motion,
+  motionBox,
+  motionsWhenDefined,
+  type DeferredMotion,
+  type MotionBinding,
+} from './bind.js';
 import { animateStyle } from './animate.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
-import { fade, press, shake } from './presets.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+const shake = defineMotion('shake', {
+  verb: 'emphasize',
+  keyframes: [{ x: 0 }, { x: -6 }, { x: 6 }, { x: -4 }, { x: 4 }, { x: 0 }],
+  timing: { duration: 'duration.medium4', easing: 'easing.linear' },
+});
 const tick = () => Promise.resolve();
 
 let root: HTMLElement;
@@ -63,18 +86,24 @@ it('motionBox() is the element itself when it has a box', () => {
 
 it('motionBox() of an element with no box is its first element child, by the same rule again for a child with no box', () => {
   expect(motionBox(host)).toBe(host.querySelector('button'));
-  const chain = boxless('<!-- a comment --><div style="display: contents"><a href="#x">x</a></div>');
+  const chain = boxless(
+    '<!-- a comment --><div style="display: contents"><a href="#x">x</a></div>',
+  );
   expect(motionBox(chain)).toBe(chain.querySelector('a'));
 });
 
 it('motionBox() takes the child marked data-motion-box over the first child', () => {
-  const marked = boxless('<i aria-hidden="true"></i><div data-motion-box>root</div>');
+  const marked = boxless(
+    '<i aria-hidden="true"></i><div data-motion-box>root</div>',
+  );
   expect(motionBox(marked)).toBe(marked.querySelector('[data-motion-box]'));
 });
 
 it('the marker counts only on a direct child: a marked grandchild is not the box', () => {
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const nested = boxless('<div><span data-motion-box>deep</span></div><p>second</p>');
+  const nested = boxless(
+    '<div><span data-motion-box>deep</span></div><p>second</p>',
+  );
   expect(motionBox(nested)).toBe(nested.querySelector('div'));
 });
 
@@ -92,7 +121,9 @@ it('the marker on the element itself changes nothing: the rule reads the childre
 });
 
 it('a child with no box in a chain reads its own direct children for the marker', () => {
-  const chain = boxless('<div style="display: contents"><i></i><b data-motion-box>box</b></div>');
+  const chain = boxless(
+    '<div style="display: contents"><i></i><b data-motion-box>box</b></div>',
+  );
   expect(motionBox(chain)).toBe(chain.querySelector('b'));
 });
 
@@ -105,7 +136,9 @@ it('development warns once per element with no box and several element children,
   bindings.push(motion(several, press));
   expect(warn).toHaveBeenCalledTimes(1);
   const [message, element] = warn.mock.calls[0];
-  expect(message).toContain('several children: mark the box with data-motion-box');
+  expect(message).toContain(
+    'several children: mark the box with data-motion-box',
+  );
   expect(message).toContain('<span#toolbar>');
   expect(element).toBe(several);
   // Another element is reported on its own.
@@ -116,7 +149,9 @@ it('development warns once per element with no box and several element children,
 it('no warning for one element child, a marked child, or an element with a box', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   // Text and comments are not children that could be the box.
-  motionBox(boxless('text <!-- note --><button type="button">Save</button> more text'));
+  motionBox(
+    boxless('text <!-- note --><button type="button">Save</button> more text'),
+  );
   motionBox(boxless('<i></i><div data-motion-box>root</div>'));
   const div = document.createElement('div');
   div.innerHTML = '<i></i><b></b>';
@@ -177,7 +212,9 @@ it('a host with no box that the server marked present binds its box settled: hyd
 
 it('a list on an element with no box follows its root: a new first child takes the motions, settled, and the old one is released', async () => {
   const first = host.querySelector('button')!;
-  const motions = motionsWhenDefined(host, ['fade', 'press'], { settled: true });
+  const motions = motionsWhenDefined(host, ['fade', 'press'], {
+    settled: true,
+  });
   deferreds.push(...motions);
   const before = motions[1].binding;
   // The framework renders another root: a link in place of the button.
@@ -267,7 +304,9 @@ it('the three signals of an element with no box: its own style, the bind option,
   const declared = sheetBoxless('<button type="button">Go</button>');
   expect(hasNoBox(declared, true)).toBe(true);
   bindings.push(motion(declared, press, { boxless: true }));
-  expect(getMotion(declared.querySelector('button')!, 'emphasis')).toBe(bindings[0]);
+  expect(getMotion(declared.querySelector('button')!, 'emphasis')).toBe(
+    bindings[0],
+  );
   // The attribute, for HTML and third-party wrappers.
   const marked = sheetBoxless('<a href="#x">x</a>', true);
   expect(hasNoBox(marked)).toBe(true);
@@ -286,7 +325,10 @@ it('the own-style signal is display: contents itself, not a mention of contents 
 });
 
 it('data-motion-box: "child" on an element says its box is a child; on a child, any other value says "this is the box"', () => {
-  const chain = sheetBoxless('<i></i><div data-motion-box="child" class="sheet-contents"><b></b><em data-motion-box></em></div>', true);
+  const chain = sheetBoxless(
+    '<i></i><div data-motion-box="child" class="sheet-contents"><b></b><em data-motion-box></em></div>',
+    true,
+  );
   expect(motionBox(chain)).toBe(chain.querySelector('em'));
   // An empty value on the element itself does not declare it: the element is its own box.
   const div = document.createElement('div');
@@ -305,10 +347,16 @@ it('an element with no box by a stylesheet only, not declared, is its own box: d
   expect(motionBox(undeclared)).toBe(undeclared);
   motionBox(undeclared);
   bindings.push(motion(undeclared, press));
-  expect(getMotion(undeclared.querySelector('button')!, 'emphasis')).toBeUndefined();
-  const reports = warn.mock.calls.filter(([message]) => String(message).includes('declare it'));
+  expect(
+    getMotion(undeclared.querySelector('button')!, 'emphasis'),
+  ).toBeUndefined();
+  const reports = warn.mock.calls.filter(([message]) =>
+    String(message).includes('declare it'),
+  );
   expect(reports).toHaveLength(1);
-  expect(reports[0][0]).toContain('<span#wrap.sheet-contents> has no box (display: contents): declare it so its motion goes to its box');
+  expect(reports[0][0]).toContain(
+    '<span#wrap.sheet-contents> has no box (display: contents): declare it so its motion goes to its box',
+  );
   expect(reports[0][1]).toBe(undeclared);
 });
 
@@ -339,7 +387,11 @@ it('production finds the box without reading the computed style: an element with
     bindings.push(motion(sheetBoxless('<b></b>'), press, { boxless: true }));
     bindings.push(motion(sheetBoxless('<b></b>', true), press));
     // Emphasis only: a presence reads its own style for other reasons (whether motion is off), as before the box rule.
-    deferreds.push(...motionsWhenDefined(sheetBoxless('<b></b>', true), ['press'], { settled: true }));
+    deferreds.push(
+      ...motionsWhenDefined(sheetBoxless('<b></b>', true), ['press'], {
+        settled: true,
+      }),
+    );
     defineMotion('box-production-press', press.spec);
     const scanned = sheetBoxless('<b></b>', true);
     scanned.dataset.motion = 'box-production-press';
@@ -360,7 +412,10 @@ it('production finds the box without reading the computed style: an element with
 
 it('a list declared with no box by the option follows a new root, and so does an element declared by the attribute', async () => {
   const optioned = sheetBoxless('<button type="button">Go</button>');
-  const motions = motionsWhenDefined(optioned, ['press'], { settled: true, boxless: true });
+  const motions = motionsWhenDefined(optioned, ['press'], {
+    settled: true,
+    boxless: true,
+  });
   deferreds.push(...motions);
   const link = document.createElement('a');
   optioned.firstElementChild!.replaceWith(link);
@@ -390,10 +445,20 @@ it('a component animating another property of its root (animateStyle) and the mo
   bindings.push(binding);
   binding.play();
   // The Button's shape feedback: animateStyle on the border radius of its root.
-  animateStyle(button, { borderRadius: '12px' }, { timing: 'spring.fast.spatial' });
-  const animated = button.getAnimations().map(animation => Object.keys((animation.effect as KeyframeEffect).getKeyframes()[0]));
+  animateStyle(
+    button,
+    { borderRadius: '12px' },
+    { timing: 'spring.fast.spatial' },
+  );
+  const animated = button
+    .getAnimations()
+    .map((animation) =>
+      Object.keys((animation.effect as KeyframeEffect).getKeyframes()[0]),
+    );
   expect(animated).toHaveLength(2);
-  expect(animated.flat()).toEqual(expect.arrayContaining(['scale', 'borderRadius']));
+  expect(animated.flat()).toEqual(
+    expect.arrayContaining(['scale', 'borderRadius']),
+  );
 });
 
 it('a component animating the same property of its root: the later animation is the one seen while both run', () => {
@@ -404,7 +469,11 @@ it('a component animating the same property of its root: the later animation is 
   for (const animation of button.getAnimations()) animation.pause();
   for (const animation of button.getAnimations()) animation.currentTime = 50;
   const shaking = getComputedStyle(button).translate;
-  animateStyle(button, { translate: '0px 40px' }, { timing: { duration: 1000, easing: 'linear' } });
+  animateStyle(
+    button,
+    { translate: '0px 40px' },
+    { timing: { duration: 1000, easing: 'linear' } },
+  );
   const [, component] = button.getAnimations();
   component.pause();
   component.currentTime = 500;

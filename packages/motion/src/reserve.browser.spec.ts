@@ -5,17 +5,37 @@
  * to give. The residual case, two kinds animating one property at once, is reported in development only.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMotion, getMotions, motion, motionsWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
+import {
+  getMotion,
+  getMotions,
+  motion,
+  motionsWhenDefined,
+  type DeferredMotion,
+  type MotionBinding,
+} from './bind.js';
 import { animateStyle } from './animate.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
-import { fade, press } from './presets.js';
 import { reserveMotion } from './slots.js';
 import { inspect, revert } from './scope-entry.js';
 
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+
 defineMotion('reserve-fade', fade.spec);
 /** An emphasis that animates the opacity: another kind than the presence a component holds, on the same property. */
-defineMotion('reserve-pulse', { verb: 'emphasize', keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }], timing: { duration: 400, easing: 'linear' } });
+defineMotion('reserve-pulse', {
+  verb: 'emphasize',
+  keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }],
+  timing: { duration: 400, easing: 'linear' },
+});
 const tick = () => Promise.resolve();
 
 let root: HTMLElement;
@@ -51,7 +71,8 @@ function reserve(...args: Parameters<typeof reserveMotion>): () => void {
 }
 
 /** The messages of a console spy, as strings. */
-const messages = (spy: { mock: { calls: unknown[][] } }): string[] => spy.mock.calls.map(call => String(call[0]));
+const messages = (spy: { mock: { calls: unknown[][] } }): string[] =>
+  spy.mock.calls.map((call) => String(call[0]));
 
 describe('reserveMotion', () => {
   it('shows the reserved kind in getMotion and getMotions: its owner, its kind, and no verb', () => {
@@ -67,15 +88,23 @@ describe('reserveMotion', () => {
 
   it('reserves several kinds in one call, and one release frees them all', () => {
     const release = reserve(panel, ['presence', 'layout'], 'SideSheet');
-    expect(getMotions(panel).map(each => [each.kind, each.owner])).toEqual([['presence', 'SideSheet'], ['layout', 'SideSheet']]);
+    expect(getMotions(panel).map((each) => [each.kind, each.owner])).toEqual([
+      ['presence', 'SideSheet'],
+      ['layout', 'SideSheet'],
+    ]);
     release();
     expect(getMotions(panel)).toEqual([]);
   });
 
   it('ignores a motion of the reserved kind: nothing is written, and development names the owner once', () => {
     reserve(panel, 'presence', 'Snackbar');
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const binding = motion(panel, 'reserve-fade', { present: false, development: true });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const binding = motion(panel, 'reserve-fade', {
+      present: false,
+      development: true,
+    });
     bindings.push(binding);
     expect(binding.kind).toBe('presence');
     expect(binding.verb).toBe('appear');
@@ -85,7 +114,9 @@ describe('reserveMotion', () => {
     expect(panel.getAnimations()).toHaveLength(0);
     expect(getMotion(panel, 'presence')?.owner).toBe('Snackbar');
     expect(messages(error)).toEqual([
-      expect.stringContaining('"reserve-fade" ignored: Snackbar already holds a presence on this element'),
+      expect.stringContaining(
+        '"reserve-fade" ignored: Snackbar already holds a presence on this element',
+      ),
     ]);
     // Once per element.
     bindings.push(motion(panel, 'reserve-fade', { development: true }));
@@ -117,27 +148,43 @@ describe('reserveMotion', () => {
     root.append(host);
     host.append(panel);
     reserve(panel, 'presence', 'Snackbar');
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    bindings.push(motion(host, 'reserve-fade', { present: false, development: true }));
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    bindings.push(
+      motion(host, 'reserve-fade', { present: false, development: true }),
+    );
     expect(host.hasAttribute('data-motion-presence')).toBe(false);
     expect(host.hasAttribute('inert')).toBe(false);
     expect(panel.style.opacity).toBe('');
-    expect(messages(error)[0]).toContain('"reserve-fade" ignored: Snackbar already holds a presence on this element');
+    expect(messages(error)[0]).toContain(
+      '"reserve-fade" ignored: Snackbar already holds a presence on this element',
+    );
   });
 
   it('a list bound by an adapter keeps its other kinds: the reserved one is left inert', () => {
     reserve(panel, 'presence', 'Menu');
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const [presence, emphasis] = motionsWhenDefined(panel, ['reserve-fade', 'press'], { development: true });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const [presence, emphasis] = motionsWhenDefined(
+      panel,
+      ['reserve-fade', 'press'],
+      { development: true },
+    );
     deferreds.push(presence, emphasis);
     expect(getMotion(panel, 'presence')?.owner).toBe('Menu');
     expect(getMotion(panel, 'emphasis')).toBe(emphasis.binding);
-    expect(messages(error)[0]).toContain('"reserve-fade" ignored: Menu already holds a presence on this element');
+    expect(messages(error)[0]).toContain(
+      '"reserve-fade" ignored: Menu already holds a presence on this element',
+    );
   });
 
   it('development reports the ignored motion without the option, and production says nothing', () => {
     reserve(panel, 'presence', 'Snackbar');
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     vi.stubGlobal('__MOTION_CHECKS__', false);
     bindings.push(motion(panel, 'reserve-fade'));
     expect(error).not.toHaveBeenCalled();
@@ -150,13 +197,17 @@ describe('reserveMotion', () => {
     const binding = motion(panel, 'reserve-fade', { present: false });
     bindings.push(binding);
     expect(panel.dataset.motionPresence).toBe('exiting');
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     reserve(panel, 'presence', 'Snackbar');
     expect(panel.hasAttribute('data-motion-presence')).toBe(false);
     expect(panel.hasAttribute('inert')).toBe(false);
     expect(panel.style.opacity).toBe('');
     expect(getMotion(panel, 'presence')?.owner).toBe('Snackbar');
-    expect(messages(error)[0]).toContain('"reserve-fade" ignored: Snackbar already holds a presence on this element');
+    expect(messages(error)[0]).toContain(
+      '"reserve-fade" ignored: Snackbar already holds a presence on this element',
+    );
   });
 
   it('release frees the kind: a motion of that kind binds again', () => {
@@ -195,8 +246,21 @@ describe('reserveMotion', () => {
     bindings.push(motion(panel, 'press'));
     const report = inspect(root);
     expect(report.bindings).toEqual([
-      { element: expect.any(String), kind: 'presence', name: null, verb: null, owner: 'Snackbar', state: 'reserved' },
-      { element: expect.any(String), kind: 'emphasis', name: 'press', verb: 'emphasize', state: 'idle' },
+      {
+        element: expect.any(String),
+        kind: 'presence',
+        name: null,
+        verb: null,
+        owner: 'Snackbar',
+        state: 'reserved',
+      },
+      {
+        element: expect.any(String),
+        kind: 'emphasis',
+        name: 'press',
+        verb: 'emphasize',
+        state: 'idle',
+      },
     ]);
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
   });
@@ -224,8 +288,13 @@ describe('data-motion-box="none"', () => {
     host.style.display = 'contents';
     host.append(panel);
     root.append(host);
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const binding = motion(host, 'reserve-fade', { present: false, development: true });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const binding = motion(host, 'reserve-fade', {
+      present: false,
+      development: true,
+    });
     bindings.push(binding);
     expect(binding.kind).toBe('presence');
     expect(host.hasAttribute('data-motion-presence')).toBe(false);
@@ -233,7 +302,11 @@ describe('data-motion-box="none"', () => {
     expect(panel.style.opacity).toBe('');
     expect(getMotions(host)).toEqual([]);
     expect(getMotions(panel)).toEqual([]);
-    expect(messages(error)).toEqual([expect.stringContaining('"reserve-fade" ignored: <span> has no box to give (data-motion-box="none")')]);
+    expect(messages(error)).toEqual([
+      expect.stringContaining(
+        '"reserve-fade" ignored: <span> has no box to give (data-motion-box="none")',
+      ),
+    ]);
     expect(messages(error)[0]).toContain('motion prop');
   });
 
@@ -257,7 +330,9 @@ describe('data-motion-box="none"', () => {
     host.setAttribute('data-motion-box', 'none');
     host.dataset.motion = 'reserve-fade';
     root.append(host);
-    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
     vi.stubGlobal('__MOTION_CHECKS__', false);
     const disconnect = connectMotion({ root });
     try {
@@ -276,7 +351,12 @@ describe('two sources animating one property', () => {
     reserve(panel, 'presence', 'Snackbar');
     const binding = motion(panel, 'reserve-pulse');
     bindings.push(binding);
-    const component = () => animateStyle(panel, { opacity: 0.5 }, { timing: { duration: 400, easing: 'linear' } });
+    const component = () =>
+      animateStyle(
+        panel,
+        { opacity: 0.5 },
+        { timing: { duration: 400, easing: 'linear' } },
+      );
     if (order === 'component-first') {
       component();
       binding.play();
@@ -289,16 +369,28 @@ describe('two sources animating one property', () => {
   it('development warns once when a component and a named motion animate the same property at once', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     bothPlaying('component-first');
-    expect(messages(warn)).toEqual([expect.stringContaining('opacity is animated by two sources: Snackbar and "reserve-pulse"')]);
+    expect(messages(warn)).toEqual([
+      expect.stringContaining(
+        'opacity is animated by two sources: Snackbar and "reserve-pulse"',
+      ),
+    ]);
     // Once per element.
-    animateStyle(panel, { opacity: 1 }, { timing: { duration: 400, easing: 'linear' } });
+    animateStyle(
+      panel,
+      { opacity: 1 },
+      { timing: { duration: 400, easing: 'linear' } },
+    );
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it('warns whichever starts first', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     bothPlaying('motion-first');
-    expect(messages(warn)).toEqual([expect.stringContaining('opacity is animated by two sources: Snackbar and "reserve-pulse"')]);
+    expect(messages(warn)).toEqual([
+      expect.stringContaining(
+        'opacity is animated by two sources: Snackbar and "reserve-pulse"',
+      ),
+    ]);
   });
 
   it('names animateStyle when the element is not reserved', () => {
@@ -306,8 +398,14 @@ describe('two sources animating one property', () => {
     const binding = motion(panel, 'reserve-pulse');
     bindings.push(binding);
     binding.play();
-    animateStyle(panel, { opacity: 0.5 }, { timing: { duration: 400, easing: 'linear' } });
-    expect(messages(warn)[0]).toContain('opacity is animated by two sources: animateStyle and "reserve-pulse"');
+    animateStyle(
+      panel,
+      { opacity: 0.5 },
+      { timing: { duration: 400, easing: 'linear' } },
+    );
+    expect(messages(warn)[0]).toContain(
+      'opacity is animated by two sources: animateStyle and "reserve-pulse"',
+    );
   });
 
   it('says nothing for other properties, or for a motion that has ended', async () => {
@@ -316,10 +414,18 @@ describe('two sources animating one property', () => {
     const binding = motion(panel, 'reserve-pulse');
     bindings.push(binding);
     const played = binding.play()!;
-    animateStyle(panel, { height: '20px' }, { timing: { duration: 400, easing: 'linear' } });
+    animateStyle(
+      panel,
+      { height: '20px' },
+      { timing: { duration: 400, easing: 'linear' } },
+    );
     played.seek(played.delay + played.duration);
     await played.finished;
-    animateStyle(panel, { opacity: 0.5 }, { timing: { duration: 400, easing: 'linear' } });
+    animateStyle(
+      panel,
+      { opacity: 0.5 },
+      { timing: { duration: 400, easing: 'linear' } },
+    );
     expect(warn).not.toHaveBeenCalled();
   });
 

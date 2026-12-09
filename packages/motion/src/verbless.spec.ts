@@ -6,6 +6,9 @@ import { readMotion } from './engine-entry.js';
 import { unreadReasonOf } from './read-motion.js';
 import { grow } from './presets.js';
 
+// The layout motion this spec reads: the reflow preset, which the presets no longer hold (commit fb4ad31c), defined here with its old verb.
+defineMotion('reflow', { verb: 'layout' });
+
 describe('readMotion', () => {
   it('the reason of a disappear motion has no colon: the report that carries it has one', () => {
     defineMotion('verbless-gone', {
