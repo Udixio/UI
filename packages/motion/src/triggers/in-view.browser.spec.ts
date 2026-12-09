@@ -398,6 +398,21 @@ it('F-6: a replay asked before the first in-view report of a repeating reveal ou
   expect(element.style.opacity).toBe('');
 });
 
+it('F-6: a report skipped after a replay still counts: the next entry plays, and the next exit holds the first keyframe again', async () => {
+  const element = item();
+  const attachment = attached(
+    attach(element, { inView: { motion: 'iv-rise', once: false } }),
+  );
+  attachment.play({ trigger: 'in-view' });
+  await played(element);
+  scrollToTop(element);
+  await played(element);
+  window.scrollTo(0, 0);
+  expect(await until(() => getComputedStyle(element).opacity === '0')).toBe(
+    true,
+  );
+});
+
 it("play({ trigger: 'in-view' }) with once false holds the first keyframe again when the element next leaves", async () => {
   const element = item();
   scrollToTop(element);
