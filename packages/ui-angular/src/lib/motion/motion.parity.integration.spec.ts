@@ -233,7 +233,6 @@ class EventsHost {
   readonly ends: MotionEndEvent[] = [];
 }
 
-/** The Motion directive of a host's element. */
 // A presence set absent while its name waits: the element is shown, and its exit waits for the name (F-4).
 @Component({
   standalone: true,
@@ -271,6 +270,7 @@ class StatesLaterHost {
   readonly starts: MotionStartEvent[] = [];
 }
 
+/** The Motion directive of a host's element. */
 function motionOf<T>(fixture: ComponentFixture<T>): Motion {
   return fixture.debugElement.query(By.directive(Motion)).injector.get(Motion);
 }
