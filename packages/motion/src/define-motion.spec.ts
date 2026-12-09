@@ -13,7 +13,7 @@ import {
   assertName,
   type VerblessSpec,
 } from './define-motion.js';
-import { registerBuiltInTrigger } from './attachment.js';
+import { registerBuiltInTrigger } from './attachment-waiting.js';
 import * as mainEntry from './index.js';
 import { readMotion } from './read-motion.js';
 import { defineTrigger } from './trigger.js';

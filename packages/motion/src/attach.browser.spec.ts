@@ -1407,7 +1407,7 @@ describe('the reduced form of a state and a driver, and a state named hover', ()
   });
 
   it('a state registered under the name hover claims at level 5', async () => {
-    const { registerBuiltInTrigger } = await import('./attachment.js');
+    const { registerBuiltInTrigger } = await import('./attachment-waiting.js');
     registerBuiltInTrigger('hover', {
       contract: 'state',
       watch(_element, set) {

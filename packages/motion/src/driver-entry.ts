@@ -1,7 +1,10 @@
 // The public entry `@udixio/motion/drivers`. The main entry loads it with `loadDrivers` the first time it meets a `scroll`, a `pointer` or a
 // `loop`. Evaluating it registers the `scroll` and `pointer` triggers and the `loop` binder with the engine, and makes `driversModule()`
 // answer in the main entry.
-import { registerBuiltInBinder, registerBuiltInTrigger } from './attachment.js';
+import {
+  registerBuiltInBinder,
+  registerBuiltInTrigger,
+} from './attachment-waiting.js';
 import { provideDrivers } from './feature-loader.js';
 import { loopBinder } from './triggers/loop.js';
 import { pointerTrigger } from './triggers/pointer.js';

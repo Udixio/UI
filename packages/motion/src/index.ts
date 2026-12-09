@@ -160,11 +160,12 @@ export type {
   HeldClaim,
   PlayedClaim,
 } from './claims.js';
-export type { AttachedView } from './attachment.js';
+export type { AttachedView } from './attached-views.js';
 export { claimLegacy, adoptLegacyClaims } from './legacy-claims.js';
 // The engine is in the main entry (spec §3.1): its claims, its trigger tables and its player's state tween are here at once.
 export { claimsOf } from './claims.js';
-export { attachedViewsOf, registerBuiltInTrigger } from './attachment.js';
+export { attachedViewsOf } from './attached-views.js';
+export { registerBuiltInTrigger } from './attachment-waiting.js';
 export {
   BUILT_IN_FACTS,
   DEFINED_TRIGGER_FACTS,

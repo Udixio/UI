@@ -15,7 +15,7 @@ import {
   sequencesModule,
   valuesModule,
 } from './feature-loader.js';
-import { attachedViewsOf } from './attachment.js';
+import { attachedViewsOf } from './attached-views.js';
 import { claimsOf, type ClaimView } from './claims.js';
 
 /** A plain report of the motions under a root, for development. */
