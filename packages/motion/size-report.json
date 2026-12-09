@@ -2,13 +2,13 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 55729,
-    "engine": 28734,
-    "states": 2978,
-    "drivers": 3574,
+    "core": 55743,
+    "engine": 28741,
+    "states": 2981,
+    "drivers": 3581,
     "attributes": 3956,
     "axis-split": 5469,
-    "core-new": 41714,
+    "core-new": 41721,
     "inserted": 467,
     "layout": 15851,
     "value": 10920,
@@ -26,7 +26,7 @@
     "waapi": 1135,
     "animejs": 14221,
     "testing": 1542,
-    "scope": 1077
+    "scope": 1081
   },
   "adapters": {
     "react": 3826,
@@ -39,41 +39,41 @@
       "RUNTIME_KEY": 867,
       "resolveCurve": 3695,
       "defineMotion": 10384,
-      "attach": 43783,
+      "attach": 43768,
       "motion": 35878,
-      "connectMotion": 54760
+      "connectMotion": 54755
     },
     "rolldown": {
       "bare": 2876,
       "RUNTIME_KEY": 2892,
       "resolveCurve": 6118,
       "defineMotion": 10773,
-      "attach": 46153,
+      "attach": 46239,
       "motion": 38496,
-      "connectMotion": 56766
+      "connectMotion": 56882
     },
     "webpack": {
       "bare": 1935,
       "RUNTIME_KEY": 1954,
       "resolveCurve": 5420,
       "defineMotion": 11307,
-      "attach": 52285,
+      "attach": 51643,
       "motion": 44330,
-      "connectMotion": 64540
+      "connectMotion": 63962
     },
     "esbuild": {
-      "bare": 36305,
-      "RUNTIME_KEY": 36322,
-      "resolveCurve": 36314,
-      "defineMotion": 36488,
-      "attach": 50696,
-      "motion": 41098,
-      "connectMotion": 57391
+      "bare": 35742,
+      "RUNTIME_KEY": 35759,
+      "resolveCurve": 35748,
+      "defineMotion": 35984,
+      "attach": 50735,
+      "motion": 40506,
+      "connectMotion": 57418
     }
   },
   "plainPage": {
-    "requests": 121,
-    "bytes": 303032,
-    "gzipBytes": 121987
+    "requests": 123,
+    "bytes": 303617,
+    "gzipBytes": 122498
   }
 }
