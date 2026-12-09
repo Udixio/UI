@@ -128,8 +128,12 @@ export interface ScrubReading {
   sourcePath: string;
   /** Whether that element is the document's scroller: the one the window's scroll moves. */
   documentScroller: boolean;
-  /** Whether that element scrolls on the timeline's axis: its scroll size is larger than its client size there. */
-  canScroll: boolean;
+  /**
+   * Whether the visitor can scroll that element on the timeline's axis: its overflow there is auto or scroll, and its scroll
+   * size is larger than its client size. hidden never counts, since nobody scrolls a box that clips. The document's scroller
+   * counts when the page is larger than the window (see visitorScrollsOn in installProbe).
+   */
+  visitorScrolls: boolean;
 }
 
 // The timeline of an animation, as a scroll or a view timeline has it: a source element and an axis. The DOM typings have no
@@ -1258,22 +1262,30 @@ export function installProbe({
       capMs,
     );
 
-  // Whether an element scrolls on an axis of a timeline: its scroll size is larger than its client size there. A block or an
-  // inline axis is the vertical or the horizontal one, by the writing mode of the element.
-  const scrollsOn = (element: Element, axis: string): boolean => {
-    const horizontalWriting =
-      getComputedStyle(element).writingMode === 'horizontal-tb';
+  // Whether the visitor can scroll an element on an axis of a timeline. A block or an inline axis is the vertical or the
+  // horizontal one, by the writing mode of the element. The overflow of the element on that axis must be auto or scroll, and
+  // its scroll size larger than its client size: a box that clips (hidden) is never scrolled by the visitor, whatever its
+  // content. The document's scroller is the page, which the window scrolls: it counts when the page is larger than the window.
+  const visitorScrollsOn = (element: Element, axis: string): boolean => {
+    const style = getComputedStyle(element);
+    const horizontalWriting = style.writingMode === 'horizontal-tb';
     const vertical =
       axis === 'y' ||
       (axis === 'block'
         ? horizontalWriting
         : axis === 'inline' && !horizontalWriting);
-    return vertical
+    const overflow = vertical ? style.overflowY : style.overflowX;
+    const larger = vertical
       ? element.scrollHeight > element.clientHeight
       : element.scrollWidth > element.clientWidth;
+    const scrollable =
+      element === document.scrollingElement ||
+      overflow === 'auto' ||
+      overflow === 'scroll';
+    return scrollable && larger;
   };
   // What a scroll or a view timeline follows, read when the report is: its source element, whether that is the document's
-  // scroller, whether it scrolls on the timeline's axis, and the range its progress took (see ScrubReading).
+  // scroller, whether the visitor can scroll it on the timeline's axis, and the range its progress took (see ScrubReading).
   const scrubOf = (
     animation: Animation,
     entry: TrackedAnimation,
@@ -1289,7 +1301,7 @@ export function installProbe({
       source: source ? describe(source) : 'nothing',
       sourcePath: source ? pathOf(source) : '',
       documentScroller: !!source && source === document.scrollingElement,
-      canScroll: !!source && scrollsOn(source, axis),
+      visitorScrolls: !!source && visitorScrollsOn(source, axis),
     };
   };
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.

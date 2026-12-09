@@ -2308,6 +2308,25 @@ describe('probe --motion judges a scroll-driven animation by what it follows', (
   );
 
   it(
+    'fails a stage that clips with overflow hidden though its content is larger than it: a box that clips is not scrolled by the visitor',
+    async () => {
+      const { stdout, io } = await probe(
+        STAGE_PAGE('overflow: hidden', '<div style="height: 600px"></div>'),
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /^FAIL scrub-still section 1: 6 scroll-driven animations \(the first: grow auto on div\.product-piece\) follow div\.stage, which does not scroll: they never advance\./m,
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says scrub, none seen: 6 scroll-driven animations, none advanced while the page scrolled$/m,
+      );
+      expect(stdout).not.toMatch(/motion-planned-seen section 1/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'reads the same stage in one section with --section: the finding is raised without a plan too',
     async () => {
       const { stdout } = await probe(STAGE_PAGE('overflow: hidden'), [

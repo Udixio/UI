@@ -1,7 +1,8 @@
 // The scroll-driven animations of a probe: the animations on a scroll or a view timeline, what each follows, and whether its
 // progress moved while the page scrolled. The sampler records what an animation follows and the range its progress took
 // (ScrubReading, probe-page.ts); this module judges them. Pure functions over the reports, so they are tested without a
-// browser. The window's scroll moves the document's scroller only: a source that scrolls on its own is not judged.
+// browser. The window's scroll moves the document's scroller only: a source the visitor scrolls on its own is not judged,
+// and a source the visitor cannot scroll never moves, so it is judged.
 import { createFinding, type Finding } from './finding';
 import { describeAnimation } from './probe-motion';
 import type { AnimationEntry, MotionReport, ScrubReading } from './probe-page';
@@ -54,13 +55,13 @@ export function scrubAdvanced({
 
 /**
  * Whether the probe judges a scroll-driven animation: one that follows the document's scroller, which the window's scroll
- * moves, or a source that cannot scroll, which never advances. A source that scrolls on its own is not judged.
+ * moves, or a source the visitor cannot scroll, which nothing moves. A source the visitor scrolls on its own is not judged.
  */
 export function judgedScrub({
   documentScroller,
-  canScroll,
+  visitorScrolls,
 }: ScrubReading): boolean {
-  return documentScroller || !canScroll;
+  return documentScroller || !visitorScrolls;
 }
 
 // The place of a finding about a section: the page, for an animation that belongs to no section.
@@ -81,13 +82,13 @@ function bySource(
 
 /**
  * The FAIL scrub-still findings of a report: one per section and per source, for the scroll-driven animations that follow a
- * source which does not scroll and never advanced. The line counts them, and names the first.
+ * source the visitor cannot scroll and that never advanced. The line counts them, and names the first.
  */
 export function scrubStillFindings(
   report: Pick<MotionReport, 'animations'>,
 ): Finding[] {
   const stuck = scrubbedIn(report).filter(
-    ({ scrub }) => !scrub.canScroll && !scrubAdvanced(scrub),
+    ({ scrub }) => !scrub.visitorScrolls && !scrubAdvanced(scrub),
   );
   return bySource(stuck).map((group) => {
     const [first] = group;

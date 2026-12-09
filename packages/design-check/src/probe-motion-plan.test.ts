@@ -256,7 +256,7 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
         source: 'html',
         sourcePath: 'html',
         documentScroller: true,
-        canScroll: true,
+        visitorScrolls: true,
       },
     });
     expect(
@@ -549,7 +549,7 @@ describe('seenPlannedMotion: the planned verbs the probe sees', () => {
               source: 'html',
               sourcePath: 'html',
               documentScroller: true,
-              canScroll: true,
+              visitorScrolls: true,
             },
           }),
         ],
@@ -623,7 +623,7 @@ describe('comparePlannedMotion and seenPlannedMotion: a scrub counts when its pr
         source: 'html',
         sourcePath: 'html',
         documentScroller: true,
-        canScroll: true,
+        visitorScrolls: true,
         ...source,
       },
     });
@@ -662,7 +662,10 @@ describe('comparePlannedMotion and seenPlannedMotion: a scrub counts when its pr
 
   it('neither sees nor misses a scrub on an element that scrolls on its own, and notes it as not checked', () => {
     const revealed = [
-      scrubbing('a', [0.5, 0.5], { documentScroller: false, canScroll: true }),
+      scrubbing('a', [0.5, 0.5], {
+        documentScroller: false,
+        visitorScrolls: true,
+      }),
     ];
     expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
       'INFO motion-plan-not-checked section 1: scrub follows an element that scrolls on its own: not checked',
@@ -676,11 +679,14 @@ describe('comparePlannedMotion and seenPlannedMotion: a scrub counts when its pr
     const revealed = [
       scrubbing('a', [0.649, 0.649], {
         documentScroller: false,
-        canScroll: false,
+        visitorScrolls: false,
         source: 'div.stage',
         sourcePath: 'html > body > div',
       }),
-      scrubbing('b', [0.5, 0.5], { documentScroller: false, canScroll: true }),
+      scrubbing('b', [0.5, 0.5], {
+        documentScroller: false,
+        visitorScrolls: true,
+      }),
     ];
     expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
       'WARN motion-planned-missing section 1: the plan says scrub, none seen: 1 scroll-driven animation, none advanced while the page scrolled',

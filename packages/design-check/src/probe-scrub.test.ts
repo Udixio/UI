@@ -18,7 +18,7 @@ const scrub = (overrides: Partial<ScrubReading> = {}): ScrubReading => ({
   source: 'div.stage',
   sourcePath: SOURCE_PATH,
   documentScroller: false,
-  canScroll: false,
+  visitorScrolls: false,
   ...overrides,
 });
 
@@ -86,18 +86,18 @@ describe('scrubAdvanced: whether the progress of a scroll-driven animation moved
 });
 
 describe('judgedScrub: what the probe scrolls and judges', () => {
-  it('judges the document scroller, and a source that cannot scroll, but not a source that scrolls on its own', () => {
+  it('judges the document scroller, and a source the visitor cannot scroll, but not a source the visitor scrolls on its own', () => {
     expect(
-      judgedScrub(scrub({ documentScroller: true, canScroll: true })),
+      judgedScrub(scrub({ documentScroller: true, visitorScrolls: true })),
     ).toBe(true);
     expect(
-      judgedScrub(scrub({ documentScroller: true, canScroll: false })),
+      judgedScrub(scrub({ documentScroller: true, visitorScrolls: false })),
     ).toBe(true);
     expect(
-      judgedScrub(scrub({ documentScroller: false, canScroll: false })),
+      judgedScrub(scrub({ documentScroller: false, visitorScrolls: false })),
     ).toBe(true);
     expect(
-      judgedScrub(scrub({ documentScroller: false, canScroll: true })),
+      judgedScrub(scrub({ documentScroller: false, visitorScrolls: true })),
     ).toBe(false);
   });
 });
@@ -121,7 +121,7 @@ describe('scrubStillFindings: the scroll-driven animations that follow a source 
       report([
         animation({ scrub: scrub({ progressRange: [0.1, 0.9] }) }),
         animation({
-          scrub: scrub({ canScroll: true, documentScroller: false }),
+          scrub: scrub({ visitorScrolls: true, documentScroller: false }),
         }),
         animation({ changes: false }),
         animation({ scrub: null, timeline: 'document' }),
