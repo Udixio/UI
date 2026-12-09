@@ -689,6 +689,20 @@ describe('played motion: the plays and the variables of the bind spec (carried f
     expect(starts).toHaveLength(1);
   });
 
+  it('two plays asked before the name lands play once: the second replaces the first', async () => {
+    const el = element();
+    const starts: string[] = [];
+    el.addEventListener('motion-start', () => starts.push('start'));
+    const attachment = attached(attach(el, {}, { development: true }));
+    const first = attachment.play('pl-twice');
+    const second = attachment.play('pl-twice');
+    defineMotion('pl-twice', { keyframes: { x: 30 } });
+    expect(await first.finished).toBe('cancelled');
+    expect(await second.finished).toBe('finished');
+    await frames(2);
+    expect(starts).toHaveLength(1);
+  });
+
   it('detaching cancels a play waiting for its name: nothing plays when the name lands', async () => {
     const el = element();
     const attachment = attach(el, {}, { development: true });

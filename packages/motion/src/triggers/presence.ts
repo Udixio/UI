@@ -18,7 +18,12 @@ import {
   type PlayTarget,
 } from '../manual-play.js';
 import { flushLayoutAround, isHtmlElement } from '../layout-loader.js';
-import { endHiddenExit, releaseHiddenHold } from '../hidden-presence.js';
+import {
+  endHiddenExit,
+  holdHiddenDisplay,
+  isHiddenDisplayHeld,
+  releaseHiddenHold,
+} from '../hidden-presence.js';
 import { pinOutOfFlow } from '../pin.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
 import { playOnTarget, wholeOf } from '../target.js';
@@ -221,6 +226,12 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
    * holds the exit's last keyframe with no transition, as for an element attached absent.
    */
   function leave(atOnce: boolean): Promise<Outcome> {
+    // An element its page hid with `hidden`, and that no setPresentByHidden holds, keeps its own display while its exit plays, as that hold
+    // keeps it: its focus moves and its exit plays in place (spec §3.5). The display is held first, so the focus move reads it as shown.
+    const natural =
+      !atOnce && element.hasAttribute('hidden') && !isHiddenDisplayHeld(element)
+        ? holdHiddenDisplay(element)
+        : undefined;
     // The hold first: the focus move it may make is read with the phase the element had, not `exit` (spec §3.5).
     const inert = holdInert(
       element,
@@ -237,6 +248,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     if (exit === undefined) {
       inert.settle();
       previous?.cancel();
+      if (natural !== undefined) endHiddenExit(element, natural);
       return Promise.resolve('finished');
     }
     // The element leaves the flow as its exit starts, when the presence says so: its neighbours close the gap while it fades.
@@ -365,9 +377,10 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     attributeFilter: ['hidden'],
   });
 
-  // At bind: an absent element takes its exit's last keyframe at once. A present one enters, unless it is content painted before it was
-  // attached, which stays at rest.
-  if (!present) outcome = leave(true);
+  // At bind: an absent element takes its exit's last keyframe at once, unless it was shown when it was set absent while it waited for its
+  // motion: then its exit plays now (`exitOnBind`). A present one enters, unless it is content painted before it was attached, which
+  // stays at rest.
+  if (!present) outcome = leave(!first.exitOnBind);
   else if (first.enterOnAttach && presencePhaseOf(element) !== 'rest')
     outcome = enter();
   else {

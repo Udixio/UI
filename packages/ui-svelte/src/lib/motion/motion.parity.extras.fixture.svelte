@@ -9,11 +9,13 @@
     withControls = false,
     buttonHref,
     lyric,
+    viewLyric,
   }: {
     items?: { id: number }[];
     withControls?: boolean;
     buttonHref?: string;
     lyric?: string;
+    viewLyric?: string;
   } = $props();
 </script>
 
@@ -24,6 +26,10 @@
 
 {#if lyric !== undefined}
   <p data-testid="lyric" {@attach motion({ presence: 'fade', split: 'words' })}>{lyric}</p>
+{/if}
+
+{#if viewLyric !== undefined}
+  <p data-testid="view-lyric" {@attach motion({ presence: 'fade', split: 'words', inView: 'rise' })}>{viewLyric}</p>
 {/if}
 
 <ol data-testid="items">

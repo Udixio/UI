@@ -1027,6 +1027,33 @@ describe('animateStyle', () => {
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
+  it('F5: a keyframe whose value is not finite is refused in development: nothing plays, one report', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const handle = animateStyle(target, [
+      { opacity: Infinity },
+      { opacity: 1 },
+    ]);
+    expect(await handle.finished).toBe('cancelled');
+    expect(claimsOf(target).claims()).toEqual([]);
+    expect(target.getAnimations()).toHaveLength(0);
+    expect(warn).toHaveBeenCalledTimes(1);
+    const named = animateStyle(target, { keyframes: [{ opacity: NaN }] });
+    expect(await named.finished).toBe('cancelled');
+    expect(target.getAnimations()).toHaveLength(0);
+  });
+
+  it('F7: an element that cannot animate writes the end of a play at once, and development reports it once', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    Object.defineProperty(target, 'animate', { value: undefined });
+    const handle = animateStyle(target, { opacity: 0.5 });
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(target).opacity).toBe('0.5');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain('cannot animate');
+    animateStyle(target, { opacity: 0.2 });
+    expect(warn).toHaveBeenCalledTimes(1);
+  });
+
   it('S11: cancel after the end does nothing, and the kept frame stays', async () => {
     const handle = animateStyle(
       target,

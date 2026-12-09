@@ -306,7 +306,7 @@ export interface TriggerRuntime {
   readonly development: boolean;
 }
 
-/** What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters on attach. */
+/** What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters or leaves with its exit on attach. */
 export interface PresenceRuntime extends TriggerRuntime {
   /** Whether the attachment is present, read as it is when it is used: true unless it was given `present: false`. */
   present(): boolean;
@@ -317,6 +317,11 @@ export interface PresenceRuntime extends TriggerRuntime {
   shownByHand(): void;
   /** Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached. */
   readonly enterOnAttach: boolean;
+  /**
+   * Whether a presence that binds absent leaves with its exit, rather than at once: it waited for its motion, and the element was shown when
+   * it was set absent. A presence that starts absent, or binds at once, holds its exit's last keyframe at once.
+   */
+  readonly exitOnBind: boolean;
 }
 
 /** A trigger once it is attached: the binding it exposes, and what it does when its attachment changes or ends. */
@@ -409,17 +414,13 @@ export function attach(
       const before = made.description;
       made.description = description;
       // The kinds follow the description, less the triggers that failed: a trigger that is given again is tried, and takes its kind here.
-      claimKinds(
-        element,
-        owner,
-        description,
-        made.options.development ?? isMotionDevelopment(),
-      );
+      const development = made.options.development ?? isMotionDevelopment();
+      claimKinds(element, owner, description, development);
       // An entry is asked for when an update adds a trigger that needs it: an update that keeps the trigger asks for nothing.
       const asked = modulesOf(before);
       for (const name of modulesOf(description))
-        if (!asked.has(name)) awaitEntry(name);
-      if (description.split !== undefined) awaitText();
+        if (!asked.has(name)) awaitEntry(name, development);
+      if (description.split !== undefined) awaitText(development);
     },
     setPresent(present) {
       if (made.detached) return Promise.resolve('cancelled');
@@ -445,14 +446,10 @@ export function attach(
   // The first attachment of an element takes over the reading of its markup, and claims the kinds its triggers give before they bind: a
   // legacy binding of a kind is refused while its trigger waits for its motion (spec §5.1).
   releaseKinds(element, undefined);
-  claimKinds(
-    element,
-    owner,
-    given,
-    options.development ?? isMotionDevelopment(),
-  );
-  for (const name of modulesOf(given)) awaitEntry(name);
-  if (given.split !== undefined) awaitText();
+  const development = options.development ?? isMotionDevelopment();
+  claimKinds(element, owner, given, development);
+  for (const name of modulesOf(given)) awaitEntry(name, development);
+  if (given.split !== undefined) awaitText(development);
   try {
     made.bound = bindAttachment({
       element,
@@ -747,13 +744,14 @@ const entryLoads: Partial<Record<EntryName, Promise<void>>> = {};
  * Starts the load of an entry that binds triggers, unless it has evaluated or is loading. A failed load is forgotten, so the next
  * attachment that needs the entry tries again after a short wait.
  * @param name - The entry.
+ * @param development - Whether a failed load is reported: the attachment's `development` option.
  */
-function awaitEntry(name: EntryName): void {
+function awaitEntry(name: EntryName, development: boolean): void {
   const { defined, load } = ENTRIES[name];
   if (defined() !== undefined || entryLoads[name] !== undefined) return;
   entryLoads[name] = load().then(undefined, (error: unknown) => {
     entryLoads[name] = undefined;
-    if (isMotionDevelopment())
+    if (development)
       console.warn(
         `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
         error,
@@ -764,10 +762,11 @@ function awaitEntry(name: EntryName): void {
 /**
  * Starts the load of the text entry for an attachment that splits its text: the pieces of a split motion need it, and the entry loads
  * once. A failed load is reported in development, once per page; the element then plays whole, as the play that needs the text does.
+ * @param development - Whether a failed load is reported: the attachment's `development` option.
  */
-function awaitText(): void {
+function awaitText(development: boolean): void {
   if (textModule() !== undefined) return;
   void loadText().then(undefined, (error: unknown) => {
-    if (isMotionDevelopment()) reportLoadFailure('text', error);
+    if (development) reportLoadFailure('text', error);
   });
 }

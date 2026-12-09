@@ -1129,11 +1129,116 @@ describe('a split text that React renders again', () => {
   });
 });
 
-describe('a play asked while its name is not defined yet (carried by Task 24c)', () => {
-  it.todo(
-    'what is asked of a motion not defined yet is honoured once it is defined',
-  );
-  it.todo(
-    'a play asked before its name is defined plays once the motion is defined',
-  );
+describe('what is asked while a motion name is not defined yet', () => {
+  it('what is asked of a motion not defined yet is honoured once it is defined', async () => {
+    const onMotionEnd = vi.fn();
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        presence="triggers-exit-later"
+        onMotionEnd={onMotionEnd}
+      />,
+    );
+    const card = byId(container, 'card');
+    await act(async () => {});
+    // Set absent while its name waits: the element is shown until the name lands, and its exit then plays (F-4).
+    rerender(
+      <Motion
+        as="div"
+        data-testid="card"
+        presence="triggers-exit-later"
+        present={false}
+        onMotionEnd={onMotionEnd}
+      />,
+    );
+    await act(async () => {});
+    expect(onMotionEnd).not.toHaveBeenCalled();
+    act(() => {
+      defineMotion('triggers-exit-later', {
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+      });
+    });
+    await waitFor(() => expect(onMotionEnd).toHaveBeenCalledTimes(1));
+    expect(onMotionEnd.mock.calls[0][0].detail).toMatchObject({
+      trigger: 'presence',
+      phase: 'exit',
+    });
+    expect(getBinding(card, 'presence')?.active).toBe(false);
+  });
+
+  it('a change of state asked while its name waits is honoured once the name lands', async () => {
+    const onMotionStart = vi.fn();
+    const states = { open: 'triggers-state-later' };
+    const { container, rerender } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        states={states}
+        state="closed"
+        onMotionStart={onMotionStart}
+      />,
+    );
+    const card = byId(container, 'card');
+    await act(async () => {});
+    // The state asks its motion while the name waits: nothing plays yet, and the state is honoured once the name lands (F-5).
+    rerender(
+      <Motion
+        as="div"
+        data-testid="card"
+        states={states}
+        state="open"
+        onMotionStart={onMotionStart}
+      />,
+    );
+    await act(async () => {});
+    expect(onMotionStart).not.toHaveBeenCalled();
+    act(() => {
+      defineMotion('triggers-state-later', {
+        keyframes: [{ opacity: 0.5 }, { opacity: 1 }],
+      });
+    });
+    await waitFor(() => expect(onMotionStart).toHaveBeenCalledTimes(1));
+    expect(onMotionStart.mock.calls[0][0].detail).toMatchObject({
+      trigger: 'state-open',
+    });
+    expect(card).toBeTruthy();
+  });
+
+  it('a play asked before its name is defined plays once the motion is defined', async () => {
+    const controls = createRef<MotionControls>();
+    const onMotionStart = vi.fn();
+    const { container } = render(
+      <Motion
+        as="div"
+        data-testid="card"
+        motionRef={controls}
+        onMotionStart={onMotionStart}
+      />,
+    );
+    const card = byId(container, 'card');
+    await act(async () => {});
+    // Two plays asked while the name waits: the second replaces the first, so the motion plays once (F-5).
+    act(() => {
+      controls.current?.play('triggers-asked-later');
+      controls.current?.play('triggers-asked-later');
+    });
+    expect(manualClaimsOf(card)).toHaveLength(0);
+    act(() => {
+      defineMotion('triggers-asked-later', {
+        keyframes: [{ opacity: 0.5 }, { opacity: 1 }],
+      });
+    });
+    await waitFor(() => expect(onMotionStart).toHaveBeenCalledTimes(1));
+    await act(async () => {});
+    expect(onMotionStart).toHaveBeenCalledTimes(1);
+    expect(manualClaimsOf(card)).toHaveLength(1);
+  });
 });
+
+/** The claims a manual play makes on an element: a play that waits for its name makes none. */
+function manualClaimsOf(element: HTMLElement) {
+  return claimsOf(element)
+    .claims()
+    .filter((claim) => claim.source === 'manual');
+}

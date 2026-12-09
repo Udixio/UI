@@ -12026,9 +12026,17 @@
           "readonly": true,
           "default": null,
           "description": "Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached."
+        },
+        {
+          "name": "exitOnBind",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether a presence that binds absent leaves with its exit, rather than at once: it waited for its motion, and the element was shown when\nit was set absent. A presence that starts absent, or binds at once, holds its exit's last keyframe at once."
         }
       ],
-      "description": "What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters on attach.",
+      "description": "What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters or leaves with its exit on attach.",
       "tags": {},
       "examples": [],
       "group": "triggers",

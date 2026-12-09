@@ -621,6 +621,23 @@ describe('A12: a state change plays nothing: only the app states read it', () =>
     );
     expect(starts).toEqual(['state-open']);
   });
+
+  it('a state that is not a name of its states plays nothing', async () => {
+    const onMotionStart = vi.fn();
+    render(
+      <Motion
+        as="div"
+        data-testid="el"
+        states={{ open: 'parity-lift' }}
+        state="missing"
+        onMotionStart={onMotionStart}
+      />,
+    );
+    const element = screen.getByTestId('el');
+    await waitFor(() => expect(attachmentsOf(element)).toHaveLength(1));
+    expect(getBinding(element, 'state-missing')).toBeUndefined();
+    expect(onMotionStart).not.toHaveBeenCalled();
+  });
 });
 
 describe('A9: the controls: play({ trigger }) and binding(trigger)', () => {

@@ -71,6 +71,8 @@ export function bindInView(first: TriggerRuntime): TriggerBinding {
   let visible: boolean | undefined;
   /** Whether the first report is still to come: the element is in view, or out of it, when it is attached. */
   let initial = true;
+  /** Whether a replay was asked before the first report: that report does not undo the replay, which plays the entry it would make (F-6). */
+  let replayedBeforeReport = false;
   /** Whether a play began where the box at rest was read: the entry the element makes while that play runs is part of it. */
   let coveredEntry = false;
   let held: HeldClaim | undefined;
@@ -177,6 +179,7 @@ export function bindInView(first: TriggerRuntime): TriggerBinding {
     if (current.motion === undefined || current.reducedCause() !== null)
       return cancelledHandle();
     if (playsOnce) stopWatching();
+    if (initial) replayedBeforeReport = true;
     return play();
   }
 
@@ -220,6 +223,7 @@ export function bindInView(first: TriggerRuntime): TriggerBinding {
     const atAttach = initial;
     initial = false;
     visible = inView;
+    if (atAttach && replayedBeforeReport) return;
     if (!inView) {
       coveredEntry = false;
       if (current.motion !== undefined && current.reducedCause() === null) {

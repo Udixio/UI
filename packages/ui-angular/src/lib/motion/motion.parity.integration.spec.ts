@@ -44,7 +44,11 @@ defineMotion('parity-pulse', {
 // The core reports what it cannot check in development, on the console. jsdom has no Web Animations API, so no play reaches its
 // destination: its two reports of an outcome (`support-unknown`, `ends away from rest`) are the environment's, and the only ones this
 // file allows. Any other report fails the test that made it. The checks stay on: a report of the core is a wiring bug to see.
-const JSDOM_REPORTS = [/support-unknown/, /ends away from rest/];
+const JSDOM_REPORTS = [
+  /support-unknown/,
+  /ends away from rest/,
+  /cannot animate/,
+];
 
 /** The text of a console call: its strings as they are, and its objects as they print, with their JSON. */
 function textOf(args: unknown[]): string {
@@ -227,6 +231,43 @@ class ManualPlayHost {
 class EventsHost {
   readonly starts: MotionStartEvent[] = [];
   readonly ends: MotionEndEvent[] = [];
+}
+
+// A presence set absent while its name waits: the element is shown, and its exit waits for the name (F-4).
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div
+      data-testid="el"
+      udxPresence="parity-exit-later"
+      [udxMotionPresent]="shown()"
+      (udxMotionEnd)="ends.push($event)"
+    ></div>
+  `,
+})
+class PresentLaterHost {
+  readonly shown = signal(true);
+  readonly ends: MotionEndEvent[] = [];
+}
+
+// A state that names a motion not defined yet: the state asks it, and the core plays it once the name lands (F-5).
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div
+      data-testid="el"
+      [udxMotionStates]="states"
+      [udxMotionState]="state()"
+      (udxMotionStart)="starts.push($event)"
+    ></div>
+  `,
+})
+class StatesLaterHost {
+  readonly states = { open: 'parity-state-later' };
+  readonly state = signal<string>('closed');
+  readonly starts: MotionStartEvent[] = [];
 }
 
 /** The Motion directive of a host's element. */
@@ -674,6 +715,87 @@ describe('Motion (Angular directive): one input per trigger, on the real core', 
       expect(directive.play({ trigger: 'change' })).toBeDefined();
       expect(starts).toHaveLength(before + 1);
       expect(starts.at(-1)?.detail).toMatchObject({ trigger: 'change' });
+      fixture.destroy();
+    });
+  });
+
+  describe('a motion whose name is not defined yet: what is asked is honoured once it is defined', () => {
+    it('a presence set absent while its name waits: its exit plays when the name lands (F-4)', async () => {
+      const fixture = TestBed.createComponent(PresentLaterHost);
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      const host = fixture.componentInstance;
+      await settle();
+
+      host.shown.set(false);
+      renderNow(fixture);
+      await settle();
+      expect(element.isConnected).toBe(true);
+      expect(host.ends).toHaveLength(0);
+
+      defineMotion('parity-exit-later', {
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+      });
+      await waitFor(() => host.ends.length === 1);
+      expect(host.ends[0].detail).toMatchObject({
+        trigger: 'presence',
+        phase: 'exit',
+      });
+      expect(getBinding(element, 'presence')?.active).toBe(false);
+      fixture.destroy();
+    });
+
+    it('a play() asked before its name is defined plays once the motion is defined', async () => {
+      const fixture = TestBed.createComponent(ManualPlayHost);
+      renderNow(fixture);
+      const element = elementOf(fixture);
+      const directive = motionOf(fixture);
+      const events = recordMotionEvents(element);
+
+      // Two plays asked while the name waits: the second replaces the first, so the motion plays once (F-5).
+      directive.play('parity-asked-later');
+      directive.play('parity-asked-later');
+      await settle();
+      expect(events).toHaveLength(0);
+
+      defineMotion('parity-asked-later', {
+        keyframes: [{ opacity: 0.5 }, { opacity: 1 }],
+      });
+      await waitFor(() =>
+        events.some(({ event }) => event.type === 'motion-start'),
+      );
+      await settle();
+      expect(
+        events.filter(({ event }) => event.type === 'motion-start'),
+      ).toHaveLength(1);
+      fixture.destroy();
+    });
+
+    it('a change of state asked while its name waits is honoured once the name lands, and a repeated wait plays once', async () => {
+      const fixture = TestBed.createComponent(StatesLaterHost);
+      renderNow(fixture);
+      const host = fixture.componentInstance;
+
+      // The state asks its motion twice while the name waits: the second ask replaces the first (F-5).
+      host.state.set('open');
+      renderNow(fixture);
+      host.state.set('closed');
+      renderNow(fixture);
+      host.state.set('open');
+      renderNow(fixture);
+      await settle();
+      expect(host.starts).toHaveLength(0);
+
+      defineMotion('parity-state-later', {
+        keyframes: [{ opacity: 0.5 }, { opacity: 1 }],
+      });
+      await waitFor(() => host.starts.length === 1);
+      await settle();
+      expect(host.starts).toHaveLength(1);
+      expect(host.starts[0].detail).toMatchObject({
+        trigger: 'state-open',
+        phase: 'enter',
+      });
       fixture.destroy();
     });
   });

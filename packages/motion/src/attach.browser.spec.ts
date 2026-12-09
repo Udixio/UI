@@ -363,6 +363,50 @@ describe('attach: a presence that binds in its call, and the calls it takes', ()
     expect(el.dataset.motionPhase).toBe('exit');
   });
 
+  it('F-4: a presence set absent while its motion waits, and shown until then, plays its exit when the motion lands', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { presence: 'attach-waiting-leaves' }),
+    );
+    expect(el.hasAttribute('inert')).toBe(false);
+    void attachment.setPresent(false);
+    expect(el.hasAttribute('inert')).toBe(true);
+    defineMotion('attach-waiting-leaves', {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+    // Its exit plays from the values the element shows, as a presence that was shown when it was set absent does: it runs, and is not
+    // written at once.
+    expect(getBinding(el, 'presence')?.active).toBe(false);
+    expect(el.dataset.motionPhase).toBe('exit');
+    expect(
+      el.getAnimations().some((each) => each.playState === 'running'),
+    ).toBe(true);
+    expect(getComputedStyle(el).opacity).not.toBe('0');
+    expect(await getBinding(el, 'presence')?.handle?.finished).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('0');
+    expect(el.hasAttribute('inert')).toBe(true);
+  });
+
+  it('a presence bound again while absent holds at once: the exit it played when it bound is not replayed', async () => {
+    const el = element();
+    const attachment = attached(
+      attach(el, { presence: 'attach-rebound-leaves' }),
+    );
+    void attachment.setPresent(false);
+    defineMotion('attach-rebound-leaves', {
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+    expect(await getBinding(el, 'presence')?.handle?.finished).toBe('finished');
+    expect(getComputedStyle(el).opacity).toBe('0');
+    attachment.update({});
+    attachment.update({ presence: 'attach-rebound-leaves', present: false });
+    expect(
+      el.getAnimations().some((each) => each.playState === 'running'),
+    ).toBe(false);
+    expect(getComputedStyle(el).opacity).toBe('0');
+    expect(el.hasAttribute('inert')).toBe(true);
+  });
+
   it('a waiting presence that update removes, or that detach ends, releases the hold of its element', () => {
     const removed = element();
     const kept = attached(

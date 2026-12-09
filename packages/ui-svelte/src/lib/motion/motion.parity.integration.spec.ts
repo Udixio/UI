@@ -14,6 +14,7 @@ import { flushSync } from 'svelte';
 import {
   attachmentsOf,
   claimsOf,
+  defineMotion,
   defineTrigger,
   getBinding,
   loadLayoutEngine,
@@ -71,6 +72,9 @@ const HOVER: Written = { hover: 'dip' };
 const SECOND: Written = { focus: 'dip' };
 const CHANGE: Written = { change: 'shake' };
 const CHANGE_AND_LAYOUT: Written = { change: 'shake', layout: true };
+// The first arguments of the tests that wait for a name: one object each, so that a re-render alone passes the same argument.
+const EXIT_LATER: Written = { presence: 'svelte-box-exit-later' };
+const STATES_LATER: Written = { states: { open: 'svelte-state-later' } };
 // The first argument of the A7 test: each trigger that its cell names, so that the held hover and the layout stay through each change.
 const A7_TRIGGERS: Written = {
   hover: 'dip',
@@ -863,6 +867,31 @@ describe('motion(what, live) with the real core', () => {
       expect(lyric.querySelectorAll('[data-udx-split]')).toHaveLength(1);
     });
 
+    it('a transition waits for the exit of a presence whose name waits, and the element leaves once the name lands', async () => {
+      render(Fixture, {
+        props: {
+          triggers: {},
+          transient: { presence: 'svelte-transition-exit-later' },
+        },
+      });
+      flushSync();
+      toggleTransient();
+      const transient = screen.getByTestId('transient');
+      await vi.waitFor(() => expect(transient.isConnected).toBe(true));
+
+      // Removed while its name waits: the transition holds the element until its exit can play (F-4).
+      toggleTransient();
+      await Promise.resolve();
+      expect(transient.isConnected).toBe(true);
+
+      defineMotion('svelte-transition-exit-later', {
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+      });
+      await vi.waitFor(() => expect(transient.isConnected).toBe(false), {
+        timeout: 3000,
+      });
+    });
+
     describe('A3: an element removed plays its exit before it leaves; coming back cancels it', () => {
       it('stays in the page until the motion-end of its exit, and leaves after it', async () => {
         const starts = eventsOf('motion-start');
@@ -1372,14 +1401,91 @@ describe('motion(what, live) with the real core', () => {
     expect(motion({ presence: 'fade' })).toBeTypeOf('function');
   });
 
-  // Carried to Task 24c, in the triggers writing (the tables of the old Svelte spec files say which row each one is).
-  it.todo(
-    'a presence set while its name waits is honoured once the name lands: its exit plays then, and a transition waits for it (Task 24c, F-4)',
-  );
-  it.todo(
-    'a change asked while its name waits is honoured once the name lands, and a repeated wait plays once (Task 24c, F-5)',
-  );
-  it.todo(
-    'a changed split text is cut again at rest, and its replay moves its new words (Task 24c, F-split-2)',
-  );
+  describe('a motion whose name is not defined yet: what is asked is honoured once it is defined', () => {
+    it('a presence set while its name waits is honoured once the name lands: its exit plays then', async () => {
+      const onEnd = vi.fn();
+      const { rerender } = render(Fixture, {
+        props: { triggers: EXIT_LATER, present: true, onEnd },
+      });
+      flushSync();
+      const box = boxOf();
+
+      // Set absent while its name waits: the exit is held, and no motion-end comes before the name lands (F-4).
+      await rerender({ triggers: EXIT_LATER, present: false, onEnd });
+      flushSync();
+      await Promise.resolve();
+      expect(onEnd).not.toHaveBeenCalled();
+
+      defineMotion('svelte-box-exit-later', {
+        keyframes: [{ opacity: 1 }, { opacity: 0 }],
+      });
+      await vi.waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1), {
+        timeout: 3000,
+      });
+      expect(onEnd.mock.calls[0][0].detail).toMatchObject({
+        trigger: 'presence',
+        phase: 'exit',
+      });
+      expect(getBinding(box, 'presence')?.active).toBe(false);
+    });
+
+    it('a change of state asked while its name waits is honoured once the name lands, and a repeated wait plays once', async () => {
+      const onStart = vi.fn();
+      const { rerender } = render(Fixture, {
+        props: { triggers: STATES_LATER, state: 'closed', onStart },
+      });
+      flushSync();
+
+      // The state asks its motion twice while the name waits: the second ask replaces the first, so the motion plays once (F-5).
+      await rerender({ triggers: STATES_LATER, state: 'open', onStart });
+      flushSync();
+      await rerender({ triggers: STATES_LATER, state: 'closed', onStart });
+      flushSync();
+      await rerender({ triggers: STATES_LATER, state: 'open', onStart });
+      flushSync();
+      await Promise.resolve();
+      expect(onStart).not.toHaveBeenCalled();
+
+      defineMotion('svelte-state-later', {
+        keyframes: [{ opacity: 0.5 }, { opacity: 1 }],
+      });
+      await vi.waitFor(() => expect(onStart).toHaveBeenCalledTimes(1), {
+        timeout: 3000,
+      });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(onStart).toHaveBeenCalledTimes(1);
+      expect(onStart.mock.calls[0][0].detail).toMatchObject({
+        trigger: 'state-open',
+        phase: 'enter',
+      });
+    });
+
+    it('a changed split text is cut again at rest, and its replay moves its new words', async () => {
+      const { rerender } = render(Extras, {
+        props: { viewLyric: 'Every word arrives' },
+      });
+      flushSync();
+      const view = screen.getByTestId('view-lyric');
+      const piecesOf = () =>
+        Array.from(
+          view.querySelectorAll('[data-udx-piece]'),
+          (piece) => piece.textContent,
+        );
+      await vi.waitFor(() =>
+        expect(piecesOf()).toEqual(['Every', 'word', 'arrives']),
+      );
+
+      await rerender({ viewLyric: 'The light comes in slowly' });
+      flushSync();
+      await vi.waitFor(() =>
+        expect(piecesOf()).toEqual(['The', 'light', 'comes', 'in', 'slowly']),
+      );
+
+      // The in-view replay of the split target plays its pieces, which are the new words (F-split-2).
+      const [attachment] = attachmentsOf(view);
+      const replay = attachment.play({ trigger: 'in-view' });
+      expect(await replay.finished).toBe('finished');
+      expect(piecesOf()).toEqual(['The', 'light', 'comes', 'in', 'slowly']);
+    });
+  });
 });

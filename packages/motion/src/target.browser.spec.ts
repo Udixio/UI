@@ -1640,7 +1640,6 @@ describe('the split of a text, played by its trigger', () => {
         {
           presence: {
             enter: { keyframes: fade },
-            exit: { keyframes: fade },
             enterOnAttach: false,
           },
           split: 'chars',
@@ -1667,6 +1666,9 @@ describe('the split of a text, played by its trigger', () => {
     );
     expect(await exit).toBe('finished');
     expect(p.getAttribute('data-motion-phase')).toBe('exit');
+    expect(
+      pieces.every((piece) => getComputedStyle(piece).opacity === '0'),
+    ).toBe(true);
   });
 
   it('detaching a reveal that split the text puts the text back as it was', async () => {
@@ -1750,9 +1752,10 @@ describe('the split of a text, played by its trigger', () => {
     await finishAll(piecesOf(p));
     // React replaces a text in a split element with `textContent`, then its layout effect replays the motion.
     p.textContent = 'Delta epsilon';
-    attachment.play({ trigger: 'inView' });
+    attachment.play({ trigger: 'in-view' });
     await microtasks();
     expect(pieceTexts(p)).toEqual(['Delta', 'epsilon']);
+    expect(allPiecesAnimated([p])).toBe(true);
     expect(p.querySelector('[data-udx-split-source]')?.textContent).toBe(
       'Delta epsilon',
     );
@@ -1768,9 +1771,10 @@ describe('the split of a text, played by its trigger', () => {
     const node = p.querySelector('[data-udx-split-source]')!.firstChild as Text;
     for (const line of ['Delta epsilon', 'Zeta eta theta', 'Iota kappa']) {
       node.nodeValue = line;
-      attachment.play({ trigger: 'inView' });
+      attachment.play({ trigger: 'in-view' });
       await microtasks();
       expect(pieceTexts(p)).toEqual(line.split(' '));
+      expect(allPiecesAnimated([p])).toBe(true);
       await finishAll(piecesOf(p));
       await deliverMutations();
       expect(pieceTexts(p)).toEqual(line.split(' '));
@@ -1788,9 +1792,10 @@ describe('the split of a text, played by its trigger', () => {
     expect(pieceTexts(p)).toEqual(['Delta', 'epsilon']);
     for (const piece of piecesOf(p))
       expect(getComputedStyle(piece).opacity).toBe('1');
-    attachment.play({ trigger: 'inView' });
+    attachment.play({ trigger: 'in-view' });
     await microtasks();
     expect(pieceTexts(p)).toEqual(['Delta', 'epsilon']);
+    expect(allPiecesAnimated([p])).toBe(true);
   });
 
   it('keeps the new words in the first frame while the text changes out of view, and plays them once scrolled in', async () => {
