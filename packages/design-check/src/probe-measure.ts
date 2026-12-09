@@ -25,7 +25,7 @@ import {
   type PageChecksResult,
 } from './page-checks';
 import { labelPlace } from './finding-label';
-import { scrollThroughPage } from './capture';
+import { scrollThroughPage, waitForImages } from './capture';
 import { scrollSteps, type Extent } from './probe-scroll';
 import { usualHeightOf, type SectionSpec, type Viewport } from './page-session';
 import type { FocusStop, StateMeasures } from './probe-analysis';
@@ -290,6 +290,8 @@ export async function measure(
     revealedReadings = await readVisibility(page, changed);
   }
   await timed('scroll through', () => scrollThroughPage(page, viewport.height));
+  // The images are complete before the page is read: a picture still loading has no box yet (see inspectComposition).
+  await timed('images', () => waitForImages(page));
   result.size = await page.evaluate(() =>
     (window as ProbeWindow).__probe!.pageSize(),
   );
@@ -320,6 +322,8 @@ export async function measure(
       ...COMPOSITION_OPTIONS,
       scope: section,
       emptyZones: viewport.width >= DESKTOP_MIN_WIDTH,
+      // The views are judged on the page pass, at the desktop widths only (see viewsAlikeFinding).
+      viewsAlike: section === null && viewport.width >= DESKTOP_MIN_WIDTH,
     }),
   );
   if (section === null) {

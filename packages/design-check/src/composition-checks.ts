@@ -1,7 +1,8 @@
 // What probe looks for in the composition of a page, in the page: a large zone of a section that holds nothing, the empty
-// column of a two-column row, and a figure or product view too narrow for its labels. inspectComposition is serialised
-// and sent to the page (page.evaluate), so it is self-contained; it needs the in-page probe (probe-page.ts) for the scope
-// and the section numbers. The Node side (compositionFindings) decides what is a finding.
+// column of a two-column row, a figure or product view too narrow for its labels, and the views of the page with whether
+// each holds a picture (for views-alike, see views-alike.ts). inspectComposition is serialised and sent to the page
+// (page.evaluate), so it is self-contained; it needs the in-page probe (probe-page.ts) for the scope and the section
+// numbers. The Node side (compositionFindings, viewsAlikeFinding) decides what is a finding.
 
 import { createFinding, type Finding } from './finding';
 import type { ProbeWindow } from './probe-page';
@@ -38,6 +39,13 @@ export const EMPTY_COLUMN_MIN_SHARE = 0.3;
 export const EMPTY_COLUMN_MIN_GAP = 160;
 // The title of a framed view is a heading of at most this many words; it is too narrow when it wraps.
 export const TITLE_MAX_WORDS = 8;
+// A picture is an image, a drawing or a chart: an element of PICTURE_SELECTOR, or an element with a url() background image
+// (a CSS gradient is not one). It counts for a view when it is at least PICTURE_MIN_SIDE CSS pixels on both sides, and
+// covers at least PICTURE_MIN_SHARE of the view's box, both measured on the part of the picture inside the view: an icon
+// or an avatar is smaller. A form field is not a picture.
+export const PICTURE_SELECTOR = 'img, picture, svg, canvas, video, iframe';
+export const PICTURE_MIN_SIDE = 64;
+export const PICTURE_MIN_SHARE = 0.12;
 // What is content besides the texts: the media and the controls.
 export const MEDIA_SELECTOR =
   'img, svg, canvas, video, picture, iframe, input:not([type="hidden"]), select, textarea';
@@ -66,6 +74,9 @@ export interface CompositionOptions {
   emptyColumnMinGap: number;
   titleMaxWords: number;
   mediaSelector: string;
+  pictureSelector: string;
+  pictureMinSide: number;
+  pictureMinShare: number;
   controlSelector: string;
 }
 
@@ -73,6 +84,8 @@ export interface CompositionOptions {
 export interface InspectCompositionOptions extends CompositionOptions {
   scope?: CompositionScope;
   emptyZones: boolean;
+  // Whether the views are read for views-alike, which is judged on the page pass at a desktop width only.
+  viewsAlike: boolean;
 }
 
 export const COMPOSITION_OPTIONS: CompositionOptions = {
@@ -93,6 +106,9 @@ export const COMPOSITION_OPTIONS: CompositionOptions = {
   emptyColumnMinGap: EMPTY_COLUMN_MIN_GAP,
   titleMaxWords: TITLE_MAX_WORDS,
   mediaSelector: MEDIA_SELECTOR,
+  pictureSelector: PICTURE_SELECTOR,
+  pictureMinSide: PICTURE_MIN_SIDE,
+  pictureMinShare: PICTURE_MIN_SHARE,
   controlSelector: CONTROL_SELECTOR,
 };
 
@@ -146,12 +162,21 @@ export interface CompressedViewByTitle {
 
 export type CompressedView = CompressedViewByLabels | CompressedViewByTitle;
 
-// What inspectComposition reads in the page: one list per kind of finding.
+// A view of the page, as views-alike reads it: its label (as compressed-view labels a view), its section, and whether it
+// holds a picture (see PICTURE_SELECTOR).
+export interface ViewReading {
+  selector: string;
+  section: number | null;
+  picture: boolean;
+}
+
+// What inspectComposition reads in the page: one list per kind of finding, and the views of the page (see ViewReading).
 export interface Composition {
   emptyZones: EmptyZone[];
   viewZones: ViewZone[];
   compressedViews: CompressedView[];
   columnZones: ColumnZone[];
+  views: ViewReading[];
 }
 
 // A text of the page: its text node, and the element that holds it.
@@ -220,16 +245,18 @@ interface TitleCandidate {
 type PlacedZone = Pick<EmptyZone, 'x' | 'y' | 'width' | 'height'>;
 
 // In the page: the composition findings of the scope (a --section value, or a CSS selector; the whole page by
-// default). emptyZones tells whether to look for empty zones. Resolves
+// default). emptyZones tells whether to look for empty zones, and viewsAlike whether to read the views. Resolves
 // { emptyZones: [{ section, width, height, x, y, nearest }], viewZones: [{ view, section, width, height, x, y, nearest }],
 //   columnZones: [{ section, column, width, height, x, y, nearest }],
-//   compressedViews: [{ selector, section, labels, wrapped, examples } or { selector, section, title }] }:
+//   compressedViews: [{ selector, section, labels, wrapped, examples } or { selector, section, title }],
+//   views: [{ selector, section, picture }] }:
 // the largest empty zone of each section that has one (x and y are page coordinates), the largest one of each framed
-// view that has one, the empty column of each two-column row that has one, and the views too narrow (by their labels,
-// or by their title).
+// view that has one, the empty column of each two-column row that has one, the views too narrow (by their labels, or by
+// their title), and the views of the page with whether each holds a picture (none unless viewsAlike).
 export function inspectComposition({
   scope: scopeSpec = null,
   emptyZones,
+  viewsAlike,
   cell,
   minHeight,
   minShare,
@@ -247,6 +274,9 @@ export function inspectComposition({
   emptyColumnMinGap,
   titleMaxWords,
   mediaSelector,
+  pictureSelector,
+  pictureMinSide,
+  pictureMinShare,
   controlSelector,
 }: InspectCompositionOptions): Composition {
   const probe = (window as ProbeWindow).__probe;
@@ -264,6 +294,7 @@ export function inspectComposition({
     viewZones: [],
     compressedViews: [],
     columnZones: [],
+    views: [],
   };
 
   // The visible texts of an element, and the boxes of the lines of a text, its spaces around left out.
@@ -700,19 +731,30 @@ export function inspectComposition({
       });
   }
 
-  const views: Element[] = [];
-  for (const element of root.querySelectorAll('*')) {
-    if (found.compressedViews.length >= maxEntries) break;
-    if (SKIPPED.has(element.tagName) || insideSvg(element)) continue;
-    // A view inside a view that was reported is part of it.
-    if (views.some((view) => view.contains(element))) continue;
+  // ----- A view: an element with a border or a shadow, a corner radius of at least viewMinRadius CSS pixels, visible, and at
+  // least viewMinTexts texts. The texts it holds are returned; null for an element that is not a view.
+  const viewTexts = (element: Element): TextEntry[] | null => {
+    if (SKIPPED.has(element.tagName) || insideSvg(element)) return null;
     const style = getComputedStyle(element);
     const radius = style.borderTopLeftRadius;
-    if (px(radius) < viewMinRadius || radius.endsWith('%')) continue;
-    if (!hasBorder(style) && !hasShadow(style)) continue;
-    if (!visible(element)) continue;
+    if (px(radius) < viewMinRadius || radius.endsWith('%')) return null;
+    if (!hasBorder(style) && !hasShadow(style)) return null;
+    if (!visible(element)) return null;
     const texts = textsOf(element);
-    if (texts.length < viewMinTexts) continue;
+    return texts.length < viewMinTexts ? null : texts;
+  };
+  const viewCandidates: { element: Element; texts: TextEntry[] }[] = [];
+  for (const element of root.querySelectorAll('*')) {
+    const texts = viewTexts(element);
+    if (texts !== null) viewCandidates.push({ element, texts });
+  }
+
+  // ----- A view whose labels wrap.
+  const reported: Element[] = [];
+  for (const { element, texts } of viewCandidates) {
+    if (found.compressedViews.length >= maxEntries) break;
+    // A view inside a view that was reported is part of it.
+    if (reported.some((view) => view.contains(element))) continue;
     const labels = texts.filter(
       ({ node }) =>
         clean(node.textContent ?? '').split(' ').length <= labelMaxWords,
@@ -726,7 +768,7 @@ export function inspectComposition({
         wrapped.length < wrapMinCount)
     )
       continue;
-    views.push(element);
+    reported.push(element);
     found.compressedViews.push({
       selector: probe.describe(element),
       section: probe.sectionOf(element),
@@ -736,6 +778,94 @@ export function inspectComposition({
         .slice(0, 3)
         .map(({ node }) => clean(node.textContent ?? '')),
     });
+  }
+
+  // ----- The views of the page, for views-alike (see viewsAlikeFinding). The innermost views are counted, and a view that
+  // holds another one is not: unless it holds a picture beside the views inside it, which makes it a picture view, counted
+  // in their place. A picture is measured against the box of the view it is read in (picturesOf).
+  if (viewsAlike) {
+    type Box = Pick<DOMRect, 'left' | 'top' | 'right' | 'bottom'>;
+    const area = (box: Box): number =>
+      (box.right - box.left) * (box.bottom - box.top);
+    // The part of a box inside another, or null when the two do not meet.
+    const shared = (a: Box, b: Box): Box | null => {
+      const left = Math.max(a.left, b.left);
+      const right = Math.min(a.right, b.right);
+      const top = Math.max(a.top, b.top);
+      const bottom = Math.min(a.bottom, b.bottom);
+      return right > left && bottom > top ? { left, top, right, bottom } : null;
+    };
+    const pictures = new Map<Element, Box[]>();
+    // The boxes of the pictures inside a view, the view itself included: its visible elements of the picture selector, and
+    // its elements with a url() background image, of at least pictureMinSide on both sides of the part inside the view and
+    // covering at least pictureMinShare of the view's box. An image that failed to load is not a picture.
+    const picturesOf = (view: Element): Box[] => {
+      const known = pictures.get(view);
+      if (known) return known;
+      const viewBox = view.getBoundingClientRect();
+      const boxes = [view, ...view.querySelectorAll('*')].flatMap(
+        (element): Box[] => {
+          if (insideSvg(element) || !visible(element)) return [];
+          const background = /url\(/.test(
+            getComputedStyle(element).backgroundImage,
+          );
+          if (!element.matches(pictureSelector) && !background) return [];
+          if (
+            element instanceof HTMLImageElement &&
+            element.complete &&
+            element.naturalWidth === 0
+          )
+            return [];
+          const box = element.getBoundingClientRect();
+          const part = shared(box, viewBox);
+          if (part === null) return [];
+          if (
+            part.right - part.left < pictureMinSide ||
+            part.bottom - part.top < pictureMinSide ||
+            area(part) < pictureMinShare * area(viewBox)
+          )
+            return [];
+          return [box];
+        },
+      );
+      pictures.set(view, boxes);
+      return boxes;
+    };
+    // The views of a list that no other of them is inside.
+    const outermost = (elements: Element[]): Element[] =>
+      elements.filter(
+        (element) =>
+          !elements.some(
+            (other) => other !== element && other.contains(element),
+          ),
+      );
+    const candidates = viewCandidates.map(({ element }) => element);
+    const innerViews = (view: Element): Element[] =>
+      outermost(
+        candidates.filter((inner) => inner !== view && view.contains(inner)),
+      );
+    const readViews = (views: Element[]): void => {
+      for (const view of views) {
+        const inner = innerViews(view);
+        const boxes = picturesOf(view);
+        // A picture beside the views inside the view: it meets none of them. A picture behind one of them does not count.
+        const beside = boxes.some((box) =>
+          inner.every(
+            (other) => shared(box, other.getBoundingClientRect()) === null,
+          ),
+        );
+        if (inner.length === 0 || beside) {
+          found.views.push({
+            selector: probe.describe(view),
+            section: probe.sectionOf(view),
+            picture: boxes.length > 0,
+          });
+        } else {
+          readViews(inner);
+        }
+      }
+    };
+    readViews(outermost(candidates));
   }
   return found;
 }

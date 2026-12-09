@@ -389,22 +389,22 @@ export function formatReport(
 }
 
 /**
- * The probe with the findings of plan.md added to it. They are not those of a width: they are added once, to the whole
- * probe, and not to each width's run.
+ * The probe with the findings that are not those of a width added to it: those of plan.md, and the page-wide ones (see
+ * pageFindings). They are added once, to the whole probe, and not to each width's run.
  */
-export function withPlanFindings(
+export function withWholeFindings(
   probe: WidthProbe,
   findings: readonly Finding[],
 ): WidthProbe;
-export function withPlanFindings(
+export function withWholeFindings(
   probe: ProbeRuns,
   findings: readonly Finding[],
 ): ProbeRuns;
-export function withPlanFindings(
+export function withWholeFindings(
   probe: ProbeResult,
   findings: readonly Finding[],
 ): ProbeResult;
-export function withPlanFindings(
+export function withWholeFindings(
   probe: ProbeResult,
   findings: readonly Finding[],
 ): ProbeResult {

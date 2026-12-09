@@ -3,6 +3,7 @@
 // to (StripOutcome, takeStrip), which is the same for both strips.
 import { rm, writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
+import { waitForImages } from './capture';
 import { MOBILE_MAX_WIDTH, type Viewport } from './page-session';
 
 // The stitched PNG is about this wide, in CSS pixels.
@@ -79,9 +80,8 @@ export async function writeStrip(
       height: STITCH_HEIGHT,
     });
     await stitcher.setContent(stripHtml(frames, { columns, tileWidth }));
-    await stitcher.waitForFunction(() =>
-      [...document.images].every((image) => image.complete),
-    );
+    if (!(await waitForImages(stitcher)))
+      throw new Error('the frames did not load in time');
     await writeFile(outFile, await stitcher.screenshot({ fullPage: true }));
   } finally {
     await stitcher.close();

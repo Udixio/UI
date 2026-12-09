@@ -8,9 +8,11 @@ import {
   inspectComposition,
   type InspectCompositionOptions,
 } from './composition-checks';
+import { waitForImages } from './capture';
 import { TOP_LEVEL_SELECTOR } from './page-checks';
 import { installProbe } from './probe-page';
 import { launchBrowser } from './test-support/browser';
+import { viewsAlikeFinding } from './views-alike';
 
 const PROBE_OPTIONS = {
   intervalMs: 50,
@@ -62,14 +64,17 @@ const compositionOf = (
   body: string,
   options: Partial<InspectCompositionOptions> = {},
 ) =>
-  withHtml(STYLE + body, (page) =>
-    page.evaluate(inspectComposition, {
+  withHtml(STYLE + body, async (page) => {
+    // As the page pass does: the images are complete before the page is read.
+    await waitForImages(page);
+    return page.evaluate(inspectComposition, {
       ...COMPOSITION_OPTIONS,
       scope: null,
       emptyZones: true,
+      viewsAlike: false,
       ...options,
-    }),
-  );
+    });
+  });
 
 const HERO =
   '<section><div class="columns"><div class="left"><h1>Title</h1><p>Short text.</p><button>Go</button></div>' +
@@ -280,11 +285,13 @@ it('with a scope only what is inside it is read', async () => {
       ...COMPOSITION_OPTIONS,
       scope: 2,
       emptyZones: false,
+      viewsAlike: false,
     }),
     one: await page.evaluate(inspectComposition, {
       ...COMPOSITION_OPTIONS,
       scope: 1,
       emptyZones: false,
+      viewsAlike: false,
     }),
   }));
   assert.deepEqual(two.compressedViews, []);
@@ -542,4 +549,257 @@ it('a row of three, a column with no content and a box out of the flow are not t
     { minShare: 1 },
   );
   assert.deepEqual(overlay.columnZones, []);
+});
+
+// The views of the page, read for views-alike: a card of four labels that fit on one line, with a border and a radius,
+// holding what is given after them.
+const CARD_LABELS =
+  '<div>Net revenue</div><div>Gross sales</div><div>Unique visitors</div><div>Refunds</div>';
+const CARD = (inner = '', style = '') =>
+  '<section><div class="view" style="width:260px;' +
+  style +
+  '">' +
+  CARD_LABELS +
+  inner +
+  '</div></section>';
+// A 1 by 1 GIF: the picture's size is the one its CSS gives it.
+const GIF =
+  'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const PICTURE_STYLE = 'display:block;width:200px;height:120px';
+const PICTURE = '<img alt="" src="' + GIF + '" style="' + PICTURE_STYLE + '">';
+const IMAGE = (width: number, height: number) =>
+  '<img alt="" src="' +
+  GIF +
+  '" style="display:block;width:' +
+  width +
+  'px;height:' +
+  height +
+  'px">';
+// An icon of 24 CSS pixels, and one of 48: both smaller than a picture.
+const ICON =
+  '<svg width="24" height="24" role="img" aria-label="Icon"><rect width="24" height="24"/></svg>';
+const ICON_48 =
+  '<svg width="48" height="48" role="img" aria-label="Icon"><rect width="48" height="48"/></svg>';
+const BIG_SVG =
+  '<svg width="200" height="120" role="img" aria-label="Figure"><rect width="200" height="120" fill="#99f"/></svg>';
+const FIELD =
+  '<input type="text" style="display:block;width:200px;height:120px">';
+// A broken image: the file is not a picture, and the page shows nothing.
+const BROKEN =
+  '<img alt="" src="data:image/png;base64,AAAA" style="display:block;width:200px;height:120px">';
+// A decorative box of the given size with a CSS gradient, and one with a url() background image of that size.
+const GRADIENT_SWATCH = (size: number) =>
+  '<div style="width:' +
+  size +
+  'px;height:' +
+  size +
+  'px;background:linear-gradient(#99f,#f99)"></div>';
+const URL_SWATCH = (size: number) =>
+  '<div style="width:' +
+  size +
+  'px;height:' +
+  size +
+  "px;background:url('" +
+  GIF +
+  '\')"></div>';
+const viewsOf = (body: string) =>
+  compositionOf(body, { emptyZones: false, viewsAlike: true }).then(
+    ({ views }) => views,
+  );
+const pictures = (views: { picture: boolean }[]) =>
+  views.map((view) => view.picture);
+
+it('the views of the page are read in document order, each with its label, its section and whether it holds a picture', async () => {
+  const views = await viewsOf(CARD() + CARD() + CARD() + CARD() + CARD());
+  assert.equal(views.length, 5);
+  assert.deepEqual(views[0], {
+    selector: 'div.view',
+    section: 1,
+    picture: false,
+  });
+  assert.deepEqual(
+    views.map((view) => view.section),
+    [1, 2, 3, 4, 5],
+  );
+});
+
+it('of five views, two holding an image or a large svg hold a picture, and a view holding only an icon is a panel of text', async () => {
+  const views = await viewsOf(
+    CARD() + CARD(ICON) + CARD() + CARD(PICTURE) + CARD(BIG_SVG),
+  );
+  assert.deepEqual(pictures(views), [false, false, false, true, true]);
+});
+
+it('a view holding an svg of 48 CSS pixels, or a form field, is a panel of text', async () => {
+  const views = await viewsOf(CARD(ICON_48) + CARD(FIELD));
+  assert.deepEqual(pictures(views), [false, false]);
+});
+
+it('a picture hidden with opacity or with visibility, or placed outside its view, does not count', async () => {
+  const views = await viewsOf(
+    CARD(PICTURE.replace('style="', 'style="opacity:0;')) +
+      CARD(PICTURE.replace('style="', 'style="visibility:hidden;')) +
+      CARD(
+        PICTURE.replace(
+          'style="',
+          'style="position:absolute;left:-9999px;top:0;',
+        ),
+        'position:relative',
+      ),
+  );
+  assert.deepEqual(pictures(views), [false, false, false]);
+});
+
+it('a broken image does not count, and an image that loads does', async () => {
+  const views = await viewsOf(CARD(BROKEN) + CARD(PICTURE));
+  assert.deepEqual(pictures(views), [false, true]);
+});
+
+it('a CSS gradient is not a picture, and a url() background image of the media size is one', async () => {
+  const views = await viewsOf(
+    CARD(GRADIENT_SWATCH(200)) + CARD(URL_SWATCH(200)),
+  );
+  assert.deepEqual(pictures(views), [false, true]);
+});
+
+it("the view's own url() background counts as its descendants' do, and its own gradient does not", async () => {
+  const views = await viewsOf(
+    CARD('', "background-image:url('" + GIF + "')") +
+      CARD('', 'background:linear-gradient(#99f,#f99)'),
+  );
+  assert.deepEqual(pictures(views), [true, false]);
+});
+
+it('a picture smaller than a quarter of its view does not count, and one of the share does', async () => {
+  // A view of 400 by 400 CSS pixels: a picture of 100 by 100 covers 6 % of it, one of 200 by 150 covers 19 %.
+  const big = 'width:400px;height:400px';
+  const small = await viewsOf(CARD(IMAGE(100, 100), big));
+  const large = await viewsOf(CARD(IMAGE(200, 150), big));
+  assert.deepEqual(pictures(small), [false]);
+  assert.deepEqual(pictures(large), [true]);
+});
+
+it('a picture under the side of 64 CSS pixels does not count, however large its area', async () => {
+  const views = await viewsOf(CARD(IMAGE(40, 400), 'width:400px;height:400px'));
+  assert.deepEqual(pictures(views), [false]);
+});
+
+it('three panels of text in four views raise views-alike, and two do not', async () => {
+  const three = await viewsOf(CARD() + CARD() + CARD() + CARD(PICTURE));
+  assert.match(
+    viewsAlikeFinding(three)?.message ?? '',
+    /^page: 3 of the 4 views are panels of text/,
+  );
+  const two = await viewsOf(CARD() + CARD() + CARD(PICTURE) + CARD(PICTURE));
+  assert.equal(viewsAlikeFinding(two), null);
+});
+
+// A tile holding a photograph and, beside it, a bordered callout of four texts: the tile is a view, and so is the callout.
+const TILE_WITH_CALLOUT_BESIDE =
+  '<section><div class="view" style="width:520px;display:flex;align-items:flex-start;gap:8px;padding:8px">' +
+  PICTURE +
+  '<div class="inner" style="width:260px;border:1px solid #888;border-radius:12px;padding:4px">' +
+  CARD_LABELS +
+  '</div></div></section>';
+// The same callout, with the photograph behind it as a backdrop that its box overlaps.
+const TILE_WITH_CALLOUT_OVER =
+  '<section><div class="view" style="width:260px;position:relative">' +
+  '<img alt="" src="' +
+  GIF +
+  '" style="position:absolute;left:0;top:0;width:260px;height:150px">' +
+  '<div class="inner" style="position:relative;border:1px solid #888;border-radius:12px;padding:4px">' +
+  CARD_LABELS +
+  '</div></div></section>';
+
+it('a card holding a picture beside an inner card is counted once, as a picture view, and the inner card is not', async () => {
+  const views = await viewsOf(TILE_WITH_CALLOUT_BESIDE);
+  assert.deepEqual(views, [
+    { selector: 'div.view', section: 1, picture: true },
+  ]);
+});
+
+it('a picture behind an inner card does not make it a picture view: the inner card is the panel of text counted', async () => {
+  const views = await viewsOf(TILE_WITH_CALLOUT_OVER);
+  assert.deepEqual(views, [
+    { selector: 'div.inner', section: 1, picture: false },
+  ]);
+});
+
+it('a view that holds another view is not counted: the one inside it is', async () => {
+  const views = await viewsOf(
+    '<section><div class="view" style="width:260px">' +
+      CARD_LABELS +
+      '<div class="inner" style="border:1px solid #888;border-radius:12px;padding:4px">' +
+      CARD_LABELS +
+      '</div></div></section>',
+  );
+  assert.deepEqual(views, [
+    { selector: 'div.inner', section: 1, picture: false },
+  ]);
+});
+
+it('a box with fewer than four texts is not a view, and the views are read only when asked', async () => {
+  const few = await viewsOf(
+    '<section><div class="view" style="width:260px"><div>Net revenue</div><div>Refunds</div></div></section>',
+  );
+  assert.deepEqual(few, []);
+  const off = await compositionOf(CARD(), { emptyZones: false });
+  assert.deepEqual(off.views, []);
+});
+
+// The page pass waits for the images before it reads the views: a picture that loads late is counted once it has loaded.
+const LATE_MS = 300;
+const LATE_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="120"><rect width="200" height="120" fill="#99f"/></svg>';
+it('a picture still loading when the page is read counts once it has loaded: the read waits for the images', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 1200, height: 800 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.addInitScript(installProbe, PROBE_OPTIONS);
+    // The picture has no size of its own: its box is its file's, once it has loaded.
+    await page.route('**/*', (route) => {
+      if (route.request().url().endsWith('/late.svg'))
+        setTimeout(
+          () => route.fulfill({ contentType: 'image/svg+xml', body: LATE_SVG }),
+          LATE_MS,
+        );
+      else
+        route.fulfill({
+          contentType: 'text/html',
+          body: STYLE + CARD('<img alt="" src="http://probe.test/late.svg">'),
+        });
+    });
+    await page.goto('http://probe.test/', { waitUntil: 'domcontentloaded' });
+    assert.equal(await waitForImages(page), true);
+    const { views } = await page.evaluate(inspectComposition, {
+      ...COMPOSITION_OPTIONS,
+      scope: null,
+      emptyZones: false,
+      viewsAlike: true,
+    });
+    assert.deepEqual(pictures(views), [true]);
+  } finally {
+    await context.close();
+  }
+});
+
+it('the wait for the images gives up at its bound, and says so', async () => {
+  const context = await browser.newContext();
+  try {
+    const page = await context.newPage();
+    // An image that never answers is still loading at the bound.
+    await page.route('**/*', (route) => {
+      if (route.request().url().endsWith('/stuck.svg')) return;
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<img alt="" src="http://probe.test/stuck.svg">',
+      });
+    });
+    await page.goto('http://probe.test/', { waitUntil: 'domcontentloaded' });
+    assert.equal(await waitForImages(page, 200), false);
+  } finally {
+    await context.close();
+  }
 });
