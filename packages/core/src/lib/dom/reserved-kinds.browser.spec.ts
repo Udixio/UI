@@ -4,8 +4,8 @@
  * Its destroy releases it.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getMotion, motion } from '@udixio/motion';
-import type { MotionKind } from '@udixio/motion';
+import { attach, defineMotion, type MotionKind } from '@udixio/motion';
+import { inspect } from '@udixio/motion/scope';
 import { createMenuTransitionController } from './menu-motion.js';
 import { createSideSheetTransitionController } from './side-sheet.js';
 import { createSnackbarTransitionController } from './snackbar.js';
@@ -31,15 +31,30 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The owner of each kind of an element, for the kinds a component may hold. */
-function owners(el: Element): Partial<Record<MotionKind, string>> {
+let reservedIds = 0;
+
+/** The owner of each kind a component reserves on an element, as the scope inspection reports them. */
+function owners(el: HTMLElement): Partial<Record<MotionKind, string>> {
+  if (!el.id) el.id = `reserved-${++reservedIds}`;
+  const path = `${el.localName}#${el.id}`;
   const held: Partial<Record<MotionKind, string>> = {};
-  for (const kind of ['presence', 'emphasis', 'layout', 'view', 'loop'] as const) {
-    const owner = getMotion(el, kind)?.owner;
-    if (owner !== undefined) held[kind] = owner;
+  for (const binding of inspect(el).bindings) {
+    if (binding.element !== path || binding.owner === undefined) continue;
+    if (
+      binding.kind === 'value' ||
+      binding.kind === 'gesture' ||
+      binding.kind === 'sequence'
+    )
+      continue;
+    held[binding.kind] = binding.owner;
   }
   return held;
 }
+
+defineMotion('reserved-appear', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
 
 describe('the kinds each controller reserves on the element it animates', () => {
   it('Menu: the presence of its surface, which it shows and hides with a fade and a scale', () => {
@@ -53,14 +68,20 @@ describe('the kinds each controller reserves on the element it animates', () => 
   it('SideSheet: the presence of its panel, which it shows and hides, and its layout, since it animates its width', () => {
     const container = element();
     const controller = createSideSheetTransitionController({ container });
-    expect(owners(container)).toEqual({ presence: 'SideSheet', layout: 'SideSheet' });
+    expect(owners(container)).toEqual({
+      presence: 'SideSheet',
+      layout: 'SideSheet',
+    });
     controller.destroy();
     expect(owners(container)).toEqual({});
   });
 
   it('Snackbar: the presence of its panel', () => {
     const panel = element();
-    const controller = createSnackbarTransitionController({ panel, open: true });
+    const controller = createSnackbarTransitionController({
+      panel,
+      open: true,
+    });
     expect(owners(panel)).toEqual({ presence: 'Snackbar' });
     controller.destroy();
     expect(owners(panel)).toEqual({});
@@ -99,7 +120,12 @@ describe('the kinds each controller reserves on the element it animates', () => 
     const trigger = root.querySelector('button')!;
     const panel = root.querySelector('div')!;
     const action = panel.querySelector<HTMLElement>('[data-fab-menu-action]')!;
-    const controller = createFabMenuController({ root, trigger, panel, onDismiss: () => undefined });
+    const controller = createFabMenuController({
+      root,
+      trigger,
+      panel,
+      onDismiss: () => undefined,
+    });
     expect(owners(panel)).toEqual({ presence: 'FabMenu' });
     expect(owners(action)).toEqual({ presence: 'FabMenu' });
     expect(owners(trigger)).toEqual({ layout: 'FabMenu' });
@@ -112,7 +138,10 @@ describe('the kinds each controller reserves on the element it animates', () => 
 
   it('Search: the presence of its results, and their layout, since it animates their height', () => {
     const results = element();
-    const controller = createSearchResultsTransitionController({ element: results, open: false });
+    const controller = createSearchResultsTransitionController({
+      element: results,
+      open: false,
+    });
     expect(owners(results)).toEqual({ presence: 'Search', layout: 'Search' });
     controller.destroy();
     expect(owners(results)).toEqual({});
@@ -120,7 +149,10 @@ describe('the kinds each controller reserves on the element it animates', () => 
 
   it('NavigationRail: the layout of its rail, since it animates its width', () => {
     const rail = element();
-    const controller = createNavigationRailWidthController({ rail, extended: false });
+    const controller = createNavigationRailWidthController({
+      rail,
+      extended: false,
+    });
     expect(owners(rail)).toEqual({ layout: 'NavigationRail' });
     controller.destroy();
     expect(owners(rail)).toEqual({});
@@ -131,11 +163,13 @@ it('a motion of a reserved kind bound on the component is ignored, and developme
   const panel = element();
   const controller = createSnackbarTransitionController({ panel, open: true });
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const binding = motion(panel, { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }] }, { present: false });
-  expect(panel.hasAttribute('data-motion-presence')).toBe(false);
+  const attachment = attach(panel, { presence: 'reserved-appear' });
+  expect(panel.hasAttribute('data-motion-phase')).toBe(false);
   expect(getComputedStyle(panel).opacity).toBe('1');
   expect(panel.style.opacity).toBe('');
-  expect(String(error.mock.calls[0]?.[0])).toContain('Snackbar already holds a presence on this element');
-  binding.destroy();
+  expect(String(error.mock.calls[0]?.[0])).toContain(
+    'Snackbar already holds a presence on this element',
+  );
+  attachment.detach();
   controller.destroy();
 });

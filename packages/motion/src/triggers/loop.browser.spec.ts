@@ -22,7 +22,6 @@ import {
   type AttachOptions,
   type Attachment,
 } from '../attach.js';
-import { getMotion, motion, type MotionBinding } from '../bind.js';
 import { defineMotion } from '../define-motion.js';
 import '../driver-entry.js';
 import { loadContinuous } from '../feature-loader.js';
@@ -68,9 +67,7 @@ const twoFrames = async (): Promise<void> => {
 let page: HTMLElement;
 let parking: HTMLElement;
 const made: Attachment[] = [];
-const legacy: MotionBinding[] = [];
 
-// The legacy loop of the kind `loop` is loaded once, for the test that takes its kind.
 beforeAll(async () => {
   await loadContinuous();
 });
@@ -91,7 +88,6 @@ afterEach(async () => {
   await userEvent.hover(parking);
   parking.remove();
   for (const attachment of made.splice(0)) attachment.detach();
-  for (const binding of legacy.splice(0)) binding.destroy();
   page.remove();
   window.scrollTo(0, 0);
   delete document.documentElement.dataset.motionPolicy;
@@ -562,22 +558,6 @@ describe('the loop trigger, on the registry of claims', () => {
       { development: true },
     );
     expect(flashReports(warn)).toHaveLength(0);
-  });
-
-  it('takes the kind loop: a legacy loop on the element is left out, and reported', () => {
-    const error = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    const el = element();
-    legacy.push(motion(el, 'rotate'));
-    expect(getMotion(el, 'loop')).toBeDefined();
-    attached(el, { loop: { motion: spin, paused: false } });
-    expect(getMotion(el, 'loop')).toBeUndefined();
-    const messages = error.mock.calls.map(([message]) => String(message));
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain('"rotate" ignored');
-    expect(messages[0]).toContain('a loop trigger');
-    expect(messages[0]).toContain('a legacy loop');
   });
 
   it('getAnimations() is empty after detach', async () => {

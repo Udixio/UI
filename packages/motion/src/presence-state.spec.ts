@@ -17,7 +17,7 @@ function elementWith(attributes: Record<string, string> = {}) {
 }
 
 describe('presencePhaseOf', () => {
-  it('reads data-motion-phase before the old mark', () => {
+  it('reads data-motion-phase, whatever data-motion-presence holds', () => {
     const { element } = elementWith({
       'data-motion-phase': 'exit',
       'data-motion-presence': 'present',
@@ -25,15 +25,14 @@ describe('presencePhaseOf', () => {
     expect(presencePhaseOf(element)).toBe('exit');
   });
 
-  it.each([
-    ['entering', 'enter'],
-    ['present', 'rest'],
-    ['exiting', 'exit'],
-  ])('reads the old mark %s as %s when no phase is written', (mark, phase) => {
-    expect(
-      presencePhaseOf(elementWith({ 'data-motion-presence': mark }).element),
-    ).toBe(phase);
-  });
+  it.each(['entering', 'present', 'exiting'])(
+    'reads no phase from data-motion-presence=%s: the attribute names a trigger, not a phase',
+    (mark) => {
+      expect(
+        presencePhaseOf(elementWith({ 'data-motion-presence': mark }).element),
+      ).toBeUndefined();
+    },
+  );
 
   it('is undefined for an element in no presence, and for values that name no phase', () => {
     expect(presencePhaseOf(elementWith().element)).toBeUndefined();
@@ -49,7 +48,7 @@ describe('presencePhaseOf', () => {
 });
 
 describe('writePhase', () => {
-  it('writes data-motion-phase and leaves the old mark as it is', () => {
+  it('writes data-motion-phase and leaves data-motion-presence as it is', () => {
     const { element, attributes } = elementWith({
       'data-motion-presence': 'present',
     });

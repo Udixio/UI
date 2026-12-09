@@ -6,7 +6,6 @@
       "entry": "@udixio/motion",
       "source": "packages/motion/src/index.ts",
       "exports": [
-        "adoptLegacyClaims",
         "amplitudeOf",
         "applyFrame",
         "applyRestingFrame",
@@ -25,7 +24,6 @@
         "AxisSplitApi",
         "axisSplitModule",
         "Binding",
-        "BindOptions",
         "Box",
         "BUILT_IN_FACTS",
         "BUILT_IN_TRIGGERS",
@@ -34,8 +32,6 @@
         "ChangeOptions",
         "Channel",
         "ClaimEntry",
-        "ClaimingVerb",
-        "claimLegacy",
         "ClaimListeners",
         "ClaimRegistry",
         "claimsOf",
@@ -51,7 +47,6 @@
         "Contract",
         "CurveTiming",
         "deferredHandle",
-        "DeferredMotion",
         "DEFINED_TRIGGER_FACTS",
         "definedMotions",
         "definedTriggers",
@@ -79,9 +74,7 @@
         "GestureSpec",
         "GestureType",
         "getBinding",
-        "getMotion",
         "getMotionRuntime",
-        "getMotions",
         "HandBackAim",
         "hasNoBox",
         "HeldClaim",
@@ -98,11 +91,7 @@
         "LayoutOptions",
         "layoutScopeOf",
         "LayoutTracking",
-        "LEGACY_ATTRIBUTES",
-        "LegacyClaimer",
-        "LegacyPlay",
         "LegacySpec",
-        "listedTarget",
         "Live",
         "loadAttributes",
         "loadAxisSplit",
@@ -117,10 +106,8 @@
         "LoopHandle",
         "LoopOptions",
         "ManualPlayOptions",
-        "motion",
         "MOTION_BOX",
         "MotionBackend",
-        "MotionBinding",
         "motionBox",
         "MotionBoxDeclaration",
         "MotionElement",
@@ -142,27 +129,21 @@
         "MotionSpec",
         "MotionStartDetail",
         "MotionStartEvent",
-        "motionsWhenDefined",
         "MotionTiming",
         "MotionTokens",
-        "motionWhenDefined",
         "moveFocusTo",
         "Of",
-        "OLD_PRESENCE_MARKS",
         "onGestureDefined",
         "onMotionDefined",
         "onSequenceDefined",
         "onTriggerDefined",
         "onValueDefined",
-        "orderMotions",
         "OwnTransform",
         "paintFrame",
-        "PHASE_OF_OLD_MARK",
         "pinOutOfFlow",
         "PlayedAnimations",
         "PlayedClaim",
         "playFrames",
-        "playListed",
         "playMotion",
         "PointerOptions",
         "prepareDraw",
@@ -590,7 +571,6 @@
         "channelsOf",
         "ChannelTop",
         "CLAIM_LEVELS",
-        "claimExternally",
         "claimsOf",
         "compareClaims",
         "DEFINED_TRIGGER_FACTS",
@@ -602,8 +582,6 @@
         "EXIT_SPRING",
         "handBackAim",
         "holdKeyframe",
-        "legacyClaimer",
-        "LEVEL_OF_VERB",
         "NEUTRAL_AXIS_BASE",
         "onTriggerDefined",
         "parseAxisBase",
@@ -806,21 +784,13 @@
     {
       "id": "attach",
       "title": "Attach",
-      "intro": "Bind a defined motion to an element: from HTML with connectMotion, or in code with motion().",
+      "intro": "Bind a defined motion to an element: from HTML with connectMotion, or in code with attach().",
       "sections": [
         {
           "title": null,
           "symbols": [
             "api-connectMotion",
             "api-ConnectOptions",
-            "api-motion",
-            "api-motionWhenDefined",
-            "api-motionsWhenDefined",
-            "api-getMotion",
-            "api-getMotions",
-            "api-playListed",
-            "api-listedTarget",
-            "api-orderMotions",
             "api-motionBox",
             "api-hasNoBox",
             "api-MOTION_BOX",
@@ -828,10 +798,7 @@
             "api-reserveMotion",
             "api-presenceMarkTaking",
             "api-PresenceMarkTaking",
-            "api-BindOptions",
             "api-MotionSource",
-            "api-MotionBinding",
-            "api-DeferredMotion",
             "api-MotionElement",
             "api-setPresentByHidden",
             "api-releaseHiddenHold",
@@ -897,7 +864,6 @@
             "api-BUILT_IN_OPTIONS",
             "api-DEFINED_TRIGGER_FACTS",
             "api-STARTING_TRIGGERS",
-            "api-LEGACY_ATTRIBUTES",
             "api-RESERVED_TRIGGER_WORDS",
             "api-RESERVED_TRIGGER_PREFIXES"
           ]
@@ -933,19 +899,7 @@
             "api-writePhase",
             "api-holdInert",
             "api-InertHold",
-            "api-OLD_PRESENCE_MARKS",
-            "api-PHASE_OF_OLD_MARK",
             "api-restoreTargetOf"
-          ]
-        },
-        {
-          "title": "Legacy claims (the old model, kept in the core)",
-          "symbols": [
-            "api-claimLegacy",
-            "api-adoptLegacyClaims",
-            "api-ClaimingVerb",
-            "api-LegacyPlay",
-            "api-LegacyClaimer"
           ]
         },
         {
@@ -996,9 +950,6 @@
             "api-compareClaims",
             "api-HandBackAim",
             "api-handBackAim",
-            "api-claimExternally",
-            "api-legacyClaimer",
-            "api-LEVEL_OF_VERB",
             "api-settleClaims"
           ]
         },
@@ -1608,7 +1559,7 @@
         "value": "boolean",
         "description": "Setting it plays the exit: the element stays displayed and inert until the exit ends. Removing it plays the entry. An element inserted with it plays no entry.",
         "equivalent": [
-          "api-MotionBinding"
+          "api-attach"
         ],
         "need": "/motion/presence",
         "tier": "essential"
@@ -1616,13 +1567,13 @@
       {
         "name": "data-motion-state",
         "kind": "attribute",
-        "on": "an element with an emphasis",
-        "value": "any string",
-        "description": "Each change of its value replays the emphasis.",
+        "on": "an element with app states",
+        "value": "the name of its state",
+        "description": "Each change of its value plays the motion that its `data-motion-state-<name>` gives that state, on the same element.",
         "equivalent": [
-          "api-MotionBinding"
+          "api-attach"
         ],
-        "need": "/motion/emphasis",
+        "need": "/motion/app-states",
         "tier": "essential"
       },
       {
@@ -1632,21 +1583,9 @@
         "value": "a CSS selector",
         "description": "Where focus goes when an exit starts with focus inside the element (WCAG 2.4.3). The selector is looked up in the document when the exit starts; an invalid selector or a match inside the element gives no target.",
         "equivalent": [
-          "api-BindOptions"
+          "api-attach"
         ],
         "need": "/motion/presence",
-        "tier": "essential"
-      },
-      {
-        "name": "data-motion-paused",
-        "kind": "attribute",
-        "on": "an element with a loop",
-        "value": "boolean",
-        "description": "Pauses the loop while the attribute is present; removing it resumes the loop.",
-        "equivalent": [
-          "api-BindOptions"
-        ],
-        "need": "/motion/loop",
         "tier": "essential"
       },
       {
@@ -1656,7 +1595,7 @@
         "value": "a key",
         "description": "The shared identity: the element morphs from the place of another element that held the same key.",
         "equivalent": [
-          "api-BindOptions",
+          "api-attach",
           "api-defineShared"
         ],
         "need": "/motion/shared-elements",
@@ -1724,13 +1663,13 @@
         "tier": "advanced"
       },
       {
-        "name": "data-motion-presence",
+        "name": "data-motion-phase",
         "kind": "written",
         "on": "an element with a presence motion",
-        "value": "entering · present · exiting",
-        "description": "Written by the runtime while the element enters, rests and leaves; authors do not set it. Style it with data-[motion-presence=exiting]:… variants.",
+        "value": "enter · rest · exit",
+        "description": "Written by the runtime while the element enters, rests and leaves; authors do not set it. Style it with data-[motion-phase=exit]:… variants.",
         "equivalent": [
-          "api-MotionBinding"
+          "api-writePhase"
         ],
         "need": "/motion/presence",
         "tier": "advanced"
@@ -2278,38 +2217,6 @@
       "need": "/motion/loop",
       "tier": "advanced"
     },
-    "api-adoptLegacyClaims": {
-      "id": "api-adoptLegacyClaims",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "adoptLegacyClaims",
-      "source": "packages/motion/src/legacy-claims.ts",
-      "kind": "function",
-      "signatures": [
-        "adoptLegacyClaims(take: LegacyClaimer): void"
-      ],
-      "params": [
-        {
-          "name": "take",
-          "type": "LegacyClaimer",
-          "optional": false,
-          "default": null,
-          "description": "The claimer."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Adopts the claimer of the legacy claims: the claims made from now on are taken by it, at their call. The first adoption is the one\nkept: a second call changes nothing, and development reports it. The claims made before it stay in the registry they were made in.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-amplitudeOf": {
       "id": "api-amplitudeOf",
       "package": "@udixio/motion",
@@ -2737,7 +2644,7 @@
       "examples": [],
       "group": "triggers",
       "need": null,
-      "tier": "advanced"
+      "tier": "essential"
     },
     "api-Attached": {
       "id": "api-Attached",
@@ -3482,84 +3389,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-BindOptions": {
-      "id": "api-BindOptions",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "BindOptions",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "type",
-      "signatures": [
-        "type BindOptions = { … }"
-      ],
-      "type": "{ … }",
-      "members": [
-        {
-          "name": "present",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "true",
-          "description": "Whether the element starts present: false binds it absent, so that `setPresent(true)` plays its entry."
-        },
-        {
-          "name": "settled",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "false",
-          "description": "Treat a present element as already in place: no entry plays when it is bound."
-        },
-        {
-          "name": "development",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "the build's development checks",
-          "description": "Report mistakes on the console: an unknown name, an invalid spec, an exit that holds focus with no `restoreFocus`, a play\nthat plays nothing. Without it, the build's development checks decide: on in a development build, off in production."
-        },
-        {
-          "name": "shared",
-          "type": "string",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "The shared identity of a layout motion: the element morphs from the place of another element that held the same key."
-        },
-        {
-          "name": "paused",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "A loop bound with `paused` starts paused (also when it is bound later, once its name is defined)."
-        },
-        {
-          "name": "restoreFocus",
-          "type": "Element | (() => Element | null | undefined)",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Where focus goes when an exit starts with focus inside the element: an element, or a function that gives one when the exit\nstarts. Without one outside the element, the element stays focusable until focus leaves it."
-        },
-        {
-          "name": "boxless",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": "false",
-          "description": "The element has no box (`display: contents`, from a stylesheet): its motion goes to its box (`motionBox`). What an adapter\npasses for a host it knows. An element whose own style says `display: contents`, or that carries `data-motion-box=\"child\"`,\nneeds no option."
-        }
-      ],
-      "description": "The options of `motion()` and `motionWhenDefined()`.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
-      "tier": "advanced"
-    },
     "api-blink": {
       "id": "api-blink",
       "package": "@udixio/motion",
@@ -3989,132 +3818,6 @@
         }
       ],
       "description": "What orders two claims on a channel: their level, their rank at that level (`ClaimSource.order`, or else the order they started\nin), and the sequence in which they started.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-claimExternally": {
-      "id": "api-claimExternally",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "claimExternally",
-      "source": "packages/motion/src/claim-bridge.ts",
-      "kind": "function",
-      "signatures": [
-        "claimExternally(element: MotionElement, source: ClaimSource, properties: Iterable<string>, animations?: () => readonly Animation[]): () => void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element the other animation writes."
-        },
-        {
-          "name": "source",
-          "type": "ClaimSource",
-          "optional": false,
-          "default": null,
-          "description": "The claim's source: its level, and its name for the development reports."
-        },
-        {
-          "name": "properties",
-          "type": "Iterable<string>",
-          "optional": false,
-          "default": null,
-          "description": "The CSS properties it animates."
-        },
-        {
-          "name": "animations",
-          "type": "() => readonly Animation[]",
-          "optional": true,
-          "default": null,
-          "description": "The animations it runs now, when it gives them: a hold above them is created again."
-        }
-      ],
-      "returns": {
-        "type": "() => void",
-        "description": "The release of the claim."
-      },
-      "description": "Claims properties of an element for something that animates them outside the registry, until the returned release is called: the\nregistry of the element lists the claim and covers what is under it. The properties are CSS names, and each claims the whole property.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-ClaimingVerb": {
-      "id": "api-ClaimingVerb",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "ClaimingVerb",
-      "source": "packages/motion/src/legacy-claims.ts",
-      "kind": "type",
-      "signatures": [
-        "type ClaimingVerb = 'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop'"
-      ],
-      "type": "'appear' | 'disappear' | 'emphasize' | 'reveal' | 'scrub' | 'loop'",
-      "description": "The verbs that claim. `layout` is not one of them.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-claimLegacy": {
-      "id": "api-claimLegacy",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "claimLegacy",
-      "source": "packages/motion/src/legacy-claims.ts",
-      "kind": "function",
-      "signatures": [
-        "claimLegacy(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play?: LegacyPlay): () => void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element the binding plays on."
-        },
-        {
-          "name": "verb",
-          "type": "ClaimingVerb",
-          "optional": false,
-          "default": null,
-          "description": "The verb of the binding: one of the verbs that claim."
-        },
-        {
-          "name": "properties",
-          "type": "readonly string[]",
-          "optional": false,
-          "default": null,
-          "description": "The CSS properties it writes."
-        },
-        {
-          "name": "play",
-          "type": "LegacyPlay",
-          "optional": true,
-          "default": "{}",
-          "description": "The play it claims for, and what the claim gives of it."
-        }
-      ],
-      "returns": {
-        "type": "() => void",
-        "description": "The release of the claim: the binding calls it when it plays again or is destroyed. It may be called twice."
-      },
-      "description": "Claims what a legacy binding writes, until the returned release is called or `play.handle` ends. The claim is made in the registry at\nits call. Nothing is kept when the claim ends (spec §5.2).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -4578,7 +4281,7 @@
         "type": "() => void",
         "description": "A function that disconnects the scanner and destroys its bindings."
       },
-      "description": "Bind the `[data-motion]` elements under `root` and keep the bindings in step with the DOM:\nan insertion plays its entry, a removal destroys, and `data-motion` and `hidden` drive the motion. A change of\n`data-motion-state` calls play() without a kind: the first listed motion that is not a presence plays (an emphasis\nreplays, a reveal replays from its first frame, a layout compares and moves, a loop resumes). While `data-motion-paused` is set, the loop of the element is paused. An element may\nlist several motions, one per kind: of the names of a kind, the first listed is bound, and the others are ignored (and\nreported in development). A `data-motion-shared` gives the layout motion of the element a shared\nidentity: it morphs from the place of another element with the same key. A `data-motion-value` binds the named values\nof the element, each written as a variable there. A `data-motion` name that is a defined sequence binds the sequence\non the element; its `data-motion-step` children need no scanning of their own. A `data-motion-gesture` binds the gesture\nit names on the element. A `data-motion-restore-focus=\"<selector>\"` names the element focus moves to when an exit starts, or a\nswipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The values, the sequences and the gestures are loaded the first time a page meets one of them.\nA trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or `data-motion-<name>` for a defined\ntrigger, and their options) attaches a trigger to the element. The first one met loads the attributes entry.\nThe returned function disconnects the scanner and destroys its bindings.",
+      "description": "Bind the `[data-motion]` elements under `root` and keep the bindings in step with the DOM: an insertion binds its sequences\nand attaches its triggers, a removal destroys, and a change of `data-motion`, `data-motion-value`, `data-motion-gesture`,\n`data-motion-state`, `hidden` or a trigger attribute binds or rebinds the element. A `data-motion` name that is a defined\nsequence binds the sequence on the element; its `data-motion-step` children need no scanning of their own. A name that is not a\nsequence is reported in development and waits for one: a motion is bound by its trigger attribute, not by `data-motion`.\nA `data-motion-value` binds the named values of the element, each written as a variable there. A `data-motion-gesture` binds the\ngesture it names on the element. A `data-motion-restore-focus=\"<selector>\"` names the element focus moves to when an exit starts,\nor a swipe flies out, with focus inside it (a swipe without one sends focus to its next neighbour with the same gesture). The\nvalues, the sequences and the gestures are loaded the first time a page meets one of them.\nA trigger attribute (`data-motion-presence`, `data-motion-hover`, `data-motion-press`, `data-motion-scroll`, or\n`data-motion-<name>` for a defined trigger, and their options) attaches a trigger to the element. The first one met loads the\nattributes entry.\nThe returned function disconnects the scanner and destroys its bindings.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -5025,67 +4728,6 @@
       "examples": [],
       "group": "play",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-DeferredMotion": {
-      "id": "api-DeferredMotion",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "DeferredMotion",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface DeferredMotion"
-      ],
-      "members": [
-        {
-          "name": "binding",
-          "type": "MotionBinding | undefined",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The binding, once the motion is defined."
-        },
-        {
-          "name": "pending",
-          "type": "boolean",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Whether the motion waits for its name to be defined: true until `defineMotion` defines it, or until `destroy()`."
-        },
-        {
-          "name": "setPresent",
-          "type": "(present: boolean) => Promise<'finished' | 'cancelled'>",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Set the presence of the element: `setPresent` of the binding when it is a presence motion, else nothing. Asked before the\nname is defined, the last value is kept and applied when the motion is defined; resolves at once in that case."
-        },
-        {
-          "name": "play",
-          "type": "(kind?: MotionKind) => MotionHandle | undefined",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "The binding's `play()`, when the binding is of `kind` or no kind is given. Asked before the name is defined, it returns\nundefined and plays once the motion is defined, if it is of that kind (as `playListed` does with a list of one)."
-        },
-        {
-          "name": "destroy",
-          "type": "() => void",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Destroy the binding, or stop waiting for the name to be defined."
-        }
-      ],
-      "description": "A motion that is bound, or waits for its name to be defined.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
       "tier": "advanced"
     },
     "api-DEFINED_TRIGGER_FACTS": {
@@ -6598,7 +6240,7 @@
       "examples": [],
       "group": "triggers",
       "need": null,
-      "tier": "advanced"
+      "tier": "essential"
     },
     "api-getGesture": {
       "id": "api-getGesture",
@@ -6631,45 +6273,6 @@
       "group": "gestures",
       "need": "/motion/gestures",
       "tier": "advanced"
-    },
-    "api-getMotion": {
-      "id": "api-getMotion",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "getMotion",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "getMotion(target: Element, kind?: MotionKind): MotionBinding | undefined"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element."
-        },
-        {
-          "name": "kind",
-          "type": "MotionKind",
-          "optional": true,
-          "default": null,
-          "description": "`presence`, `emphasis`, `layout`, `view` or `loop`."
-        }
-      ],
-      "returns": {
-        "type": "MotionBinding | undefined",
-        "description": "The binding, or undefined when the element holds none of that kind."
-      },
-      "description": "The binding of a kind on an element; without a kind, the one a play() without a kind plays: the first listed motion that is\nnot a presence, else the presence (see `listedTarget`).",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/emphasis",
-      "tier": "essential"
     },
     "api-getMotionRuntime": {
       "id": "api-getMotionRuntime",
@@ -6711,38 +6314,6 @@
       "examples": [],
       "group": "play",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-getMotions": {
-      "id": "api-getMotions",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "getMotions",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "getMotions(target: Element): MotionBinding[]"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element."
-        }
-      ],
-      "returns": {
-        "type": "MotionBinding[]",
-        "description": ""
-      },
-      "description": "The bindings of an element, at most one per kind, in the order their motions are listed: the order of a list of names\n(`motionsWhenDefined`, `data-motion`) whatever the order in which the names are defined, else the order of the calls.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
       "tier": "advanced"
     },
     "api-getSequence": {
@@ -7150,10 +6721,10 @@
       "source": "packages/motion/src/ignored-report.ts",
       "kind": "type",
       "signatures": [
-        "type IgnoredReason = 'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'"
+        "type IgnoredReason = 'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'"
       ],
-      "type": "'second-name-of-kind' | 'name-under-other-kind-key' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'",
-      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `name-under-other-kind-key`: a name given under `--udx-motion` that is of another kind than the motion bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
+      "type": "'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'taken-legacy-kind' | 'variable-names-no-motion'",
+      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -7801,144 +7372,6 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
-    "api-LEGACY_ATTRIBUTES": {
-      "id": "api-LEGACY_ATTRIBUTES",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "LEGACY_ATTRIBUTES",
-      "source": "packages/motion/src/connect.ts",
-      "kind": "constant",
-      "signatures": [
-        "const LEGACY_ATTRIBUTES: readonly [\"data-motion\", \"data-motion-shared\", \"data-motion-paused\", \"data-motion-value\", \"data-motion-gesture\", \"data-motion-state\", \"hidden\"]"
-      ],
-      "type": "readonly [\"data-motion\", \"data-motion-shared\", \"data-motion-paused\", \"data-motion-value\", \"data-motion-gesture\", \"data-motion-state\", \"hidden\"]",
-      "description": "The attributes the observer watches for the legacy bindings: `data-motion` and its lists, and `hidden`.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-legacyClaimer": {
-      "id": "api-legacyClaimer",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "legacyClaimer",
-      "source": "packages/motion/src/claim-bridge.ts",
-      "kind": "function",
-      "signatures": [
-        "legacyClaimer(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, \"name\" | \"animations\">): () => void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element the legacy binding plays on."
-        },
-        {
-          "name": "verb",
-          "type": "ClaimingVerb",
-          "optional": false,
-          "default": null,
-          "description": "The verb of the binding."
-        },
-        {
-          "name": "properties",
-          "type": "readonly string[]",
-          "optional": false,
-          "default": null,
-          "description": "The CSS properties it writes."
-        },
-        {
-          "name": "play",
-          "type": "Pick<LegacyPlay, \"name\" | \"animations\">",
-          "optional": false,
-          "default": null,
-          "description": "The name of its motion, and the animations it runs now."
-        }
-      ],
-      "returns": {
-        "type": "() => void",
-        "description": "The release of the claim."
-      },
-      "description": "The claimer that the engine hands to `adoptLegacyClaims`: a legacy claim is the external claim of its verb, at the level of the verb,\nnamed `legacy:<verb>` for the development reports (spec §5.1).",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-LegacyClaimer": {
-      "id": "api-LegacyClaimer",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "LegacyClaimer",
-      "source": "packages/motion/src/legacy-claims.ts",
-      "kind": "type",
-      "signatures": [
-        "type LegacyClaimer = (element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, 'name' | 'animations'>,) => () => void"
-      ],
-      "type": "(element: MotionElement, verb: ClaimingVerb, properties: readonly string[], play: Pick<LegacyPlay, 'name' | 'animations'>,) => () => void",
-      "description": "What the registry gives a legacy claim: the claim of a verb in the registry of an element, and its release. The engine's\n`legacyClaimer` is one, and `adoptLegacyClaims` hands another over.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-LegacyPlay": {
-      "id": "api-LegacyPlay",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "LegacyPlay",
-      "source": "packages/motion/src/legacy-claims.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface LegacyPlay"
-      ],
-      "members": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": true,
-          "readonly": true,
-          "default": null,
-          "description": "The name of the motion, which the development reports give; undefined for an inline spec."
-        },
-        {
-          "name": "handle",
-          "type": "MotionHandle",
-          "optional": true,
-          "readonly": true,
-          "default": null,
-          "description": "The play: its claim ends when the play finishes or is cancelled, and nothing of it is kept (spec §5.2)."
-        },
-        {
-          "name": "animations",
-          "type": "() => readonly Animation[]",
-          "optional": true,
-          "readonly": true,
-          "default": null,
-          "description": "The animations the binding runs now, when it gives them."
-        }
-      ],
-      "description": "What a legacy play gives its claim (spec §5.1): the name of its motion, its handle, and the animations it runs now.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-LegacySpec": {
       "id": "api-LegacySpec",
       "package": "@udixio/motion",
@@ -8003,65 +7436,6 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
-      "tier": "advanced"
-    },
-    "api-LEVEL_OF_VERB": {
-      "id": "api-LEVEL_OF_VERB",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "LEVEL_OF_VERB",
-      "source": "packages/motion/src/claim-bridge.ts",
-      "kind": "constant",
-      "signatures": [
-        "const LEVEL_OF_VERB: Readonly<Record<ClaimingVerb, number>>"
-      ],
-      "type": "Readonly<Record<ClaimingVerb, number>>",
-      "description": "The level of the claim of each verb that claims (spec §5.1), typed on the six verbs so that no other verb falls through to a level.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-listedTarget": {
-      "id": "api-listedTarget",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "listedTarget",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "listedTarget(bindings: readonly (MotionBinding | undefined)[], kind?: MotionKind): MotionBinding | undefined"
-      ],
-      "params": [
-        {
-          "name": "bindings",
-          "type": "readonly (MotionBinding | undefined)[]",
-          "optional": false,
-          "default": null,
-          "description": "The bindings of an element, in the order their motions are listed."
-        },
-        {
-          "name": "kind",
-          "type": "MotionKind",
-          "optional": true,
-          "default": null,
-          "description": "The kind to find."
-        }
-      ],
-      "returns": {
-        "type": "MotionBinding | undefined",
-        "description": "The binding play() plays, or undefined when the list binds nothing that matches."
-      },
-      "description": "The binding of a list that a play(kind?) targets: with a kind, the binding of that kind; without one, the first listed that\nis not a presence, else the presence, whose `play()` plays nothing. A motion not defined yet, or left out for its kind, has\nno binding and is passed. `getMotion`, the scanner's `data-motion-state`, `playListed` and the adapters' `getBinding` follow it.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/choosing-an-api",
       "tier": "advanced"
     },
     "api-Live": {
@@ -8761,52 +8135,6 @@
       "need": "/motion/svg",
       "tier": "advanced"
     },
-    "api-motion": {
-      "id": "api-motion",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "motion",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "motion(host: MotionElement, source: MotionSource, options?: BindOptions): MotionBinding"
-      ],
-      "params": [
-        {
-          "name": "host",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element to animate: an HTML or SVG element, or an element declared with no box, whose box is animated."
-        },
-        {
-          "name": "source",
-          "type": "MotionSource",
-          "optional": false,
-          "default": null,
-          "description": "A defined name, a definition from `defineMotion`, or a raw spec."
-        },
-        {
-          "name": "options",
-          "type": "BindOptions",
-          "optional": true,
-          "default": "{}",
-          "description": "The initial presence, the settling, the shared key, the pause and the focus target."
-        }
-      ],
-      "returns": {
-        "type": "MotionBinding",
-        "description": "The binding: `setPresent`, `play`, `pause`, `destroy`."
-      },
-      "description": "Bind a motion to an element. The binding owns its presence (`data-motion-presence`, `inert`),\nits replays and its cleanup. An element carries one motion of each kind: a call with a motion of a\nkind the element already holds replaces it, destroying the old binding (which is then inert); the\nbindings of the other kinds are kept. A list of names is not a series of calls: `motionsWhenDefined`\nand `connectMotion` keep the first listed name of each kind.\n\nAn element declared with no box (`hasNoBox`) carries the state and gives the pixels to its box (`motionBox`): the presence\nmark, `inert` and the focus an exit moves out stay on the element, the element the author wrote and the server renders; the\nanimated styles go to its box.\n\nTwo cases bind nothing and return an inert binding: a kind that a component reserves on the box for its own animations\n(`reserveMotion`), and an element whose box is marked `data-motion-box=\"none\"`, a component with no box to give (its\nsurface is in a portal or the top layer), which is animated by its own `motion` prop.\n\nDevelopment reports a motion left out once per element and reason: several motions left out of one element for the same reason make\none report, which names the first; a motion left out for another reason makes its own.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
-      "tier": "essential"
-    },
     "api-MOTION_BOX": {
       "id": "api-MOTION_BOX",
       "package": "@udixio/motion",
@@ -8820,7 +8148,7 @@
         "const MOTION_BOX: typeof MOTION_BOX"
       ],
       "type": "typeof MOTION_BOX",
-      "description": "The key of the static by which a component tells a wrapper that renders it what its box is, without the wrapper importing\nit: `Tooltip[MOTION_BOX] = 'none'`, or a function of its props (`(props) => props.variant === 'modal' ? 'none' : undefined`).\n`'none'` is the value of `data-motion-box`: React's `<Motion as={Tooltip}>` renders its wrapper with\n`data-motion-box=\"none\"`, so that `motion()` binds nothing there. It is `Symbol.for('udixio.motion.box')`, the same in every\ncopy of the package.",
+      "description": "The key of the static by which a component tells a wrapper that renders it what its box is, without the wrapper importing\nit: `Tooltip[MOTION_BOX] = 'none'`, or a function of its props (`(props) => props.variant === 'modal' ? 'none' : undefined`).\n`'none'` is the value of `data-motion-box`: React's `<Motion as={Tooltip}>` renders its wrapper with\n`data-motion-box=\"none\"`, so that `attach()` binds nothing there. It is `Symbol.for('udixio.motion.box')`, the same in every\ncopy of the package.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -8845,107 +8173,6 @@
       "examples": [],
       "group": "play",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-MotionBinding": {
-      "id": "api-MotionBinding",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "MotionBinding",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface MotionBinding"
-      ],
-      "members": [
-        {
-          "name": "handle",
-          "type": "MotionHandle | null",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The handle of the motion that plays or played last (pause, reverse, seek), or null before the first one."
-        },
-        {
-          "name": "present",
-          "type": "boolean",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Whether the element is present: false once an exit has started."
-        },
-        {
-          "name": "verb",
-          "type": "LegacySpec['verb'] | null",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The verb of the bound definition; null for a kind a component reserves (`owner`)."
-        },
-        {
-          "name": "kind",
-          "type": "MotionKind",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The kind of the binding: `presence`, `emphasis`, `layout`, `view` (a reveal or a scrub) or `loop`."
-        },
-        {
-          "name": "owner",
-          "type": "string",
-          "optional": true,
-          "readonly": true,
-          "default": null,
-          "description": "The component that reserves this kind of the element for its own animations (`reserveMotion`), such as `Snackbar`;\nundefined for a motion. A reserved kind is a slot: its calls do nothing, and only the component's release frees it."
-        },
-        {
-          "name": "paused",
-          "type": "boolean",
-          "optional": true,
-          "readonly": true,
-          "default": null,
-          "description": "Whether a loop is paused at the author's request; undefined for the other kinds."
-        },
-        {
-          "name": "play",
-          "type": "() => MotionHandle | undefined",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Replay an emphasis, replay a reveal from its first frame, compare a layout and move it now, or resume a loop: the handle\nof what plays. A scrub follows the scroll, so it plays nothing; a presence is shown or hidden with `setPresent`: both\nreturn undefined, and development reports the call once per element."
-        },
-        {
-          "name": "pause",
-          "type": "() => void",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Pause a loop, at the author's request (WCAG 2.2.2); `play()` resumes it. Refused for every other kind."
-        },
-        {
-          "name": "setPresent",
-          "type": "(present: boolean) => Promise<'finished' | 'cancelled'>",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Run the exit (`false`) or the entry (`true`) of a presence motion. Resolves to `'finished'` or `'cancelled'` and never\nrejects: on a failure the element is left in its destination state."
-        },
-        {
-          "name": "destroy",
-          "type": "() => void",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "Cancel the motion and release the inline state it wrote. The binding is then inert: `setPresent` resolves `'finished'` at\nonce, `play` returns a finished handle (undefined for a presence or a scrub, as before) and `pause` does nothing, without\ntouching the element (a call that does not apply to its kind still throws)."
-        }
-      ],
-      "description": "A motion bound to an element, as `motion()` returns it: its presence, its replays and its cleanup.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
       "tier": "advanced"
     },
     "api-motionBox": {
@@ -8980,7 +8207,7 @@
         "type": "MotionElement",
         "description": "The element the motion animates."
       },
-      "description": "The element a motion of `target` moves, its box: `target` itself, or, when it is declared with no box\n(`hasNoBox`), its direct child marked `data-motion-box`, else its first element child, by the same rule again. A\ndeclared element with no child is its own box.\n\n`data-motion-box` is one vocabulary: on the element, `\"child\"` says \"my box is a child\"; on a child of an element with no\nbox, the attribute (empty, or any other value) says \"this is the box\". The marker is read only on a direct child of an element\nwith no box. `\"none\"` says \"I have no box to give\": a component whose surface is in a portal or the top layer. The walk\nstops there, and `motion()` binds nothing on it (development points to the component's own `motion` prop).\n\nProduction reads no computed style. Development checks two things, once per element: an element with no box and several\nelement children, none marked (\"several children: mark the box with data-motion-box\"), and an element that is\n`display: contents` by a stylesheet but not declared (\"has no box (display: contents): declare it so its motion goes to its\nbox\").\n\nKnown limit: the signals are read when the motion is bound. A display that changes afterwards (a class such as `md:contents`\nthat applies at another width) is not followed: bind the element again.",
+      "description": "The element a motion of `target` moves, its box: `target` itself, or, when it is declared with no box\n(`hasNoBox`), its direct child marked `data-motion-box`, else its first element child, by the same rule again. A\ndeclared element with no child is its own box.\n\n`data-motion-box` is one vocabulary: on the element, `\"child\"` says \"my box is a child\"; on a child of an element with no\nbox, the attribute (empty, or any other value) says \"this is the box\". The marker is read only on a direct child of an element\nwith no box. `\"none\"` says \"I have no box to give\": a component whose surface is in a portal or the top layer. The walk\nstops there, and `attach()` binds nothing on it (development points to the component's own `motion` prop).\n\nProduction reads no computed style. Development checks two things, once per element: an element with no box and several\nelement children, none marked (\"several children: mark the box with data-motion-box\"), and an element that is\n`display: contents` by a stylesheet but not declared (\"has no box (display: contents): declare it so its motion goes to its\nbox\").\n\nKnown limit: the signals are read when the motion is bound. A display that changes afterwards (a class such as `md:contents`\nthat applies at another width) is not followed: bind the element again.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -10154,52 +9381,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-motionsWhenDefined": {
-      "id": "api-motionsWhenDefined",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "motionsWhenDefined",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "motionsWhenDefined(target: MotionElement, sources: readonly MotionSource[], options?: BindOptions): DeferredMotion[]"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element to animate."
-        },
-        {
-          "name": "sources",
-          "type": "readonly MotionSource[]",
-          "optional": false,
-          "default": null,
-          "description": "The names, definitions or raw specs, in order."
-        },
-        {
-          "name": "options",
-          "type": "BindOptions",
-          "optional": true,
-          "default": "{}",
-          "description": "As for `motion()`, for each source."
-        }
-      ],
-      "returns": {
-        "type": "DeferredMotion[]",
-        "description": "One motion per source, in order: a source left out has no `binding`, and its calls do nothing."
-      },
-      "description": "Bind a list of motions to an element, each now or once its name is defined, as `motionWhenDefined` does. An element carries\none motion of each kind: of the sources of a kind, the first listed is bound, whatever the order in which the names are\ndefined, and the others are left unbound and reported in development. A name defined after a source listed later that holds\nits kind takes the kind over: that binding is destroyed. The framework adapters bind their lists with it.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
-      "tier": "advanced"
-    },
     "api-MotionTiming": {
       "id": "api-MotionTiming",
       "package": "@udixio/motion",
@@ -10410,52 +9591,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-motionWhenDefined": {
-      "id": "api-motionWhenDefined",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "motionWhenDefined",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "motionWhenDefined(target: MotionElement, source: MotionSource, options?: BindOptions): DeferredMotion"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element to animate."
-        },
-        {
-          "name": "source",
-          "type": "MotionSource",
-          "optional": false,
-          "default": null,
-          "description": "A name, which may not be defined yet, a definition or a raw spec."
-        },
-        {
-          "name": "options",
-          "type": "BindOptions",
-          "optional": true,
-          "default": "{}",
-          "description": "As for `motion()`."
-        }
-      ],
-      "returns": {
-        "type": "DeferredMotion",
-        "description": "A binding that waits: its `binding` is undefined until the name is defined."
-      },
-      "description": "Bind a motion now when its source is known, or as soon as the named motion is defined. Until then the\nelement is not touched, so a render that runs before the definition never throws.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
-      "tier": "advanced"
-    },
     "api-moveFocusTo": {
       "id": "api-moveFocusTo",
       "package": "@udixio/motion",
@@ -10542,26 +9677,6 @@
       ],
       "type": "MotionSource | ({ motion: MotionSource } & O)",
       "description": "A trigger's value: a motion, or a motion with the options of its trigger.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-OLD_PRESENCE_MARKS": {
-      "id": "api-OLD_PRESENCE_MARKS",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "OLD_PRESENCE_MARKS",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "constant",
-      "signatures": [
-        "const OLD_PRESENCE_MARKS: ReadonlySet<string>"
-      ],
-      "type": "ReadonlySet<string>",
-      "description": "The values of the old presence mark, as keys of `PHASE_OF_OLD_MARK`.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -10730,45 +9845,6 @@
       "examples": [],
       "group": "values",
       "need": "/motion/values",
-      "tier": "advanced"
-    },
-    "api-orderMotions": {
-      "id": "api-orderMotions",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "orderMotions",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "orderMotions(target: Element, listed: readonly (MotionBinding | undefined)[]): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element."
-        },
-        {
-          "name": "listed",
-          "type": "readonly (MotionBinding | undefined)[]",
-          "optional": false,
-          "default": null,
-          "description": "Its bindings, in the order their motions are listed."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Put the bindings of an element in the order their motions are listed, which `getMotion` and `getMotions` follow: a name\ndefined after a name listed later is bound after it, and takes its listed place here. `motionsWhenDefined` and the scanner\ncall it when a name is defined; a binding that is no longer the element's own is passed.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/choosing-an-api",
       "tier": "advanced"
     },
     "api-OwnTransform": {
@@ -11097,26 +10173,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-PHASE_OF_OLD_MARK": {
-      "id": "api-PHASE_OF_OLD_MARK",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "PHASE_OF_OLD_MARK",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "constant",
-      "signatures": [
-        "const PHASE_OF_OLD_MARK: Readonly<Record<OldPresenceMark, PresencePhase>>"
-      ],
-      "type": "Readonly<Record<OldPresenceMark, PresencePhase>>",
-      "description": "The phase that each old presence mark stands for: the one table of both reads and writes. A legacy presence writes the mark and the\nphase together, so that one reader serves both models (spec §3.6).",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-pinOutOfFlow": {
       "id": "api-pinOutOfFlow",
       "package": "@udixio/motion",
@@ -11422,45 +10478,6 @@
       "examples": [],
       "group": "play",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-playListed": {
-      "id": "api-playListed",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "playListed",
-      "source": "packages/motion/src/bind.ts",
-      "kind": "function",
-      "signatures": [
-        "playListed(motions: readonly DeferredMotion[], kind?: MotionKind): MotionHandle | undefined"
-      ],
-      "params": [
-        {
-          "name": "motions",
-          "type": "readonly DeferredMotion[]",
-          "optional": false,
-          "default": null,
-          "description": "The motions of an element, in the order they are listed."
-        },
-        {
-          "name": "kind",
-          "type": "MotionKind",
-          "optional": true,
-          "default": null,
-          "description": "The kind to play."
-        }
-      ],
-      "returns": {
-        "type": "MotionHandle | undefined",
-        "description": "The handle of what plays, or undefined (also while the play waits)."
-      },
-      "description": "Play a list of motions, as `motionsWhenDefined` returns it, the target that `listedTarget` names: with a kind, the binding\nof that kind; without one, the first listed motion that is not a presence, else the presence, whose `play()` plays nothing.\nWhen nothing bound matches (no binding of that kind, or only a presence) while a listed name is not defined yet, the play\nwaits: it is asked again each time one of those names is defined, and plays once something matches, or once every name is\nknown. Asked again meanwhile, it still plays once. The framework adapters' `play(kind?)` and `state` call it.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/choosing-an-api",
       "tier": "advanced"
     },
     "api-playMotion": {
@@ -11834,10 +10851,10 @@
         "@udixio/motion"
       ],
       "name": "presenceMarkTaking",
-      "source": "packages/motion/src/bind.ts",
+      "source": "packages/motion/src/presence-state.ts",
       "kind": "function",
       "signatures": [
-        "presenceMarkTaking(host: MotionElement, sources: readonly MotionSource[], options?: Pick<BindOptions, 'boxless'>): PresenceMarkTaking"
+        "presenceMarkTaking(host: MotionElement, sources: readonly MotionSource[], options?: { readonly boxless?: boolean }): PresenceMarkTaking"
       ],
       "params": [
         {
@@ -11845,7 +10862,7 @@
           "type": "MotionElement",
           "optional": false,
           "default": null,
-          "description": "The element the list is bound to: the element that carries the mark."
+          "description": "The element the list is bound to: the element that carries the phase."
         },
         {
           "name": "sources",
@@ -11856,17 +10873,27 @@
         },
         {
           "name": "options",
-          "type": "Pick<BindOptions, 'boxless'>",
+          "type": "{ readonly boxless?: boolean }",
           "optional": true,
           "default": "{}",
-          "description": "The `boxless` option of the binding."
+          "description": "The `boxless` option of the binding.",
+          "fields": [
+            {
+              "name": "boxless",
+              "type": "boolean",
+              "optional": true,
+              "readonly": true,
+              "default": null,
+              "description": ""
+            }
+          ]
         }
       ],
       "returns": {
         "type": "PresenceMarkTaking",
-        "description": "What the list does with the mark."
+        "description": "What the list does with the rest phase."
       },
-      "description": "Whether a presence of a list of motions bound on `host` takes its legacy presence mark. An adapter that renders on the server marks\na present element (`data-motion-presence=\"present\"`) so that its presence binds settled in the browser: the presence binding reads\nthe mark and owns it from then on (`createBinding`). A mark that no presence takes would stay on the element for good, and say that\nit holds a presence.\n\n- `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host\n  has no box to give (`data-motion-box=\"none\"`), a component reserves the presence on the host's box (`reserveMotion`), or a\n  trigger of an attachment takes the kind (spec §5.1).\n- `'takes'`: a defined motion of the list is a presence, and nothing refuses it.\n- `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined\n  (`onMotionDefined`).\n\nThe box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are\nmade in the browser, by the component's controller and by `attach`: on the server neither is known, so a presence that a component\nwill reserve reads `'takes'` there, and `'none'` in the browser once it is reserved.",
+      "description": "Whether a presence of a list of motions bound on `host` takes its rest phase. A server render marks a present element with\n`data-motion-phase=\"rest\"` so that its presence binds settled in the browser: the presence reads the phase, and owns it from then\non. A phase that no presence takes would stay on the element for good, and say that it holds a presence.\n\n- `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host has\n  no box to give (`data-motion-box=\"none\"`), a component reserves the presence on the host's box (`reserveMotion`), or a trigger of\n  an attachment takes the kind (spec §5.1).\n- `'takes'`: a defined motion of the list is a presence, and nothing refuses it.\n- `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined.\n\nThe box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are\nmade in the browser: on the server neither is known, so a presence that a component will reserve reads `'takes'` there, and `'none'`\nin the browser once it is reserved.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -11880,13 +10907,13 @@
         "@udixio/motion"
       ],
       "name": "PresenceMarkTaking",
-      "source": "packages/motion/src/bind.ts",
+      "source": "packages/motion/src/presence-state.ts",
       "kind": "type",
       "signatures": [
         "type PresenceMarkTaking = 'takes' | 'none' | 'waiting'"
       ],
       "type": "'takes' | 'none' | 'waiting'",
-      "description": "What a list of motions bound on an element does with its legacy presence mark (`data-motion-presence=\"present\"`): `'takes'` when a\npresence of the list binds there, `'none'` when none does, `'waiting'` while the answer waits for a name that is not defined yet.",
+      "description": "What a list of motions bound on an element does with the rest phase that a server render marks on it (`data-motion-phase=\"rest\"`).",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -11976,14 +11003,14 @@
           "type": "Element",
           "optional": false,
           "default": null,
-          "description": "The element that may carry the mark."
+          "description": "The element that may carry the phase."
         }
       ],
       "returns": {
         "type": "PresencePhase | undefined",
         "description": ""
       },
-      "description": "The phase of an element in a presence: `data-motion-phase` when it holds a phase, else the old mark\n`data-motion-presence` (`entering`, `present`, `exiting`). Undefined for an element in no presence.",
+      "description": "The phase of an element in a presence: `data-motion-phase` when it holds one. Undefined for an element in no presence.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -12065,7 +11092,7 @@
           "description": ""
         }
       ],
-      "description": "What takes the presence: a binding of `motion()`, a motion of `motionWhenDefined()`.",
+      "description": "What takes the presence: the presence bindings of the legacy presence motions.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -12677,7 +11704,7 @@
         "type": "Attached | null",
         "description": "What `attach` takes, or null when the element has no trigger."
       },
-      "description": "Reads the trigger attributes of an element (spec §3.10, §3.11): the built-in triggers and the defined ones, with their options, the app\nstates, and the target. An old presence mark (`data-motion-presence` holding `entering`, `present` or `exiting`) is not a trigger. A\n`restoreFocus` reads its selector when the exit starts, so that a change of the attribute needs no new reading. A target with no trigger\nreads as nothing.",
+      "description": "Reads the trigger attributes of an element (spec §3.10, §3.11): the built-in triggers and the defined ones, with their options, the app\nstates, and the target. A\n`restoreFocus` reads its selector when the exit starts, so that a change of the attribute needs no new reading. A target with no trigger\nreads as nothing.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -13204,7 +12231,7 @@
         "type": "() => void",
         "description": "The release: it frees each kind still held by this reservation. A later reservation of a kind replaces this one."
       },
-      "description": "Reserve kinds of an element for a component's own animations: the element holds them as it would hold motions, so that a\nmotion of one of those kinds bound there (by `motion()`, an adapter, `data-motion`, or on a host declared with no box whose\nbox it is) is ignored, and development names the owner: `\"pop\" ignored: Snackbar already holds a presence on this element`.\nA motion of the kind bound before the reservation is destroyed, with the same report. `getMotion`, `getMotions` and\n`inspect` show each reserved kind as a binding whose `owner` is set and whose `verb` is null; its calls do nothing, and\nneither its `destroy()` nor `revert()` frees it: only the release does.\n\nA component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a\nfeedback it plays on interaction, `layout` for a size it animates. The other kinds stay free for the author.",
+      "description": "Reserve kinds of an element for a component's own animations: the element holds them as it would hold motions, so that a\nmotion of one of those kinds bound there (by a trigger, an adapter, or on a host declared with no box whose\nbox it is) is ignored, and development names the owner: `\"pop\" ignored: Snackbar already holds a presence on this element`.\nA motion of the kind bound before the reservation is destroyed, with the same report. `inspect` shows each reserved kind as a binding whose `owner` is set and whose `verb` is null; its calls do nothing, and\nneither its `destroy()` nor `revert()` frees it: only the release does.\n\nA component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a\nfeedback it plays on interaction, `layout` for a size it animates. The other kinds stay free for the author.",
       "tags": {},
       "examples": [
         "// A third-party component that fades its own panel in and out.\nconst release = reserveMotion(panel, 'presence', 'Toast');\n// … when the component is destroyed:\nrelease();"
@@ -14894,7 +13921,7 @@
           "type": "readonly PresenceTaker[]",
           "optional": false,
           "default": null,
-          "description": "The motions that take the presence: the presence bindings of `motion()`, or the motions of\n`motionWhenDefined()`, which pass it to a presence motion and resolve at once otherwise."
+          "description": "The bindings that take the presence: the presence bindings of the legacy presence motions,\nwhich pass it to a presence motion and resolve at once otherwise."
         }
       ],
       "returns": {
@@ -19422,7 +18449,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`. The old mark is left as it is.",
+      "description": "Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`.",
       "tags": {},
       "examples": [],
       "group": "triggers",

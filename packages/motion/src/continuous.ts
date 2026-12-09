@@ -11,7 +11,6 @@ import { motionManifestBase } from './manifest-contract.js';
 import { claimLegacy } from './legacy-claims.js';
 import { opacityCycles } from './loop-flashes.js';
 import { inlinePropertiesOf, motionDisabled, motionScale } from './play.js';
-import { playedSpec } from './named-motion.js';
 import { waapiProvider } from './providers/waapi.js';
 import { getMotionRuntime, retainMotionRuntime } from './runtime.js';
 import { startScrub } from './scroll.js';
@@ -136,11 +135,7 @@ export function createLoopBinding(
   }
 
   function start(
-    active: Readonly<Extract<LegacySpec, { verb: 'loop' }>> = playedSpec(
-      target,
-      spec,
-      development,
-    ),
+    active: Readonly<Extract<LegacySpec, { verb: 'loop' }>> = spec,
   ) {
     if (runtime.policy.reduced || motionDisabled(target)) return;
     const scale = motionScale(target);
@@ -215,8 +210,7 @@ export function createLoopBinding(
     play() {
       if (destroyed) return settledHandle();
       authorPaused = false;
-      const active = playedSpec(target, spec, development);
-      // Resuming a loop whose named definition has changed plays the new one from its start.
+      const active = spec;
       if (!animation || active !== running) {
         stop();
         start(active);

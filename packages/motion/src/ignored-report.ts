@@ -7,7 +7,6 @@ import type { TakenKind } from './kind-bindings.js';
 /**
  * Why a motion is left out: a development report is made once per element and reason, whatever the message says.
  * - `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.
- * - `name-under-other-kind-key`: a name given under `--udx-motion` that is of another kind than the motion bound.
  * - `reserved-kind`: a kind a component reserves on the element for its own animations.
  * - `no-box`: an element with no box to give (`data-motion-box="none"`).
  * - `taken-legacy-kind`: a legacy motion whose kind a trigger takes on the element.
@@ -15,7 +14,6 @@ import type { TakenKind } from './kind-bindings.js';
  */
 export type IgnoredReason =
   | 'second-name-of-kind'
-  | 'name-under-other-kind-key'
   | 'reserved-kind'
   | 'no-box'
   | 'taken-legacy-kind'

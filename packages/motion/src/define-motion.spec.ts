@@ -1215,9 +1215,6 @@ describe('a spec with a verb', () => {
 
 describe('reserved trigger words', () => {
   it.each([
-    'entering',
-    'present',
-    'exiting',
     'presence',
     'emphasis',
     'layout',
@@ -1234,6 +1231,18 @@ describe('reserved trigger words', () => {
       `"${name}" is reserved`,
     );
   });
+
+  it.each(['entering', 'present', 'exiting'])(
+    'takes %s as a motion name: the old presence marks no longer reserve it',
+    (name) => {
+      expect(() =>
+        defineMotion(name, {
+          verb: 'emphasize',
+          keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+        }),
+      ).not.toThrow();
+    },
+  );
 
   it('still defines press, which is reserved only at step 5/8', () => {
     expect(

@@ -87,8 +87,7 @@ describe('attach alone', () => {
     expect(attachment.binding('constructor')).toBeDefined();
   });
 
-  it('T6: a loop attached before the drivers entry binds and takes its kind once the entry is imported', async () => {
-    const { takenKinds } = await import('./kind-bindings.js');
+  it('T6: a loop attached before the drivers entry binds once the entry is imported', async () => {
     const el = element();
     const attachment = attach(el, {
       loop: {
@@ -98,10 +97,8 @@ describe('attach alone', () => {
     });
     made.push(attachment);
     expect(attachment.binding('loop')).toBeUndefined();
-    expect(takenKinds.get(el)?.get('loop')).toBeUndefined();
     await import('./driver-entry.js');
     expect(attachment.binding('loop')).toBeDefined();
-    expect(takenKinds.get(el)?.get('loop')?.owner).toBe(attachment);
   });
 
   it('a listener that attaches and defines while it is told leaves every waiting trigger bound', async () => {
@@ -131,20 +128,34 @@ describe('attach alone', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  it('an attachment detached while it waits binds nothing when its motion lands', async () => {
+  it('an attachment detached while it waits binds nothing when its motion lands, and a definition it would refuse reports nothing', async () => {
     const { defineMotion } = await import('./define-motion.js');
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    const el = element();
-    const attachment = attach(el, {
+    const goneEl = element();
+    const refusedEl = element();
+    const gone = attach(goneEl, {
       change: { motion: 'alone-gone', watch: 0 },
     });
-    made.push(attachment);
-    attachment.detach();
+    const refused = attach(refusedEl, {
+      change: { motion: 'alone-refused', watch: 0 },
+    });
+    made.push(gone, refused);
+    gone.detach();
+    refused.detach();
     defineMotion('alone-gone', { keyframes: { scale: 1.1 } });
-    expect(attachment.binding('change')).toBeUndefined();
-    expect(el.getAnimations()).toHaveLength(0);
+    // A spec the validator refuses never lands, in any build: the refusal is a TypeError, and it reports nothing.
+    expect(() =>
+      defineMotion('alone-refused', {
+        keyframes: { scale: 1.1 },
+        reduced: 'sometimes',
+      } as never),
+    ).toThrow(TypeError);
+    expect(gone.binding('change')).toBeUndefined();
+    expect(refused.binding('change')).toBeUndefined();
+    expect(goneEl.getAnimations()).toHaveLength(0);
+    expect(refusedEl.getAnimations()).toHaveLength(0);
     expect(error).not.toHaveBeenCalled();
   });
 });

@@ -1,8 +1,8 @@
-// presenceMarkTaking: whether a presence of a list takes the legacy presence mark of its host, which an adapter writes on the
-// server so that the presence binds settled in the browser.
+// presenceMarkTaking: whether a presence of a list takes the rest phase of its host, which a server render marks so that the
+// presence binds settled in the browser.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach } from './attach.js';
-import { motionsWhenDefined, presenceMarkTaking } from './bind.js';
+import { presenceMarkTaking } from './presence-state.js';
 import { defineMotion } from './define-motion.js';
 import { reserveMotion } from './slots.js';
 
@@ -44,7 +44,7 @@ function boxlessHost(): HTMLElement {
 }
 
 describe('presenceMarkTaking', () => {
-  it('a list whose defined motion is a presence takes the mark, wherever it is listed', () => {
+  it('a list whose defined motion is a presence takes the rest phase, wherever it is listed', () => {
     const presence = fresh('fade');
     defineMotion(presence, fade.spec);
     const emphasis = fresh('press');
@@ -76,7 +76,7 @@ describe('presenceMarkTaking', () => {
     expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
   });
 
-  it('a presence a component reserves on the box takes none, and takes the mark again once released', () => {
+  it('a presence a component reserves on the box takes none, and takes the rest phase again once released', () => {
     const box = boxlessHost();
     const release = reserveMotion(box, 'presence', 'Snackbar');
     expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
@@ -103,24 +103,6 @@ describe('presenceMarkTaking', () => {
 
   it('a defined presence answers at once, whatever a name of the list still waits for', () => {
     expect(presenceMarkTaking(host, [fresh('later'), fade.spec])).toBe('takes');
-  });
-
-  it('agrees with the binding: the presence that binds keeps the mark, and a reserved one leaves it untouched', () => {
-    const box = boxlessHost();
-    host.setAttribute('data-motion-presence', 'present');
-    const bound = motionsWhenDefined(host, [fade.spec]);
-    cleanups.push(() => bound.forEach((each) => each.destroy()));
-    expect(presenceMarkTaking(host, [fade.spec])).toBe('takes');
-    expect(host.getAttribute('data-motion-presence')).toBe('present');
-    bound.forEach((each) => each.destroy());
-
-    host.setAttribute('data-motion-presence', 'present');
-    const release = reserveMotion(box, 'presence', 'Snackbar');
-    cleanups.push(release);
-    const refused = motionsWhenDefined(host, [fade.spec]);
-    cleanups.push(() => refused.forEach((each) => each.destroy()));
-    expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
-    expect(host.getAttribute('data-motion-presence')).toBe('present');
   });
 
   it('finds a marked box that is not the first child, and its "none" there', () => {

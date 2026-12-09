@@ -20,7 +20,7 @@ it('promotes the first eligible registration in token order, including repeated 
     removeA();
     removeA();
     expect(registry.resolve('card')).toBe(b);
-    b.dataset.motionPresence = 'exiting';
+    b.dataset.motionPhase = 'exit';
     expect(registry.resolve('card')).toBe(a);
     a.remove();
     expect(registry.resolve('card')).toBeUndefined();
@@ -48,7 +48,7 @@ it('rejects live duplicates atomically and detects duplicates connected later', 
     registry.register('card', b);
     document.body.append(a, b);
     expect(() => registry.resolve('card')).toThrow();
-    b.dataset.motionPresence = 'exiting';
+    b.dataset.motionPhase = 'exit';
     expect(registry.resolve('card')).toBe(a);
     expect(() => registry.register('card', a)).not.toThrow();
   } finally {

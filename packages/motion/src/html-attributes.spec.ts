@@ -163,14 +163,12 @@ describe('readTriggerAttributes', () => {
     ).toMatchObject({ exit: 'none' });
   });
 
-  it('reads no presence from the old marks of the legacy model', () => {
+  it('reads a value of the old presence marks as the name of a presence: the three names are no longer reserved', () => {
     for (const mark of ['entering', 'present', 'exiting'])
       expect(
-        readTriggerAttributes(
-          markup({ 'data-motion-presence': mark }),
-          nothing,
-        ),
-      ).toBeNull();
+        readTriggerAttributes(markup({ 'data-motion-presence': mark }), nothing)
+          ?.presence,
+      ).toMatchObject({ enter: mark });
   });
 
   it('reads presence-enter-on-attach as a boolean, and the attribute alone as true', () => {

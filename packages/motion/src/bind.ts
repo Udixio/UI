@@ -29,20 +29,17 @@ import {
 } from './layout-loader.js';
 import {
   holdInert,
-  OLD_PRESENCE_MARKS,
-  PHASE_OF_OLD_MARK,
   writePhase,
   type InertHold,
-  type OldPresenceMark,
+  type PresencePhase,
 } from './presence-state.js';
 import { claimLegacy } from './legacy-claims.js';
 import { reportTaken } from './ignored-report.js';
 import { reportLoadFailure } from './load-report.js';
 import { takenKinds } from './kind-bindings.js';
-import { playedSpec } from './named-motion.js';
 import { NAME_PATTERN } from './manifest-contract.js';
 import { pinOutOfFlow } from './pin.js';
-import { declaredBox, elementLabel, hasNoBox, motionBox } from './box.js';
+import { elementLabel, hasNoBox, motionBox } from './box.js';
 import {
   applyRestingFrame,
   inlinePropertiesOf,
@@ -209,6 +206,14 @@ export function reportPlay(
       '[@udixio/motion] play() plays nothing here: a scrub follows the scroll.',
     );
 }
+
+/** The stages of a presence: the phase each one writes (spec §3.6). */
+type PresenceStage = 'entering' | 'present' | 'exiting';
+const PHASE_OF_STAGE: Readonly<Record<PresenceStage, PresencePhase>> = {
+  entering: 'enter',
+  present: 'rest',
+  exiting: 'exit',
+};
 
 function isRef(source: MotionRef | Readonly<MotionSpec>): source is MotionRef {
   return 'name' in source && 'spec' in source;
@@ -848,7 +853,7 @@ function writesOf(
     fields: written as ReadonlySet<keyof VisualFrame>,
     /** The definition the next play uses, read now; the fields that earlier plays wrote and it does not write are released. */
     use(): Readonly<KeyframedSpec> {
-      const spec = playedSpec(target, bound, development);
+      const spec = bound;
       const fields = fieldsOf(spec);
       releaseOwned(
         target,
@@ -1171,10 +1176,9 @@ function createBinding(
   // Set once the presence has written its phase: destroy removes that phase whatever the mark holds then (spec §5.1).
   let phaseWritten = false;
 
-  /** Writes the old mark of the presence and the phase with it: the two are one state (spec §3.6). */
-  function writeMark(mark: OldPresenceMark): void {
-    host.setAttribute('data-motion-presence', mark);
-    writePhase(host, PHASE_OF_OLD_MARK[mark]);
+  /** Writes the phase of the presence for its stage: a presence writes its phase, and no mark (spec §3.6). */
+  function writeMark(stage: PresenceStage): void {
+    writePhase(host, PHASE_OF_STAGE[stage]);
     phaseWritten = true;
   }
 
@@ -1359,14 +1363,9 @@ function createBinding(
     unpin?.();
     unpin = undefined;
     writes.release();
-    // An emphasis writes no presence: the mark of the element's presence motion stays. A presence removes the phase it wrote, whatever the
-    // mark holds now: an author may have written a presence trigger's name over the mark (spec §5.1). The old mark goes only while it holds one.
+    // An emphasis writes no presence. A presence removes the phase it wrote.
     if (verb !== 'emphasize') {
       if (phaseWritten) writePhase(host, null);
-      if (
-        OLD_PRESENCE_MARKS.has(host.getAttribute('data-motion-presence') ?? '')
-      )
-        host.removeAttribute('data-motion-presence');
     }
     releaseInert();
     unregister(target, binding);
@@ -1421,55 +1420,4 @@ function createBinding(
     destroy,
   };
   return binding;
-}
-
-/**
- * What a list of motions bound on an element does with its legacy presence mark (`data-motion-presence="present"`): `'takes'` when a
- * presence of the list binds there, `'none'` when none does, `'waiting'` while the answer waits for a name that is not defined yet.
- */
-export type PresenceMarkTaking = 'takes' | 'none' | 'waiting';
-
-/**
- * Whether a presence of a list of motions bound on `host` takes its legacy presence mark. An adapter that renders on the server marks
- * a present element (`data-motion-presence="present"`) so that its presence binds settled in the browser: the presence binding reads
- * the mark and owns it from then on (`createBinding`). A mark that no presence takes would stay on the element for good, and say that
- * it holds a presence.
- *
- * - `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host
- *   has no box to give (`data-motion-box="none"`), a component reserves the presence on the host's box (`reserveMotion`), or a
- *   trigger of an attachment takes the kind (spec §5.1).
- * - `'takes'`: a defined motion of the list is a presence, and nothing refuses it.
- * - `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined
- *   (`onMotionDefined`).
- *
- * The box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are
- * made in the browser, by the component's controller and by `attach`: on the server neither is known, so a presence that a component
- * will reserve reads `'takes'` there, and `'none'` in the browser once it is reserved.
- * @param host - The element the list is bound to: the element that carries the mark.
- * @param sources - The motions of the list, in order.
- * @param options - The `boxless` option of the binding.
- * @returns What the list does with the mark.
- */
-export function presenceMarkTaking(
-  host: MotionElement,
-  sources: readonly MotionSource[],
-  options: Pick<BindOptions, 'boxless'> = {},
-): PresenceMarkTaking {
-  const box = declaredBox(host, options.boxless);
-  if (box.getAttribute('data-motion-box') === 'none') return 'none';
-  if (getMotion(box, 'presence')?.owner !== undefined) return 'none';
-  if (takenKinds.get(host)?.has('presence')) return 'none';
-  let waiting = false;
-  for (const source of sources) {
-    const spec =
-      typeof source === 'string'
-        ? resolveMotion(source)?.spec
-        : isRef(source)
-          ? source.spec
-          : source;
-    if (spec === undefined) waiting = true;
-    else if (!isVerbless(spec) && kindOf(spec.verb) === 'presence')
-      return 'takes';
-  }
-  return waiting ? 'waiting' : 'none';
 }

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, attachmentsOf, getBinding } from './attach.js';
-import { getMotion } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
@@ -271,18 +270,6 @@ describe('the scanner of the trigger attributes', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('lets a legacy presence exit: the old mark it writes in data-motion-presence does not show it again', async () => {
-    const el = markup('<li data-motion="trig-appear">x</li>');
-    root.append(el);
-    connect();
-    const presence = getMotion(el, 'presence');
-    expect(presence).toBeDefined();
-    expect(await presence?.setPresent(false)).toBe('finished');
-    await nextFrame();
-    expect(presence?.present).toBe(false);
-    expect(el.getAttribute('data-motion-presence')).not.toBe('entering');
-  });
-
   it('detaches an element removed from the root: no animation is left, and a later pointer event creates none', async () => {
     connect();
     const el = markup('<p data-motion-hover="trig-lift">x</p>');
@@ -305,136 +292,6 @@ describe('the scanner of the trigger attributes', () => {
     await until(() => getBinding(el, 'hover') !== undefined);
     el.removeAttribute('data-motion-hover');
     await until(() => getBinding(el, 'hover') === undefined);
-  });
-
-  it.each([
-    [
-      'data-motion first',
-      '<p data-motion="trig-appear" data-motion-presence="trig-rise">x</p>',
-    ],
-    [
-      'data-motion-presence first',
-      '<p data-motion-presence="trig-rise" data-motion="trig-appear">x</p>',
-    ],
-  ])(
-    'a presence attribute takes the place of a legacy presence whatever the order (%s): the value is kept, and one report',
-    async (_order, html) => {
-      const error = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => undefined);
-      connect({ development: true });
-      const el = markup(html);
-      root.append(el);
-      await until(() => getBinding(el, 'presence') !== undefined);
-      expect(getMotion(el, 'presence')).toBeUndefined();
-      await nextFrame();
-      expect(el.getAttribute('data-motion-presence')).toBe('trig-rise');
-      const reports = error.mock.calls.filter(([message]) =>
-        String(message).includes('"trig-appear" ignored'),
-      );
-      expect(reports).toHaveLength(1);
-      expect(String(reports[0][0])).toContain('("trig-rise")');
-    },
-  );
-
-  it.each([
-    [
-      'data-motion first',
-      '<img data-motion="trig-scrub" data-motion-scroll="trig-parallax" alt="">',
-    ],
-    [
-      'data-motion-scroll first',
-      '<img data-motion-scroll="trig-parallax" data-motion="trig-scrub" alt="">',
-    ],
-  ])(
-    'a scroll attribute takes the place of a legacy scrub whatever the order (%s)',
-    async (_order, html) => {
-      const error = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => undefined);
-      connect({ development: true });
-      const el = markup(html);
-      root.append(el);
-      await until(() => getBinding(el, 'scroll') !== undefined);
-      expect(getMotion(el, 'view')).toBeUndefined();
-      expect(
-        error.mock.calls.filter(([message]) =>
-          String(message).includes('"trig-scrub" ignored'),
-        ),
-      ).toHaveLength(1);
-    },
-  );
-
-  it('destroys a legacy presence bound before a presence attribute is added to its element, and reports it', async () => {
-    const error = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
-    connect({ development: true });
-    const el = markup('<p data-motion="trig-appear">x</p>');
-    root.append(el);
-    await until(() => getMotion(el, 'presence') !== undefined);
-    el.setAttribute('data-motion-presence', 'trig-rise');
-    await until(() => getBinding(el, 'presence') !== undefined);
-    expect(getMotion(el, 'presence')).toBeUndefined();
-    expect(el.getAttribute('data-motion-presence')).toBe('trig-rise');
-    expect(
-      error.mock.calls.filter(([message]) =>
-        String(message).includes('"trig-appear" ignored'),
-      ),
-    ).toHaveLength(1);
-  });
-
-  it('a presence attribute written over a legacy presence: the legacy phase is removed, and the presence takes its own at rest, with no entry', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    connect({ development: true });
-    const el = markup('<p data-motion="trig-appear">x</p>');
-    root.append(el);
-    await until(() => getMotion(el, 'presence') !== undefined);
-    expect(el.hasAttribute('data-motion-phase')).toBe(true);
-    // The old value of each write: once the legacy phase is removed, the write of the presence has null as its old value.
-    const previous: Array<string | null> = [];
-    const watch = new MutationObserver((records) => {
-      for (const record of records) previous.push(record.oldValue);
-    });
-    watch.observe(el, {
-      attributes: true,
-      attributeFilter: ['data-motion-phase'],
-      attributeOldValue: true,
-    });
-    el.setAttribute('data-motion-presence', 'trig-rise');
-    await until(() => getBinding(el, 'presence') !== undefined);
-    await nextFrame();
-    await nextFrame();
-    watch.disconnect();
-    expect(getMotion(el, 'presence')).toBeUndefined();
-    expect(previous).toContain(null);
-    expect(el.getAttribute('data-motion-phase')).toBe('rest');
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(el.getAttribute('data-motion-presence')).toBe('trig-rise');
-  });
-
-  it('X1: data-motion beside a hover attribute on one element: both are bound, and the hover holds', async () => {
-    connect();
-    const el = markup(
-      '<p data-motion="trig-appear" data-motion-hover="trig-up">x</p>',
-    );
-    root.append(el);
-    await until(() => getBinding(el, 'hover') !== undefined);
-    expect(getMotion(el, 'presence')).toBeDefined();
-    await userEvent.hover(el);
-    await until(() => near(scaleOf(el), 1.04));
-  });
-
-  it('X4: data-motion and a presence attribute on one element: the presence plays its entry once, and the legacy one is refused', async () => {
-    connect();
-    const el = markup(
-      '<p data-motion="trig-appear" data-motion-presence="trig-rise">x</p>',
-    );
-    root.append(el);
-    await until(() => el.getAnimations().length > 0);
-    // One animation per timing group of the entry: rise moves and fades, so two.
-    expect(el.getAnimations()).toHaveLength(2);
-    expect(getMotion(el, 'presence')).toBeUndefined();
   });
 
   it('A3: a hover and a press given as attributes hold the scale at 1.04, 0.96 pressed, 1.04 released, and rest after the leave', async () => {
@@ -659,15 +516,6 @@ describe('connectMotion: a disappear motion stays out of sight (spec §3.7)', ()
       warn.mock.calls.filter(([message]) => String(message).includes(sentence)),
     ).toHaveLength(1);
   });
-
-  it('the same motion on data-motion still plays its exit', async () => {
-    connect();
-    const el = markup('<p data-motion="trig-gone">x</p>');
-    root.append(el);
-    await until(() => getMotion(el, 'presence') !== undefined);
-    el.setAttribute('hidden', '');
-    await until(() => el.getAnimations().length > 0);
-  });
 });
 
 describe('the markup of every built-in trigger, and of the target (spec §3.10, §3.11)', () => {
@@ -788,15 +636,19 @@ describe('the markup of every built-in trigger, and of the target (spec §3.10, 
     expect(attachmentsOf(el)).toHaveLength(0);
   });
 
-  it('a data-motion-state change on an element with a trigger and no app state replays its old motion', async () => {
+  it('a data-motion-state change on an element with a trigger and no app state plays nothing: the attribute names no state', async () => {
     connect();
     const el = markup(
       '<div data-motion="trig-pulse" data-motion-hover="trig-up" data-motion-state=""></div>',
     );
     root.append(el);
     await until(() => attachmentsOf(el).length === 1);
+    await nextFrame();
+    const before = el.getAnimations().length;
     el.setAttribute('data-motion-state', 'busy');
-    await until(() => el.getAnimations().length > 0);
+    await nextFrame();
+    await nextFrame();
+    expect(el.getAnimations().length).toBe(before);
   });
 
   it('a data-motion-state the page adds before any data-motion-state-<name> is watched whole: a state named after it is attached', async () => {
@@ -1533,5 +1385,64 @@ describe('the scanner of the gesture and value attributes, and of the lifetime o
     await nextFrame();
     expect(attachmentsOf(el)).toContain(hand);
     hand.detach();
+  });
+});
+
+describe('the old attributes after their removal (plan 5c, Review Focus 1)', () => {
+  /**
+   * Counts the console reports, on both channels, that name `data-motion`.
+   * @returns A function giving the number of such reports so far.
+   */
+  function reportsNamingDataMotion(): () => number {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    return () =>
+      [...warn.mock.calls, ...error.mock.calls].filter(([message]) =>
+        String(message).includes('data-motion'),
+      ).length;
+  }
+
+  it('data-motion is shown at rest, and in development it is reported once, naming the attribute', async () => {
+    const reports = reportsNamingDataMotion();
+    connect({ development: true });
+    const el = markup('<p data-motion="trig-appear">x</p>');
+    root.append(el);
+    await until(() => reports() > 0);
+    await nextFrame();
+    await nextFrame();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.getAttribute('style')).toBeNull();
+    expect(el.hidden).toBe(false);
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(reports()).toBe(1);
+  });
+
+  it('in production data-motion is shown at rest too, and nothing is reported', async () => {
+    const reports = reportsNamingDataMotion();
+    connect();
+    const el = markup('<p data-motion="trig-appear">x</p>');
+    root.append(el);
+    await nextFrame();
+    await nextFrame();
+    expect(el.getAnimations()).toHaveLength(0);
+    expect(el.getAttribute('style')).toBeNull();
+    expect(el.hidden).toBe(false);
+    expect(getComputedStyle(el).opacity).toBe('1');
+    expect(reports()).toBe(0);
+  });
+
+  it('an element with data-motion-state and no data-motion-state-* plays nothing when the attribute changes', async () => {
+    connect();
+    const el = markup(
+      '<div data-motion="trig-appear" data-motion-state="open"></div>',
+    );
+    root.append(el);
+    await until(() => el.getAnimations().length === 0);
+    el.setAttribute('data-motion-state', 'busy');
+    await nextFrame();
+    await nextFrame();
+    expect(el.getAnimations()).toHaveLength(0);
   });
 });

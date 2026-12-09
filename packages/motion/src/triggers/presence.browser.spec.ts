@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { motion, reserveMotion } from '../bind.js';
-import { presencePhaseOf } from '../presence-state.js';
+import { reserveMotion } from '../slots.js';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import '../engine-entry.js';
@@ -16,10 +15,6 @@ import { resolveWaapiTiming } from '../timing-plan.js';
 // The first import of this file loads the engine, so every attachment binds at once.
 
 // The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
-const fade = defineMotion('fade', {
-  verb: 'appear',
-  keyframes: [{ opacity: 0 }, { opacity: 1 }],
-});
 
 defineMotion('pres-rise', {
   keyframes: [
@@ -419,39 +414,6 @@ describe('presence: the entry and the exit', () => {
     att.setPresent(false);
     expect(el.dataset.motionPhase).toBe('exit');
     expect(el.dataset.motionPresence).toBe('rise');
-  });
-
-  it('P7 legacy: a legacy presence writes its old mark and data-motion-phase at the three moments, and destroy removes both', async () => {
-    const el = element();
-    const legacy = motion(el, fade, { present: false });
-    expect(el.dataset.motionPresence).toBe('exiting');
-    expect(el.dataset.motionPhase).toBe('exit');
-    expect(presencePhaseOf(el)).toBe('exit');
-    const entering = legacy.setPresent(true);
-    expect(el.dataset.motionPresence).toBe('entering');
-    expect(el.dataset.motionPhase).toBe('enter');
-    expect(presencePhaseOf(el)).toBe('enter');
-    expect(await entering).toBe('finished');
-    expect(el.dataset.motionPresence).toBe('present');
-    expect(el.dataset.motionPhase).toBe('rest');
-    expect(presencePhaseOf(el)).toBe('rest');
-    const exiting = legacy.setPresent(false);
-    expect(el.dataset.motionPhase).toBe('exit');
-    expect(presencePhaseOf(el)).toBe('exit');
-    expect(await exiting).toBe('finished');
-    legacy.destroy();
-    expect(el.hasAttribute('data-motion-presence')).toBe(false);
-    expect(el.hasAttribute('data-motion-phase')).toBe(false);
-  });
-
-  it('P7 legacy: server content marked present gains data-motion-phase rest when its binding is made', () => {
-    const el = element();
-    el.dataset.motionPresence = 'present';
-    const legacy = motion(el, fade);
-    expect(el.dataset.motionPresence).toBe('present');
-    expect(el.dataset.motionPhase).toBe('rest');
-    legacy.destroy();
-    expect(el.hasAttribute('data-motion-phase')).toBe(false);
   });
 
   it('F2 a delay: every frame of the delay reads the first keyframe', async () => {

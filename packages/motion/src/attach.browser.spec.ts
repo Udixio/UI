@@ -18,7 +18,7 @@ import {
   type ManualPlayOptions,
   type TriggerReplay,
 } from './attach.js';
-import { getMotion, motion } from './bind.js';
+import { loadDrivers } from './feature-loader.js';
 import { bindAttachment } from './attachment.js';
 import { failedNamesOf } from './attachment-failures.js';
 import { cancelledHandle } from './compose.js';
@@ -987,7 +987,7 @@ describe('attach: update, names and the reserved words', () => {
     expect(report.cause).toBe(failure);
   });
 
-  it("an error that is not a trigger's rolls the attachment back: what an earlier trigger bound is released, nothing stays registered, and the error reaches the caller", () => {
+  it("an error that is not a trigger's rolls the attachment back: what an earlier trigger bound is released, nothing stays registered, and the error reaches the caller", async () => {
     const failure = new Error('the motion cannot be read');
     let readable = true;
     const unreadable = {
@@ -1031,10 +1031,12 @@ describe('attach: update, names and the reserved words', () => {
     expect(attachmentsOf(el)).toHaveLength(0);
     expect(getBinding(el, 'attach-rollback-first')).toBeUndefined();
     expect(stops).toBe(1);
-    // The in-view bound before the failure: the rollback gives its kind back, so a legacy scrub binds on the element.
-    const scrub = motion(el, parallax);
-    expect(getMotion(el, 'view')).toBe(scrub);
-    scrub.destroy();
+    // The in-view bound before the failure: the rollback gives its kind back, so a scroll binds on the element.
+    // A scroll waits for the drivers module, which a page loads before it binds one: it is loaded first.
+    await loadDrivers();
+    const scroll = attach(el, { scroll: parallax });
+    expect(getBinding(el, 'scroll')).toBeDefined();
+    scroll.detach();
   });
   it('a reserved word that no trigger can take is reported in development, and not waited for', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1827,7 +1829,7 @@ describe('a built-in listener that fails: the trigger it was told of is released
 
   // Given by hand, the record claims no kind, so this test pins one order only: the failure is recorded before the release is told, which
   // keeps a claim made at the release from taking the kind again. The facade's tests of a failed trigger hold the kind itself.
-  it('a trigger that a listener fails on takes no kind: a legacy parallax binds beside it, and no report names the parallax', () => {
+  it('a trigger that a listener fails on takes no kind: a scroll with parallax binds beside it, and no report names the parallax', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();
     const seen: string[][] = [];
@@ -1838,10 +1840,10 @@ describe('a built-in listener that fails: the trigger it was told of is released
     expect(seen).toHaveLength(2);
     expect(seen[1]).toContain('in-view');
     expect(bound.binding('in-view')).toBeUndefined();
-    const scrub = motion(el, parallax);
-    expect(getMotion(el, 'view')).toBe(scrub);
+    const scroll = attach(el, { scroll: parallax });
+    expect(getBinding(el, 'scroll')).toBeDefined();
     expect(reportsOf(error, 'parallax')).toEqual([]);
-    scrub.destroy();
+    scroll.detach();
   });
 
   it('a listener that throws when the motion of an in-view lands: the view stops watching, the other trigger stays bound, and the failure is reported once', () => {
