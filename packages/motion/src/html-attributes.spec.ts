@@ -163,7 +163,7 @@ describe('readTriggerAttributes', () => {
     ).toMatchObject({ exit: 'none' });
   });
 
-  it('reads a value of the old presence marks as the name of a presence: the three names are no longer reserved', () => {
+  it('reads the values entering, present and exiting of data-motion-presence as motion names, which no word reserves', () => {
     for (const mark of ['entering', 'present', 'exiting'])
       expect(
         readTriggerAttributes(markup({ 'data-motion-presence': mark }), nothing)

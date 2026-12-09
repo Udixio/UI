@@ -1,6 +1,6 @@
 // The per-kind slots of the elements, and what animates their properties now. A small module that the main entry and the
 // `animate` entry share: a component that animates its own element with `animateStyle` reserves its kind here, where
-// the old bindings of `bind.ts` and the attachments read it.
+// the bindings of `bind.ts` and the attachments read it.
 import { settledHandle } from './compose.js';
 import type { MotionBinding } from './bind.js';
 import type { MotionKind, LegacySpec } from './define-motion.js';

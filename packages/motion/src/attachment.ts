@@ -356,12 +356,12 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     const read = readSources(slot);
     if (read === 'waiting') return waitFor(slot);
     if (read === 'unread') return;
-    // A kind a component reserves on the element refuses the trigger that animates it, with today's report (spec §3.3).
+    // A kind a component reserves on the box the triggers act on refuses the trigger that animates it, with today's report (spec §3.3).
     const kind = builtInFactsOf(slot.name)?.kind;
     const reservedBy =
-      kind === undefined ? undefined : bindings.get(element)?.get(kind)?.owner;
+      kind === undefined ? undefined : bindings.get(box)?.get(kind)?.owner;
     if (kind !== undefined && reservedBy !== undefined) {
-      if (development) reportReserved(element, slot.name, reservedBy, kind);
+      if (development) reportReserved(box, slot.name, reservedBy, kind);
       return;
     }
     const holder = holders.get(element)?.get(slot.name);

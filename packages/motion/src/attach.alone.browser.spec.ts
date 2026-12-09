@@ -128,34 +128,33 @@ describe('attach alone', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  it('an attachment detached while it waits binds nothing when its motion lands, and a definition it would refuse reports nothing', async () => {
+  it('an attachment detached while it waits binds nothing when its motion lands: a reserved kind reports once, for the attachment that stays', async () => {
     const { defineMotion } = await import('./define-motion.js');
+    const { reserveMotion } = await import('./slots.js');
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     const goneEl = element();
-    const refusedEl = element();
+    const liveEl = element();
+    // A reserved kind refuses the change that animates it, once the motion lands: that refusal is the report a binding made after the detach would make.
+    stops.push(reserveMotion(goneEl, 'emphasis', 'Snackbar'));
+    stops.push(reserveMotion(liveEl, 'emphasis', 'Snackbar'));
     const gone = attach(goneEl, {
-      change: { motion: 'alone-gone', watch: 0 },
-    });
-    const refused = attach(refusedEl, {
       change: { motion: 'alone-refused', watch: 0 },
     });
-    made.push(gone, refused);
+    const live = attach(liveEl, {
+      change: { motion: 'alone-refused', watch: 0 },
+    });
+    made.push(gone, live);
     gone.detach();
-    refused.detach();
-    defineMotion('alone-gone', { keyframes: { scale: 1.1 } });
-    // A spec the validator refuses never lands, in any build: the refusal is a TypeError, and it reports nothing.
-    expect(() =>
-      defineMotion('alone-refused', {
-        keyframes: { scale: 1.1 },
-        reduced: 'sometimes',
-      } as never),
-    ).toThrow(TypeError);
+    // A definition the validator accepts: it lands, and the change that waits for it is refused where its kind is reserved.
+    defineMotion('alone-refused', { keyframes: { scale: 1.1 } });
     expect(gone.binding('change')).toBeUndefined();
-    expect(refused.binding('change')).toBeUndefined();
+    expect(live.binding('change')).toBeUndefined();
     expect(goneEl.getAnimations()).toHaveLength(0);
-    expect(refusedEl.getAnimations()).toHaveLength(0);
-    expect(error).not.toHaveBeenCalled();
+    expect(liveEl.getAnimations()).toHaveLength(0);
+    // The attachment that stays is refused once, with the report that names its owner: a detached one makes none.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0]?.[0])).toContain('Snackbar');
   });
 });

@@ -1393,19 +1393,19 @@ describe('the old attributes after their removal (plan 5c, Review Focus 1)', () 
    * Counts the console reports, on both channels, that name `data-motion`.
    * @returns A function giving the number of such reports so far.
    */
-  function reportsNamingDataMotion(): () => number {
+  function reportsNaming(fragment: string): () => number {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     return () =>
       [...warn.mock.calls, ...error.mock.calls].filter(([message]) =>
-        String(message).includes('data-motion'),
+        String(message).includes(fragment),
       ).length;
   }
 
   it('data-motion is shown at rest, and in development it is reported once, naming the attribute', async () => {
-    const reports = reportsNamingDataMotion();
+    const reports = reportsNaming('data-motion');
     connect({ development: true });
     const el = markup('<p data-motion="trig-appear">x</p>');
     root.append(el);
@@ -1420,7 +1420,7 @@ describe('the old attributes after their removal (plan 5c, Review Focus 1)', () 
   });
 
   it('in production data-motion is shown at rest too, and nothing is reported', async () => {
-    const reports = reportsNamingDataMotion();
+    const reports = reportsNaming('data-motion');
     connect();
     const el = markup('<p data-motion="trig-appear">x</p>');
     root.append(el);
@@ -1444,5 +1444,32 @@ describe('the old attributes after their removal (plan 5c, Review Focus 1)', () 
     await nextFrame();
     await nextFrame();
     expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('data-motion-paused beside a data-motion-loop: the loop plays, and in development it is reported once, naming the attribute', async () => {
+    const reports = reportsNaming('data-motion-paused');
+    connect({ development: true });
+    const el = markup(
+      '<p data-motion-loop="spin" data-motion-paused="true"></p>',
+    );
+    root.append(el);
+    await until(() => reports() > 0);
+    await until(() =>
+      el.getAnimations().some((animation) => animation.playState === 'running'),
+    );
+    expect(reports()).toBe(1);
+  });
+
+  it('data-motion-paused beside a data-motion-loop: in production the loop plays too, and nothing is reported', async () => {
+    const reports = reportsNaming('data-motion-paused');
+    connect();
+    const el = markup(
+      '<p data-motion-loop="spin" data-motion-paused="true"></p>',
+    );
+    root.append(el);
+    await until(() =>
+      el.getAnimations().some((animation) => animation.playState === 'running'),
+    );
+    expect(reports()).toBe(0);
   });
 });

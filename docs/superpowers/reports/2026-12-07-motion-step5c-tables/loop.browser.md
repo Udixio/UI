@@ -28,3 +28,11 @@ Old file: `packages/motion/src/loop.browser.spec.ts` · base `e48f5331` (feat/an
 | 22  | an absolutely positioned loop element is clipped by its containing block, not by a clipping box between them                 | carried      | triggers/loop.browser.spec.ts › an absolutely positioned loop element is clipped by its containing block, not by a clipping box between them (written in this task)                                                                                        |
 | 23  | a loop in an absolutely positioned box that escapes a clipping ancestor is not clipped by it                                 | carried      | triggers/loop.browser.spec.ts › a loop in an absolutely positioned box that escapes a clipping ancestor is not clipped by it (written in this task)                                                                                                        |
 | 24  | a loop bound paused before its name is defined starts paused once the name arrives                                           | carried      | triggers/loop.browser.spec.ts › a loop given paused, whose motion is not defined yet, starts paused once the name arrives (written in this task)                                                                                                           |
+
+## Removed group: triggers/loop.browser.spec.ts (Task 25, review Important 5)
+
+This test is not a row of the old file above (24 rows, base `e48f5331`): it was in `triggers/loop.browser.spec.ts` at the same base, and Task 25 removes it with the legacy loop and its kind. It is counted apart.
+
+| #   | Old test                                                                    | Outcome      | New test (file › title), or the row it goes with                |
+| --- | --------------------------------------------------------------------------- | ------------ | --------------------------------------------------------------- |
+| G1  | takes the kind loop: a legacy loop on the element is left out, and reported | removed with | §5.2 row 6 (`continuous`, the legacy loop) and row 7 (its kind) |

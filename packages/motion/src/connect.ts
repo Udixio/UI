@@ -17,12 +17,7 @@ import {
   onTriggerDefined,
   resolveTrigger,
 } from './trigger.js';
-import {
-  attach,
-  markupKinds,
-  type Attached,
-  type Attachment,
-} from './attach.js';
+import { attach, type Attachment } from './attach.js';
 import {
   MARKUP_BARE_TRIGGERS,
   MARKUP_TARGETS,
@@ -142,20 +137,6 @@ function triggerValueOf(el: Element, name: string): string {
 }
 
 /**
- * The presence and the scroll that the starting attributes of an element give, as `attach` takes them: a presence by its entry, or by its
- * exit alone, and a scroll by its motion. Only the kinds are read here: the options are read by the attributes entry.
- */
-function startingKindsOf(el: Element): Attached {
-  const entry = triggerValueOf(el, 'presence');
-  const exit = triggerValueOf(el, 'presence-exit');
-  const scroll = triggerValueOf(el, 'scroll');
-  return {
-    ...(entry !== '' || exit !== '' ? { presence: entry || { exit } } : {}),
-    ...(scroll !== '' ? { scroll } : {}),
-  };
-}
-
-/**
  * Where focus goes when an exit starts with focus inside `el`: the element that `data-motion-restore-focus` selects, looked up in
  * the document when the exit starts. A selector that matches nothing, or an element inside `el`, gives no target; an invalid
  * selector is reported in development.
@@ -221,8 +202,6 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   let stopDefined: (() => void) | undefined;
   /** The messages already reported in development, each once. */
   const reportedTriggers = new Set<string>();
-  /** The elements whose kinds the scanner read from their starting attributes: the record is theirs until their trigger is forgotten. */
-  const marked = new Set<MotionElement>();
 
   /** Whether `el` is in a subtree that `stopScanning` released, or in one of its ancestors. */
   function suspendedAt(el: Element): boolean {
@@ -660,11 +639,9 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
     return attributesModule() !== undefined;
   }
 
-  /** The elements the scanner holds a trigger on, or kinds it read from their markup. */
+  /** The elements the scanner holds a trigger on. */
   function held(): MotionElement[] {
-    return [
-      ...new Set([...triggerOf.keys(), ...waitingTriggers.keys(), ...marked]),
-    ];
+    return [...new Set([...triggerOf.keys(), ...waitingTriggers.keys()])];
   }
 
   /**
@@ -678,17 +655,6 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /**
-   * Records, at sight, the kinds that the trigger attributes of an element take (spec §3.10), at each read of it. The options are not
-   * read here: the entry reads them.
-   */
-  function sight(el: MotionElement): void {
-    const starting = startingKindsOf(el);
-    if (Object.keys(starting).length > 0) marked.add(el);
-    else marked.delete(el);
-    markupKinds(el, starting, development);
-  }
-
-  /**
    * Hands an element to the trigger scanner: it is read, attached, updated or detached by what its attributes give. Until the attributes
    * entry is there it waits, and meeting a trigger attribute starts its load. A waiting element plays its entry only when the entry was
    * there at its insertion: an element painted before it is attached has none.
@@ -696,7 +662,6 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function trackTrigger(el: MotionElement, entering: boolean): void {
     if (!current(el)) return;
     watchWhole(el);
-    sight(el);
     if (!triggerOf.has(el) && !waitingTriggers.has(el) && !startsTrigger(el))
       return;
     if (triggersState !== 'ready') {
@@ -770,14 +735,12 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   }
 
   /**
-   * Detaches the attachment of an element that left the root or lost its trigger attributes, and forgets the element and the kinds it
-   * read from the markup.
+   * Detaches the attachment of an element that left the root or lost its trigger attributes, and forgets the element.
    */
   function forgetTrigger(el: MotionElement): void {
     triggerOf.get(el)?.detach();
     triggerOf.delete(el);
     waitingTriggers.delete(el);
-    if (marked.delete(el)) markupKinds(el, {}, development);
   }
 
   for (const el of scannedElements(root)) bind(el, false);

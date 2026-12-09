@@ -104,6 +104,7 @@ export function readTriggerAttributes(
 ): Attached | null {
   const report: Report = options.report ?? (() => undefined);
   reportUnknownOptions(element, resolve, report);
+  reportRemovedAttributes(element, report);
   const presence = presenceOf(element, report, options.enterOnAttach ?? true);
   const description = compact({
     presence,
@@ -399,6 +400,20 @@ function reportUnknownOptions(
         notAnOption(name, owner, options, report);
     }
   }
+}
+
+/**
+ * The attributes of the model before this one: the markup may still carry them, the model reads none of them, and development names each
+ * one an element carries, with the attribute that takes its place.
+ */
+/** Reports the removed attributes an element still carries: they are ignored, and each is named once per element. */
+function reportRemovedAttributes(element: Element, report: Report): void {
+  const removed: readonly (readonly [name: string, instead: string])[] = [
+    [`${PREFIX}paused`, `${PREFIX}loop-paused`],
+  ];
+  for (const [name, instead] of removed)
+    if (element.hasAttribute(name))
+      report(note(`"${name}" is not read: use "${instead}" instead.`));
 }
 
 /**

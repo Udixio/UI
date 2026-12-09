@@ -18,9 +18,7 @@ import {
   type ManualPlayOptions,
   type TriggerReplay,
 } from './attach.js';
-import { loadDrivers } from './feature-loader.js';
 import { bindAttachment } from './attachment.js';
-import { failedNamesOf } from './attachment-failures.js';
 import { cancelledHandle } from './compose.js';
 import { claimsOf } from './claims.js';
 import { animateStyle } from './animate.js';
@@ -198,13 +196,6 @@ defineTrigger('attach-shape', {
 });
 
 // The motions of this file.
-// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
-const parallax = defineMotion('parallax', {
-  verb: 'scrub',
-  keyframes: [{ y: 48 }, { y: -48 }],
-  range: 'cross',
-});
-
 defineMotion('attach-lift', { keyframes: { scale: 1.1 } });
 defineMotion('attach-pulse', { keyframes: [{ opacity: 0.2 }, { opacity: 1 }] });
 defineMotion('attach-slide', { keyframes: [{ scale: 1 }, { scale: 2 }] });
@@ -1031,12 +1022,7 @@ describe('attach: update, names and the reserved words', () => {
     expect(attachmentsOf(el)).toHaveLength(0);
     expect(getBinding(el, 'attach-rollback-first')).toBeUndefined();
     expect(stops).toBe(1);
-    // The in-view bound before the failure: the rollback gives its kind back, so a scroll binds on the element.
-    // A scroll waits for the drivers module, which a page loads before it binds one: it is loaded first.
-    await loadDrivers();
-    const scroll = attach(el, { scroll: parallax });
-    expect(getBinding(el, 'scroll')).toBeDefined();
-    scroll.detach();
+    // The trigger bound before the failure was stopped by the rollback: its watch ended once, and nothing of the attachment stays.
   });
   it('a reserved word that no trigger can take is reported in development, and not waited for', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -1825,25 +1811,6 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const reports = reportsOf(error, 'in-view');
     expect(reports).toHaveLength(1);
     expect((reports[0]?.[0] as Error).cause).toBe(listenerFailure);
-  });
-
-  // Given by hand, the record claims no kind, so this test pins one order only: the failure is recorded before the release is told, which
-  // keeps a claim made at the release from taking the kind again. The facade's tests of a failed trigger hold the kind itself.
-  it('a trigger that a listener fails on takes no kind: a scroll with parallax binds beside it, and no report names the parallax', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const el = element();
-    const seen: string[][] = [];
-    const bound = boundWith(el, { inView: 'attach-pulse' }, (owner) => {
-      seen.push(failedNamesOf(el, owner));
-      if (seen.length === 1) throw listenerFailure;
-    });
-    expect(seen).toHaveLength(2);
-    expect(seen[1]).toContain('in-view');
-    expect(bound.binding('in-view')).toBeUndefined();
-    const scroll = attach(el, { scroll: parallax });
-    expect(getBinding(el, 'scroll')).toBeDefined();
-    expect(reportsOf(error, 'parallax')).toEqual([]);
-    scroll.detach();
   });
 
   it('a listener that throws when the motion of an in-view lands: the view stops watching, the other trigger stays bound, and the failure is reported once', () => {

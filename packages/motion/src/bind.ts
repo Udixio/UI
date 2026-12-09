@@ -34,9 +34,7 @@ import {
   type PresencePhase,
 } from './presence-state.js';
 import { claimLegacy } from './legacy-claims.js';
-import { reportTaken } from './ignored-report.js';
 import { reportLoadFailure } from './load-report.js';
-import { takenKinds } from './kind-bindings.js';
 import { NAME_PATTERN } from './manifest-contract.js';
 import { pinOutOfFlow } from './pin.js';
 import { elementLabel, hasNoBox, motionBox } from './box.js';
@@ -342,13 +340,6 @@ export function motion(
   if (held?.owner !== undefined) {
     if (development)
       reportReserved(target, name ?? `a ${spec.verb} spec`, held.owner, kind);
-    return inertBinding(kind, spec.verb);
-  }
-  // A presence or a scrub that a trigger takes on this element is refused, with the report that names both (spec §5.1).
-  const taken =
-    spec.verb === 'reveal' ? undefined : takenKinds.get(host)?.get(kind);
-  if (taken !== undefined) {
-    if (development) reportTaken(target, name ?? `a ${spec.verb} spec`, taken);
     return inertBinding(kind, spec.verb);
   }
   // Refused before the binding it would replace is destroyed.
