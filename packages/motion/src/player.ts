@@ -185,19 +185,19 @@ export function measuredKeyframes(
   );
 }
 
-/** The elements whose provider threw on a play, reported once each. */
+/** The elements whose play threw, reported once each. */
 const reportedThrow = new WeakSet<MotionElement>();
 
 /**
- * Development: reports once per element that its provider threw on a play. The play lands at its end, at once, and never throws.
+ * Development: reports once per element that a play threw. The play lands at its end, at once, and never throws.
  * @param element - The element the play is on.
- * @param error - What the provider threw.
+ * @param error - What the play threw: a provider's `animate`, or another error of the play.
  */
-function reportProviderFailure(element: MotionElement, error: unknown): void {
+function reportPlayFailure(element: MotionElement, error: unknown): void {
   if (!__MOTION_CHECKS__ || reportedThrow.has(element)) return;
   reportedThrow.add(element);
   console.error(
-    '[@udixio/motion] Element.animate threw on a play: the motion lands at its end, at once.',
+    '[@udixio/motion] A play threw: the motion lands at its end, at once.',
     error,
   );
 }
@@ -900,7 +900,7 @@ export function playPlan(
     });
   } catch (error) {
     for (const animation of created) animation.cancel();
-    reportProviderFailure(element, error);
+    reportPlayFailure(element, error);
     // The end is written inline: a hold would call the same provider again.
     return settleAtOnce(
       element,

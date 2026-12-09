@@ -678,6 +678,30 @@ describe('playPlan in the browser', () => {
     error.mockRestore();
   });
 
+  it('a second play on an element whose play threw is not reported again', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const element = mount();
+    Object.defineProperty(element, 'animate', {
+      value: () => {
+        throw new Error('creation failed');
+      },
+    });
+    const first = play(
+      element,
+      readKeyframes([{ opacity: 0 }, { opacity: 1 }]),
+    ).handle;
+    const second = play(
+      element,
+      readKeyframes([{ opacity: 0 }, { opacity: 1 }]),
+    ).handle;
+    expect(await first.finished).toBe('finished');
+    expect(await second.finished).toBe('finished');
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
   it('a provider that throws on an appear that ends on a percentage x paints that end inline', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const element = mount();
