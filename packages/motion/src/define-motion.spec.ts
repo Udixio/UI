@@ -722,6 +722,28 @@ describe('reveal, scrub and loop motions', () => {
     ).toThrow('/spec/reduced: invalid_value');
   });
 
+  it.each([null, 0, '', 'toString', '__proto__', 'unknown'])(
+    'refuses a verb that is not one of the verbs: %s',
+    (verb) => {
+      expect(() =>
+        validateMotionSpec({ verb, keyframes: [{ opacity: 0 }] } as never),
+      ).toThrow('/spec/verb');
+    },
+  );
+
+  it.each([null, 0, '', 'toString', 'unknown'])(
+    'refuses a reduced render that the verb does not list: %s',
+    (reduced) => {
+      expect(() =>
+        validateMotionSpec({
+          verb: 'appear',
+          keyframes: [{ opacity: 0 }],
+          reduced,
+        } as never),
+      ).toThrow('/spec/reduced');
+    },
+  );
+
   it('rejects a range or an axis outside its domain', () => {
     expect(() =>
       validateMotionSpec({
