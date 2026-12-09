@@ -2,7 +2,7 @@ import '@udixio/motion/presets';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { defineMotion, getBinding } from '@udixio/motion';
-import { press } from '@udixio/motion/presets';
+import { dip } from '@udixio/motion/presets';
 import { Motion } from './motion';
 
 // Nothing is mocked here: the motions run through the real core binding.
@@ -91,7 +91,7 @@ describe('Motion (Angular directive, real core)', () => {
     expect(directive.play('angular-wait-press')).toBeDefined();
     expect(getBinding(element, 'press')).toBeUndefined();
 
-    defineMotion('angular-wait-press', press.spec);
+    defineMotion('angular-wait-press', dip.spec);
     expect(getBinding(element, 'press')).toBeDefined();
     fixture.destroy();
   });
