@@ -3,7 +3,11 @@ import { getMotionRuntime } from './runtime.js';
 import { defineValue } from './value.js';
 import { getValue, value, type ValueBinding } from './value-binding.js';
 
-defineValue('bv-effects', { source: 'state', range: [0, 100], timing: 'spring.default.effects' });
+defineValue('bv-effects', {
+  source: 'state',
+  range: [0, 100],
+  timing: 'spring.default.effects',
+});
 defineValue('bv-spatial', { source: 'state', range: [0, 100] });
 defineValue('bv-momentum', { source: 'state', range: [0, 100] });
 defineValue('bv-tilt', { source: 'pointer' });
@@ -13,11 +17,22 @@ defineValue('bv-counter', { source: 'state', range: [0, 10] });
 defineValue('bv-destroy', { source: 'state', range: [0, 100] });
 defineValue('bv-state', { source: 'state', range: [0, 100] });
 defineValue('bv-pointer-only', { source: 'pointer', timing: 'none' });
-defineValue('bv-angle', { source: 'pointer', axis: 'y', range: [-20, 20], unit: 'deg' });
+defineValue('bv-angle', {
+  source: 'pointer',
+  axis: 'y',
+  range: [-20, 20],
+  unit: 'deg',
+});
 defineValue('bv-plane', { source: 'pointer', axis: 'both' });
-defineValue('bv-plane-px', { source: 'pointer', axis: 'both', range: [0, 200], unit: 'px' });
+defineValue('bv-plane-px', {
+  source: 'pointer',
+  axis: 'both',
+  range: [0, 200],
+  unit: 'px',
+});
 
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 const frames = async (count: number) => {
   for (let i = 0; i < count; i++) await nextFrame();
 };
@@ -28,11 +43,14 @@ const until = async (done: () => boolean, cap = 240) => {
 };
 
 /** The text written to the element under a variable name, as the stylesheet reads it: empty when nothing is written. */
-const raw = (el: HTMLElement, variable: string): string => el.style.getPropertyValue(`--udx-motion-value-${variable}`).trim();
+const raw = (el: HTMLElement, variable: string): string =>
+  el.style.getPropertyValue(`--udx-motion-value-${variable}`).trim();
 
 /** The number written to the element, or NaN when no value is written. */
 const read = (el: Element, name: string): number => {
-  const text = getComputedStyle(el).getPropertyValue(`--udx-motion-value-${name}`).trim();
+  const text = getComputedStyle(el)
+    .getPropertyValue(`--udx-motion-value-${name}`)
+    .trim();
   return text === '' ? NaN : Number(text);
 };
 
@@ -93,7 +111,8 @@ it('settles a critically damped state on its target, without overshoot, one fram
   }
   expect(samples.at(-1)).toBe(80);
   expect(samples.length).toBeGreaterThan(5);
-  for (let i = 1; i < samples.length; i++) expect(samples[i]).toBeGreaterThanOrEqual(samples[i - 1]);
+  for (let i = 1; i < samples.length; i++)
+    expect(samples[i]).toBeGreaterThanOrEqual(samples[i - 1]);
   expect(Math.max(...samples)).toBeLessThanOrEqual(80);
 });
 
@@ -115,7 +134,7 @@ it('carries the velocity when the target moves again, so that the value keeps ri
   const el = box();
   const binding = bindTo(el, 'bv-momentum');
   const writes: number[] = [];
-  binding.subscribe(written => writes.push(written));
+  binding.subscribe((written) => writes.push(written));
   binding.set(100);
   await frames(3);
   const before = binding.current;
@@ -144,7 +163,7 @@ it('holds no runtime subscription at rest: the frame is requested only while the
   // The rest is what the binding announces, not the written number reading 80: rounded to four decimals, it reads 80 on
   // a frame where the spring crosses its goal still moving (seen on WebKit under load), and the spring rests later.
   const told: number[] = [];
-  binding.subscribe(number => told.push(number), { perFrame: false });
+  binding.subscribe((number) => told.push(number), { perFrame: false });
   expect(live.size).toBe(0);
   binding.set(80);
   expect(told).toEqual([80]);
@@ -165,7 +184,12 @@ it('follows the pointer across the element, and lands on the pointer position', 
   expect(binding.current).toBe(0.5);
   expect(read(el, 'bv-tilt')).toBe(0.5);
   const rect = el.getBoundingClientRect();
-  el.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + 0.75 * rect.width, clientY: rect.top + rect.height / 2 }));
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      clientX: rect.left + 0.75 * rect.width,
+      clientY: rect.top + rect.height / 2,
+    }),
+  );
   expect(await until(() => binding.current === 0.75)).toBe(true);
   expect(read(el, 'bv-tilt')).toBe(0.75);
 });
@@ -174,13 +198,19 @@ it('returns to the middle without a jump when the pointer leaves', async () => {
   const el = box();
   const binding = bindTo(el, 'bv-tilt');
   const rect = el.getBoundingClientRect();
-  el.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + 0.75 * rect.width, clientY: rect.top + rect.height / 2 }));
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      clientX: rect.left + 0.75 * rect.width,
+      clientY: rect.top + rect.height / 2,
+    }),
+  );
   expect(await until(() => binding.current === 0.75)).toBe(true);
   const path = [binding.current];
-  binding.subscribe(written => path.push(written));
+  binding.subscribe((written) => path.push(written));
   el.dispatchEvent(new PointerEvent('pointerleave'));
   expect(await until(() => binding.current === 0.5)).toBe(true);
-  for (let i = 1; i < path.length; i++) expect(Math.abs(path[i] - path[i - 1])).toBeLessThan(0.2);
+  for (let i = 1; i < path.length; i++)
+    expect(Math.abs(path[i] - path[i - 1])).toBeLessThan(0.2);
   expect(read(el, 'bv-tilt')).toBe(0.5);
 });
 
@@ -195,7 +225,9 @@ it('follows the document scroll progress, at once at bind and then with the spri
   window.scrollTo(0, room / 2);
   const progress = window.scrollY / room;
   // The written value has four decimals, so it lands within 1e-4 of the exact progress.
-  expect(await until(() => Math.abs(binding.current - progress) < 1e-4)).toBe(true);
+  expect(await until(() => Math.abs(binding.current - progress) < 1e-4)).toBe(
+    true,
+  );
   expect(Math.abs(read(el, 'bv-reading') - 0.5)).toBeLessThanOrEqual(0.01);
 });
 
@@ -210,7 +242,12 @@ it('writes a pointer value at once when its spring is none', () => {
   const el = box();
   const binding = bindTo(el, 'bv-pointer-only');
   const rect = el.getBoundingClientRect();
-  el.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + 0.2 * rect.width, clientY: rect.top + rect.height / 2 }));
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      clientX: rect.left + 0.2 * rect.width,
+      clientY: rect.top + rect.height / 2,
+    }),
+  );
   expect(binding.current).toBeCloseTo(0.2, 4);
   expect(read(el, 'bv-pointer-only')).toBeCloseTo(0.2, 4);
 });
@@ -246,8 +283,25 @@ it('keeps one binding per element and name: binding the name again destroys the 
   expect(getValue(el, 'bv-state')).toBe(second);
 });
 
+it("an ancestor's --udx-motion: none writes a spring value at once, as reduced motion does", async () => {
+  const outer = document.createElement('div');
+  outer.style.setProperty('--udx-motion', 'none');
+  page.append(outer);
+  const inside = document.createElement('div');
+  outer.append(inside);
+  bindTo(inside, 'bv-effects').set(60);
+  await frames(1);
+  expect(read(inside, 'bv-effects')).toBe(60);
+  const outside = box();
+  bindTo(outside, 'bv-effects').set(60);
+  await frames(1);
+  expect(read(outside, 'bv-effects')).not.toBe(60);
+});
+
 it('throws for a name that is not defined', () => {
-  expect(() => value(box(), 'bv-never-defined')).toThrow('Unknown value "bv-never-defined"');
+  expect(() => value(box(), 'bv-never-defined')).toThrow(
+    'Unknown value "bv-never-defined"',
+  );
 });
 
 it('removes its property and stops writing when destroyed', async () => {
@@ -256,10 +310,18 @@ it('removes its property and stops writing when destroyed', async () => {
   binding.set(60);
   await frames(2);
   binding.destroy();
-  expect(getComputedStyle(el).getPropertyValue('--udx-motion-value-bv-destroy').trim()).toBe('');
+  expect(
+    getComputedStyle(el)
+      .getPropertyValue('--udx-motion-value-bv-destroy')
+      .trim(),
+  ).toBe('');
   expect(getValue(el, 'bv-destroy')).toBeUndefined();
   await frames(10);
-  expect(getComputedStyle(el).getPropertyValue('--udx-motion-value-bv-destroy').trim()).toBe('');
+  expect(
+    getComputedStyle(el)
+      .getPropertyValue('--udx-motion-value-bv-destroy')
+      .trim(),
+  ).toBe('');
 });
 
 // Values (step 8a-4): a listener that asks for changes is called when the value comes to rest and when its target
@@ -269,8 +331,8 @@ it('calls a listener with perFrame false when the value comes to rest and when i
   const binding = bindTo(el, 'bv-effects');
   const frame: number[] = [];
   const settled: number[] = [];
-  binding.subscribe(next => frame.push(next));
-  binding.subscribe(next => settled.push(next), { perFrame: false });
+  binding.subscribe((next) => frame.push(next));
+  binding.subscribe((next) => settled.push(next), { perFrame: false });
   binding.set(60);
   expect(settled).toEqual([60]);
   expect(await until(() => settled.length === 2)).toBe(true);
@@ -287,7 +349,7 @@ it('announces the rest of an immediate state once for each change, and not again
   const el = box();
   const binding = bindTo(el, 'bv-instant');
   const settled: number[] = [];
-  binding.subscribe(next => settled.push(next), { perFrame: false });
+  binding.subscribe((next) => settled.push(next), { perFrame: false });
   binding.set(30);
   binding.set(30);
   expect(settled).toEqual([30]);
@@ -300,7 +362,12 @@ it('writes the unit beside the number: a second variable with the unit, and the 
   expect(raw(el, 'bv-angle')).toBe('0');
   expect(raw(el, 'bv-angle-deg')).toBe('0deg');
   const rect = el.getBoundingClientRect();
-  el.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + rect.width / 2, clientY: rect.top + 0.25 * rect.height }));
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + 0.25 * rect.height,
+    }),
+  );
   expect(await until(() => binding.current === -10)).toBe(true);
   expect(raw(el, 'bv-angle')).toBe('-10');
   expect(raw(el, 'bv-angle-deg')).toBe('-10deg');
@@ -321,8 +388,18 @@ it('writes an axis both value as two variables, -x and -y, each following its ow
   expect(raw(el, 'bv-plane-x')).toBe('0.5');
   expect(raw(el, 'bv-plane-y')).toBe('0.5');
   const rect = el.getBoundingClientRect();
-  el.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + 0.75 * rect.width, clientY: rect.top + 0.25 * rect.height }));
-  expect(await until(() => raw(el, 'bv-plane-x') === '0.75' && raw(el, 'bv-plane-y') === '0.25')).toBe(true);
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      clientX: rect.left + 0.75 * rect.width,
+      clientY: rect.top + 0.25 * rect.height,
+    }),
+  );
+  expect(
+    await until(
+      () =>
+        raw(el, 'bv-plane-x') === '0.75' && raw(el, 'bv-plane-y') === '0.25',
+    ),
+  ).toBe(true);
   // The number a both value holds is its x number.
   expect(binding.current).toBe(0.75);
 });
@@ -331,9 +408,16 @@ it('tells the listeners of an axis both value which axis each number is of', asy
   const el = box();
   const binding = bindTo(el, 'bv-plane');
   const seen = new Set<string>();
-  binding.subscribe((_value, axis) => seen.add(String(axis)), { perFrame: false });
+  binding.subscribe((_value, axis) => seen.add(String(axis)), {
+    perFrame: false,
+  });
   const rect = el.getBoundingClientRect();
-  el.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + 0.9 * rect.width, clientY: rect.top + 0.1 * rect.height }));
+  el.dispatchEvent(
+    new PointerEvent('pointermove', {
+      clientX: rect.left + 0.9 * rect.width,
+      clientY: rect.top + 0.1 * rect.height,
+    }),
+  );
   expect(await until(() => seen.has('x') && seen.has('y'))).toBe(true);
   expect([...seen].sort()).toEqual(['x', 'y']);
 });
@@ -343,5 +427,11 @@ it('removes every variable of an axis both value with a unit when it is destroye
   const binding = bindTo(el, 'bv-plane-px');
   expect(raw(el, 'bv-plane-px-x-px')).toBe('100px');
   binding.destroy();
-  for (const variable of ['bv-plane-px-x', 'bv-plane-px-y', 'bv-plane-px-x-px', 'bv-plane-px-y-px']) expect(raw(el, variable)).toBe('');
+  for (const variable of [
+    'bv-plane-px-x',
+    'bv-plane-px-y',
+    'bv-plane-px-x-px',
+    'bv-plane-px-y-px',
+  ])
+    expect(raw(el, variable)).toBe('');
 });
