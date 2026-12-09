@@ -2,26 +2,26 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 54816,
-    "engine": 28116,
+    "core": 55729,
+    "engine": 28734,
     "states": 2978,
     "drivers": 3574,
-    "attributes": 3931,
+    "attributes": 3956,
     "axis-split": 5469,
-    "core-new": 40512,
+    "core-new": 41714,
     "inserted": 467,
     "layout": 15851,
     "value": 10920,
-    "sequence": 18518,
-    "gesture": 12885,
+    "sequence": 29562,
+    "gesture": 13222,
     "text": 13006,
     "svg": 20803,
-    "animate": 27263,
+    "animate": 27265,
     "continuous": 1895,
-    "presets": 2769,
+    "presets": 2619,
     "policy": 870,
     "active": 1159,
-    "manifest": 4175,
+    "manifest": 4177,
     "motion-css": 2280,
     "waapi": 1135,
     "animejs": 14221,
@@ -29,9 +29,9 @@
     "scope": 1077
   },
   "adapters": {
-    "react": 4458,
-    "angular": 3581,
-    "svelte": 2337
+    "react": 3826,
+    "angular": 2942,
+    "svelte": 1837
   },
   "treeShaking": {
     "rollup": {
@@ -39,41 +39,41 @@
       "RUNTIME_KEY": 867,
       "resolveCurve": 3695,
       "defineMotion": 10384,
-      "attach": 42677,
-      "motion": 35740,
-      "connectMotion": 53992
+      "attach": 43783,
+      "motion": 35878,
+      "connectMotion": 54760
     },
     "rolldown": {
       "bare": 2876,
       "RUNTIME_KEY": 2892,
       "resolveCurve": 6118,
-      "defineMotion": 10763,
-      "attach": 44835,
-      "motion": 38252,
-      "connectMotion": 55949
+      "defineMotion": 10773,
+      "attach": 46153,
+      "motion": 38496,
+      "connectMotion": 56766
     },
     "webpack": {
       "bare": 1935,
       "RUNTIME_KEY": 1954,
       "resolveCurve": 5420,
       "defineMotion": 11307,
-      "attach": 50811,
-      "motion": 44105,
-      "connectMotion": 63520
+      "attach": 52285,
+      "motion": 44330,
+      "connectMotion": 64540
     },
     "esbuild": {
-      "bare": 34657,
-      "RUNTIME_KEY": 34673,
-      "resolveCurve": 34678,
-      "defineMotion": 34845,
-      "attach": 49306,
-      "motion": 39762,
-      "connectMotion": 56375
+      "bare": 36305,
+      "RUNTIME_KEY": 36322,
+      "resolveCurve": 36314,
+      "defineMotion": 36488,
+      "attach": 50696,
+      "motion": 41098,
+      "connectMotion": 57391
     }
   },
   "plainPage": {
-    "requests": 120,
-    "bytes": 300547,
-    "gzipBytes": 120877
+    "requests": 121,
+    "bytes": 303032,
+    "gzipBytes": 121987
   }
 }
