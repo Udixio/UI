@@ -22,7 +22,6 @@ import { getMotion, motion } from './bind.js';
 import { bindAttachment } from './attachment.js';
 import { failedNamesOf } from './attachment-failures.js';
 import { cancelledHandle } from './compose.js';
-import { parallax } from './presets.js';
 import { claimsOf } from './claims.js';
 import { animateStyle } from './animate.js';
 import { defineMotion, type MotionSource } from './define-motion.js';
@@ -199,6 +198,13 @@ defineTrigger('attach-shape', {
 });
 
 // The motions of this file.
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const parallax = defineMotion('parallax', {
+  verb: 'scrub',
+  keyframes: [{ y: 48 }, { y: -48 }],
+  range: 'cross',
+});
+
 defineMotion('attach-lift', { keyframes: { scale: 1.1 } });
 defineMotion('attach-pulse', { keyframes: [{ opacity: 0.2 }, { opacity: 1 }] });
 defineMotion('attach-slide', { keyframes: [{ scale: 1 }, { scale: 2 }] });

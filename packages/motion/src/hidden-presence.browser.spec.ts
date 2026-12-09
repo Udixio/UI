@@ -2,10 +2,12 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { getMotion, motionWhenDefined } from './bind.js';
 import { defineMotion } from './define-motion.js';
 import { releaseHiddenHold, setPresentByHidden } from './hidden-presence.js';
-import { fade } from './presets.js';
 
 // The path of the framework adapters: an element that stays in the DOM, whose `present` they turn into `hidden`.
-defineMotion('hidden-fade', fade.spec);
+defineMotion('hidden-fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
 
 let root: HTMLElement;
 
