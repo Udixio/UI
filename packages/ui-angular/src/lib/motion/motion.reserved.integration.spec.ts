@@ -177,7 +177,7 @@ describe('a Udixio host with no box to give (step E)', () => {
 
 @Component({
   standalone: true,
-  imports: [ContextMenu, MenuItem, Motion],
+  imports: [ContextMenu, MenuItem, SideSheet, Motion],
   template: `
     <div data-testid="presence" udxPresence="fade">Panel</div>
     <div data-testid="press" udxPress="press">Panel</div>
@@ -185,6 +185,13 @@ describe('a Udixio host with no box to give (step E)', () => {
       <button contextMenuTrigger type="button">Doc</button>
       <udx-menu-item label="Rename" />
     </udx-context-menu>
+    <udx-side-sheet
+      data-testid="modal"
+      udxPresence="fade"
+      variant="modal"
+      title="Filters"
+      >Body</udx-side-sheet
+    >
   `,
 })
 class ServerMarks {}
@@ -226,6 +233,8 @@ describe('the presence mark, as the server writes it', () => {
     const written = marksWritten(() => fixture.detectChanges(), root);
     expect(written).not.toContain(root.querySelector('[data-testid="press"]'));
     expect(written).not.toContain(root.querySelector('udx-context-menu'));
+    // Its box is a host binding (`data-motion-box`), applied after the directive's ngOnInit.
+    expect(written).not.toContain(root.querySelector('[data-testid="modal"]'));
     fixture.destroy();
   });
 });

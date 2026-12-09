@@ -10,6 +10,7 @@ import {
   output,
   untracked,
   type AnimationCallbackEvent,
+  type AfterViewInit,
   type OnDestroy,
   type OnInit,
 } from '@angular/core';
@@ -195,7 +196,7 @@ const hasTriggers = (triggers: Attached): boolean =>
     '(motion-end)': 'onMotionEnd($event)',
   },
 })
-export class Motion implements OnInit, OnDestroy {
+export class Motion implements OnInit, AfterViewInit, OnDestroy {
   /**
    * Whether the element is present. The element stays in the DOM: `false` plays its exit, the element staying displayed
    * until the exit has finished, then `hidden` hides it; `true` removes `hidden` and plays its entry. An element absent
@@ -337,7 +338,18 @@ export class Motion implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     const element = this.host.nativeElement;
-    // Rendered on the server, a present element that gives a box is marked at rest, so that the browser binds its presence settled.
+    // An absent element is hidden from its first render, the server's included: it stays in the DOM, and plays no exit.
+    if (!this.present() && !element.hasAttribute('hidden'))
+      element.setAttribute('hidden', '');
+  }
+
+  /**
+   * Rendered on the server, a present element that gives a box is marked at rest, so that the browser binds its presence settled. It
+   * is decided here, not in `ngOnInit`: a host whose box is a host binding (a modal `udx-side-sheet`) has its `data-motion-box` only
+   * once the host bindings of its element are applied, which is before this hook.
+   */
+  ngAfterViewInit(): void {
+    const element = this.host.nativeElement;
     if (
       isPlatformServer(this.platformId) &&
       this.present() &&
@@ -345,9 +357,6 @@ export class Motion implements OnInit, OnDestroy {
       givesBox(element)
     )
       element.setAttribute('data-motion-phase', 'rest');
-    // An absent element is hidden from its first render, the server's included: it stays in the DOM, and plays no exit.
-    if (!this.present() && !element.hasAttribute('hidden'))
-      element.setAttribute('hidden', '');
   }
 
   /**
