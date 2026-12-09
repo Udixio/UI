@@ -571,8 +571,10 @@ const GIF =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const PICTURE_STYLE = 'display:block;width:200px;height:120px';
 const PICTURE = '<img alt="" src="' + GIF + '" style="' + PICTURE_STYLE + '">';
-const IMAGE = (width: number, height: number) =>
-  '<img alt="" src="' +
+const IMAGE = (width: number, height: number, alt = '') =>
+  '<img alt="' +
+  alt +
+  '" src="' +
   GIF +
   '" style="display:block;width:' +
   width +
@@ -826,7 +828,10 @@ it('a small card alone is the largest view of the first screen, and takes less t
 });
 
 it('a picture of 600 by 500 pixels is the largest of the first screen, and takes more than 15% of it', async () => {
-  assert.equal(await firstScreenViewOf(IMAGE(600, 500)), null);
+  assert.equal(
+    await firstScreenViewOf(IMAGE(600, 500, 'a photograph of a valley')),
+    null,
+  );
 });
 
 it('a url() background image that covers two thirds of the first screen is a picture of it', async () => {
@@ -853,6 +858,54 @@ it('a card inside a large framed panel is part of the panel, which is the larges
     ),
     null,
   );
+});
+
+// The line of the small card that these tests place under a decoration: the first section's view, a card of 260 pixels.
+const SMALL_CARD_LINE =
+  /^first screen: the largest view or picture \(div\.view, section 1\) takes \d+% of it, under 15%$/;
+// A band of decoration across the first screen: an svg of the page's width and 500 pixels high, at its top.
+const BAND_SVG = (attributes: string) =>
+  '<svg' +
+  attributes +
+  ' width="1200" height="500" style="position:absolute;left:0;top:0"><rect width="1200" height="500" fill="#dde"/></svg>';
+
+it('an aria-hidden band is decorative: it is no picture of the first screen, and the small card under it is the largest view', async () => {
+  const finding = await firstScreenViewOf(
+    '<div aria-hidden="true">' + BAND_SVG('') + '</div>' + CARD(),
+  );
+  assert.match(finding?.message ?? '', SMALL_CARD_LINE);
+});
+
+it('a picture with a text alternative is no decoration: a large one is the largest picture of the first screen, and no card is named', async () => {
+  assert.equal(
+    await firstScreenViewOf(
+      IMAGE(600, 500, 'a photograph of a valley') + CARD(),
+    ),
+    null,
+  );
+});
+
+it('an img with an empty alt is decorative: it is no candidate, and the small card under it is the largest view', async () => {
+  const finding = await firstScreenViewOf(IMAGE(600, 500) + CARD());
+  assert.match(finding?.message ?? '', SMALL_CARD_LINE);
+});
+
+it('a picture with a presentation or a none role is decorative too', async () => {
+  for (const role of ['presentation', 'none']) {
+    const finding = await firstScreenViewOf(
+      BAND_SVG(' role="' + role + '"') + CARD(),
+    );
+    assert.match(finding?.message ?? '', SMALL_CARD_LINE);
+  }
+});
+
+it('a view is read whatever its ARIA: a card hidden from assistive technology is still the largest view', async () => {
+  const finding = await firstScreenViewOf(
+    '<section><div class="view" aria-hidden="true" style="width:260px">' +
+      CARD_LABELS +
+      '</div></section>',
+  );
+  assert.match(finding?.message ?? '', SMALL_CARD_LINE);
 });
 
 it('nothing that begins below the first screen is in it', async () => {

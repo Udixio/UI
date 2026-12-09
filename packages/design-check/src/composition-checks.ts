@@ -892,7 +892,8 @@ export function inspectComposition({
 
   // ----- The shapes of the first screen, for first-screen-view (see firstScreenViewFinding): the outermost views of the page and
   // its pictures of at least pictureMinSide on both sides, each with its box, of those that meet the first screen, from the top
-  // of the page to the bottom of the viewport.
+  // of the page to the bottom of the viewport. A picture the page declares decorative is no candidate (probe.declaredDecorative):
+  // a view is one whatever its ARIA.
   if (firstScreenShapes) {
     const shapeOf = (element: Element): ScreenShape | null => {
       const box = element.getBoundingClientRect();
@@ -910,7 +911,8 @@ export function inspectComposition({
     };
     const pictureElements = [...root.querySelectorAll('*')].filter(
       (element) => {
-        if (!isPicture(element)) return false;
+        if (!isPicture(element) || probe.declaredDecorative(element))
+          return false;
         const box = element.getBoundingClientRect();
         return box.width >= pictureMinSide && box.height >= pictureMinSide;
       },

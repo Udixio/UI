@@ -265,6 +265,8 @@ export interface PageProbe {
   describe(element: Element): string;
   scopeRoot(spec: ScopeSpec): Element | null;
   sectionOf(element: Element): number | null;
+  /** Whether the page declares an element decorative: see declaredDecorative in installProbe. */
+  declaredDecorative(element: Element): boolean;
   sections(scopeSpec: ScopeSpec): SectionInfo[];
   pageSize(): PageSize;
   controls(scopeSpec: ScopeSpec): ControlsReport;
@@ -1180,6 +1182,15 @@ export function installProbe({
     'a, button, input:not([type="hidden"]), select, textarea, [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="textbox"], [role="searchbox"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="menuitem"], [role="tab"]';
   const inAriaHidden = (element: Element): boolean =>
     element.closest('[aria-hidden="true"]') !== null;
+  // Whether the page declares an element decorative, so that a visitor is not shown it: the element is, or is inside, an
+  // aria-hidden="true" element; or it has a presentation or a none role; or it is an img with an empty alt attribute. This is
+  // the one rule of the page's declared decoration: first-screen-view leaves such a picture out (inspectComposition). A view
+  // is read whatever its ARIA, so the rule is not for views.
+  const declaredDecorative = (element: Element): boolean =>
+    inAriaHidden(element) ||
+    element.matches('[role="presentation"], [role="none"]') ||
+    (element instanceof HTMLImageElement && element.getAttribute('alt') === '');
+  probe.declaredDecorative = declaredDecorative;
   // Which element an element is, as a second load can tell it: its tag, the start of its text, and what it holds, in it or below
   // it: an image that is not in an aria-hidden subtree, and a control. Whether it is in an aria-hidden subtree tells decoration
   // apart. The class attribute is left out: a reveal changes it.

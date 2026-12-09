@@ -2436,6 +2436,23 @@ describe('probe reads the largest view or picture of the first screen at a deskt
   );
 
   it(
+    'names the card under an aria-hidden band at a desktop width: the decoration is no picture of the first screen',
+    async () => {
+      const { stdout } = await probe(
+        TEXT_FIRST_SCREEN.replace(
+          '<main>',
+          '<main><div aria-hidden="true" style="height:320px"><svg width="100%" height="320" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="#dde"/></svg></div>',
+        ),
+        ['--width', '1440'],
+      );
+      expect(stdout).toMatch(
+        /^WARN first-screen-view-small first screen: the largest view or picture \(div\.card, section 1\) takes \d+% of it, under 15%$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'raises no first-screen-view-small for a --section, nor at a phone width',
     async () => {
       const section = await probe(TEXT_FIRST_SCREEN, [
