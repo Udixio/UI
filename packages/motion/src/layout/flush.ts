@@ -6,7 +6,7 @@ import {
   type Box,
   type OwnTransform,
 } from '../flip.js';
-import { motionDisabledIn, motionScaleIn } from '../play.js';
+import { motionDisabledIn, motionScaleIn } from '../motion-style.js';
 import type { ContentPlan, Stretch } from '../project.js';
 import { waapiProvider } from '../providers/waapi.js';
 import type { MotionRuntime } from '../runtime.js';

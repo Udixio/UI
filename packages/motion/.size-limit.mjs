@@ -6,8 +6,7 @@
 // one: a sum counts the code the files share once per file, and grows with the number of modules the build writes.
 //
 // - `core`: the main entry, bundled as a page loads it, with the lazy entries left out. The engine is in it (spec §3.1).
-// - `engine`: the engine entry, `@udixio/motion/engine`, bundled as the core is: the same lazy entries left out.
-// - `states`, `drivers`, `axis-split`, `continuous` and `scope`: what each adds to a page that has the core. Their entry is
+// - `states`, `drivers`, `axis-split` and `scope`: what each adds to a page that has the core. Their entry is
 //   bundled with the files the core loads left out, so the figure is what the entry brings with it.
 // - `attributes` and the other lazy entries below it: bundled alone, as a page loads them, with the other lazy entries left out.
 //   Their figure counts the shared code they import, so the figures of entries that share code overlap.
@@ -28,7 +27,6 @@ export const LAZY_ENTRIES = [
   './sequence-entry.js',
   './gesture-entry.js',
   './text-entry.js',
-  './continuous-entry.js',
   './state-entry.js',
   './driver-entry.js',
   './attributes-entry.js',
@@ -67,13 +65,6 @@ export default [
   {
     name: 'core',
     path: 'dist/index.js',
-    import: '*',
-    gzip: true,
-    ignore: LAZY_ENTRIES,
-  },
-  {
-    name: 'engine',
-    path: 'dist/engine-entry.js',
     import: '*',
     gzip: true,
     ignore: LAZY_ENTRIES,
@@ -173,14 +164,6 @@ export default [
     import: '*',
     gzip: true,
     ignore: leftOut('animate-entry'),
-  },
-  {
-    name: 'continuous',
-    path: 'dist/continuous-entry.js',
-    import: '*',
-    gzip: true,
-    ignore: leftOut('continuous-entry'),
-    modifyEsbuildConfig: leavingOut(coreFiles),
   },
   {
     name: 'presets',

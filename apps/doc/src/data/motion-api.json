@@ -6,9 +6,6 @@
       "entry": "@udixio/motion",
       "source": "packages/motion/src/index.ts",
       "exports": [
-        "amplitudeOf",
-        "applyFrame",
-        "applyRestingFrame",
         "assertMotionName",
         "attach",
         "Attached",
@@ -42,8 +39,6 @@
         "ConnectOptions",
         "contentKeyOf",
         "ContentPlan",
-        "ContinuousApi",
-        "continuousModule",
         "Contract",
         "CurveTiming",
         "deferredHandle",
@@ -54,7 +49,6 @@
         "defineShared",
         "defineTokens",
         "defineTrigger",
-        "distanceScaleOf",
         "DrivenClaim",
         "DriversApi",
         "driversModule",
@@ -95,7 +89,6 @@
         "Live",
         "loadAttributes",
         "loadAxisSplit",
-        "loadContinuous",
         "loadDrivers",
         "loadGestures",
         "loadLayoutEngine",
@@ -139,14 +132,10 @@
         "onTriggerDefined",
         "onValueDefined",
         "OwnTransform",
-        "paintFrame",
         "pinOutOfFlow",
         "PlayedAnimations",
         "PlayedClaim",
-        "playFrames",
-        "playMotion",
         "PointerOptions",
-        "prepareDraw",
         "presenceMarkTaking",
         "PresenceMarkTaking",
         "PresenceOptions",
@@ -165,9 +154,7 @@
         "ReducedPlan",
         "ReducedRender",
         "registerBuiltInTrigger",
-        "releaseFrame",
         "releaseHiddenHold",
-        "releaseOwned",
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
         "reserveMotion",
@@ -181,8 +168,6 @@
         "resolveTrigger",
         "resolveValue",
         "resolveWaapiTiming",
-        "restingFields",
-        "restoreDraw",
         "restoreTargetOf",
         "retainMotionRuntime",
         "RUNTIME_KEY",
@@ -442,14 +427,9 @@
       "entry": "@udixio/motion/text",
       "source": "packages/motion/src/text-entry.ts",
       "exports": [
-        "applySplitFrame",
         "getSplit",
-        "playSplit",
-        "revertSplit",
         "SplitBy",
-        "splitPieces",
         "splitText",
-        "textRanks",
         "TextSplit"
       ]
     },
@@ -483,16 +463,6 @@
         "staggerStep",
         "StyleKeyframe",
         "Timing"
-      ]
-    },
-    {
-      "entry": "@udixio/motion/continuous",
-      "source": "packages/motion/src/continuous-entry.ts",
-      "exports": [
-        "rangeOf",
-        "ScrollRangeToken",
-        "startScrub",
-        "supportsViewTimeline"
       ]
     },
     {
@@ -557,53 +527,6 @@
         "ViewOffset",
         "viewProgress",
         "viewRangeText"
-      ]
-    },
-    {
-      "entry": "@udixio/motion/engine",
-      "source": "packages/motion/src/engine-entry.ts",
-      "exports": [
-        "attachedViewsOf",
-        "AXIS_PROPERTIES",
-        "AxisChannel",
-        "AxisProperty",
-        "BUILT_IN_FACTS",
-        "channelsOf",
-        "ChannelTop",
-        "CLAIM_LEVELS",
-        "claimsOf",
-        "compareClaims",
-        "DEFINED_TRIGGER_FACTS",
-        "definedTriggers",
-        "defineTrigger",
-        "dispatchMotionEnd",
-        "dispatchMotionStart",
-        "DRIVER_TIMING",
-        "EXIT_SPRING",
-        "handBackAim",
-        "holdKeyframe",
-        "NEUTRAL_AXIS_BASE",
-        "onTriggerDefined",
-        "parseAxisBase",
-        "planTiming",
-        "playPlan",
-        "presenceTrigger",
-        "propertyOf",
-        "readAxisBase",
-        "readMotion",
-        "reducedPlan",
-        "registerBuiltInBinder",
-        "registerBuiltInTrigger",
-        "RESERVED_TRIGGER_PREFIXES",
-        "RESERVED_TRIGGER_WORDS",
-        "resolveTrigger",
-        "setStateTween",
-        "settleClaims",
-        "SPATIAL_PROPERTIES",
-        "SplitProperty",
-        "springEasing",
-        "stateTween",
-        "toWaapiKeyframes"
       ]
     },
     {
@@ -763,7 +686,6 @@
             "api-resolveSpring",
             "api-resolveCurve",
             "api-springParams",
-            "api-springEasing",
             "api-schemeOf",
             "api-SpringRef",
             "api-SpringToken",
@@ -871,7 +793,6 @@
         {
           "title": "Built-in triggers",
           "symbols": [
-            "api-presenceTrigger",
             "api-hoverTrigger",
             "api-pressTrigger",
             "api-PressOptions",
@@ -891,7 +812,6 @@
             "api-ScrollCommon",
             "api-ScrollOptions",
             "api-ViewRangeName",
-            "api-registerBuiltInBinder",
             "api-PresenceRuntime",
             "api-PresenceOptions",
             "api-PresencePhase",
@@ -937,7 +857,6 @@
         {
           "title": "Claims registry",
           "symbols": [
-            "api-CLAIM_LEVELS",
             "api-ClaimSource",
             "api-ClaimListeners",
             "api-ClaimView",
@@ -947,10 +866,7 @@
             "api-PlayedClaim",
             "api-DrivenClaim",
             "api-claimsOf",
-            "api-compareClaims",
-            "api-HandBackAim",
-            "api-handBackAim",
-            "api-settleClaims"
+            "api-HandBackAim"
           ]
         },
         {
@@ -1047,18 +963,8 @@
           "title": "Frames (for adapters and engines)",
           "symbols": [
             "api-VisualFrame",
-            "api-playMotion",
-            "api-playFrames",
             "api-splitFrames",
-            "api-applyFrame",
-            "api-paintFrame",
-            "api-releaseFrame",
-            "api-applyRestingFrame",
-            "api-releaseOwned",
-            "api-restingFields",
-            "api-resolveWaapiTiming",
-            "api-distanceScaleOf",
-            "api-amplitudeOf"
+            "api-resolveWaapiTiming"
           ]
         }
       ]
@@ -1234,11 +1140,6 @@
             "api-getSplit",
             "api-SplitBy",
             "api-TextSplit",
-            "api-playSplit",
-            "api-applySplitFrame",
-            "api-revertSplit",
-            "api-splitPieces",
-            "api-textRanks",
             "api-loadText",
             "api-textModule",
             "api-TextApi"
@@ -1248,9 +1149,7 @@
           "title": "SVG",
           "symbols": [
             "api-morph",
-            "api-MorphOptions",
-            "api-prepareDraw",
-            "api-restoreDraw"
+            "api-MorphOptions"
           ]
         }
       ]
@@ -1265,14 +1164,7 @@
           "symbols": [
             "api-watchView",
             "api-viewedBox",
-            "api-ViewAxis",
-            "api-startScrub",
-            "api-supportsViewTimeline",
-            "api-rangeOf",
-            "api-ScrollRangeToken",
-            "api-loadContinuous",
-            "api-continuousModule",
-            "api-ContinuousApi"
+            "api-ViewAxis"
           ]
         }
       ]
@@ -1301,8 +1193,7 @@
             "api-ReducedForm",
             "api-ReducedCause",
             "api-ReducedPlan",
-            "api-readReducedWord",
-            "api-reducedPlan"
+            "api-readReducedWord"
           ]
         }
       ]
@@ -1379,23 +1270,16 @@
           "title": "Keyframes",
           "symbols": [
             "api-Channel",
-            "api-channelsOf",
-            "api-propertyOf",
             "api-readKeyframes",
             "api-endFrameOf",
             "api-MotionFrames",
-            "api-isMotionFrames",
-            "api-toWaapiKeyframes",
-            "api-SPATIAL_PROPERTIES"
+            "api-isMotionFrames"
           ]
         },
         {
           "title": "Axis base",
           "symbols": [
-            "api-AxisBase",
-            "api-NEUTRAL_AXIS_BASE",
-            "api-parseAxisBase",
-            "api-readAxisBase"
+            "api-AxisBase"
           ]
         },
         {
@@ -1404,18 +1288,13 @@
             "api-Contract",
             "api-TimingGroup",
             "api-TimingPlan",
-            "api-planTiming",
-            "api-waapiSupport",
-            "api-DRIVER_TIMING",
-            "api-EXIT_SPRING"
+            "api-waapiSupport"
           ]
         },
         {
           "title": "Player and events",
           "symbols": [
-            "api-playPlan",
             "api-PlayedAnimations",
-            "api-holdKeyframe",
             "api-StateTween",
             "api-setStateTween",
             "api-stateTween",
@@ -1423,9 +1302,7 @@
             "api-MotionStartDetail",
             "api-MotionStartEvent",
             "api-MotionEndDetail",
-            "api-MotionEndEvent",
-            "api-dispatchMotionStart",
-            "api-dispatchMotionEnd"
+            "api-MotionEndEvent"
           ]
         },
         {
@@ -2217,45 +2094,6 @@
       "need": "/motion/loop",
       "tier": "advanced"
     },
-    "api-amplitudeOf": {
-      "id": "api-amplitudeOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "amplitudeOf",
-      "source": "packages/motion/src/amplitude.ts",
-      "kind": "function",
-      "signatures": [
-        "amplitudeOf(frame: NumericVisualFrame, amplitude: number): NumericVisualFrame"
-      ],
-      "params": [
-        {
-          "name": "frame",
-          "type": "NumericVisualFrame",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "amplitude",
-          "type": "number",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "NumericVisualFrame",
-        "description": ""
-      },
-      "description": "The keyframe at `amplitude` of its distance: `x`, `y` and `rotate` are multiplied by it, and a scale keeps its distance\nfrom 1 (a scale of 2 at an amplitude of 0.5 is 1.5). The other fields are not distances and are kept: an opacity, a\ndrawn shape, a position along a path.\n\nNo longer called; removed at the end of step 5/8.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-animateStyle": {
       "id": "api-animateStyle",
       "package": "@udixio/motion",
@@ -2423,151 +2261,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-applyFrame": {
-      "id": "api-applyFrame",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "applyFrame",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "applyFrame(target: MotionElement, frame: VisualFrame): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "frame",
-          "type": "VisualFrame",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Write the visual fields of a frame inline. Never writes `transform`. A fully drawn shape keeps no dash inline. A\nframe that is the state at rest goes through `applyRestingFrame`, which releases its neutral fields.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-applyRestingFrame": {
-      "id": "api-applyRestingFrame",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "applyRestingFrame",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "applyRestingFrame(target: MotionElement, frame: VisualFrame, owner?: DrawOwner): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "frame",
-          "type": "VisualFrame",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "owner",
-          "type": "DrawOwner",
-          "optional": true,
-          "default": "'external'",
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Write a frame that is a state at rest (not a motion in progress), for `owner`: its neutral fields go back to the stylesheet.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-applySplitFrame": {
-      "id": "api-applySplitFrame",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/text"
-      ],
-      "name": "applySplitFrame",
-      "source": "packages/motion/src/split-play.ts",
-      "kind": "function",
-      "signatures": [
-        "applySplitFrame(target: MotionElement, spec: Splitting, runtime: MotionRuntime, frame: VisualFrame, resting?: boolean): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "spec",
-          "type": "Splitting",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "runtime",
-          "type": "MotionRuntime",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "frame",
-          "type": "VisualFrame",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "resting",
-          "type": "boolean",
-          "optional": true,
-          "default": "false",
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Write a frame on each piece of the text of an element, or on the element itself when its text does not split. A resting\nframe releases its neutral fields on each of them (`applyRestingFrame`).",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/text",
-      "tier": "advanced"
-    },
     "api-assertMotionName": {
       "id": "api-assertMotionName",
       "package": "@udixio/motion",
@@ -2723,8 +2416,7 @@
       "id": "api-attachedViewsOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "attachedViewsOf",
       "source": "packages/motion/src/attached-views.ts",
@@ -2988,7 +2680,6 @@
       "id": "api-AXIS_PROPERTIES",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine",
         "@udixio/motion/axis-split"
       ],
       "name": "AXIS_PROPERTIES",
@@ -3078,7 +2769,6 @@
       "id": "api-AxisChannel",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine",
         "@udixio/motion/axis-split"
       ],
       "name": "AxisChannel",
@@ -3176,7 +2866,6 @@
       "id": "api-AxisProperty",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine",
         "@udixio/motion/axis-split"
       ],
       "name": "AxisProperty",
@@ -3526,8 +3215,7 @@
       "id": "api-BUILT_IN_FACTS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "BUILT_IN_FACTS",
       "source": "packages/motion/src/built-in-triggers.ts",
@@ -3689,43 +3377,10 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-channelsOf": {
-      "id": "api-channelsOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "channelsOf",
-      "source": "packages/motion/src/keyframes.ts",
-      "kind": "function",
-      "signatures": [
-        "channelsOf(frames: readonly StyleKeyframe[]): ReadonlySet<Channel>"
-      ],
-      "params": [
-        {
-          "name": "frames",
-          "type": "readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "ReadonlySet<Channel>",
-        "description": ""
-      },
-      "description": "The channels a set of frames writes.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-ChannelTop": {
       "id": "api-ChannelTop",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine",
         "@udixio/motion/axis-split"
       ],
       "name": "ChannelTop",
@@ -3756,26 +3411,6 @@
       "tags": {},
       "examples": [],
       "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-CLAIM_LEVELS": {
-      "id": "api-CLAIM_LEVELS",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "CLAIM_LEVELS",
-      "source": "packages/motion/src/built-in-triggers.ts",
-      "kind": "constant",
-      "signatures": [
-        "const CLAIM_LEVELS: { readonly kept: 2; readonly driver: 3; readonly state: 4; readonly hover: 5; readonly focus: 6; readonly press: 7; readonly event: 8; readonly presence: 9; }"
-      ],
-      "type": "{ readonly kept: 2; readonly driver: 3; readonly state: 4; readonly hover: 5; readonly focus: 6; readonly press: 7; readonly event: 8; readonly presence: 9; }",
-      "description": "The level of each kind of claim on a channel (spec §3.4). On one channel the higher level is the one seen; at one level, the\nclaim that started, or was attached, later.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -3942,8 +3577,7 @@
       "id": "api-claimsOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "claimsOf",
       "source": "packages/motion/src/claims/registry.ts",
@@ -4095,45 +3729,6 @@
         }
       ],
       "description": "A claim as the registry lists it: once for each channel it writes.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-compareClaims": {
-      "id": "api-compareClaims",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "compareClaims",
-      "source": "packages/motion/src/claims/order.ts",
-      "kind": "function",
-      "signatures": [
-        "compareClaims(a: ClaimEntry, b: ClaimEntry): number"
-      ],
-      "params": [
-        {
-          "name": "a",
-          "type": "ClaimEntry",
-          "optional": false,
-          "default": null,
-          "description": "A claim."
-        },
-        {
-          "name": "b",
-          "type": "ClaimEntry",
-          "optional": false,
-          "default": null,
-          "description": "Another claim."
-        }
-      ],
-      "returns": {
-        "type": "number",
-        "description": "The difference of their places, positive when `a` is above."
-      },
-      "description": "Compares two claims: positive when `a` is above `b`. The level decides, then the rank, then the later start.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -4443,68 +4038,6 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
-    "api-ContinuousApi": {
-      "id": "api-ContinuousApi",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "ContinuousApi",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "type",
-      "signatures": [
-        "type ContinuousApi = { … }"
-      ],
-      "type": "{ … }",
-      "members": [
-        {
-          "name": "createScrubBinding",
-          "type": "typeof createScrubBinding",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "createLoopBinding",
-          "type": "typeof createLoopBinding",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "description": "The functions that bind a scrub and a loop, as the continuous module provides them once it has evaluated in this copy of the package.",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
-      "tier": "advanced"
-    },
-    "api-continuousModule": {
-      "id": "api-continuousModule",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "continuousModule",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "function",
-      "signatures": [
-        "continuousModule(): ContinuousApi | undefined"
-      ],
-      "params": [],
-      "returns": {
-        "type": "ContinuousApi | undefined",
-        "description": ""
-      },
-      "description": "The functions that bind a scrub and a loop, once the continuous module has evaluated in this copy of the package.",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
-      "tier": "advanced"
-    },
     "api-Contract": {
       "id": "api-Contract",
       "package": "@udixio/motion",
@@ -4734,8 +4267,7 @@
       "id": "api-DEFINED_TRIGGER_FACTS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "DEFINED_TRIGGER_FACTS",
       "source": "packages/motion/src/trigger.ts",
@@ -4779,8 +4311,7 @@
       "id": "api-definedTriggers",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "definedTriggers",
       "source": "packages/motion/src/trigger.ts",
@@ -4997,8 +4528,7 @@
       "id": "api-defineTrigger",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "defineTrigger",
       "source": "packages/motion/src/trigger.ts",
@@ -5091,123 +4621,6 @@
       "group": "define",
       "need": "/motion/emphasis",
       "tier": "essential"
-    },
-    "api-dispatchMotionEnd": {
-      "id": "api-dispatchMotionEnd",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "dispatchMotionEnd",
-      "source": "packages/motion/src/events.ts",
-      "kind": "function",
-      "signatures": [
-        "dispatchMotionEnd(element: Element, detail: MotionEndDetail): void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element that moved."
-        },
-        {
-          "name": "detail",
-          "type": "MotionEndDetail",
-          "optional": false,
-          "default": null,
-          "description": "The detail of the start, and the outcome."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Dispatches `motion-end` on the element. It does not bubble, it is not cancelable, and its detail is passed as it is.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-dispatchMotionStart": {
-      "id": "api-dispatchMotionStart",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "dispatchMotionStart",
-      "source": "packages/motion/src/events.ts",
-      "kind": "function",
-      "signatures": [
-        "dispatchMotionStart(element: Element, detail: MotionStartDetail): void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element that moves."
-        },
-        {
-          "name": "detail",
-          "type": "MotionStartDetail",
-          "optional": false,
-          "default": null,
-          "description": "The trigger, the phase and whether the motion is reduced."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Dispatches `motion-start` on the element. It does not bubble, it is not cancelable, and its detail is passed as it is.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-distanceScaleOf": {
-      "id": "api-distanceScaleOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "distanceScaleOf",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "distanceScaleOf(target: MotionElement, reduced: boolean): number"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "reduced",
-          "type": "boolean",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "number",
-        "description": ""
-      },
-      "description": "The amplitude of the distances a motion plays on `target`: its motion scale, or 1 where no distance moves, which is under\nreduced motion (`reduced`) and under `--udx-motion: none`.\n\nNo longer called; removed at the end of step 5/8.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": "/motion/tokens",
-      "tier": "advanced"
     },
     "api-documentScrollPosition": {
       "id": "api-documentScrollPosition",
@@ -5337,26 +4750,6 @@
       "tags": {},
       "examples": [],
       "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-DRIVER_TIMING": {
-      "id": "api-DRIVER_TIMING",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "DRIVER_TIMING",
-      "source": "packages/motion/src/timing-plan.ts",
-      "kind": "constant",
-      "signatures": [
-        "const DRIVER_TIMING: CurveTiming"
-      ],
-      "type": "CurveTiming",
-      "description": "The seeking length of a driver's animation: at step 3/8, only the scroll animation's (loop's timing comes at its step).",
-      "tags": {},
-      "examples": [],
-      "group": "model",
       "need": null,
       "tier": "advanced"
     },
@@ -5669,26 +5062,6 @@
       "tags": {},
       "examples": [],
       "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-EXIT_SPRING": {
-      "id": "api-EXIT_SPRING",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "EXIT_SPRING",
-      "source": "packages/motion/src/timing-plan.ts",
-      "kind": "constant",
-      "signatures": [
-        "const EXIT_SPRING: SpringRef"
-      ],
-      "type": "SpringRef",
-      "description": "The spring of every property of an exit, so that nothing overshoots while it leaves.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
       "need": null,
       "tier": "advanced"
     },
@@ -6439,38 +5812,6 @@
       "need": "/motion/presets",
       "tier": "essential"
     },
-    "api-handBackAim": {
-      "id": "api-handBackAim",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "handBackAim",
-      "source": "packages/motion/src/claims/order.ts",
-      "kind": "function",
-      "signatures": [
-        "handBackAim(under: readonly { level: number; runs: boolean }[]): HandBackAim"
-      ],
-      "params": [
-        {
-          "name": "under",
-          "type": "readonly { level: number; runs: boolean }[]",
-          "optional": false,
-          "default": null,
-          "description": "The claims under the stopping one, in any order."
-        }
-      ],
-      "returns": {
-        "type": "HandBackAim",
-        "description": "What the return aims at."
-      },
-      "description": "The aim of a hand-back: what the highest claim under the stopping one is. `runs` marks an animation the registry does not own\n(a driver, a legacy loop), which keeps running under the return. At one level, what runs is the higher: the aim does not depend\non the order of the claims.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-HandBackAim": {
       "id": "api-HandBackAim",
       "package": "@udixio/motion",
@@ -6642,52 +5983,6 @@
       "tags": {},
       "examples": [],
       "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-holdKeyframe": {
-      "id": "api-holdKeyframe",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "holdKeyframe",
-      "source": "packages/motion/src/player.ts",
-      "kind": "function",
-      "signatures": [
-        "holdKeyframe(element: MotionElement, keyframe: Keyframe, onLost?: () => void): { cancel(): void; readonly animation?: Animation }"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element to hold."
-        },
-        {
-          "name": "keyframe",
-          "type": "Keyframe",
-          "optional": false,
-          "default": null,
-          "description": "The WAAPI keyframe to hold, as `toWaapiKeyframes` writes it."
-        },
-        {
-          "name": "onLost",
-          "type": "() => void",
-          "optional": true,
-          "default": null,
-          "description": "Told when something other than `cancel` cancels the hold, such as a script of the page."
-        }
-      ],
-      "returns": {
-        "type": "{ cancel(): void; readonly animation?: Animation }",
-        "description": "What cancels the hold: its own `cancel` does not tell `onLost`. Its `animation` is the hold's animation, which gives\nits place in the composite order; a hold written inline, or one that writes nothing, has none."
-      },
-      "description": "Holds a keyframe on an element: one zero-duration animation that fills forwards and is persisted, so that the value stays, and\nno transition of the author replays from rest. The keyframe is written twice, identical, so that no keyframe is implicit: Chromium\ncomposes a single keyframe of `rotate` over a running `rotate` animation at a wrong value. Without `Element.prototype.animate`\nthe values are written inline, and `cancel` removes them.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
       "need": null,
       "tier": "advanced"
     },
@@ -7567,30 +6862,6 @@
       "examples": [],
       "group": "triggers",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-loadContinuous": {
-      "id": "api-loadContinuous",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "loadContinuous",
-      "source": "packages/motion/src/feature-loader.ts",
-      "kind": "function",
-      "signatures": [
-        "loadContinuous() => Promise<void>"
-      ],
-      "params": [],
-      "returns": {
-        "type": "Promise<void>",
-        "description": ""
-      },
-      "description": "Load the continuous module, once. A failed load rejects, and a later call tries again after a short wait\n(`LOAD_RETRY_MS`).",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
       "tier": "advanced"
     },
     "api-loadDrivers": {
@@ -9643,26 +8914,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-NEUTRAL_AXIS_BASE": {
-      "id": "api-NEUTRAL_AXIS_BASE",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "NEUTRAL_AXIS_BASE",
-      "source": "packages/motion/src/axis-base.ts",
-      "kind": "constant",
-      "signatures": [
-        "const NEUTRAL_AXIS_BASE: AxisBase"
-      ],
-      "type": "AxisBase",
-      "description": "The base of an element with no translate and no scale.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-Of": {
       "id": "api-Of",
       "package": "@udixio/motion",
@@ -9785,8 +9036,7 @@
       "id": "api-onTriggerDefined",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "onTriggerDefined",
       "source": "packages/motion/src/trigger.ts",
@@ -9901,52 +9151,6 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
-    "api-paintFrame": {
-      "id": "api-paintFrame",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "paintFrame",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "paintFrame(target: MotionElement, frame: VisualFrame, owner: DrawOwner): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "frame",
-          "type": "VisualFrame",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "owner",
-          "type": "DrawOwner",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Write a frame inline, for the motion of `owner`: a shape drawn to its end gives its draw back to the owner.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-parallax": {
       "id": "api-parallax",
       "package": "@udixio/motion",
@@ -9966,45 +9170,6 @@
       "group": "define",
       "need": "/motion/scrub",
       "tier": "essential"
-    },
-    "api-parseAxisBase": {
-      "id": "api-parseAxisBase",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "parseAxisBase",
-      "source": "packages/motion/src/axis-base.ts",
-      "kind": "function",
-      "signatures": [
-        "parseAxisBase(translate: string, scale: string): AxisBase"
-      ],
-      "params": [
-        {
-          "name": "translate",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "scale",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "AxisBase",
-        "description": ""
-      },
-      "description": "The axis base of a computed `translate` and `scale`: one value is the x (or the uniform scale), a missing axis is 0 (or 1),\nand `none` is neutral. Pure: it reads no element.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
     },
     "api-parseOwnTransform": {
       "id": "api-parseOwnTransform",
@@ -10205,111 +9370,6 @@
       "need": "/motion/lists",
       "tier": "advanced"
     },
-    "api-planTiming": {
-      "id": "api-planTiming",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "planTiming",
-      "source": "packages/motion/src/timing-plan.ts",
-      "kind": "function",
-      "signatures": [
-        "planTiming(frames: readonly StyleKeyframe[], request: { contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; /** How many times the play runs: a whole number above 0. Read for an event only. */ iterations?: number; /** Whether each iteration plays back and forth. Read for an event only. */ alternate?: boolean; scale: number; }): TimingPlan"
-      ],
-      "params": [
-        {
-          "name": "frames",
-          "type": "readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "request",
-          "type": "{ contract: Contract; exit?: boolean; timing?: Timing; timingBy?: Readonly<Record<string, Timing>>; delay?: number; /** How many times the play runs: a whole number above 0. Read for an event only. */ iterations?: number; /** Whether each iteration plays back and forth. Read for an event only. */ alternate?: boolean; scale: number; }",
-          "optional": false,
-          "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "contract",
-              "type": "Contract",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "exit",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "timing",
-              "type": "Timing",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "timingBy",
-              "type": "Readonly<Record<string, Timing>>",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "delay",
-              "type": "number",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "iterations",
-              "type": "number",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "How many times the play runs: a whole number above 0. Read for an event only."
-            },
-            {
-              "name": "alternate",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "Whether each iteration plays back and forth. Read for an event only."
-            },
-            {
-              "name": "scale",
-              "type": "number",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "TimingPlan",
-        "description": ""
-      },
-      "description": "The groups of a play: the channels grouped by the content of their timing. A channel takes the timing of its `timingBy`\nkey, else `timing`, else the spring of an exit (`EXIT_SPRING`), else the default spring of its kind: spatial properties take\nthe first spring of their contract, the others the second, and spatial channels are listed first. A driver has one linear\ngroup. The delay is multiplied by the scale; a driver has none. The repeat is an event's; a state's and a driver's runs once.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-PlayedAnimations": {
       "id": "api-PlayedAnimations",
       "package": "@udixio/motion",
@@ -10384,370 +9444,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-playFrames": {
-      "id": "api-playFrames",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "playFrames",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "playFrames(target: MotionElement, keyframes: VisualFrame[], options: { verb: ManifestVerb; timing: Timing; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean; }): MotionHandle | null"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "keyframes",
-          "type": "VisualFrame[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "options",
-          "type": "{ verb: ManifestVerb; timing: Timing; runtime: MotionRuntime; commit?: boolean; scheme?: MotionScheme; development?: boolean; }",
-          "optional": false,
-          "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "verb",
-              "type": "ManifestVerb",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "timing",
-              "type": "Timing",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "runtime",
-              "type": "MotionRuntime",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "commit",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "scheme",
-              "type": "MotionScheme",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "development",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "MotionHandle | null",
-        "description": ""
-      },
-      "description": "Play raw frames on `target` through the WAAPI provider. Returns null when nothing must or can\nanimate (reduced motion, `--udx-motion: none`, zero motion scale, no WAAPI, any failure):\nthe caller then leaves the element as it is.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-playMotion": {
-      "id": "api-playMotion",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "playMotion",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "playMotion(target: MotionElement, spec: Readonly<LegacySpec>, options: { direction: Direction; carry: boolean; runtime: MotionRuntime; scheme?: MotionScheme; development?: boolean; delay?: number; }): MotionHandle"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "spec",
-          "type": "Readonly<LegacySpec>",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "options",
-          "type": "{ direction: Direction; carry: boolean; runtime: MotionRuntime; scheme?: MotionScheme; development?: boolean; delay?: number; }",
-          "optional": false,
-          "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "direction",
-              "type": "Direction",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "carry",
-              "type": "boolean",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "runtime",
-              "type": "MotionRuntime",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "scheme",
-              "type": "MotionScheme",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "development",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "delay",
-              "type": "number",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "MotionHandle",
-        "description": ""
-      },
-      "description": "Play a validated motion spec on `target`. The returned handle never rejects its\n`finished`; on any failure the target is left in its destination state. `delay`\n(ms) postpones every group of the motion; reduced motion ignores it. A motion that\nends releases the neutral fields of its destination (`restingFields`) to the\nstylesheet, so that author classes apply at rest; a cancelled one releases nothing.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-playPlan": {
-      "id": "api-playPlan",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "playPlan",
-      "source": "packages/motion/src/player.ts",
-      "kind": "function",
-      "signatures": [
-        "playPlan(element: MotionElement, frames: MotionFrames, channels: ReadonlySet<Channel>, plan: TimingPlan, options: { base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; /** The properties split into their axes now: the axes they play are written as their own properties (spec §4.2). */ split?: ReadonlySet<SplitProperty>; }): PlayedAnimations"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element to play on."
-        },
-        {
-          "name": "frames",
-          "type": "MotionFrames",
-          "optional": false,
-          "default": null,
-          "description": "The keyframes of the motion, as `readKeyframes` reads them."
-        },
-        {
-          "name": "channels",
-          "type": "ReadonlySet<Channel>",
-          "optional": false,
-          "default": null,
-          "description": "The channels to play; a timing group animates only the channels it shares with them."
-        },
-        {
-          "name": "plan",
-          "type": "TimingPlan",
-          "optional": false,
-          "default": null,
-          "description": "The timing plan, as `planTiming` gives it."
-        },
-        {
-          "name": "options",
-          "type": "{ base: AxisBase; from: 'first' | 'current'; liveEnd?: boolean; use?: StateTweenUse; /** The values read before the caller cancelled what showed them: the play starts from these, not from what shows now. */ carried?: CarriedValues; /** The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped. */ shape?: { readonly length: number }; /** The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`). */ start?: CarriedValues; /** The properties split into their axes now: the axes they play are written as their own properties (spec §4.2). */ split?: ReadonlySet<SplitProperty>; }",
-          "optional": false,
-          "default": null,
-          "description": "The axis base of the element, where the first keyframe starts, whether the end is live, the length of a draw's\nshape, the state tween, if the play is a state's, and the values the first pass starts from, for the keys its first keyframe leaves out.",
-          "fields": [
-            {
-              "name": "base",
-              "type": "AxisBase",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "from",
-              "type": "'first' | 'current'",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "liveEnd",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "use",
-              "type": "StateTweenUse",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "carried",
-              "type": "CarriedValues",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "The values read before the caller cancelled what showed them: the play starts from these, not from what shows now."
-            },
-            {
-              "name": "shape",
-              "type": "{ readonly length: number }",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "The length a `draw` is measured against, as the registry reads it for the claim: without one a draw is skipped."
-            },
-            {
-              "name": "start",
-              "type": "CarriedValues",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "The values the first pass starts from, for the keys its first keyframe does not write (`completedFrames`)."
-            },
-            {
-              "name": "split",
-              "type": "ReadonlySet<SplitProperty>",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "The properties split into their axes now: the axes they play are written as their own properties (spec §4.2)."
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "PlayedAnimations",
-        "description": "The handle of the play, and the animations it created."
-      },
-      "description": "Plays a timing plan on an element: one WAAPI animation per timing group that has a channel to play, all created in the calling\ntask with `fill: 'both'`, so that the first keyframe is what is painted first, during the delay too. The duration of each group is\nmultiplied by the plan's scale, and it is the duration of one iteration: the plan's repeat gives the animation its `iterations` and\nits `direction`. The plan has already multiplied its delay. A play that repeats, and whose first pass does not start from its\nkeyframes as written (it starts from the values shown, or it carries a `start`), plays each group as two animations, created in\nthis order: the first pass, one iteration from those values, filling backwards; then the other passes, on the keyframes as written,\nfilling forwards and starting one iteration later (spec §3.1, ruling 14). A property with two timing groups plays on the first one,\nuntil its two axes split (spec §4.1). Without WAAPI, or when a timing cannot be played, the end is written at once. Nothing is\ncancelled here: the caller decides what the play replaces. With a state tween, each group goes to it instead, and no animation is\ncreated here, unless the tween declines a group: the play then goes the WAAPI way.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-playSplit": {
-      "id": "api-playSplit",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/text"
-      ],
-      "name": "playSplit",
-      "source": "packages/motion/src/split-play.ts",
-      "kind": "function",
-      "signatures": [
-        "playSplit(target: MotionElement, spec: Splitting, options: PlayOptions): MotionHandle"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "spec",
-          "type": "Splitting",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "options",
-          "type": "PlayOptions",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "MotionHandle",
-        "description": ""
-      },
-      "description": "Play a definition on the pieces of its element's text in a cascade, or on the element whole when it cannot split.",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/text",
-      "tier": "advanced"
-    },
     "api-PointerOptions": {
       "id": "api-PointerOptions",
       "package": "@udixio/motion",
@@ -10803,45 +9499,6 @@
       "examples": [],
       "group": "triggers",
       "need": "/motion/scrub",
-      "tier": "advanced"
-    },
-    "api-prepareDraw": {
-      "id": "api-prepareDraw",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "prepareDraw",
-      "source": "packages/motion/src/svg-fields.ts",
-      "kind": "function",
-      "signatures": [
-        "prepareDraw(element: MotionElement, owner?: DrawOwner): void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "owner",
-          "type": "DrawOwner",
-          "optional": true,
-          "default": "'external'",
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Give a shape that draws the `pathLength` of 1, so that its dashes are fractions, for `owner`. The author's value is kept\nwhile any owner draws the shape: each owner is counted once, so a motion may call this as often as it writes a frame.",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/svg",
       "tier": "advanced"
     },
     "api-presenceMarkTaking": {
@@ -11099,38 +9756,6 @@
       "need": "/motion/presence",
       "tier": "advanced"
     },
-    "api-presenceTrigger": {
-      "id": "api-presenceTrigger",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "presenceTrigger",
-      "source": "packages/motion/src/triggers/presence.ts",
-      "kind": "function",
-      "signatures": [
-        "presenceTrigger(runtime: TriggerRuntime): TriggerBinding"
-      ],
-      "params": [
-        {
-          "name": "runtime",
-          "type": "TriggerRuntime",
-          "optional": false,
-          "default": null,
-          "description": "The runtime the trigger is bound with: the presence runtime, which extends the common one."
-        }
-      ],
-      "returns": {
-        "type": "TriggerBinding",
-        "description": "The binding: `setPresent` shows and hides the element; `release` and `detach` remove the presence, with no exit."
-      },
-      "description": "The presence of an element (spec §3.5 to §3.8): its entry when it is shown, its exit when it is hidden, and the phase it writes. An\nexit holds its last keyframe, as the presence's own claim, until the element is shown again or is hidden through its `hidden`\nattribute. Each play is told its start and its end, and is reduced under the cause the runtime reports when it starts. A change of the\n`hidden` attribute is told to the layout around the element: at once, or, when the element is hidden during its exit, when that exit ends\n(spec §3.9). With `flow: 'release'`, the element leaves the flow as its exit starts, and returns to it when it is shown again.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-press": {
       "id": "api-press",
       "package": "@udixio/motion",
@@ -11352,38 +9977,6 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
-    "api-propertyOf": {
-      "id": "api-propertyOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "propertyOf",
-      "source": "packages/motion/src/keyframes.ts",
-      "kind": "function",
-      "signatures": [
-        "propertyOf(channel: Channel): string"
-      ],
-      "params": [
-        {
-          "name": "channel",
-          "type": "Channel",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "string",
-        "description": ""
-      },
-      "description": "The CSS property a channel writes: `x` and `y` write `translate`, `scaleX` and `scaleY` write `scale`, any other is its own.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-Radii": {
       "id": "api-Radii",
       "package": "@udixio/motion",
@@ -11419,70 +10012,6 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
-      "tier": "advanced"
-    },
-    "api-rangeOf": {
-      "id": "api-rangeOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/continuous"
-      ],
-      "name": "rangeOf",
-      "source": "packages/motion/src/scroll.ts",
-      "kind": "function",
-      "signatures": [
-        "rangeOf(token: ScrollRangeToken): [string, string]"
-      ],
-      "params": [
-        {
-          "name": "token",
-          "type": "ScrollRangeToken",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "[string, string]",
-        "description": ""
-      },
-      "description": "The timeline range of a token: the start and the end of the range, as the engine names them.",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
-      "tier": "advanced"
-    },
-    "api-readAxisBase": {
-      "id": "api-readAxisBase",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "readAxisBase",
-      "source": "packages/motion/src/axis-base.ts",
-      "kind": "function",
-      "signatures": [
-        "readAxisBase(element: MotionElement): AxisBase"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "AxisBase",
-        "description": ""
-      },
-      "description": "The axis base of an element, from its computed `translate` and `scale`.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
       "tier": "advanced"
     },
     "api-readKeyframes": {
@@ -11521,8 +10050,7 @@
       "id": "api-readMotion",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "readMotion",
       "source": "packages/motion/src/read-motion.ts",
@@ -11783,86 +10311,6 @@
       "need": "/motion/accessibility",
       "tier": "advanced"
     },
-    "api-reducedPlan": {
-      "id": "api-reducedPlan",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "reducedPlan",
-      "source": "packages/motion/src/reduced-form.ts",
-      "kind": "function",
-      "signatures": [
-        "reducedPlan(frames: readonly StyleKeyframe[], form: ReducedForm, request: { contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause; /** The repeat of the motion, read for an event: a reduced end sets the frame its play ends on. */ repeat?: { iterations?: number; alternate?: boolean }; }): ReducedPlan"
-      ],
-      "params": [
-        {
-          "name": "frames",
-          "type": "readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "form",
-          "type": "ReducedForm",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "request",
-          "type": "{ contract: Contract; phase: 'enter' | 'exit'; cause: ReducedCause; /** The repeat of the motion, read for an event: a reduced end sets the frame its play ends on. */ repeat?: { iterations?: number; alternate?: boolean }; }",
-          "optional": false,
-          "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "contract",
-              "type": "Contract",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "phase",
-              "type": "'enter' | 'exit'",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "cause",
-              "type": "ReducedCause",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "repeat",
-              "type": "{ iterations?: number; alternate?: boolean }",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": "The repeat of the motion, read for an event: a reduced end sets the frame its play ends on."
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "ReducedPlan",
-        "description": ""
-      },
-      "description": "What a motion shows under a reduced cause, for one phase and one contract. `fade` is `end` under `disabled` and\n`zero-scale`, and `none` under a driver; `start` is `none` under a state. Under a state, `fade` animates the opacity\nof the held frame and sets the rest, in both phases; under an event, only opacity animates, and an exit keeps the rest.\nAn event's fade is the opacity the motion names, or, when it names none, the fade the form adds: on an enter, one keyframe at\n`offset: 0` (from 0 to the element's own opacity, its end left out); on an exit, one keyframe at `offset: 1` (from the element's\nopacity to 0). On a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.",
-      "tags": {},
-      "examples": [],
-      "group": "policy",
-      "need": "/motion/accessibility",
-      "tier": "advanced"
-    },
     "api-ReducedPlan": {
       "id": "api-ReducedPlan",
       "package": "@udixio/motion",
@@ -11953,51 +10401,11 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-registerBuiltInBinder": {
-      "id": "api-registerBuiltInBinder",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "registerBuiltInBinder",
-      "source": "packages/motion/src/attachment-waiting.ts",
-      "kind": "function",
-      "signatures": [
-        "registerBuiltInBinder(name: string, binder: BuiltInBinder): void"
-      ],
-      "params": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": "The built-in trigger."
-        },
-        {
-          "name": "binder",
-          "type": "BuiltInBinder",
-          "optional": false,
-          "default": null,
-          "description": "Its binder."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Registers the binder of a built-in trigger of a lazy entry, such as `loop` from the drivers entry. A registration made here is found before\nthe engine's own table of binders (`trigger-definitions.ts`), and the last registration of a name wins. An attachment that names the\ntrigger binds once it is registered, and the attachments waiting for it bind now.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-registerBuiltInTrigger": {
       "id": "api-registerBuiltInTrigger",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "registerBuiltInTrigger",
       "source": "packages/motion/src/attachment-waiting.ts",
@@ -12029,45 +10437,6 @@
       "tags": {},
       "examples": [],
       "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-releaseFrame": {
-      "id": "api-releaseFrame",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "releaseFrame",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "releaseFrame(target: MotionElement, fields: Iterable<keyof VisualFrame>): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "fields",
-          "type": "Iterable<keyof VisualFrame>",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Remove the inline properties written for the given fields, so that author CSS applies again.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
       "need": null,
       "tier": "advanced"
     },
@@ -12103,58 +10472,11 @@
       "need": "/motion/presence",
       "tier": "advanced"
     },
-    "api-releaseOwned": {
-      "id": "api-releaseOwned",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "releaseOwned",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "releaseOwned(target: MotionElement, fields: Iterable<keyof VisualFrame>, owner: DrawOwner): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "fields",
-          "type": "Iterable<keyof VisualFrame>",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "owner",
-          "type": "DrawOwner",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Release the fields that `owner` wrote: its draw goes through `releaseDraw`, which keeps a shape that another owner still\ndraws, and the other fields through `releaseFrame`.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-RESERVED_TRIGGER_PREFIXES": {
       "id": "api-RESERVED_TRIGGER_PREFIXES",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "RESERVED_TRIGGER_PREFIXES",
       "source": "packages/motion/src/trigger.ts",
@@ -12174,8 +10496,7 @@
       "id": "api-RESERVED_TRIGGER_WORDS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "RESERVED_TRIGGER_WORDS",
       "source": "packages/motion/src/trigger.ts",
@@ -12515,8 +10836,7 @@
       "id": "api-resolveTrigger",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "resolveTrigger",
       "source": "packages/motion/src/trigger.ts",
@@ -12621,77 +10941,6 @@
       "examples": [],
       "group": "play",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-restingFields": {
-      "id": "api-restingFields",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "restingFields",
-      "source": "packages/motion/src/play.ts",
-      "kind": "function",
-      "signatures": [
-        "restingFields(frame: VisualFrame): (keyof VisualFrame)[]"
-      ],
-      "params": [
-        {
-          "name": "frame",
-          "type": "VisualFrame",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "(keyof VisualFrame)[]",
-        "description": ""
-      },
-      "description": "The fields of a frame that rest at their neutral value, which the stylesheet supplies instead of an inline value: opacity\n1, x and y zero, scale 1, rotate 0, a drawn shape (draw 1). A property is released only when every field that writes it is\nneutral: x and y share `translate`, and `scale` shares its property with `scaleX` and `scaleY`. `along` is never neutral.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-restoreDraw": {
-      "id": "api-restoreDraw",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "restoreDraw",
-      "source": "packages/motion/src/svg-fields.ts",
-      "kind": "function",
-      "signatures": [
-        "restoreDraw(element: MotionElement, owner?: DrawOwner): void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "owner",
-          "type": "DrawOwner",
-          "optional": true,
-          "default": "'external'",
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Give back what `owner` draws on a shape. The `pathLength` the author set comes back, or none, as `prepareDraw` found it,\nonce no owner draws the shape: a shape that another motion still draws keeps its `pathLength` of 1.",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/svg",
       "tier": "advanced"
     },
     "api-restoreTargetOf": {
@@ -12835,45 +11084,6 @@
       "group": "tooling",
       "need": "/motion/inspect",
       "tier": "essential"
-    },
-    "api-revertSplit": {
-      "id": "api-revertSplit",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/text"
-      ],
-      "name": "revertSplit",
-      "source": "packages/motion/src/split-play.ts",
-      "kind": "function",
-      "signatures": [
-        "revertSplit(target: MotionElement, spec: Splitting): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "spec",
-          "type": "Splitting",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Put the text of an element back as it was, releasing the frames of its pieces; a text that is not split is left alone.",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/text",
-      "tier": "advanced"
     },
     "api-rise": {
       "id": "api-rise",
@@ -13459,26 +11669,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-ScrollRangeToken": {
-      "id": "api-ScrollRangeToken",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/continuous"
-      ],
-      "name": "ScrollRangeToken",
-      "source": "packages/motion/src/scroll.ts",
-      "kind": "type",
-      "signatures": [
-        "type ScrollRangeToken = 'enter' | 'cross' | 'exit' | 'contain'"
-      ],
-      "type": "'enter' | 'cross' | 'exit' | 'contain'",
-      "description": "The part of the scroll an element is linked to: its entry, the crossing of the viewport, its exit, or its containment.",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
-      "tier": "advanced"
-    },
     "api-scrollTrigger": {
       "id": "api-scrollTrigger",
       "package": "@udixio/motion",
@@ -13939,8 +12129,7 @@
       "id": "api-setStateTween",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "setStateTween",
       "source": "packages/motion/src/player.ts",
@@ -13965,45 +12154,6 @@
       "tags": {},
       "examples": [],
       "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-settleClaims": {
-      "id": "api-settleClaims",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "settleClaims",
-      "source": "packages/motion/src/claims/registry.ts",
-      "kind": "function",
-      "signatures": [
-        "settleClaims(element: MotionElement, channels: Iterable<Channel>): SettledVelocities | undefined"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element."
-        },
-        {
-          "name": "channels",
-          "type": "Iterable<Channel>",
-          "optional": false,
-          "default": null,
-          "description": "The channels to settle."
-        }
-      ],
-      "returns": {
-        "type": "SettledVelocities | undefined",
-        "description": "The velocity, per second of real time, that each channel of the finished transitions had (spec §9.2, point 5), or undefined\nfor an element with no registry."
-      },
-      "description": "Finishes at once the transitions of the states, and their returns, that the registry of an element holds on the given channels, so\nthat the rest a layout measures next is where the state is going (spec §3.9). Does nothing for an element that has no registry.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -14101,26 +12251,6 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/shared-elements",
-      "tier": "advanced"
-    },
-    "api-SPATIAL_PROPERTIES": {
-      "id": "api-SPATIAL_PROPERTIES",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "SPATIAL_PROPERTIES",
-      "source": "packages/motion/src/spatial-properties.ts",
-      "kind": "constant",
-      "signatures": [
-        "const SPATIAL_PROPERTIES: ReadonlySet<string>"
-      ],
-      "type": "ReadonlySet<string>",
-      "description": "The spatial properties of the motion model, in CSS names: a motion on one of them takes the spatial spring. An unknown\nproperty is an effect.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
       "tier": "advanced"
     },
     "api-spin": {
@@ -14227,57 +12357,10 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-splitPieces": {
-      "id": "api-splitPieces",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/text"
-      ],
-      "name": "splitPieces",
-      "source": "packages/motion/src/split-play.ts",
-      "kind": "function",
-      "signatures": [
-        "splitPieces(target: MotionElement, spec: Splitting, runtime: MotionRuntime): readonly HTMLElement[] | undefined"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "spec",
-          "type": "Splitting",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "runtime",
-          "type": "MotionRuntime",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "readonly HTMLElement[] | undefined",
-        "description": ""
-      },
-      "description": "The pieces of the text of an element that a definition plays, or undefined when the element is played whole: the\ndefinition does not split, motion is reduced or turned off, the element is an SVG element (its text is not split), or\nthe text cannot split.",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/text",
-      "tier": "advanced"
-    },
     "api-SplitProperty": {
       "id": "api-SplitProperty",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion/engine",
         "@udixio/motion/axis-split"
       ],
       "name": "SplitProperty",
@@ -14381,40 +12464,6 @@
       "examples": [],
       "group": "triggers",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-springEasing": {
-      "id": "api-springEasing",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "springEasing",
-      "source": "packages/motion/src/spring-easing.ts",
-      "kind": "function",
-      "signatures": [
-        "springEasing(params: SpringParams): SpringEasing"
-      ],
-      "params": [
-        {
-          "name": "params",
-          "type": "SpringParams",
-          "optional": false,
-          "default": null,
-          "description": "A spring `isValidSpringParams` accepts: a stiffness above 0 and at most `MAX_STIFFNESS`, a damping from `MIN_DAMPING_RATIO` to 1, and a settle within `MAX_SETTLE_TIME`."
-        }
-      ],
-      "returns": {
-        "type": "SpringEasing",
-        "description": "The settle time in seconds of the spring's own time, and its easing."
-      },
-      "description": "The settle time and the `linear()` easing of a free spring. The duration is `springSettleTime` at the epsilon of the generated tokens, so\na spring with a token's params is not the token: the tail under the epsilon is kept. The stops are the values of the spring at evenly\nspaced times, as many as keep the chord between two stops within SPRING_EASING_TOLERANCE, and at least MIN_SAMPLES. There is no fallback\ncurve. The result is cached per stiffness and damping, the least recently used first.",
-      "tags": {
-        "throws": "RangeError when the params are not a spring the model accepts."
-      },
-      "examples": [],
-      "group": "define",
-      "need": "/motion/tokens",
       "tier": "advanced"
     },
     "api-SpringEnd": {
@@ -15418,52 +13467,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-startScrub": {
-      "id": "api-startScrub",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/continuous"
-      ],
-      "name": "startScrub",
-      "source": "packages/motion/src/scroll.ts",
-      "kind": "function",
-      "signatures": [
-        "startScrub(target: MotionElement, keyframes: readonly VisualFrame[], options: ScrubOptions): Animation | null"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "keyframes",
-          "type": "readonly VisualFrame[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "options",
-          "type": "ScrubOptions",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "Animation | null",
-        "description": ""
-      },
-      "description": "Start a scroll-linked animation of `target` through its keyframes: the first keyframe at the start of the range,\nthe last at its end, interpolated in between, in either direction as the user scrolls. A scrub has no duration, so the\nmotion scale never changes its distances, and a scale of 0 starts nothing. Returns null when the browser has no view\ntimeline, when `--udx-motion: none` applies, when the motion scale is 0, or when the engine refuses the animation: the\nelement is then left as it is, in its stylesheet state.",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
-      "tier": "advanced"
-    },
     "api-startVelocities": {
       "id": "api-startVelocities",
       "package": "@udixio/motion",
@@ -15642,8 +13645,7 @@
       "id": "api-stateTween",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/engine"
+        "@udixio/motion"
       ],
       "name": "stateTween",
       "source": "packages/motion/src/player.ts",
@@ -15852,30 +13854,6 @@
       "need": "/motion/animate",
       "tier": "advanced"
     },
-    "api-supportsViewTimeline": {
-      "id": "api-supportsViewTimeline",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/continuous"
-      ],
-      "name": "supportsViewTimeline",
-      "source": "packages/motion/src/scroll.ts",
-      "kind": "function",
-      "signatures": [
-        "supportsViewTimeline(): boolean"
-      ],
-      "params": [],
-      "returns": {
-        "type": "boolean",
-        "description": ""
-      },
-      "description": "Whether the browser plays animations on a view timeline: Chrome 115, Safari 26 and Firefox 159 do, older browsers do not.",
-      "tags": {},
-      "examples": [],
-      "group": "scroll-pages",
-      "need": "/motion/scrub",
-      "tier": "advanced"
-    },
     "api-Target": {
       "id": "api-Target",
       "package": "@udixio/motion",
@@ -15936,30 +13914,6 @@
       "type": "{ … }",
       "members": [
         {
-          "name": "playSplit",
-          "type": "typeof playSplit",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "applySplitFrame",
-          "type": "typeof applySplitFrame",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "revertSplit",
-          "type": "typeof revertSplit",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": ""
-        },
-        {
           "name": "splitText",
           "type": "typeof splitText",
           "optional": false,
@@ -15976,7 +13930,7 @@
           "description": ""
         }
       ],
-      "description": "The functions of the text entry, as the entry provides them once it has evaluated in this copy of the package: the split of a definition, and the split of an element's text into pieces.",
+      "description": "The functions of the text entry, as the entry provides them once it has evaluated in this copy of the package: the split of an element's text into pieces.",
       "tags": {},
       "examples": [],
       "group": "text-svg",
@@ -16000,46 +13954,7 @@
         "type": "TextApi | undefined",
         "description": ""
       },
-      "description": "The functions that play a split definition, once the text module has evaluated in this copy of the package.",
-      "tags": {},
-      "examples": [],
-      "group": "text-svg",
-      "need": "/motion/text",
-      "tier": "advanced"
-    },
-    "api-textRanks": {
-      "id": "api-textRanks",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/text"
-      ],
-      "name": "textRanks",
-      "source": "packages/motion/src/split-play.ts",
-      "kind": "function",
-      "signatures": [
-        "textRanks(count: number, origin: Origin): number[]"
-      ],
-      "params": [
-        {
-          "name": "count",
-          "type": "number",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "origin",
-          "type": "Origin",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "number[]",
-        "description": ""
-      },
-      "description": "Rank of each piece of a text in text order, counted from `origin`: the pieces at the origin come first.",
+      "description": "The functions that split the text of an element, once the text module has evaluated in this copy of the package.",
       "tags": {},
       "examples": [],
       "group": "text-svg",
@@ -16392,69 +14307,6 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
-      "tier": "advanced"
-    },
-    "api-toWaapiKeyframes": {
-      "id": "api-toWaapiKeyframes",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/engine"
-      ],
-      "name": "toWaapiKeyframes",
-      "source": "packages/motion/src/keyframes.ts",
-      "kind": "function",
-      "signatures": [
-        "toWaapiKeyframes(frames: readonly StyleKeyframe[], channels: ReadonlySet<Channel>, base: AxisBase, shape?: { readonly length: number }): Keyframe[]"
-      ],
-      "params": [
-        {
-          "name": "frames",
-          "type": "readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "channels",
-          "type": "ReadonlySet<Channel>",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "base",
-          "type": "AxisBase",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "shape",
-          "type": "{ readonly length: number }",
-          "optional": true,
-          "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "length",
-              "type": "number",
-              "optional": false,
-              "readonly": true,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "Keyframe[]",
-        "description": ""
-      },
-      "description": "WAAPI keyframes for the given channels only. A frame that moves one axis of `translate` or `scale` writes the whole\nproperty, and the axis it does not name is taken from `base`, so it keeps the value the element has (never 0 by default).\nA `draw` is the dash of `shape` and is skipped without one; an `along` is an offset distance; an `easing` is the CSS easing\nof its keyframe.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
       "tier": "advanced"
     },
     "api-trace": {

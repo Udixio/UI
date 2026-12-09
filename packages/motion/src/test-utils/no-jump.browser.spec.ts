@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveWaapiTiming } from '../play.js';
+import { resolveWaapiTiming } from '../timing-plan.js';
 import {
   expectNoJump,
   jumpStats,

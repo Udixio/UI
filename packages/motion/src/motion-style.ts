@@ -1,5 +1,7 @@
-// The reduced-motion switches of an element, read from its computed style. A module of its own, so that the SVG
-// morph reads them without the play module.
+import type { MotionElement } from './contract.js';
+
+// The reduced-motion switches of an element, read from its computed style. A module of its own, so that the layout, the SVG
+// morph and the bindings read them without the player.
 
 /** `--udx-motion: none` on the element or inherited from an ancestor turns its motions off. */
 export function motionDisabledIn(style: CSSStyleDeclaration): boolean {
@@ -20,4 +22,13 @@ export function motionScaleIn(style: CSSStyleDeclaration): number {
 export function timeScaleIn(style: CSSStyleDeclaration): number {
   const value = Number.parseFloat(style.getPropertyValue('--udx-motion-scale'));
   return Number.isFinite(value) ? Math.max(0, value) : 1;
+}
+
+/** Whether the motions of an element are turned off: `--udx-motion: none` on it or on an ancestor, read from its window. */
+export function motionDisabled(target: MotionElement): boolean {
+  return motionDisabledIn(windowOf(target).getComputedStyle(target));
+}
+
+function windowOf(target: MotionElement): Window {
+  return target.ownerDocument.defaultView ?? window;
 }

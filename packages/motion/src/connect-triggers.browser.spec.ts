@@ -4,7 +4,7 @@ import { attach, attachmentsOf, getBinding } from './attach.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
-import './engine-entry.js';
+import './index.js';
 import './presets.js';
 import { defineGesture } from './gesture.js';
 import { getGesture } from './gesture-binding.js';

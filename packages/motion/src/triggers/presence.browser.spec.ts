@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reserveMotion } from '../slots.js';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
-import '../engine-entry.js';
+import '../index.js';
 import { releaseHiddenHold, setPresentByHidden } from '../hidden-presence.js';
 import { defineTrigger } from '../trigger.js';
 import {

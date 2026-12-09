@@ -355,8 +355,8 @@ test('the built package reads an invalid inline spec as unread when NODE_ENV is 
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    const esm = await import('@udixio/motion/engine');
-    const cjs = createRequire(import.meta.url)('@udixio/motion/engine');
+    const esm = await import('@udixio/motion');
+    const cjs = createRequire(import.meta.url)('@udixio/motion');
     for (const entry of [esm, cjs]) {
       let reading;
       assert.doesNotThrow(() => {
@@ -700,9 +700,8 @@ test('importing the text entry hands its functions to the main entry', async () 
   const main = await import('@udixio/motion');
   assert.equal(main.textModule(), undefined);
   await import('@udixio/motion/text');
-  assert.equal(typeof main.textModule().playSplit, 'function');
-  assert.equal(typeof main.textModule().applySplitFrame, 'function');
-  assert.equal(typeof main.textModule().revertSplit, 'function');
+  assert.equal(typeof main.textModule().splitText, 'function');
+  assert.equal(typeof main.textModule().getSplit, 'function');
 });
 
 test('svg entry point is public in both export maps', () => {
@@ -828,6 +827,17 @@ test('the retired entries are in neither export map', () => {
   }
 });
 
+test('the export map has no ./continuous and no ./engine key, in exports and in publishConfig.exports', () => {
+  for (const entry of ['./continuous', './engine']) {
+    assert.equal(pkg.exports[entry], undefined, `${entry} is in exports`);
+    assert.equal(
+      pkg.publishConfig.exports[entry],
+      undefined,
+      `${entry} is in publishConfig.exports`,
+    );
+  }
+});
+
 test('the main entry holds none of the page transition code', async () => {
   for (const code of await staticClosure('dist/index.js'))
     assert.doesNotMatch(code, /startViewTransition|udx-forward|udx-back/);
@@ -844,79 +854,6 @@ test('the main entry holds none of the shared identity registry, which the layou
     layout.some((code) => /Multiple live shared elements/.test(code)),
     'the layout entry does not hold the registry text',
   );
-});
-
-test('continuous entry point is public in both export maps', () => {
-  assert.deepEqual(pkg.exports['./continuous'], {
-    development: './src/continuous-entry.ts',
-    types: './dist/continuous-entry.d.ts',
-    import: './dist/continuous-entry.js',
-    require: './dist/continuous-entry.cjs',
-    default: './dist/continuous-entry.js',
-  });
-  assert.deepEqual(defaultConditions('./continuous'), {
-    types: './dist/continuous-entry.d.ts',
-    import: './dist/continuous-entry.js',
-    require: './dist/continuous-entry.cjs',
-    default: './dist/continuous-entry.js',
-  });
-});
-
-test('the main entry reaches the continuous module only through a dynamic import, and holds none of its code', async () => {
-  for (const [entry, extension] of [
-    ['dist/index.js', 'js'],
-    ['dist/index.cjs', 'cjs'],
-  ]) {
-    const sources = await staticClosure(entry);
-    const dynamicImport =
-      extension === 'js'
-        ? /import\(["']\.\/continuous-entry\.js["']\)/
-        : /=>\s*require\(["']\.\/continuous-entry\.cjs["']\)/;
-    const staticImport =
-      extension === 'js'
-        ? /^import\s[^;]*["']\.\/continuous-entry\.js["']/m
-        : /(?:^|[=,;])\s*require\(["']\.\/continuous-entry\.cjs["']\)/m;
-    assert.ok(
-      sources.some((code) => dynamicImport.test(code)),
-      `${entry} does not load ./continuous dynamically`,
-    );
-    for (const code of sources) {
-      assert.doesNotMatch(code, staticImport);
-      assert.doesNotMatch(
-        code,
-        /cover 0%|A scrub could not start|a loop could not animate/,
-      );
-    }
-  }
-});
-
-test('the continuous entry imports only shared chunks, and hands its functions to the main entry', async () => {
-  const continuous = await readFile(
-    new URL('dist/continuous-entry.js', root),
-    'utf8',
-  );
-  const imports = [
-    ...continuous.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
-  ].map((match) => match[1]);
-  assert.ok(imports.length > 0);
-  assert.equal(
-    reachesMainEntry('continuous-entry.js'),
-    false,
-    'continuous entry loads the main entry',
-  );
-  for (const file of imports) {
-    assert.notEqual(
-      file,
-      './index.js',
-      'the continuous entry imports the main entry',
-    );
-    await readFile(new URL(file, new URL('dist/', root)), 'utf8');
-  }
-  const main = await import('@udixio/motion');
-  assert.equal(main.continuousModule(), undefined);
-  await import('@udixio/motion/continuous');
-  assert.equal(typeof main.continuousModule().createScrubBinding, 'function');
-  assert.equal(typeof main.continuousModule().createLoopBinding, 'function');
 });
 
 test('scope entry point is public in both export maps', () => {
@@ -1043,43 +980,6 @@ test('the development build reads no process: a bundler development build has th
   }
 });
 
-/** The values the engine entry exports. The main entry exports the ones of MAIN_ENGINE_VALUES too, as the same objects (spec §3.1). */
-const ENGINE_VALUES = [
-  'CLAIM_LEVELS',
-  'DRIVER_TIMING',
-  'EXIT_SPRING',
-  'NEUTRAL_AXIS_BASE',
-  'SPATIAL_PROPERTIES',
-  'attachedViewsOf',
-  'channelsOf',
-  'claimsOf',
-  'compareClaims',
-  'dispatchMotionEnd',
-  'dispatchMotionStart',
-  'handBackAim',
-  'holdKeyframe',
-  'parseAxisBase',
-  'planTiming',
-  'playPlan',
-  'propertyOf',
-  'readAxisBase',
-  'reducedPlan',
-  'setStateTween',
-  'stateTween',
-  'toWaapiKeyframes',
-  'BUILT_IN_FACTS',
-  'DEFINED_TRIGGER_FACTS',
-  'RESERVED_TRIGGER_PREFIXES',
-  'RESERVED_TRIGGER_WORDS',
-  'defineTrigger',
-  'definedTriggers',
-  'onTriggerDefined',
-  'readMotion',
-  'registerBuiltInTrigger',
-  'resolveTrigger',
-  'settleClaims',
-];
-
 /** The engine values that the main entry exports as well: the trigger and claim API a page reads from `@udixio/motion` (spec §3.1). */
 const MAIN_ENGINE_VALUES = [
   'attachedViewsOf',
@@ -1098,22 +998,6 @@ const MAIN_ENGINE_VALUES = [
   'stateTween',
 ];
 
-test('engine entry point is public in both export maps', () => {
-  assert.deepEqual(pkg.exports['./engine'], {
-    development: './src/engine-entry.ts',
-    types: './dist/engine-entry.d.ts',
-    import: './dist/engine-entry.js',
-    require: './dist/engine-entry.cjs',
-    default: './dist/engine-entry.js',
-  });
-  assert.deepEqual(defaultConditions('./engine'), {
-    types: './dist/engine-entry.d.ts',
-    import: './dist/engine-entry.js',
-    require: './dist/engine-entry.cjs',
-    default: './dist/engine-entry.js',
-  });
-});
-
 test('dist/index.js reaches the claims and the player by static imports only', async () => {
   const sources = await staticClosure('dist/index.js');
   assert.ok(
@@ -1124,12 +1008,6 @@ test('dist/index.js reaches the claims and the player by static imports only', a
     sources.some((code) => /playPlan needs at least one keyframe/.test(code)),
     'the player is not in the static closure of dist/index.js',
   );
-  for (const code of sources)
-    assert.doesNotMatch(
-      code,
-      /import\(["']\.\/engine-entry\.js["']\)/,
-      'dist/index.js loads ./engine-entry.js dynamically',
-    );
 });
 
 test('dist/state-entry.js, dist/driver-entry.js and dist/attributes-entry.js are reached by a dynamic import only', async () => {
@@ -1150,54 +1028,18 @@ test('dist/state-entry.js, dist/driver-entry.js and dist/attributes-entry.js are
   }
 });
 
-test('the main entry holds the engine: no import reaches ./engine-entry.js, and its code is in its static closure', async () => {
-  for (const [entry, extension] of [
-    ['dist/index.js', 'js'],
-    ['dist/index.cjs', 'cjs'],
-  ]) {
-    const sources = await staticClosure(entry);
-    const dynamicImport =
-      extension === 'js'
-        ? /import\(["']\.\/engine-entry\.js["']\)/
-        : /=>\s*require\(["']\.\/engine-entry\.cjs["']\)/;
-    const staticImport =
-      extension === 'js'
-        ? /^import\s[^;]*["']\.\/engine-entry\.js["']/m
-        : /(?:^|[=,;])\s*require\(["']\.\/engine-entry\.cjs["']\)/m;
-    if (extension === 'js')
-      assert.ok(
-        sources.some((code) =>
-          /playPlan needs at least one keyframe/.test(code),
-        ),
-        `${entry} does not hold the player`,
-      );
-    for (const code of sources) {
-      assert.doesNotMatch(code, dynamicImport);
-      assert.doesNotMatch(code, staticImport);
-    }
-  }
+test('the main entry holds the engine: its static closure holds the player', async () => {
+  const sources = await staticClosure('dist/index.js');
+  assert.ok(
+    sources.some((code) => /playPlan needs at least one keyframe/.test(code)),
+    'dist/index.js does not hold the player',
+  );
 });
 
-test('the main entry exports the engine values of its trigger and claim API as the engine entry does, and not the others', async () => {
-  const engine = await import('@udixio/motion/engine');
+test('the main entry exports the trigger and claim API, and none of the old engine loaders', async () => {
   const main = await import('@udixio/motion');
-  for (const name of ENGINE_VALUES)
-    assert.ok(name in engine, `the engine entry does not export ${name}`);
   for (const name of MAIN_ENGINE_VALUES)
-    assert.equal(
-      main[name],
-      engine[name],
-      `the main entry does not export the engine's ${name}`,
-    );
-  for (const name of ENGINE_VALUES.filter(
-    (name) => !MAIN_ENGINE_VALUES.includes(name),
-  )) {
-    assert.equal(
-      name in main,
-      false,
-      `the main entry exports ${name}, which only the engine entry holds`,
-    );
-  }
+    assert.ok(name in main, `the main entry does not export ${name}`);
   for (const name of [
     'loadEngine',
     'engineModule',
@@ -1232,15 +1074,6 @@ test('the core-new line is the main entry as attach, defineMotion and getBinding
   const main = await import('@udixio/motion');
   for (const name of ['attach', 'defineMotion', 'getBinding'])
     assert.ok(name in main, `the main entry does not export ${name}`);
-});
-
-test('the engine line bundles its entry as the core line does: the same lazy entries left out', async () => {
-  const limits = (await import(new URL('.size-limit.mjs', root))).default;
-  const core = limits.find(({ name }) => name === 'core');
-  const engine = limits.find(({ name }) => name === 'engine');
-  assert.equal(engine.path, 'dist/engine-entry.js');
-  assert.equal(engine.import, '*');
-  assert.deepEqual(engine.ignore, core.ignore);
 });
 
 test('states entry point is public in both export maps', () => {
@@ -1370,7 +1203,7 @@ test('the drivers entry imports only shared chunks, never the main entry, and ma
 });
 
 /** The lines that add to the core: each bundles its entry with the files the core loads left out. */
-const ADDING_LINES = ['states', 'drivers', 'axis-split', 'continuous', 'scope'];
+const ADDING_LINES = ['states', 'drivers', 'axis-split', 'scope'];
 
 test('the lines that add to the core leave out every file the core loads: bundled with a metafile, no file of the core has bytes in the output, and the entry has', async () => {
   const limits = (await import(new URL('.size-limit.mjs', root))).default;
@@ -1679,7 +1512,7 @@ test('claims.ts is the one door of src/claims: it declares nothing, and it re-ex
     assert.match(specifier, /^\.\/claims\//);
 });
 
-test('the animate and the engine entries load the same chunk of the claims registry', async () => {
+test('the animate and the main entries load the same chunk of the claims registry', async () => {
   // The registry is one WeakMap of its module, and its object of methods is the only one with a `forget` key: both entries must
   // reach the chunk that holds it, and no other (spec §5.3).
   const dist = fileURLToPath(new URL('dist/', root));
@@ -1697,7 +1530,7 @@ test('the animate and the engine entries load the same chunk of the claims regis
     ['claims/registry.js'],
     'animate-entry.js does not reach the chunk that holds the registry',
   );
-  assert.deepEqual(await holding('engine-entry.js'), fromAnimate);
+  assert.deepEqual(await holding('index.js'), fromAnimate);
 });
 
 test('axis-split entry point is public in both export maps', () => {
@@ -1720,7 +1553,6 @@ test('the split per axis is in the axis-split entry and in no entry a page loads
   const dist = fileURLToPath(new URL('dist/', root));
   for (const entry of [
     'index.js',
-    'engine-entry.js',
     'state-entry.js',
     'driver-entry.js',
     'animate-entry.js',

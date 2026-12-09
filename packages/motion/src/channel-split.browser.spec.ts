@@ -13,7 +13,7 @@ import { attach, getBinding, type Attachment } from './attach.js';
 import { AXIS_PROPERTIES } from './channel-split.js';
 import { CLAIM_LEVELS, claimsOf, type ClaimSource } from './claims.js';
 import { defineMotion } from './define-motion.js';
-import './engine-entry.js';
+import './index.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { curveOracle } from './test-utils/oracle.js';
 import { planTiming } from './timing-plan.js';

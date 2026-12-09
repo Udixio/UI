@@ -68,7 +68,10 @@ export const PLAIN_PAGE: SizeReport['plainPage'] = report.plainPage;
 /** The measured gzipped size of an entry, in bytes, by its name in `size-report.json`. */
 function measuredOf(name: string): number {
   const bytes = report.entries[name];
-  if (bytes === undefined) throw new Error(`motion-facts: no measured size named "${name}" in packages/motion/size-report.json`);
+  if (bytes === undefined)
+    throw new Error(
+      `motion-facts: no measured size named "${name}" in packages/motion/size-report.json`,
+    );
   return bytes;
 }
 
@@ -90,7 +93,12 @@ export type MotionEntry = {
   bytes: number;
 };
 
-const entry = (name: string, path: string, load: EntryLoad, needs: string[] = []): MotionEntry => ({
+const entry = (
+  name: string,
+  path: string,
+  load: EntryLoad,
+  needs: string[] = [],
+): MotionEntry => ({
   path,
   name,
   load,
@@ -104,24 +112,38 @@ const entry = (name: string, path: string, load: EntryLoad, needs: string[] = []
  * makes a new entry of `size-report.json` fail until it is listed here.
  */
 export const MOTION_ENTRIES: MotionEntry[] = [
-  entry('core', '@udixio/motion', 'core', ['presence', 'emphasis', 'reveal', 'accessibility']),
-  entry('engine', '@udixio/motion/engine', 'import'),
+  entry('core', '@udixio/motion', 'core', [
+    'presence',
+    'emphasis',
+    'reveal',
+    'accessibility',
+  ]),
   entry('states', '@udixio/motion/states', 'auto'),
   entry('drivers', '@udixio/motion/drivers', 'auto'),
   entry('attributes', '@udixio/motion/attributes', 'auto'),
   entry('axis-split', '@udixio/motion/axis-split', 'auto'),
   entry('inserted', '@udixio/motion/inserted', 'import'),
-  entry('layout', '@udixio/motion/layout', 'auto', ['layout', 'lists', 'shared-elements']),
+  entry('layout', '@udixio/motion/layout', 'auto', [
+    'layout',
+    'lists',
+    'shared-elements',
+  ]),
   entry('value', '@udixio/motion/value', 'auto', ['values', 'counters']),
   entry('sequence', '@udixio/motion/sequence', 'auto', ['sequences']),
   entry('gesture', '@udixio/motion/gesture', 'auto', ['gestures']),
   entry('text', '@udixio/motion/text', 'auto', ['text']),
-  entry('continuous', '@udixio/motion/continuous', 'auto', ['scrub', 'loop']),
   entry('svg', '@udixio/motion/svg', 'import', ['svg']),
   entry('animate', '@udixio/motion/animate', 'import', ['animate']),
   entry('scope', '@udixio/motion/scope', 'import', ['inspect']),
-  entry('presets', '@udixio/motion/presets', 'import', ['presence', 'lists', 'loop']),
-  entry('motion-css', '@udixio/motion/motion.css', 'import', ['tokens', 'per-breakpoint']),
+  entry('presets', '@udixio/motion/presets', 'import', [
+    'presence',
+    'lists',
+    'loop',
+  ]),
+  entry('motion-css', '@udixio/motion/motion.css', 'import', [
+    'tokens',
+    'per-breakpoint',
+  ]),
   entry('policy', '@udixio/motion/policy', 'import', ['accessibility']),
   entry('active', '@udixio/motion/active', 'import'),
   entry('manifest', '@udixio/motion/manifest', 'import', ['api']),
@@ -136,7 +158,9 @@ export const PROJECTIONS: ReadonlySet<string> = new Set(['core-new']);
 for (const name of Object.keys(report.entries)) {
   if (PROJECTIONS.has(name)) continue;
   if (!MOTION_ENTRIES.some((listed) => listed.name === name)) {
-    throw new Error(`motion-facts: "${name}" is measured in size-report.json but not listed in MOTION_ENTRIES`);
+    throw new Error(
+      `motion-facts: "${name}" is measured in size-report.json but not listed in MOTION_ENTRIES`,
+    );
   }
 }
 
@@ -147,8 +171,16 @@ for (const name of Object.keys(report.entries)) {
  */
 export const ADAPTERS = [
   { name: 'React', package: '@udixio/ui-react', bytes: report.adapters.react },
-  { name: 'Angular', package: '@udixio/ui-angular', bytes: report.adapters.angular },
-  { name: 'Svelte', package: '@udixio/ui-svelte', bytes: report.adapters.svelte },
+  {
+    name: 'Angular',
+    package: '@udixio/ui-angular',
+    bytes: report.adapters.angular,
+  },
+  {
+    name: 'Svelte',
+    package: '@udixio/ui-svelte',
+    bytes: report.adapters.svelte,
+  },
 ];
 
 type Engine = 'Chrome' | 'Firefox' | 'Safari';
@@ -163,11 +195,21 @@ type Engine = 'Chrome' | 'Firefox' | 'Safari';
  * and Safari 26.5 instead. Re-check these figures whenever caniuse-lite is updated. The entries of `defaults` with no
  * browserslist data (Opera Mini, KaiOS, UC, QQ: R1 §0.1, group G0) cannot run these APIs and are not listed.
  */
-export const MINIMUM_BROWSERS: { name: string; engine: Engine; version: number; note?: string }[] = [
+export const MINIMUM_BROWSERS: {
+  name: string;
+  engine: Engine;
+  version: number;
+  note?: string;
+}[] = [
   { name: 'Chrome', engine: 'Chrome', version: 109 },
   { name: 'Firefox', engine: 'Firefox', version: 153, note: 'ESR' },
   { name: 'Safari', engine: 'Safari', version: 26.6, note: 'macOS' },
-  { name: 'iOS Safari', engine: 'Safari', version: 18.5, note: 'iPhone and iPad' },
+  {
+    name: 'iOS Safari',
+    engine: 'Safari',
+    version: 18.5,
+    note: 'iPhone and iPad',
+  },
 ];
 
 type Feature = {
@@ -214,7 +256,9 @@ export const FEATURES: Feature[] = [
  */
 export const DEGRADATIONS = MINIMUM_BROWSERS.map((browser) => ({
   browser,
-  lacks: FEATURES.filter((feature) => browser.version < feature.first[browser.engine]).map((feature) => ({
+  lacks: FEATURES.filter(
+    (feature) => browser.version < feature.first[browser.engine],
+  ).map((feature) => ({
     feature,
     from: String(browser.version),
     to: String(Math.ceil(feature.first[browser.engine]) - 1),

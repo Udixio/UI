@@ -141,7 +141,6 @@ export default defineConfig(({ mode }) => {
         // has one name whichever way a bundler reaches it, and the export map names it so.
         entry: {
           index: 'src/index.ts',
-          'engine-entry': 'src/engine-entry.ts',
           'axis-split-entry': 'src/axis-split-entry.ts',
           'state-entry': 'src/state-entry.ts',
           'driver-entry': 'src/driver-entry.ts',
@@ -155,7 +154,6 @@ export default defineConfig(({ mode }) => {
           'text-entry': 'src/text-entry.ts',
           'svg-entry': 'src/svg-entry.ts',
           'animate-entry': 'src/animate-entry.ts',
-          'continuous-entry': 'src/continuous-entry.ts',
           'scope-entry': 'src/scope-entry.ts',
           inserted: 'src/inserted.ts',
           'attributes-entry': 'src/attributes-entry.ts',

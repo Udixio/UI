@@ -1,11 +1,9 @@
 /** A lazy entry the old bindings load on first use. */
-export type LazyEntry = 'text' | 'continuous' | 'layout' | 'axis-split';
+export type LazyEntry = 'text' | 'layout' | 'axis-split';
 
 /** The sentence reported for each entry, which says what its motions do meanwhile. */
 const SENTENCES: Record<LazyEntry, string> = {
   text: '[@udixio/motion] The text entry did not load: a split motion plays its element whole, and the next bind tries again after a short wait.',
-  continuous:
-    '[@udixio/motion] The continuous entry did not load: a scrub or a loop stays in its stylesheet state, and the next bind tries again after a short wait.',
   layout:
     '[@udixio/motion] The layout entry did not load: a layout motion is not followed, and the next bind tries again after a short wait.',
   'axis-split':

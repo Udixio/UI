@@ -5,7 +5,7 @@ import { claimsOf } from './claims.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
-import './engine-entry.js';
+import './index.js';
 import { defineTrigger } from './trigger.js';
 
 // A trigger whose watch throws at its start: the failure that the core contains (ruling 16).

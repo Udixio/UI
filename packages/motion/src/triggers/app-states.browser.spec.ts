@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
-import '../engine-entry.js';
+import '../index.js';
 import { expectNoJump, sampleWithTwin } from '../test-utils/no-jump.js';
 import { readsAnimationsLive } from '../test-utils/sample-clock.js';
 import { defineTrigger } from '../trigger.js';

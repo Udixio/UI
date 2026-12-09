@@ -173,17 +173,6 @@
         "require": "./dist/animate-entry.cjs",
         "default": "./dist/animate-entry.js"
       },
-      "./continuous": {
-        "types": "./dist/continuous-entry.d.ts",
-        "development": {
-          "import": "./dist/development/continuous-entry.js",
-          "require": "./dist/development/continuous-entry.cjs",
-          "default": "./dist/development/continuous-entry.js"
-        },
-        "import": "./dist/continuous-entry.js",
-        "require": "./dist/continuous-entry.cjs",
-        "default": "./dist/continuous-entry.js"
-      },
       "./scope": {
         "types": "./dist/scope-entry.d.ts",
         "development": {
@@ -216,17 +205,6 @@
         "import": "./dist/driver-entry.js",
         "require": "./dist/driver-entry.cjs",
         "default": "./dist/driver-entry.js"
-      },
-      "./engine": {
-        "types": "./dist/engine-entry.d.ts",
-        "development": {
-          "import": "./dist/development/engine-entry.js",
-          "require": "./dist/development/engine-entry.cjs",
-          "default": "./dist/development/engine-entry.js"
-        },
-        "import": "./dist/engine-entry.js",
-        "require": "./dist/engine-entry.cjs",
-        "default": "./dist/engine-entry.js"
       },
       "./axis-split": {
         "types": "./dist/axis-split-entry.d.ts",
@@ -306,10 +284,6 @@
     "./dist/text-entry.js",
     "./dist/text-entry.cjs",
     "./dist/development/text-entry.*",
-    "./src/continuous-entry.ts",
-    "./dist/continuous-entry.js",
-    "./dist/continuous-entry.cjs",
-    "./dist/development/continuous-entry.*",
     "./src/scope-entry.ts",
     "./dist/scope-entry.js",
     "./dist/scope-entry.cjs",
@@ -449,13 +423,6 @@
       "require": "./dist/animate-entry.cjs",
       "default": "./dist/animate-entry.js"
     },
-    "./continuous": {
-      "development": "./src/continuous-entry.ts",
-      "types": "./dist/continuous-entry.d.ts",
-      "import": "./dist/continuous-entry.js",
-      "require": "./dist/continuous-entry.cjs",
-      "default": "./dist/continuous-entry.js"
-    },
     "./scope": {
       "development": "./src/scope-entry.ts",
       "types": "./dist/scope-entry.d.ts",
@@ -476,13 +443,6 @@
       "import": "./dist/driver-entry.js",
       "require": "./dist/driver-entry.cjs",
       "default": "./dist/driver-entry.js"
-    },
-    "./engine": {
-      "development": "./src/engine-entry.ts",
-      "types": "./dist/engine-entry.d.ts",
-      "import": "./dist/engine-entry.js",
-      "require": "./dist/engine-entry.cjs",
-      "default": "./dist/engine-entry.js"
     },
     "./axis-split": {
       "development": "./src/axis-split-entry.ts",

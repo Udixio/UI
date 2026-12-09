@@ -1,10 +1,20 @@
 import { hasNoBox, motionBox } from './box.js';
 import { provideGestures } from './feature-loader.js';
 import { moveFocusTo } from './focus.js';
-import { DEFAULT_AXIS, DEFAULT_GESTURE_TIMING, type GestureType, type GestureRef, type GestureSpec } from './gesture.js';
-import { motionDisabled } from './play.js';
+import {
+  DEFAULT_AXIS,
+  DEFAULT_GESTURE_TIMING,
+  type GestureType,
+  type GestureRef,
+  type GestureSpec,
+} from './gesture.js';
+import { motionDisabled } from './motion-style.js';
 import { resolveGesture } from './registries.js';
-import { getMotionRuntime, retainMotionRuntime, type MotionRuntime } from './runtime.js';
+import {
+  getMotionRuntime,
+  retainMotionRuntime,
+  type MotionRuntime,
+} from './runtime.js';
 import { stepSpring, type SpringState } from './spring-step.js';
 import { springParams, type MotionScheme } from './tokens.js';
 import { VISUALLY_HIDDEN } from './visually-hidden.js';
@@ -108,13 +118,18 @@ const flown = new WeakSet<Element>();
 let live: HTMLElement | undefined;
 let liveHolders = 0;
 
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-const round = (value: number, scale = 1000) => Math.round(value * scale) / scale;
+const clamp = (value: number, low: number, high: number) =>
+  Math.min(high, Math.max(low, value));
+const round = (value: number, scale = 1000) =>
+  Math.round(value * scale) / scale;
 const pixels = (value: string) => Number.parseFloat(value) || 0;
 const schemeOf = (target: HTMLElement): MotionScheme =>
-  target.ownerDocument.documentElement.dataset.motionScheme === 'standard' ? 'standard' : 'expressive';
+  target.ownerDocument.documentElement.dataset.motionScheme === 'standard'
+    ? 'standard'
+    : 'expressive';
 /** Whether the text of an element runs right to left: its computed direction, which an ancestor's `dir` sets. */
-const rightToLeft = (el: Element): boolean => getComputedStyle(el).direction === 'rtl';
+const rightToLeft = (el: Element): boolean =>
+  getComputedStyle(el).direction === 'rtl';
 
 /**
  * The gesture bound on an element, if any.
@@ -156,9 +171,16 @@ export function getGesture(target: Element): GestureBinding | undefined {
  *   `boxless` declares the element with no box.
  * @returns The binding: `offset`, `velocity`, `reset`, `destroy`.
  */
-export function gesture(target: HTMLElement, source: GestureRef | string, options: GestureOptions = {}): GestureBinding {
+export function gesture(
+  target: HTMLElement,
+  source: GestureRef | string,
+  options: GestureOptions = {},
+): GestureBinding {
   const ref = typeof source === 'string' ? resolveGesture(source) : source;
-  if (!ref) throw new Error(`Unknown gesture "${typeof source === 'string' ? source : source.name}"`);
+  if (!ref)
+    throw new Error(
+      `Unknown gesture "${typeof source === 'string' ? source : source.name}"`,
+    );
   bindings.get(target)?.destroy();
   const box = motionBox(target, options.boxless) as HTMLElement;
   if (box !== target) bindings.get(box)?.destroy();
@@ -202,7 +224,12 @@ function announce(text: string): void {
  * the host is declared with no box. The box follows the host: when the host has no box and its box is replaced, the gesture
  * moves to the new one, and the binding is the same object throughout.
  */
-function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, options: GestureOptions): GestureBinding {
+function createBinding(
+  host: HTMLElement,
+  box: HTMLElement,
+  ref: GestureRef,
+  options: GestureOptions,
+): GestureBinding {
   const development = options.development ?? false;
   const { name } = ref;
   const spec: Readonly<GestureSpec> = ref.spec;
@@ -211,20 +238,28 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   const useX = axis !== 'y';
   const useY = axis !== 'x';
   const bounded = spec.type === 'drag' && spec.bounds !== 'none';
-  const params = springParams(spec.timing ?? DEFAULT_GESTURE_TIMING, schemeOf(box));
+  const params = springParams(
+    spec.timing ?? DEFAULT_GESTURE_TIMING,
+    schemeOf(box),
+  );
   const runtime: MotionRuntime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
-  const releaseLive = gestureType === 'reorder' ? holdLive(box.ownerDocument) : undefined;
+  const releaseLive =
+    gestureType === 'reorder' ? holdLive(box.ownerDocument) : undefined;
   // The element that the pointer and the keyboard reach, and that is drawn moved: the box, which follows the host's.
   let target = box;
   // The touch-action of the axis, written when the gesture is bound: the browser decides to pan when a touch starts, which
   // is before any pointerdown. The inline value the box had is given back when the gesture leaves it.
-  const touchAction = axis === 'both' ? 'none' : axis === 'x' ? 'pan-y' : 'pan-x';
+  const touchAction =
+    axis === 'both' ? 'none' : axis === 'x' ? 'pan-y' : 'pan-x';
   let previousTouchAction = '';
 
   let destroyed = false;
   // The offset is the position of each release spring, in px, and its velocity in px/s. A pointer or a key sets it directly.
-  const springs: { x: SpringState; y: SpringState } = { x: { x: 0, v: 0 }, y: { x: 0, v: 0 } };
+  const springs: { x: SpringState; y: SpringState } = {
+    x: { x: 0, v: 0 },
+    y: { x: 0, v: 0 },
+  };
   // Where the release springs are going, per axis.
   const goal: Point = { x: 0, y: 0 };
   // The last measured velocity, in px/s.
@@ -279,7 +314,8 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
 
   const holding = (): boolean => grab !== undefined || origin !== undefined;
   /** Whether a release is written at once rather than moved to: reduced motion, or `--udx-motion: none`. */
-  const immediate = (): boolean => runtime.policy.reduced || motionDisabled(target);
+  const immediate = (): boolean =>
+    runtime.policy.reduced || motionDisabled(target);
 
   /** Write the offset as `translate`, and the fade of a swipe as its opacity. */
   function write(): void {
@@ -287,7 +323,9 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     target.style.translate = `${round(springs.x.x)}px ${round(springs.y.x)}px`;
     if (fade !== undefined) {
       const along = axis === 'y' ? springs.y.x : springs.x.x;
-      target.style.opacity = String(round(clamp(1 - Math.abs(along) / fade, 0, 1), 1e4));
+      target.style.opacity = String(
+        round(clamp(1 - Math.abs(along) / fade, 0, 1), 1e4),
+      );
     }
   }
 
@@ -304,8 +342,14 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     write();
   }
 
-  function dispatch(type: string, detail: unknown, cancelable = false): boolean {
-    return host.dispatchEvent(new CustomEvent(type, { bubbles: true, cancelable, detail }));
+  function dispatch(
+    type: string,
+    detail: unknown,
+    cancelable = false,
+  ): boolean {
+    return host.dispatchEvent(
+      new CustomEvent(type, { bubbles: true, cancelable, detail }),
+    );
   }
 
   /**
@@ -327,7 +371,9 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   /** The start and the size of the element along the gesture's axis, as it is drawn. */
   function lineOf(el: Element): { start: number; size: number } {
     const box = (boxes.get(el) ?? el).getBoundingClientRect();
-    return axis === 'y' ? { start: box.top, size: box.height } : { start: box.left, size: box.width };
+    return axis === 'y'
+      ? { start: box.top, size: box.height }
+      : { start: box.left, size: box.width };
   }
 
   const centreOf = (el: Element): number => {
@@ -339,12 +385,16 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   function siblingsOf(): Element[] {
     const parent = host.parentElement;
     if (!parent) return [host];
-    return [...parent.children].filter(child => child === host || sameReorder(child));
+    return [...parent.children].filter(
+      (child) => child === host || sameReorder(child),
+    );
   }
 
   function sameReorder(child: Element): boolean {
     const other = bindings.get(child);
-    return other !== undefined && other.type === 'reorder' && other.name === name;
+    return (
+      other !== undefined && other.type === 'reorder' && other.name === name
+    );
   }
 
   /**
@@ -401,7 +451,11 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   function onListChange(): void {
     if (destroyed) return;
     const doc = target.ownerDocument;
-    if (focused && (doc.activeElement === null || doc.activeElement === doc.body)) target.focus({ preventScroll: true });
+    if (
+      focused &&
+      (doc.activeElement === null || doc.activeElement === doc.body)
+    )
+      target.focus({ preventScroll: true });
     if (holding()) rebase();
     if (grab) reorderAlong(grab);
     settle();
@@ -418,7 +472,8 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     const index = siblings.indexOf(host);
     if (finalWord !== undefined) {
       // The steps still open leave the element at `landing`: the word waits for that place, else for the first render that moves it.
-      if (landing !== undefined ? index === landing : index !== said) finishFinal();
+      if (landing !== undefined ? index === landing : index !== said)
+        finishFinal();
       return;
     }
     if (landing !== undefined && index === landing) closeStep();
@@ -435,7 +490,11 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   /** Watch the list of a reorder while the element is held, a step is awaited or a word waits, and only then. */
   function watch(): void {
     const parent = host.parentElement;
-    if (gestureType === 'reorder' && (holding() || awaiting || finalWord !== undefined) && parent) {
+    if (
+      gestureType === 'reorder' &&
+      (holding() || awaiting || finalWord !== undefined) &&
+      parent
+    ) {
       if (watcher) return;
       watcher = new MutationObserver(onListChange);
       watcher.observe(parent, { childList: true });
@@ -482,7 +541,9 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
         return;
       }
       if (neighbour === refused) return;
-      if (!dispatch('motion-reorder', { from: index, to: index + step }, true)) {
+      if (
+        !dispatch('motion-reorder', { from: index, to: index + step }, true)
+      ) {
         refused = neighbour;
         return;
       }
@@ -499,11 +560,16 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   /** The velocity over the newest samples of the last 100 ms, along the gesture's axis; none when the pointer has been still for that long. */
   function measure(): Point {
     const last = samples[samples.length - 1];
-    if (!last || performance.now() - last.t > SAMPLE_WINDOW) return { x: 0, y: 0 };
-    const first = samples.find(sample => last.t - sample.t <= SAMPLE_WINDOW) ?? last;
+    if (!last || performance.now() - last.t > SAMPLE_WINDOW)
+      return { x: 0, y: 0 };
+    const first =
+      samples.find((sample) => last.t - sample.t <= SAMPLE_WINDOW) ?? last;
     const seconds = (last.t - first.t) / 1000;
     if (!(seconds > 0)) return { x: 0, y: 0 };
-    return { x: useX ? (last.x - first.x) / seconds : 0, y: useY ? (last.y - first.y) / seconds : 0 };
+    return {
+      x: useX ? (last.x - first.x) / seconds : 0,
+      y: useY ? (last.y - first.y) / seconds : 0,
+    };
   }
 
   /** Stop the release where it is, with no velocity, and drop what it was to do once it came to rest. */
@@ -552,19 +618,30 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
       return;
     }
     frameAt = undefined;
-    unsubscribe ??= runtime.subscribe(`gesture:${name}`, { tick: frame }, { pauseWhenReduced: false });
+    unsubscribe ??= runtime.subscribe(
+      `gesture:${name}`,
+      { tick: frame },
+      { pauseWhenReduced: false },
+    );
   }
 
   /** A frame of the release: the springs integrate the time since the last frame, and arrive once they are at rest. */
   function frame(now: number): void {
     if (destroyed) return;
-    const dt = frameAt === undefined ? FIRST_FRAME : Math.min(Math.max(now - frameAt, 0) / 1000, MAX_FRAME);
+    const dt =
+      frameAt === undefined
+        ? FIRST_FRAME
+        : Math.min(Math.max(now - frameAt, 0) / 1000, MAX_FRAME);
     frameAt = now;
     if (dt > 0) {
       if (useX) stepSpring(springs.x, goal.x, dt, params);
       if (useY) stepSpring(springs.y, goal.y, dt, params);
     }
-    if ((!useX || isAt(springs.x, goal.x)) && (!useY || isAt(springs.y, goal.y))) arrive();
+    if (
+      (!useX || isAt(springs.x, goal.x)) &&
+      (!useY || isAt(springs.y, goal.y))
+    )
+      arrive();
     else write();
   }
 
@@ -579,10 +656,16 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     if (!bounded || !parent) return undefined;
     const box = parent.getBoundingClientRect();
     const style = getComputedStyle(parent);
-    const left = box.left + pixels(style.borderLeftWidth) + pixels(style.paddingLeft);
-    const top = box.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
-    const right = box.right - pixels(style.borderRightWidth) - pixels(style.paddingRight);
-    const bottom = box.bottom - pixels(style.borderBottomWidth) - pixels(style.paddingBottom);
+    const left =
+      box.left + pixels(style.borderLeftWidth) + pixels(style.paddingLeft);
+    const top =
+      box.top + pixels(style.borderTopWidth) + pixels(style.paddingTop);
+    const right =
+      box.right - pixels(style.borderRightWidth) - pixels(style.paddingRight);
+    const bottom =
+      box.bottom -
+      pixels(style.borderBottomWidth) -
+      pixels(style.paddingBottom);
     const own = target.getBoundingClientRect();
     // The rest place of the element: where it is, less its offset.
     const restLeft = own.left - springs.x.x;
@@ -615,7 +698,8 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     doc.removeEventListener('pointercancel', onPointerEnd);
     target.style.userSelect = current.userSelect;
     try {
-      if (target.hasPointerCapture(current.id)) target.releasePointerCapture(current.id);
+      if (target.hasPointerCapture(current.id))
+        target.releasePointerCapture(current.id);
     } catch {
       // No capture to give back.
     }
@@ -675,7 +759,11 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
       placeReorder();
       reorderAlong(current);
     } else {
-      setOffset(gestureType === 'drag' ? within(current.raw, current.bounds) : current.raw);
+      setOffset(
+        gestureType === 'drag'
+          ? within(current.raw, current.bounds)
+          : current.raw,
+      );
       record(springs.x.x, springs.y.x);
       write();
     }
@@ -696,17 +784,31 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     springs.y.v = measured.y;
     if (gestureType === 'drag') {
       const thrown = within(
-        { x: springs.x.x + measured.x * THROW_TIME, y: springs.y.x + measured.y * THROW_TIME },
+        {
+          x: springs.x.x + measured.x * THROW_TIME,
+          y: springs.y.x + measured.y * THROW_TIME,
+        },
         current.bounds,
       );
-      glide(thrown, () => dispatch('motion-dragend', { x: springs.x.x, y: springs.y.x }), true);
+      glide(
+        thrown,
+        () => dispatch('motion-dragend', { x: springs.x.x, y: springs.y.x }),
+        true,
+      );
     } else if (gestureType === 'swipe') {
       const travel = axis === 'y' ? springs.y.x : springs.x.x;
       const speed = axis === 'y' ? measured.y : measured.x;
       const direction = Math.sign(travel) || Math.sign(speed);
-      const far = Math.abs(travel) > SWIPE_RATIO * lineOf(target).size || direction * speed > SWIPE_SPEED;
+      const far =
+        Math.abs(travel) > SWIPE_RATIO * lineOf(target).size ||
+        direction * speed > SWIPE_SPEED;
       const way = direction > 0 ? 'end' : 'start';
-      if (direction !== 0 && far && dispatch('motion-swipe', { direction: way }, true)) flyOut(way);
+      if (
+        direction !== 0 &&
+        far &&
+        dispatch('motion-swipe', { direction: way }, true)
+      )
+        flyOut(way);
       else glide({ x: 0, y: 0 });
     } else {
       glide({ x: 0, y: 0 });
@@ -724,7 +826,10 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     const distance = lineOf(target).size + SWIPE_MARGIN;
     fade = distance;
     const reach = way === 'end' ? distance : -distance;
-    glide(axis === 'y' ? { x: 0, y: reach } : { x: reach, y: 0 }, removeFlown ? removeOutOfSight : hide);
+    glide(
+      axis === 'y' ? { x: 0, y: reach } : { x: reach, y: 0 },
+      removeFlown ? removeOutOfSight : hide,
+    );
   }
 
   /**
@@ -733,13 +838,19 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
    */
   function sendFocusAway(): void {
     const { restoreFocus } = options;
-    const given = typeof restoreFocus === 'function' ? restoreFocus() : restoreFocus;
+    const given =
+      typeof restoreFocus === 'function' ? restoreFocus() : restoreFocus;
     if (given === false) return;
     const parent = host.parentElement;
     const siblings = parent ? [...parent.children] : [];
     const index = siblings.indexOf(host);
-    const kin = (el: Element) => !flown.has(el) && bindings.get(el)?.name === name;
-    const to = given ?? siblings.slice(index + 1).find(kin) ?? siblings.slice(0, index).reverse().find(kin) ?? parent;
+    const kin = (el: Element) =>
+      !flown.has(el) && bindings.get(el)?.name === name;
+    const to =
+      given ??
+      siblings.slice(index + 1).find(kin) ??
+      siblings.slice(0, index).reverse().find(kin) ??
+      parent;
     // A neighbour declared with no box takes focus on its box.
     if (to) moveFocusTo(boxes.get(to) ?? to);
   }
@@ -783,10 +894,16 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     const dragEnded = dragEndDue;
     stop();
     const step = event.shiftKey ? NUDGE_LARGE : NUDGE;
-    setOffset(within({ x: springs.x.x + dx * step, y: springs.y.x + dy * step }, boundsNow()));
+    setOffset(
+      within(
+        { x: springs.x.x + dx * step, y: springs.y.x + dy * step },
+        boundsNow(),
+      ),
+    );
     measured = { x: 0, y: 0 };
     writeHeld();
-    if (dragEnded) dispatch('motion-dragend', { x: springs.x.x, y: springs.y.x });
+    if (dragEnded)
+      dispatch('motion-dragend', { x: springs.x.x, y: springs.y.x });
   }
 
   function keySwipe(event: KeyboardEvent): void {
@@ -799,8 +916,10 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
   function keyReorder(event: KeyboardEvent): void {
     // On x in right-to-left text the previous sibling is the one on the right, so ArrowRight moves towards it.
     const reversed = axis === 'x' && rightToLeft(target);
-    const previousKey = axis === 'y' ? 'ArrowUp' : reversed ? 'ArrowRight' : 'ArrowLeft';
-    const nextKey = axis === 'y' ? 'ArrowDown' : reversed ? 'ArrowLeft' : 'ArrowRight';
+    const previousKey =
+      axis === 'y' ? 'ArrowUp' : reversed ? 'ArrowRight' : 'ArrowLeft';
+    const nextKey =
+      axis === 'y' ? 'ArrowDown' : reversed ? 'ArrowLeft' : 'ArrowRight';
     if (event.key === ' ' || event.key === 'Enter') {
       event.preventDefault();
       if (origin === undefined) grabKeyboard();
@@ -808,7 +927,10 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     } else if (origin !== undefined && event.key === 'Escape') {
       event.preventDefault();
       cancelKeyboard();
-    } else if (origin !== undefined && (event.key === previousKey || event.key === nextKey)) {
+    } else if (
+      origin !== undefined &&
+      (event.key === previousKey || event.key === nextKey)
+    ) {
       event.preventDefault();
       moveKeyboard(event.key === nextKey ? 1 : -1);
     }
@@ -967,7 +1089,8 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     awaiting = false;
     closeStep();
     watch();
-    if (origin !== undefined && !movedSince) announce(`Not moved. ${placeText()}`);
+    if (origin !== undefined && !movedSince)
+      announce(`Not moved. ${placeText()}`);
   }
 
   /** Give a box what the gesture needs: its listeners, its touch-action, and a tabindex for the keyboard alternative. */
@@ -1020,7 +1143,10 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     const previous = target;
     const doc = previous.ownerDocument;
     // Focus still on the old box, or taken from it by the swap, goes to the new box.
-    const hadFocus = doc.activeElement === previous || (focused && (doc.activeElement === null || doc.activeElement === doc.body));
+    const hadFocus =
+      doc.activeElement === previous ||
+      (focused &&
+        (doc.activeElement === null || doc.activeElement === doc.body));
     const held = holding();
     const current = grab;
     const carried = translated || fade !== undefined;
@@ -1116,13 +1242,16 @@ function createBinding(host: HTMLElement, box: HTMLElement, ref: GestureRef, opt
     show();
     flown.delete(host);
     releaseLive?.();
-    for (const each of [host, target]) if (bindings.get(each) === binding) bindings.delete(each);
+    for (const each of [host, target])
+      if (bindings.get(each) === binding) bindings.delete(each);
     if (boxes.get(host) === target) boxes.delete(host);
     releaseRuntime();
   }
 
   if (development && gestureType === 'reorder' && !host.parentElement) {
-    console.error(`[@udixio/motion] gesture "${name}" is bound on an element with no parent: there is no list to reorder it in.`);
+    console.error(
+      `[@udixio/motion] gesture "${name}" is bound on an element with no parent: there is no list to reorder it in.`,
+    );
   }
   attach(target);
   // An element declared with no box is followed: a box rendered in its place takes the gesture, which stays the same binding.

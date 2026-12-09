@@ -654,6 +654,71 @@ describe('playPlan in the browser', () => {
     expect(getComputedStyle(element).translate).toMatch(/^(none|0px( 0px)?)$/);
   });
 
+  it('a provider that throws lands the play on its destination, and is reported once in development', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const element = mount();
+    Object.defineProperty(element, 'animate', {
+      value: () => {
+        throw new Error('creation failed');
+      },
+    });
+    const { handle } = play(
+      element,
+      readKeyframes([
+        { opacity: 0, x: 24 },
+        { opacity: 1, x: 0 },
+      ]),
+    );
+    expect(getComputedStyle(element).opacity).toBe('1');
+    expect(parseFloat(getComputedStyle(element).translate)).toBe(0);
+    expect(await handle.finished).toBe('finished');
+    expect(error).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  it('a provider that throws on an appear that ends on a percentage x paints that end inline', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const element = mount();
+    Object.defineProperty(element, 'animate', {
+      value: () => {
+        throw new Error('creation failed');
+      },
+    });
+    const { handle } = play(
+      element,
+      readKeyframes([
+        { opacity: 0, x: '0%' },
+        { opacity: 1, x: '-50%' },
+      ]),
+    );
+    // The browser reads a zero y back away: -50% 0px is -50% in its serialization.
+    expect(element.style.translate).toBe('-50%');
+    expect(await handle.finished).toBe('finished');
+    expect(element.style.translate).toBe('-50%');
+  });
+
+  it('a provider that throws on an appear that ends on a zero percentage x leaves the element at rest', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const element = mount();
+    Object.defineProperty(element, 'animate', {
+      value: () => {
+        throw new Error('creation failed');
+      },
+    });
+    const { handle } = play(
+      element,
+      readKeyframes([
+        { opacity: 0, x: '-50%' },
+        { opacity: 1, x: '0%' },
+      ]),
+    );
+    expect(parseFloat(getComputedStyle(element).translate)).toBe(0);
+    expect(await handle.finished).toBe('finished');
+    expect(parseFloat(getComputedStyle(element).translate)).toBe(0);
+  });
+
   it('a string x beside a number y is written as written: -50% stays a percentage and 8px stays px', () => {
     const element = mount();
     const { handle } = play(

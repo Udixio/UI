@@ -52,15 +52,9 @@ test('the main entry lists what src/index.ts exports', async () => {
   }
 });
 
-test('the triggers group lists attach, defineTrigger, getBinding, claimsOf, presenceTrigger', async () => {
+test('the triggers group lists attach, defineTrigger, getBinding, claimsOf', async () => {
   const document = JSON.parse((await generateMotionApi()).json);
-  for (const name of [
-    'attach',
-    'defineTrigger',
-    'getBinding',
-    'claimsOf',
-    'presenceTrigger',
-  ]) {
+  for (const name of ['attach', 'defineTrigger', 'getBinding', 'claimsOf']) {
     assert.equal(
       document.symbols[`api-${name}`]?.group,
       'triggers',

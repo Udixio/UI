@@ -10,10 +10,8 @@ import {
   defineTrigger,
   definedTriggers,
   onTriggerDefined,
-  resolveTrigger,
-} from './engine-entry.js';
-import {
   onTriggerDefinedFirst,
+  resolveTrigger,
   type Trigger,
   type TriggerFacts,
 } from './trigger.js';

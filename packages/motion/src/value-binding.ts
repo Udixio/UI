@@ -1,10 +1,20 @@
 import { provideValues } from './feature-loader.js';
-import { motionDisabled } from './play.js';
-import { getMotionRuntime, retainMotionRuntime, type MotionRuntime } from './runtime.js';
+import { motionDisabled } from './motion-style.js';
+import {
+  getMotionRuntime,
+  retainMotionRuntime,
+  type MotionRuntime,
+} from './runtime.js';
 import { clamp01, documentScrollProgress } from './scroll-progress.js';
 import { stepSpring, type SpringState } from './spring-step.js';
 import { springParams, type MotionScheme } from './tokens.js';
-import { resolveValue, UNIT_SUFFIX, type ValueRef, type ValueSpec, type ValueSource } from './value.js';
+import {
+  resolveValue,
+  UNIT_SUFFIX,
+  type ValueRef,
+  type ValueSpec,
+  type ValueSource,
+} from './value.js';
 import { VISUALLY_HIDDEN } from './visually-hidden.js';
 import { watchView } from './viewport.js';
 
@@ -24,7 +34,10 @@ export interface ValueBinding {
    * rest and when its target changes (with the number it moves to). For axis `both`, `axis` says which axis the number is
    * of. Returns an unsubscribe function.
    */
-  subscribe(listener: (value: number, axis?: 'x' | 'y') => void, options?: { perFrame?: boolean }): () => void;
+  subscribe(
+    listener: (value: number, axis?: 'x' | 'y') => void,
+    options?: { perFrame?: boolean },
+  ): () => void;
   /** Stop writing. A counter that showed a number shows its final number, the one it was moving to. */
   destroy(): void;
 }
@@ -46,7 +59,10 @@ const bindings = new WeakMap<Element, Map<string, ValueBinding>>();
  * @param name - The name of the value.
  * @returns The binding of that value on the element, or undefined.
  */
-export function getValue(target: Element, name: string): ValueBinding | undefined {
+export function getValue(
+  target: Element,
+  name: string,
+): ValueBinding | undefined {
   return bindings.get(target)?.get(name);
 }
 
@@ -79,12 +95,22 @@ function unregister(target: Element, binding: ValueBinding): void {
  * @param options - `development` reports a `value` attribute that is not a number.
  * @returns The binding: `current`, `set`, `subscribe`, `destroy`.
  */
-export function value(target: HTMLElement, source: ValueRef | string, options: { development?: boolean } = {}): ValueBinding {
+export function value(
+  target: HTMLElement,
+  source: ValueRef | string,
+  options: { development?: boolean } = {},
+): ValueBinding {
   const ref = typeof source === 'string' ? resolveValue(source) : source;
-  if (!ref) throw new Error(`Unknown value "${typeof source === 'string' ? source : source.name}"`);
+  if (!ref)
+    throw new Error(
+      `Unknown value "${typeof source === 'string' ? source : source.name}"`,
+    );
   getValue(target, ref.name)?.destroy();
   const development = options.development ?? false;
-  const binding = ref.spec.axis === 'both' ? createPairBinding(target, ref, development) : createBinding(target, ref, development);
+  const binding =
+    ref.spec.axis === 'both'
+      ? createPairBinding(target, ref, development)
+      : createBinding(target, ref, development);
   register(target, binding);
   return binding;
 }
@@ -96,7 +122,10 @@ interface Channel {
 }
 
 function schemeOf(target: HTMLElement): MotionScheme {
-  return target.ownerDocument.documentElement.dataset.motionScheme === 'standard' ? 'standard' : 'expressive';
+  return target.ownerDocument.documentElement.dataset.motionScheme ===
+    'standard'
+    ? 'standard'
+    : 'expressive';
 }
 
 /** A number from a `value` attribute, or undefined when there is no number in it. */
@@ -112,7 +141,10 @@ function decimalsOf(text: string | null): number {
   return Math.min(20, Math.max(1, digits));
 }
 
-function formatOptionsOf(spec: Readonly<ValueSpec>, attribute: string | null): Intl.NumberFormatOptions {
+function formatOptionsOf(
+  spec: Readonly<ValueSpec>,
+  attribute: string | null,
+): Intl.NumberFormatOptions {
   switch (spec.format) {
     case 'decimal': {
       const digits = decimalsOf(attribute);
@@ -131,7 +163,10 @@ function formatOptionsOf(spec: Readonly<ValueSpec>, attribute: string | null): I
  * The formatter of a counter, in the language of the nearest `lang` on the page. An engine that refuses the language or
  * the options gets the default language, then the default options: a motion never throws while it renders.
  */
-function formatterOf(target: HTMLElement, spec: Readonly<ValueSpec>): Intl.NumberFormat {
+function formatterOf(
+  target: HTMLElement,
+  spec: Readonly<ValueSpec>,
+): Intl.NumberFormat {
   const lang = target.closest('[lang]')?.getAttribute('lang') || undefined;
   const options = formatOptionsOf(spec, target.getAttribute('value'));
   try {
@@ -149,7 +184,11 @@ function formatterOf(target: HTMLElement, spec: Readonly<ValueSpec>): Intl.Numbe
  * The two channels of an axis both value, as one binding: each channel is a binding of its own, with its own spring and its
  * own variables. The pair is registered under the name of the value, and its listeners are told the axis of each number.
  */
-function createPairBinding(target: HTMLElement, ref: ValueRef, development: boolean): ValueBinding {
+function createPairBinding(
+  target: HTMLElement,
+  ref: ValueRef,
+  development: boolean,
+): ValueBinding {
   const channels = {
     x: createBinding(target, ref, development, { axis: 'x', suffix: '-x' }),
     y: createBinding(target, ref, development, { axis: 'y', suffix: '-y' }),
@@ -163,7 +202,9 @@ function createPairBinding(target: HTMLElement, ref: ValueRef, development: bool
       channels.x.set(next);
     },
     subscribe(listener, options) {
-      const unsubscribes = (['x', 'y'] as const).map(axis => channels[axis].subscribe(number => listener(number, axis), options));
+      const unsubscribes = (['x', 'y'] as const).map((axis) =>
+        channels[axis].subscribe((number) => listener(number, axis), options),
+      );
       return () => {
         for (const unsubscribe of unsubscribes) unsubscribe();
       };
@@ -177,7 +218,12 @@ function createPairBinding(target: HTMLElement, ref: ValueRef, development: bool
   return pair;
 }
 
-function createBinding(target: HTMLElement, ref: ValueRef, development: boolean, channel: Channel = {}): ValueBinding {
+function createBinding(
+  target: HTMLElement,
+  ref: ValueRef,
+  development: boolean,
+  channel: Channel = {},
+): ValueBinding {
   const { name } = ref;
   const spec: Readonly<ValueSpec> = ref.spec;
   const source: ValueSource = spec.source;
@@ -188,7 +234,8 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
   const property = `--udx-motion-value-${name}${channel.suffix ?? ''}`;
   // The variable of the number with its unit, when the value has one: written with the number, and removed with it.
   const unit = spec.unit;
-  const unitProperty = unit === undefined ? undefined : `${property}-${UNIT_SUFFIX[unit]}`;
+  const unitProperty =
+    unit === undefined ? undefined : `${property}-${UNIT_SUFFIX[unit]}`;
   const view = target.ownerDocument.defaultView ?? window;
   const runtime: MotionRuntime = getMotionRuntime();
   const releaseRuntime = retainMotionRuntime(runtime);
@@ -198,9 +245,15 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
   // Whether the rest of the value was told since it last moved: a value is told once at each stop, not on each frame.
   let restAnnounced = true;
   const spring = spec.timing;
-  const params = typeof spring === 'string' && spring !== 'none' ? springParams(spring, schemeOf(target)) : undefined;
+  const params =
+    typeof spring === 'string' && spring !== 'none'
+      ? springParams(spring, schemeOf(target))
+      : undefined;
   // A counter also writes its number as text: formatted for the page's language, and counting up when it comes into view.
-  const formatter = source === 'state' && spec.format !== undefined ? formatterOf(target, spec) : undefined;
+  const formatter =
+    source === 'state' && spec.format !== undefined
+      ? formatterOf(target, spec)
+      : undefined;
 
   let destroyed = false;
   let written = NaN;
@@ -243,7 +296,8 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
     text = next;
     written = rounded;
     target.style.setProperty(property, next);
-    if (unit !== undefined && unitProperty !== undefined) target.style.setProperty(unitProperty, `${next}${unit}`);
+    if (unit !== undefined && unitProperty !== undefined)
+      target.style.setProperty(unitProperty, `${next}${unit}`);
     paint(rounded);
     for (const listener of [...listeners]) listener(rounded);
   }
@@ -313,10 +367,16 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
 
   /** The frame of a moving spring: it integrates the time since the last frame, and rests once it is at its goal. */
   function step(now: number): void {
-    const dt = frameAt === undefined ? FIRST_FRAME : Math.min(Math.max(now - frameAt, 0) / 1000, MAX_FRAME);
+    const dt =
+      frameAt === undefined
+        ? FIRST_FRAME
+        : Math.min(Math.max(now - frameAt, 0) / 1000, MAX_FRAME);
     frameAt = now;
     if (params && dt > 0) stepSpring(springState, goal, dt, params);
-    if (Math.abs(springState.x - goal) < POSITION_EPSILON * span && Math.abs(springState.v) < VELOCITY_EPSILON * span) {
+    if (
+      Math.abs(springState.x - goal) < POSITION_EPSILON * span &&
+      Math.abs(springState.v) < VELOCITY_EPSILON * span
+    ) {
       snap();
       return;
     }
@@ -342,7 +402,11 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
     if (changed) for (const listener of [...settledListeners]) listener(next);
     if (!unsubscribe) {
       frameAt = undefined;
-      unsubscribe = runtime.subscribe(`value:${name}`, { tick: step }, { pauseWhenReduced: false });
+      unsubscribe = runtime.subscribe(
+        `value:${name}`,
+        { tick: step },
+        { pauseWhenReduced: false },
+      );
     }
   }
 
@@ -353,7 +417,8 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
         const rect = target.getBoundingClientRect();
         const size = axis === 'x' ? rect.width : rect.height;
         if (!(size > 0)) return;
-        const offset = axis === 'x' ? event.clientX - rect.left : event.clientY - rect.top;
+        const offset =
+          axis === 'x' ? event.clientX - rect.left : event.clientY - rect.top;
         aim(toValue(clamp01(offset / size)));
       };
       const onLeave = () => aim(toValue(0.5));
@@ -379,13 +444,19 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
         if (attribute === null) return;
         const parsed = parseNumber(attribute);
         if (parsed === undefined) {
-          if (development) console.error(`[@udixio/motion] data-value "${attribute}" for value "${name}" is not a number: ignored.`);
+          if (development)
+            console.error(
+              `[@udixio/motion] data-value "${attribute}" for value "${name}" is not a number: ignored.`,
+            );
           return;
         }
         aim(clamp(parsed));
       };
       observer = new MutationObserver(readAttribute);
-      observer.observe(target, { attributes: true, attributeFilter: ['value'] });
+      observer.observe(target, {
+        attributes: true,
+        attributeFilter: ['value'],
+      });
       return clamp(parseNumber(target.getAttribute('value')) ?? first);
     }
     return first;
@@ -437,8 +508,12 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
       return written;
     },
     set(next: number) {
-      if (source !== 'state') throw new TypeError(`set applies to a state value; "${name}" is a ${source} value`);
-      if (!Number.isFinite(next)) throw new TypeError(`set expects a finite number for "${name}"`);
+      if (source !== 'state')
+        throw new TypeError(
+          `set applies to a state value; "${name}" is a ${source} value`,
+        );
+      if (!Number.isFinite(next))
+        throw new TypeError(`set expects a finite number for "${name}"`);
       if (destroyed) return;
       aim(clamp(next));
     },
@@ -460,7 +535,8 @@ function createBinding(target: HTMLElement, ref: ValueRef, development: boolean,
       detachInputs();
       observer?.disconnect();
       // A counter that showed a number ends on its final one, as one text node, not on the step of a count cut short.
-      if (formatter && shownLabel !== undefined) collapse(formatter.format(goal));
+      if (formatter && shownLabel !== undefined)
+        collapse(formatter.format(goal));
       target.style.removeProperty(property);
       if (unitProperty !== undefined) target.style.removeProperty(unitProperty);
       listeners.clear();

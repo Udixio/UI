@@ -5,8 +5,6 @@ is never scaled by `--udx-motion-scale`, whatever the trigger and whether the fa
 under reduced motion the scale is 0, which would make the fade instant, so a reduced fade plays at scale 1. Other forms carry the normal
 scaling policy. Invalid forms throw a `TypeError`.
 
-`playMotion` in `src/play.ts` applies the decision.
-
 ## The four forms, and the defaults of the triggers
 
 A reduced form is one of four words, or a keyframe that is shown at once (`ReducedForm` in `src/reduced-form.ts`):

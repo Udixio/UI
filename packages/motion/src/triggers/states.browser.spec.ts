@@ -4,7 +4,7 @@ import { attach, getBinding, type Attachment } from '../attach.js';
 import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
 import { defineTrigger } from '../trigger.js';
-import '../engine-entry.js';
+import '../index.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
 import { springOffset, springVelocity, type SpringParams } from '../spring.js';

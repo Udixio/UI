@@ -5,8 +5,6 @@ type LoadReport = typeof import('./load-report.js');
 
 const TEXT =
   '[@udixio/motion] The text entry did not load: a split motion plays its element whole, and the next bind tries again after a short wait.';
-const CONTINUOUS =
-  '[@udixio/motion] The continuous entry did not load: a scrub or a loop stays in its stylesheet state, and the next bind tries again after a short wait.';
 const LAYOUT =
   '[@udixio/motion] The layout entry did not load: a layout motion is not followed, and the next bind tries again after a short wait.';
 
@@ -29,20 +27,18 @@ afterEach(() => {
 it('each entry is reported with its sentence and the error', () => {
   const error = new Error('the network is lost');
   reportLoadFailure('text', error);
-  reportLoadFailure('continuous', error);
   reportLoadFailure('layout', error);
   expect(warn.mock.calls).toEqual([
     [TEXT, error],
-    [CONTINUOUS, error],
     [LAYOUT, error],
   ]);
 });
 
 it('an entry is reported once, however often it fails', () => {
-  reportLoadFailure('continuous', new Error('first'));
-  reportLoadFailure('continuous', new Error('second'));
+  reportLoadFailure('layout', new Error('first'));
+  reportLoadFailure('layout', new Error('second'));
   expect(warn).toHaveBeenCalledTimes(1);
-  expect(warn.mock.calls[0]?.[0]).toBe(CONTINUOUS);
+  expect(warn.mock.calls[0]?.[0]).toBe(LAYOUT);
 });
 
 it('two entries are reported apart', () => {
