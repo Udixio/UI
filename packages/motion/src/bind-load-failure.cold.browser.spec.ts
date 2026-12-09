@@ -1,15 +1,22 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { motion, type MotionBinding } from './bind.js';
-import type { MotionSpec } from './define-motion.js';
+import { defineMotion, type MotionSpec } from './define-motion.js';
 import { continuousModule, textModule } from './feature-loader.js';
 import { layoutEngine } from './layout-loader.js';
-import { parallax, reflow } from './presets.js';
 import {
   afterLoadCooldown,
   loadRequests,
   restoreLoads,
   watchLoads,
 } from './test-utils/module-loads.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const parallax = defineMotion('parallax', {
+  verb: 'scrub',
+  keyframes: [{ y: 48 }, { y: -48 }],
+  range: 'cross',
+});
+const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // The three lazy entries of the old bindings are cold in this file: nothing here imports them. Their loads are requests the page
 // makes to the dev server, which the browser fails while watched (src/test-utils/module-loads.ts). The tests run in order: the

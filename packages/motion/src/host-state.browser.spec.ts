@@ -6,21 +6,44 @@
  * win over a `display: contents` the author gave.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { getMotion, motion, motionsWhenDefined, type DeferredMotion, type MotionBinding } from './bind.js';
+import {
+  getMotion,
+  motion,
+  motionsWhenDefined,
+  type DeferredMotion,
+  type MotionBinding,
+} from './bind.js';
 import { connectMotion } from './connect.js';
-import { defineMotion } from './define-motion.js';
+import { defineMotion, type MotionSpec } from './define-motion.js';
 import { defineGesture } from './gesture.js';
 import { gesture, getGesture, type GestureBinding } from './gesture-binding.js';
 import { releaseHiddenHold, setPresentByHidden } from './hidden-presence.js';
-import { fade, slide } from './presets.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const slide = defineMotion('slide', {
+  verb: 'appear',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+});
 
 defineMotion('host-state-fade', fade.spec);
-defineGesture('host-state-drag', { type: 'drag', bounds: 'none', alternative: 'arrows' });
+defineGesture('host-state-drag', {
+  type: 'drag',
+  bounds: 'none',
+  alternative: 'arrows',
+});
 defineGesture('host-state-swipe', { type: 'swipe', alternative: 'action' });
 defineGesture('host-state-row', { type: 'reorder', alternative: 'grab' });
 
 const tick = () => Promise.resolve();
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 
 let root: HTMLElement;
 let sheet: HTMLStyleElement;
@@ -31,7 +54,8 @@ let gestures: GestureBinding[];
 beforeEach(() => {
   sheet = document.createElement('style');
   // `.sheet-contents` does not yield to [hidden], as a plain author rule; `.yielding` does, as Udixio hosts do.
-  sheet.textContent = '.sheet-contents { display: contents; } .yielding:not([hidden]) { display: contents; }';
+  sheet.textContent =
+    '.sheet-contents { display: contents; } .yielding:not([hidden]) { display: contents; }';
   document.head.append(sheet);
   root = document.createElement('div');
   document.body.append(root);
@@ -53,12 +77,16 @@ afterEach(() => {
 type Declaration = 'style' | 'option' | 'attribute';
 
 /** A host declared with no box by `how`, around one box: an <article> of 200 × 80 px. */
-function declaredHost(how: Declaration, className = ''): { host: HTMLElement; box: HTMLElement } {
+function declaredHost(
+  how: Declaration,
+  className = '',
+): { host: HTMLElement; box: HTMLElement } {
   const host = document.createElement('span');
   if (how === 'style') host.style.display = 'contents';
   else host.className = className || 'sheet-contents';
   if (how === 'attribute') host.setAttribute('data-motion-box', 'child');
-  host.innerHTML = '<article style="display:block;width:200px;height:80px">Weekly report</article>';
+  host.innerHTML =
+    '<article style="display:block;width:200px;height:80px">Weekly report</article>';
   root.append(host);
   return { host, box: host.querySelector('article')! };
 }
@@ -82,7 +110,10 @@ for (const how of ['style', 'option', 'attribute'] as const) {
 
   it(`declared by its ${how}: an exit makes the host inert and exiting, and moves the box`, async () => {
     const { host, box } = declaredHost(how);
-    const binding = motion(host, fade, { boxless: how === 'option', settled: true });
+    const binding = motion(host, fade, {
+      boxless: how === 'option',
+      settled: true,
+    });
     bindings.push(binding);
     const leaving = binding.setPresent(false);
     expect(host.dataset.motionPresence).toBe('exiting');
@@ -139,7 +170,9 @@ it('focus inside the box keeps the host focusable until it leaves, and restoreFo
 
 it('a root swap keeps the state on the host: an absent host stays exiting and inert, and its new box waits in its exited frame', async () => {
   const { host, box } = declaredHost('attribute');
-  const motions = motionsWhenDefined(host, ['host-state-fade'], { present: false });
+  const motions = motionsWhenDefined(host, ['host-state-fade'], {
+    present: false,
+  });
   deferreds.push(...motions);
   const next = document.createElement('section');
   next.textContent = 'New root';
@@ -163,7 +196,11 @@ it('hidden by a rule that yields to [hidden], a host absent from the server HTML
 
 for (const [label, how, className] of [
   ['its own style (display: contents inline)', 'style', ''],
-  ['a stylesheet rule that does not yield to [hidden]', 'attribute', 'sheet-contents'],
+  [
+    'a stylesheet rule that does not yield to [hidden]',
+    'attribute',
+    'sheet-contents',
+  ],
   ['a stylesheet rule that yields to [hidden]', 'attribute', 'yielding'],
 ] as const) {
   it(`hidden on a host with no box by ${label}: drawn while its exit plays, then not drawn, and drawn again with its entry`, async () => {
@@ -252,14 +289,24 @@ it('the scanner follows hidden on a declared data-motion host: the state on the 
 // Gestures: the listeners, touch-action, tabindex and the moves on the box; a swiped host is hidden from assistive technology.
 
 /** Bind a gesture, and remember it for cleanup. */
-function bindGesture(host: HTMLElement, name: string, boxless = false): GestureBinding {
+function bindGesture(
+  host: HTMLElement,
+  name: string,
+  boxless = false,
+): GestureBinding {
   const binding = gesture(host, name, { boxless });
   gestures.push(binding);
   return binding;
 }
 
 function key(el: Element, name: string): void {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+  el.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: name,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 for (const how of ['style', 'option', 'attribute'] as const) {
@@ -291,11 +338,23 @@ it('a pointer drag on the box of a declared host moves the box, and its events r
   const { host, box } = declaredHost('attribute');
   const binding = bindGesture(host, 'host-state-drag');
   const ends: unknown[] = [];
-  host.addEventListener('motion-dragend', event => ends.push((event as CustomEvent).detail));
+  host.addEventListener('motion-dragend', (event) =>
+    ends.push((event as CustomEvent).detail),
+  );
   document.documentElement.dataset.motionPolicy = 'reduce';
   const { left, top } = box.getBoundingClientRect();
   const pointer = (type: string, x: number) =>
-    box.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: top + 10, bubbles: true }));
+    box.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        buttons: type === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: top + 10,
+        bubbles: true,
+      }),
+    );
   pointer('pointerdown', left + 10);
   pointer('pointermove', left + 40);
   expect(box.style.translate).toMatch(/^30px( 0px)?$/);
@@ -309,7 +368,9 @@ it('a swipe of a declared host flies its box out and hides the host from assisti
   const binding = bindGesture(host, 'host-state-swipe');
   document.documentElement.dataset.motionPolicy = 'reduce';
   const swipes: unknown[] = [];
-  host.addEventListener('motion-swipe', event => swipes.push((event as CustomEvent).detail));
+  host.addEventListener('motion-swipe', (event) =>
+    swipes.push((event as CustomEvent).detail),
+  );
   box.focus();
   key(box, 'Delete');
   expect(swipes).toEqual([{ direction: 'end' }]);
@@ -335,7 +396,8 @@ it('a reorder of declared hosts moves the hosts in their list, measured by their
     bindGesture(host, 'host-state-row');
     return host;
   });
-  const order = () => Array.from(list.children).map(child => child.textContent);
+  const order = () =>
+    Array.from(list.children).map((child) => child.textContent);
   const second = hosts[1].firstElementChild as HTMLElement;
   second.focus();
   key(second, ' ');
@@ -344,11 +406,16 @@ it('a reorder of declared hosts moves the hosts in their list, measured by their
   expect(list.children[2]).toBe(hosts[1]);
   expect(document.activeElement).toBe(second);
   key(second, ' ');
-  expect(document.querySelector('[data-udx-motion-live]')?.textContent).toBe('Dropped. Position 3 of 3.');
+  expect(document.querySelector('[data-udx-motion-live]')?.textContent).toBe(
+    'Dropped. Position 3 of 3.',
+  );
 });
 
 /** The presence of a fade (or of `spec`) on `el`, bound settled, as the adapters' list. */
-function motionWhenBound(el: HTMLElement, spec = fade.spec): DeferredMotion {
+function motionWhenBound(
+  el: HTMLElement,
+  spec: Readonly<MotionSpec> = fade.spec,
+): DeferredMotion {
   const [each] = motionsWhenDefined(el, [spec], { settled: true });
   deferreds.push(each);
   return each;
@@ -358,7 +425,10 @@ it('destroying an emphasis of an element keeps the mark of its presence motion',
   const { host } = declaredHost('attribute');
   const presence = motion(host, fade, { settled: true });
   bindings.push(presence);
-  const emphasis = motion(host, { verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 1.05 }, { scale: 1 }] });
+  const emphasis = motion(host, {
+    verb: 'emphasize',
+    keyframes: [{ scale: 1 }, { scale: 1.05 }, { scale: 1 }],
+  });
   emphasis.destroy();
   expect(host.dataset.motionPresence).toBe('present');
 });

@@ -1,25 +1,56 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { validateMotionSpec } from './define-motion.js';
 import { applyFrame, playMotion, releaseFrame } from './play.js';
-import { shake } from './presets.js';
 import { getMotionRuntime, retainMotionRuntime } from './runtime.js';
 import { resolveSpring } from './tokens.js';
 
-const fadeSpec = validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }] });
-const slideSpec = validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }] });
-const pressSpec = validateMotionSpec({ verb: 'emphasize', keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }] });
-const scaleXSpec = validateMotionSpec({ verb: 'appear', keyframes: [{ scaleX: 0 }, { scaleX: 1 }] });
-const exitSpec = validateMotionSpec({ verb: 'disappear', keyframes: [{ opacity: 1, y: 0 }, { opacity: 0, y: 24 }] });
+const fadeSpec = validateMotionSpec({
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const slideSpec = validateMotionSpec({
+  verb: 'appear',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+});
+const pressSpec = validateMotionSpec({
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+// The shake preset this spec used before it was removed from the package (commit fb4ad31c): its old verb, keyframes and timing.
+const shakeSpec = validateMotionSpec({
+  verb: 'emphasize',
+  keyframes: [{ x: 0 }, { x: -6 }, { x: 6 }, { x: -4 }, { x: 4 }, { x: 0 }],
+  timing: { duration: 'duration.medium4', easing: 'easing.linear' },
+});
+const scaleXSpec = validateMotionSpec({
+  verb: 'appear',
+  keyframes: [{ scaleX: 0 }, { scaleX: 1 }],
+});
+const exitSpec = validateMotionSpec({
+  verb: 'disappear',
+  keyframes: [
+    { opacity: 1, y: 0 },
+    { opacity: 0, y: 24 },
+  ],
+});
 
 const runtime = getMotionRuntime({ development: true });
 const forward = { direction: 'forward', carry: false, runtime } as const;
 const spring = (ref: 'spring.default.spatial' | 'spring.default.effects') =>
-  resolveSpring(ref, { scheme: 'expressive', support: { linear: true, fallback: true } }).duration;
+  resolveSpring(ref, {
+    scheme: 'expressive',
+    support: { linear: true, fallback: true },
+  }).duration;
 
 /** Translation in px as [x, y], whatever the browser's serialization of 0px, and of the initial value `none`. */
 const translateOf = (element: HTMLElement) => {
   const computed = getComputedStyle(element).translate;
-  const [x = '0', y = '0'] = (computed === 'none' ? '0px' : computed).split(' ');
+  const [x = '0', y = '0'] = (computed === 'none' ? '0px' : computed).split(
+    ' ',
+  );
   return [parseFloat(x), parseFloat(y)];
 };
 
@@ -57,7 +88,10 @@ it('plays a slide forward on the spatial spring and ends at its destination', as
 });
 
 it('plays a backward fade to its inverted destination', async () => {
-  const handle = playMotion(target, fadeSpec, { ...forward, direction: 'backward' });
+  const handle = playMotion(target, fadeSpec, {
+    ...forward,
+    direction: 'backward',
+  });
   expect(await handle.finished).toBe('finished');
   expect(target.style.opacity).toBe('0');
 });
@@ -69,8 +103,14 @@ it('carries the interrupted opacity into a backward fade', () => {
   const before = Number(getComputedStyle(target).opacity);
   expect(before).toBeGreaterThan(0);
   expect(before).toBeLessThan(1);
-  const second = playMotion(target, fadeSpec, { ...forward, direction: 'backward', carry: true });
-  expect(Math.abs(Number(getComputedStyle(target).opacity) - before)).toBeLessThan(0.02);
+  const second = playMotion(target, fadeSpec, {
+    ...forward,
+    direction: 'backward',
+    carry: true,
+  });
+  expect(
+    Math.abs(Number(getComputedStyle(target).opacity) - before),
+  ).toBeLessThan(0.02);
   first.cancel();
   second.cancel();
 });
@@ -157,7 +197,11 @@ it('lands on the destination without throwing when the target cannot animate', a
 
 it('lands on the destination when the provider throws', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  Object.defineProperty(target, 'animate', { value: () => { throw new Error('creation failed'); } });
+  Object.defineProperty(target, 'animate', {
+    value: () => {
+      throw new Error('creation failed');
+    },
+  });
   const handle = playMotion(target, slideSpec, forward);
   expect(target.style.opacity).toBe('');
   expect(getComputedStyle(target).opacity).toBe('1');
@@ -190,7 +234,10 @@ it('ends a scaleX appear at a scale of 1', async () => {
 
 it('carries an interrupted scale into the next motion', () => {
   // The spring overshoots, so a destination of 2 keeps the interrupted value far from the 1 an uncarried motion starts at.
-  const doubling = validateMotionSpec({ verb: 'appear', keyframes: [{ scaleX: 0 }, { scaleX: 2 }] });
+  const doubling = validateMotionSpec({
+    verb: 'appear',
+    keyframes: [{ scaleX: 0 }, { scaleX: 2 }],
+  });
   const first = playMotion(target, doubling, forward);
   first.pause();
   first.seek(first.duration / 2);
@@ -228,7 +275,10 @@ it('inherits --udx-motion: none from an ancestor', async () => {
 });
 
 // Values at rest (step 8a-2): a finished motion leaves the neutral fields of its destination to the stylesheet.
-const scaleAppearSpec = validateMotionSpec({ verb: 'appear', keyframes: [{ scale: 0.5 }, { scale: 1 }] });
+const scaleAppearSpec = validateMotionSpec({
+  verb: 'appear',
+  keyframes: [{ scale: 0.5 }, { scale: 1 }],
+});
 
 /** A stylesheet rule the author writes; removed with the element at the end of the test. */
 function authorRule(css: string): HTMLStyleElement {
@@ -247,7 +297,10 @@ it('releases the neutral fields of its destination once it has ended', async () 
 });
 
 it('keeps a destination that is not neutral inline once it has ended', async () => {
-  const handle = playMotion(target, fadeSpec, { ...forward, direction: 'backward' });
+  const handle = playMotion(target, fadeSpec, {
+    ...forward,
+    direction: 'backward',
+  });
   expect(await handle.finished).toBe('finished');
   expect(target.style.opacity).toBe('0');
 });
@@ -290,7 +343,11 @@ it('under reduced motion an exit fades in place: its offset is never applied, at
 
 it('under reduced motion an appear played backward leaves in place as well', () => {
   document.documentElement.dataset.motionPolicy = 'reduce';
-  playMotion(target, slideSpec, { ...forward, direction: 'backward', carry: true });
+  playMotion(target, slideSpec, {
+    ...forward,
+    direction: 'backward',
+    carry: true,
+  });
   expect(target.style.translate).toBe('');
   expect(translateOf(target)).toEqual([0, 0]);
 });
@@ -304,14 +361,23 @@ it('releases the destination at once when the motion is settled', () => {
 });
 
 it('releases nothing when the motion is cancelled: the value it froze stays inline for the next motion', async () => {
-  const handle = playMotion(target, fadeSpec, { ...forward, direction: 'backward', carry: true });
+  const handle = playMotion(target, fadeSpec, {
+    ...forward,
+    direction: 'backward',
+    carry: true,
+  });
   handle.cancel();
   expect(await handle.finished).toBe('cancelled');
   expect(target.style.opacity).not.toBe('');
 });
 
 /** The end time of every running animation of an element, in ms. */
-const endTimesOf = (element: HTMLElement) => element.getAnimations().map(animation => animation.effect!.getComputedTiming().endTime as number);
+const endTimesOf = (element: HTMLElement) =>
+  element
+    .getAnimations()
+    .map(
+      (animation) => animation.effect!.getComputedTiming().endTime as number,
+    );
 
 /** Freezes every running animation of an element at a time, in ms. */
 const seekAll = (element: HTMLElement, time: number) => {
@@ -339,9 +405,16 @@ it('plays a backward appear, which leaves with the disappear defaults, on the ef
 });
 
 it('shakes to its 6 px peaks: four 80 ms linear segments of a 400 ms curve, then rest', async () => {
-  const handle = playMotion(target, shake.spec, forward);
-  expect(target.getAnimations()[0].effect!.getComputedTiming().duration).toBe(400);
-  for (const [time, x] of [[80, -6], [160, 6], [240, -4], [320, 4]] as const) {
+  const handle = playMotion(target, shakeSpec, forward);
+  expect(target.getAnimations()[0].effect!.getComputedTiming().duration).toBe(
+    400,
+  );
+  for (const [time, x] of [
+    [80, -6],
+    [160, 6],
+    [240, -4],
+    [320, 4],
+  ] as const) {
     seekAll(target, time);
     expect(translateOf(target)[0]).toBeCloseTo(x, 1);
   }
@@ -352,8 +425,18 @@ it('shakes to its 6 px peaks: four 80 ms linear segments of a 400 ms curve, then
 
 it('lands an appear on a resting frame whose x is a percentage, which it paints inline', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const spec = validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0, x: '0%' }, { opacity: 1, x: '-50%' }] });
-  Object.defineProperty(target, 'animate', { value: () => { throw new Error('creation failed'); } });
+  const spec = validateMotionSpec({
+    verb: 'appear',
+    keyframes: [
+      { opacity: 0, x: '0%' },
+      { opacity: 1, x: '-50%' },
+    ],
+  });
+  Object.defineProperty(target, 'animate', {
+    value: () => {
+      throw new Error('creation failed');
+    },
+  });
   const handle = playMotion(target, spec, forward);
   // The browser reads a zero y back away: -50% 0px is -50% in its serialization.
   expect(target.style.translate).toBe('-50%');
@@ -364,8 +447,18 @@ it('lands an appear on a resting frame whose x is a percentage, which it paints 
 
 it('releases the resting frame of an appear whose x is a zero percentage', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const spec = validateMotionSpec({ verb: 'appear', keyframes: [{ opacity: 0, x: '-50%' }, { opacity: 1, x: '0%' }] });
-  Object.defineProperty(target, 'animate', { value: () => { throw new Error('creation failed'); } });
+  const spec = validateMotionSpec({
+    verb: 'appear',
+    keyframes: [
+      { opacity: 0, x: '-50%' },
+      { opacity: 1, x: '0%' },
+    ],
+  });
+  Object.defineProperty(target, 'animate', {
+    value: () => {
+      throw new Error('creation failed');
+    },
+  });
   const handle = playMotion(target, spec, forward);
   expect(target.style.translate).toBe('');
   expect(translateOf(target)).toEqual([0, 0]);

@@ -2,11 +2,17 @@ import { afterEach, expect, it } from 'vitest';
 import { getMotion, motion, type MotionBinding } from './bind.js';
 import { defineMotion } from './define-motion.js';
 import { layoutEngine, loadLayoutEngine } from './layout-loader.js';
-import { reflow } from './presets.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // This file runs with the engine cold, and its tests run in order: the test that loads the engine must stay last.
 
-const out = defineMotion('cold-out', { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }], exit: 'out-of-flow' });
+const out = defineMotion('cold-out', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  exit: 'out-of-flow',
+});
 
 const css = `
   .row { display: flex; justify-content: flex-start; width: 300px; height: 40px; }
@@ -36,7 +42,9 @@ afterEach(() => {
 });
 
 it('[Review Focus 3] an out-of-flow exit with no layout motion bound neither fails nor loads the engine', async () => {
-  page('<div id="col"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>');
+  page(
+    '<div id="col"><div class="box" id="a"></div><div class="box" id="b"></div><div class="box" id="c"></div></div>',
+  );
   const binding = motion(byId('a'), out, { settled: true });
   bindings.push(binding);
   expect(await binding.setPresent(false)).toBe('finished');

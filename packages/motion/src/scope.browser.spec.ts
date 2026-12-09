@@ -31,10 +31,19 @@ import {
   getBinding,
   type Attachment,
 } from './attach.js';
-import { fade, press } from './presets.js';
 import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
 
 defineMotion('scope-breathe', {
   verb: 'loop',

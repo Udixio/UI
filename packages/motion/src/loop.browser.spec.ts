@@ -1,10 +1,49 @@
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import { motion, motionWhenDefined, type MotionBinding, type MotionSource } from './bind.js';
+import {
+  motion,
+  motionWhenDefined,
+  type MotionBinding,
+  type MotionSource,
+} from './bind.js';
 import { defineMotion } from './define-motion.js';
 import { loadContinuous } from './feature-loader.js';
-import { blink, fade, parallax, press, reflow, rise, rotate } from './presets.js';
 
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const blink = defineMotion('blink', {
+  verb: 'loop',
+  keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }],
+  timing: { duration: 'duration.extraLong4', easing: 'easing.standard' },
+});
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const parallax = defineMotion('parallax', {
+  verb: 'scrub',
+  keyframes: [{ y: 48 }, { y: -48 }],
+  range: 'cross',
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
+const reflow = defineMotion('reflow', { verb: 'layout' });
+const rise = defineMotion('rise', {
+  verb: 'reveal',
+  keyframes: [
+    { opacity: 0, y: 24 },
+    { opacity: 1, y: 0 },
+  ],
+  stagger: 'normal',
+});
+const rotate = defineMotion('rotate', {
+  verb: 'loop',
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+  timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+});
+
+const nextFrame = () =>
+  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
 /** Two frames: the observer has reported, and a change of policy has been applied. */
 const twoFrames = async () => {
   await nextFrame();
@@ -35,7 +74,10 @@ afterEach(() => {
 });
 
 /** Bind a loop on an element, and remember the binding so that cleanup destroys it. */
-function bindTo(item: HTMLElement, source: MotionSource = rotate): MotionBinding {
+function bindTo(
+  item: HTMLElement,
+  source: MotionSource = rotate,
+): MotionBinding {
   const binding = motion(item, source);
   bindings.push(binding);
   return binding;
@@ -104,7 +146,10 @@ it('pauses while the tab is hidden, and plays again when the tab is shown', asyn
   await twoFrames();
   expect(playStateOf(item)).toBe('running');
 
-  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => 'hidden',
+  });
   try {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(playStateOf(item)).toBe('paused');
@@ -180,7 +225,9 @@ it('the motion scale does not change the distances of a loop: at 0.5, rotate sti
   animation.pause();
   // Just before the end of the first iteration: at the end itself, the second iteration starts from 0.
   animation.currentTime = (timingOf(item).duration as number) - 1;
-  expect(Math.abs(parseFloat(getComputedStyle(item).rotate) - 360)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(parseFloat(getComputedStyle(item).rotate) - 360),
+  ).toBeLessThanOrEqual(1);
 });
 
 it('with a motion scale of 0, a loop does not play', async () => {
@@ -213,7 +260,9 @@ it('pause() is refused, with a TypeError, on every motion that is not a loop', (
     const item = document.createElement('div');
     page.append(item);
     const binding = bindTo(item, source);
-    expect(() => binding.pause()).toThrow(new TypeError('pause applies to a loop motion'));
+    expect(() => binding.pause()).toThrow(
+      new TypeError('pause applies to a loop motion'),
+    );
   }
 });
 
@@ -242,29 +291,70 @@ it('takes a duration in milliseconds, which the motion scale multiplies as it mu
 });
 
 /** A loop of `duration` ms whose keyframes are `keyframes`, bound in development; the warnings it gave. */
-function warningsOf(name: string, keyframes: { opacity?: number; rotate?: number }[], duration: number, scale?: string) {
+function warningsOf(
+  name: string,
+  keyframes: { opacity?: number; rotate?: number }[],
+  duration: number,
+  scale?: string,
+) {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const source = defineMotion(name, { verb: 'loop', keyframes: keyframes as [{ opacity: number }], timing: { duration, easing: 'easing.linear' } });
+  const source = defineMotion(name, {
+    verb: 'loop',
+    keyframes: keyframes as [{ opacity: number }],
+    timing: { duration, easing: 'easing.linear' },
+  });
   const [item] = layout(1, false);
   if (scale) item.style.setProperty('--udx-motion-scale', scale);
   bindings.push(motion(item, source, { development: true }));
-  const flashing = warn.mock.calls.filter(([message]) => String(message).includes('WCAG 2.3.1'));
+  const flashing = warn.mock.calls.filter(([message]) =>
+    String(message).includes('WCAG 2.3.1'),
+  );
   warn.mockRestore();
   return flashing;
 }
 
 it('warns in development when a loop varies its opacity more than three times a second (WCAG 2.3.1)', () => {
-  expect(warningsOf('flash-fast', [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], 250)).toHaveLength(1);
+  expect(
+    warningsOf(
+      'flash-fast',
+      [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }],
+      250,
+    ),
+  ).toHaveLength(1);
   // The motion scale shortens the cycle: 600 ms at 0.5 is 300 ms, faster than three a second.
-  expect(warningsOf('flash-scaled', [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }], 600, '0.5')).toHaveLength(1);
+  expect(
+    warningsOf(
+      'flash-scaled',
+      [{ opacity: 1 }, { opacity: 0.2 }, { opacity: 1 }],
+      600,
+      '0.5',
+    ),
+  ).toHaveLength(1);
   // One frame: the loop goes from the element's own opacity to it.
   expect(warningsOf('flash-single', [{ opacity: 0.3 }], 200)).toHaveLength(1);
 });
 
 it('does not warn for a loop of three cycles a second or fewer, nor for one whose opacity holds', () => {
-  expect(warningsOf('flash-third', [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }], 1000 / 3)).toHaveLength(0);
-  expect(warningsOf('flash-spin', [{ rotate: 0 }, { rotate: 360 }], 100)).toHaveLength(0);
-  expect(warningsOf('flash-steady', [{ opacity: 0.5, rotate: 0 }, { opacity: 0.5, rotate: 90 }], 100)).toHaveLength(0);
+  expect(
+    warningsOf(
+      'flash-third',
+      [{ opacity: 1 }, { opacity: 0 }, { opacity: 1 }],
+      1000 / 3,
+    ),
+  ).toHaveLength(0);
+  expect(
+    warningsOf('flash-spin', [{ rotate: 0 }, { rotate: 360 }], 100),
+  ).toHaveLength(0);
+  expect(
+    warningsOf(
+      'flash-steady',
+      [
+        { opacity: 0.5, rotate: 0 },
+        { opacity: 0.5, rotate: 90 },
+      ],
+      100,
+    ),
+  ).toHaveLength(0);
 });
 
 // A thumb that starts clipped out of its track, as an indeterminate bar's thumb does: only its own motion brings it in.
@@ -280,9 +370,11 @@ const clippedThumb = defineMotion('loop-clipped-thumb', {
  */
 function clippedTrack(): { track: HTMLElement; thumb: HTMLElement } {
   const track = document.createElement('div');
-  track.style.cssText = 'position: relative; width: 200px; height: 8px; overflow: hidden;';
+  track.style.cssText =
+    'position: relative; width: 200px; height: 8px; overflow: hidden;';
   const thumb = document.createElement('div');
-  thumb.style.cssText = 'position: absolute; top: 0; left: -60px; width: 40px; height: 8px;';
+  thumb.style.cssText =
+    'position: absolute; top: 0; left: -60px; width: 40px; height: 8px;';
   track.append(thumb);
   return { track, thumb };
 }
@@ -309,7 +401,9 @@ it('plays a loop whose element starts clipped out of its track, while the track 
   expect(playStateOf(thumb)).toBe('running');
   const before = thumb.getAnimations()[0].currentTime;
   await twoFrames();
-  expect(thumb.getAnimations()[0].currentTime as number).toBeGreaterThan(before as number);
+  expect(thumb.getAnimations()[0].currentTime as number).toBeGreaterThan(
+    before as number,
+  );
 });
 
 it('pauses a loop whose element starts clipped while its track is out of view, and plays it again when the track comes into view', async () => {
@@ -330,9 +424,11 @@ it('pauses a loop whose element starts clipped while its track is out of view, a
 
 it('a loop clipped by a transformed box that is its containing block is in view while that box is', async () => {
   const track = document.createElement('div');
-  track.style.cssText = 'height: 8px; width: 200px; overflow: hidden; transform: translateZ(0);';
+  track.style.cssText =
+    'height: 8px; width: 200px; overflow: hidden; transform: translateZ(0);';
   const thumb = document.createElement('div');
-  thumb.style.cssText = 'position: absolute; top: 0; left: -60px; width: 40px; height: 8px;';
+  thumb.style.cssText =
+    'position: absolute; top: 0; left: -60px; width: 40px; height: 8px;';
   track.append(thumb);
   trackBetweenSpacers(track);
   scrollToTop(track);
@@ -377,7 +473,8 @@ it('a fixed loop element is in view on its own box, though the box that holds it
   const track = document.createElement('div');
   track.style.cssText = 'height: 20px; overflow: hidden;';
   const item = document.createElement('div');
-  item.style.cssText = 'position: fixed; top: 0; left: 0; width: 20px; height: 20px;';
+  item.style.cssText =
+    'position: fixed; top: 0; left: 0; width: 20px; height: 20px;';
   track.append(item);
   page.append(spacer(), track, spacer());
   bindTo(item);
@@ -391,7 +488,8 @@ it('an absolutely positioned loop element is clipped by its containing block, no
   const clip = document.createElement('div');
   clip.style.cssText = 'height: 20px; overflow: hidden;';
   const item = document.createElement('div');
-  item.style.cssText = 'position: absolute; top: 300px; left: 0; width: 20px; height: 20px;';
+  item.style.cssText =
+    'position: absolute; top: 300px; left: 0; width: 20px; height: 20px;';
   clip.append(item);
   frame.append(clip);
   page.append(spacer(), frame, spacer());
@@ -423,7 +521,9 @@ it('a loop in an absolutely positioned box that escapes a clipping ancestor is n
 
 it('a loop bound paused before its name is defined starts paused once the name arrives', async () => {
   const [item] = layout(1, false);
-  const deferred = motionWhenDefined(item, 'loop-paused-later', { paused: true });
+  const deferred = motionWhenDefined(item, 'loop-paused-later', {
+    paused: true,
+  });
   expect(deferred.binding).toBeUndefined();
   defineMotion('loop-paused-later', rotate.spec);
   await twoFrames();

@@ -5,11 +5,13 @@ import { defineMotion } from './define-motion.js';
 import { sharedOf } from './shared-registry.js';
 import { getMotionRuntime } from './runtime.js';
 import { loadLayoutEngine } from './layout-loader.js';
-import { reflow } from './presets.js';
 import { easingFnOf } from './layout/flight.js';
 import { motionManifest } from './manifest.js';
 import type { SpringRef } from './motion-spec.js';
 import { resolveWaapiTiming } from './play.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // Every test here binds a layout motion and expects it to follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();

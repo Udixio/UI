@@ -1,12 +1,25 @@
 import { afterEach, expect, it } from 'vitest';
 import { motion, type MotionBinding } from './bind.js';
 import { continuousModule, loadContinuous } from './feature-loader.js';
-import { parallax, rotate } from './presets.js';
+import { defineMotion } from './define-motion.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const parallax = defineMotion('parallax', {
+  verb: 'scrub',
+  keyframes: [{ y: 48 }, { y: -48 }],
+  range: 'cross',
+});
+const rotate = defineMotion('rotate', {
+  verb: 'loop',
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+  timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+});
 
 // This file runs with the continuous module cold, and it has one test: the module loads inside it, so every check that
 // needs the module cold must come before the load.
 
-const nativeViewTimeline = typeof Reflect.get(globalThis, 'ViewTimeline') === 'function';
+const nativeViewTimeline =
+  typeof Reflect.get(globalThis, 'ViewTimeline') === 'function';
 
 let host: HTMLElement | undefined;
 const bindings: MotionBinding[] = [];
@@ -45,7 +58,9 @@ it('a loop or a scrub bound before its module loads waits for it: a pause holds,
   expect(looping.getAnimations()).toHaveLength(0);
   expect(loop.handle).toBeNull();
   expect(() => scrub.pause()).toThrow(/pause applies to a loop motion/);
-  expect(() => scrub.setPresent(false)).toThrow(/setPresent does not apply to a scrub motion/);
+  expect(() => scrub.setPresent(false)).toThrow(
+    /setPresent does not apply to a scrub motion/,
+  );
   await loadContinuous();
   expect(looping.getAnimations()).toHaveLength(1);
   expect(loop.handle).not.toBeNull();

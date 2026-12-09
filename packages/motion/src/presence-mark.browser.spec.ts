@@ -4,8 +4,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach } from './attach.js';
 import { motionsWhenDefined, presenceMarkTaking } from './bind.js';
 import { defineMotion } from './define-motion.js';
-import { fade, press } from './presets.js';
 import { reserveMotion } from './slots.js';
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+const press = defineMotion('press', {
+  verb: 'emphasize',
+  keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+});
 import './providers/waapi.js';
 
 let host: HTMLElement;
