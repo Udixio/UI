@@ -2766,7 +2766,7 @@
         "@udixio/motion"
       ],
       "name": "AttachedView",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attached-views.ts",
       "kind": "interface",
       "signatures": [
         "interface AttachedView"
@@ -2820,7 +2820,7 @@
         "@udixio/motion/engine"
       ],
       "name": "attachedViewsOf",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attached-views.ts",
       "kind": "function",
       "signatures": [
         "attachedViewsOf(element: Element): readonly AttachedView[]"
@@ -12933,7 +12933,7 @@
         "@udixio/motion/engine"
       ],
       "name": "registerBuiltInBinder",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attachment-waiting.ts",
       "kind": "function",
       "signatures": [
         "registerBuiltInBinder(name: string, binder: BuiltInBinder): void"
@@ -12973,7 +12973,7 @@
         "@udixio/motion/engine"
       ],
       "name": "registerBuiltInTrigger",
-      "source": "packages/motion/src/attachment.ts",
+      "source": "packages/motion/src/attachment-waiting.ts",
       "kind": "function",
       "signatures": [
         "registerBuiltInTrigger(name: string, trigger: StateTrigger | DriverTrigger): void"
