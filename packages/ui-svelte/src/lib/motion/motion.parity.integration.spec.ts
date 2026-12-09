@@ -55,7 +55,7 @@ defineTrigger('svelte-stop-throws', {
 const ELEVEN: [name: string, triggers: Written, binding: string][] = [
   ['presence', { presence: 'fade' }, 'presence'],
   ['hover', { hover: 'dip' }, 'hover'],
-  ['press', { press: 'press' }, 'press'],
+  ['press', { press: 'dip' }, 'press'],
   ['focus', { focus: 'dip' }, 'focus'],
   ['states', { states: { open: 'fade' } }, 'state-open'],
   ['scroll', { scroll: 'parallax' }, 'scroll'],
