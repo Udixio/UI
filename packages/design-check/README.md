@@ -82,6 +82,16 @@ The layout kinds of `probe` that a design answers with a change of layout:
 FAIL no-tailwind-classes src/App.tsx:3: `blue-500` is not one of this theme's colours. Use a theme token instead.
 ```
 
+The composition kinds of `probe`, read on the page with the constants of `src/composition-checks.ts`:
+
+- `empty-zone` (WARN): a zone of a section that holds nothing, at least `EMPTY_ZONE_MIN_HEIGHT` (120 px) tall and more than `EMPTY_ZONE_MIN_SHARE` (0.15) of the content area of the section, read at the desktop widths only (`DESKTOP_MIN_WIDTH`, 1024 px). A framed view and the empty column of a two-column row are read the same way, with their own constants.
+- `compressed-view` (WARN): a view (an element with a border or a shadow, a corner radius of at least `VIEW_MIN_RADIUS` (12 px), and at least `VIEW_MIN_TEXTS` (4) texts) whose labels, the texts of at most `LABEL_MAX_WORDS` (3) words, wrap: more than `VIEW_WRAP_SHARE` (0.2) of them, or at least `VIEW_WRAP_MIN_COUNT` (2). A title, a heading of at most `TITLE_MAX_WORDS` (8) words, that wraps is the same finding.
+- `views-alike` (WARN): the views of the page are all alike. Read on the page pass at the desktop widths, after the images of the page have loaded or failed (`waitForImages`, for at most `IMAGES_MAX_WAIT_MS`, 10 s), when there are at least `VIEWS_ALIKE_MIN_COUNT` (4) views and at least `VIEWS_ALIKE_MIN_SHARE` (0.75) of them are panels of text, that is views with no picture. A picture is an element of `PICTURE_SELECTOR` (an img, a picture, an svg, a canvas, a video or an iframe) or an element with a `url()` background image: it counts for a view when it is visible, and when its part inside the view is at least `PICTURE_MIN_SIDE` (64 px) on both sides and covers at least `PICTURE_MIN_SHARE` (0.12) of the view's box. A form field, an icon, a picture hidden or placed outside its view, an image that failed to load and a CSS gradient are not pictures. The views are the innermost ones: a view that holds another view is not counted, the one inside it is. The exception is a card that holds a picture beside the view inside it (the picture meets none of the views inside it): that card is counted once, as a picture view, in place of them. A picture behind an inner view does not make it one. The finding is printed once, without a width, from the first desktop width that raises it:
+
+```text
+WARN views-alike page: 7 of the 7 views are panels of text (the first: div.card, section 3), none holds a picture, a drawing or a chart
+```
+
 The motion kinds of `probe --motion` compare the plan of the project, its `plan.md`, with the motion the page shows. The plan has one line per section of the page, numbered as probe reports it (1-based, top-level sections):
 
 ```text

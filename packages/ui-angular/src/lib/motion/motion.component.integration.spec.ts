@@ -8,7 +8,7 @@ import { Motion } from './motion';
 @Component({
   standalone: true,
   imports: [Button, Motion],
-  template: `<udx-button udxPress="press" label="Save" [href]="href" />`,
+  template: `<udx-button udxPress="dip" label="Save" [href]="href" />`,
 })
 class ButtonHost {
   href: string | undefined = undefined;
