@@ -1,4 +1,4 @@
-// The names of the old model that the entry points no longer export (spec §5.2, rows 1, 2, 7, 10 and 11). Each task that removes an
+// The names of the old model that the entry points no longer export (spec §5.2, rows 1, 2, 7, 10, 11 and 12, and the engine-only exports of plan decision D3). Each task that removes an
 // export appends its names here: `old-names.test.mjs` refuses them in the built declarations of the package and of the adapters.
 export const REMOVED_NAMES = Object.freeze([
   'motion',
@@ -40,4 +40,26 @@ export const REMOVED_NAMES = Object.freeze([
   'loadContinuous',
   'continuousModule',
   'ContinuousApi',
+  'presenceTrigger',
+  'registerBuiltInBinder',
+  'CLAIM_LEVELS',
+  'compareClaims',
+  'handBackAim',
+  'settleClaims',
+  'reducedPlan',
+  'channelsOf',
+  'propertyOf',
+  'toWaapiKeyframes',
+  'SPATIAL_PROPERTIES',
+  'NEUTRAL_AXIS_BASE',
+  'parseAxisBase',
+  'readAxisBase',
+  'planTiming',
+  'DRIVER_TIMING',
+  'EXIT_SPRING',
+  'playPlan',
+  'holdKeyframe',
+  'dispatchMotionStart',
+  'dispatchMotionEnd',
+  'springEasing',
 ]);
