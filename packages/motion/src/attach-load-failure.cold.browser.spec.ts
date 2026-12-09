@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { attach, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import { textModule } from './feature-loader.js';
+import { statesModule, textModule } from './feature-loader.js';
 import { layoutEngine } from './layout-loader.js';
 import {
   afterLoadCooldown,
@@ -10,11 +10,12 @@ import {
   watchLoads,
 } from './test-utils/module-loads.js';
 
-// The text and layout entries are cold in this file: nothing here imports them. Their loads are requests the page makes to the
+// The text, layout and states entries are cold in this file: nothing here imports them. Their loads are requests the page makes to the
 // dev server, which the browser fails while watched (src/test-utils/module-loads.ts). The first test checks that the requests are made and nothing loads; the others are the reports of their entries, each after the
 // cooldown of its failure. The report with `development: false` is a finding (bind-load table, F-7).
 const TEXT = 'text-entry';
 const LAYOUT = 'layout\\.ts';
+const STATES = 'state-entry';
 
 defineMotion('acl-rise', {
   keyframes: [
@@ -71,6 +72,7 @@ afterEach(async () => {
   root.remove();
   await restoreLoads(TEXT);
   await restoreLoads(LAYOUT);
+  await restoreLoads(STATES);
   vi.restoreAllMocks();
 });
 it('F-7: development false: a split attach whose text entry fails reports nothing, and the text plays whole', async () => {
@@ -128,7 +130,7 @@ it('the text entry failing: a split attach reports it once and plays whole, and 
   expect(warn).toHaveBeenCalledTimes(1);
 });
 
-it('development false: a split attach and a layout attach request their entries, and neither entry loads in this page', async () => {
+it('development false: a split attach and a layout attach request their entries, and neither entry loads or is reported', async () => {
   expect(textModule()).toBeUndefined();
   expect(layoutEngine()).toBeUndefined();
   await afterLoadCooldown();
@@ -150,9 +152,55 @@ it('development false: a split attach and a layout attach request their entries,
         (await loadRequests(TEXT)) >= 1 && (await loadRequests(LAYOUT)) >= 1,
     ),
   ).toBe(true);
+  await afterLoadCooldown();
   await frames(5);
   expect(textModule()).toBeUndefined();
   expect(layoutEngine()).toBeUndefined();
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it('F-7: development false: an attach that binds a hover, whose states entry fails, reports nothing', async () => {
+  expect(statesModule()).toBeUndefined();
+  await afterLoadCooldown();
+  await watchLoads(STATES, 'all');
+  made.push(
+    attach(element('Hover me'), { hover: 'acl-fade' }, { development: false }),
+  );
+  expect(await until(async () => (await loadRequests(STATES)) >= 1)).toBe(true);
+  await afterLoadCooldown();
+  expect(statesModule()).toBeUndefined();
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it('F-7: development false: an update that adds a hover asks for the states entry, and its failed load reports nothing', async () => {
+  expect(statesModule()).toBeUndefined();
+  await afterLoadCooldown();
+  await watchLoads(STATES, 'all');
+  const attachment = attach(
+    element('Hover me'),
+    { presence: 'acl-fade' },
+    { development: false },
+  );
+  made.push(attachment);
+  expect(await loadRequests(STATES)).toBe(0);
+  attachment.update({ presence: 'acl-fade', hover: 'acl-fade' });
+  expect(await until(async () => (await loadRequests(STATES)) >= 1)).toBe(true);
+  await afterLoadCooldown();
+  expect(statesModule()).toBeUndefined();
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it('development true: an attach whose hover needs a states entry that fails reports it', async () => {
+  expect(statesModule()).toBeUndefined();
+  await afterLoadCooldown();
+  await watchLoads(STATES, 'all');
+  made.push(
+    attach(element('Hover me'), { hover: 'acl-fade' }, { development: true }),
+  );
+  expect(await until(() => warn.mock.calls.length > 0)).toBe(true);
+  expect(String(warn.mock.calls[0]?.[0])).toContain(
+    'The states entry did not load',
+  );
 });
 
 it('a layout trigger whose layout entry does not load is not followed, and development says so', async () => {
