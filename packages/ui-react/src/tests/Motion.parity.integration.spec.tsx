@@ -594,7 +594,7 @@ describe("A8: the start and end events reach the adapter's own listener, once", 
   });
 });
 
-describe('A12: a state change plays nothing: only the app states read it', () => {
+describe('a state change plays nothing: only the app states read it', () => {
   it('a state that is not a name of states plays nothing, and the name listed plays its motion', async () => {
     const starts: string[] = [];
     const view = (state: string) => (
