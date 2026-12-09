@@ -1,10 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { MotionElement } from './contract.js';
-import { motion } from './bind.js';
 import { contentKeyOf, defineMotion } from './define-motion.js';
 import { readMotion } from './engine-entry.js';
 import { unreadReasonOf } from './read-motion.js';
-import { grow } from './presets.js';
+// Registers the presets by name: the readings below find `rise` and `parallax` through them.
+import './presets.js';
 
 // The layout motion this spec reads: the reflow preset, which the presets no longer hold (commit fb4ad31c), defined here with its old verb.
 defineMotion('reflow', { verb: 'layout' });
@@ -71,20 +70,6 @@ describe('contentKeyOf', () => {
     const key = contentKeyOf({ keyframes: { opacity: 0, y: 24 } });
     expect(contentKeyOf({ keyframes: [{ y: 24, opacity: 0 }] })).toBe(key);
     expect(contentKeyOf({ keyframes: { opacity: 0, y: 25 } })).not.toBe(key);
-  });
-});
-
-describe('motion()', () => {
-  it('refuses a spec without a verb, and names the entry that takes it', () => {
-    const host = {} as MotionElement;
-    expect(() => motion(host, { keyframes: { opacity: 0 } })).toThrow(
-      TypeError,
-    );
-    expect(() => motion(host, grow)).toThrow(
-      new TypeError(
-        'motion() needs a spec with a verb; attach(element, { presence: … }) takes this one',
-      ),
-    );
   });
 });
 
@@ -214,20 +199,6 @@ describe('readMotion: an invalid inline spec is unread, never thrown', () => {
       if (previous === undefined) delete process.env.NODE_ENV;
       else process.env.NODE_ENV = previous;
     }
-  });
-});
-
-describe('motion() and a motion without a verb', () => {
-  it('throws on each call with the same reference, and refuses an inline spec before it validates it', () => {
-    const host = {} as MotionElement;
-    const ref = defineMotion('verbless-refused-twice', {
-      keyframes: { opacity: 0.5 },
-    });
-    expect(() => motion(host, ref)).toThrow(TypeError);
-    expect(() => motion(host, ref)).toThrow(TypeError);
-    expect(() => motion(host, { keyframes: {} } as never)).toThrow(
-      'motion() needs a spec with a verb',
-    );
   });
 });
 

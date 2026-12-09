@@ -117,7 +117,6 @@ function reservedTriggerWords(): readonly string[] {
     'scale',
     'enter',
     'exit',
-    'paused',
   ];
 }
 

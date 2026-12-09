@@ -118,3 +118,13 @@ The orchestrator ruled on each finding above (gate log). The findings are kept a
 - **F-6.** Carried by Task 24c, by option (a); the test is in row 66.
 
 Task 24c restored these behaviours; their tests are named in rows 59, 62 and 66 here, and in row 1 of the bind-load-failure table.
+
+## Removed group: triggers/presence and triggers/change (Task 25, review Important 5)
+
+These tests are not rows of the old file above (87 rows, base `2ee06c74`): they were in `triggers/presence.browser.spec.ts` and `triggers/change.browser.spec.ts` at base `e48f5331`, and Task 25 removes them with the legacy marks and the legacy emphasis. They are counted apart.
+
+| #   | Old test                                                                                                              | Outcome      | New test (file › title), or the row it goes with                          |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------- |
+| G1  | P7 legacy: a legacy presence writes its old mark and data-motion-phase at the three moments, and destroy removes both | removed with | §5.2 row 2 (`data-motion-presence`, the legacy presence and its old mark) |
+| G2  | P7 legacy: server content marked present gains data-motion-phase rest when its binding is made                        | removed with | §5.2 row 2 (`data-motion-presence` on server content, the legacy mark)    |
+| G3  | leaves out a legacy emphasis on the element, and reports it                                                           | removed with | §5.2 row 7 (the legacy emphasis and its claim)                            |

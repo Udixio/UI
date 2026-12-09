@@ -6,22 +6,14 @@ import type { LoopHandle, MotionElement, MotionHandle } from './contract.js';
 import type {
   MotionKind,
   MotionReading,
-  MotionRef,
   MotionSource,
 } from './define-motion.js';
-import { reportTaken } from './ignored-report.js';
-import {
-  bindings,
-  names,
-  takenKinds,
-  type TakenKind,
-} from './kind-bindings.js';
+import { takenKinds } from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
 import { bindAttachment } from './attachment.js';
 import { builtInValueOf } from './attachment-description.js';
 import { failedNamesOf } from './attachment-failures.js';
 import { hasBuiltInDefinition } from './trigger-definitions.js';
-import { parseOf } from './trigger-value.js';
 import {
   driversModule,
   loadDrivers,
@@ -36,7 +28,6 @@ import {
   APP_STATE_FACTS,
   APP_STATE_PREFIX,
   BUILT_IN_TRIGGERS,
-  type BuiltInTrigger,
   builtInFactsOf,
 } from './built-in-triggers.js';
 import type { SplitBy } from './text.js';
@@ -415,7 +406,7 @@ export function attach(
       made.description = description;
       // The kinds follow the description, less the triggers that failed: a trigger that is given again is tried, and takes its kind here.
       const development = made.options.development ?? isMotionDevelopment();
-      claimKinds(element, owner, description, development);
+      claimKinds(element, owner, description);
       // An entry is asked for when an update adds a trigger that needs it: an update that keeps the trigger asks for nothing.
       const asked = modulesOf(before);
       for (const name of modulesOf(description))
@@ -443,11 +434,9 @@ export function attach(
   };
   madeOf.set(owner, made);
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
-  // The first attachment of an element takes over the reading of its markup, and claims the kinds its triggers give before they bind: a
-  // legacy binding of a kind is refused while its trigger waits for its motion (spec §5.1).
-  releaseKinds(element, undefined);
+  // The kinds the triggers take are claimed before they bind: a kind is held while its trigger waits for its motion (spec §5.1).
   const development = options.development ?? isMotionDevelopment();
-  claimKinds(element, owner, given, development);
+  claimKinds(element, owner, given);
   for (const name of modulesOf(given)) awaitEntry(name, development);
   if (given.split !== undefined) awaitText(development);
   try {
@@ -547,78 +536,40 @@ function removeAttachment(element: Element, owner: Attachment): void {
 }
 
 /**
- * Gives back the kinds an attachment takes on an element, or the kinds the scanner read from the markup (`owner` undefined), and returns
- * the record of the element's kinds for the caller to write in.
+ * Gives back the kinds an attachment takes on an element, and returns the record of the kinds the element holds, for the caller to write in.
  * @param element - The element.
- * @param owner - The attachment, or undefined for the scanner's reading.
- * @returns The record of the kinds of the element.
+ * @param owner - The attachment whose kinds are given back.
+ * @returns The record of the kinds of the element: each kind with the attachment that holds it.
  */
 function releaseKinds(
   element: Element,
-  owner: Attachment | undefined,
-): Map<MotionKind, TakenKind> {
-  const kinds = takenKinds.get(element) ?? new Map<MotionKind, TakenKind>();
+  owner: Attachment,
+): Map<MotionKind, object> {
+  const kinds = takenKinds.get(element) ?? new Map<MotionKind, object>();
   takenKinds.set(element, kinds);
-  for (const [kind, taken] of kinds)
-    if (taken.owner === owner) kinds.delete(kind);
+  for (const [kind, holder] of kinds) if (holder === owner) kinds.delete(kind);
   return kinds;
 }
 
 /**
- * The kind a built-in trigger takes, with the record of it, when it takes one: a presence takes `presence`, a scroll takes `view`. The
- * record names the motion the trigger's value gives, for the reports.
- * @param name - The built-in trigger.
- * @param what - The description its value is read from.
- * @param owner - The attachment that takes the kind, or undefined for the scanner's reading.
- * @returns The kind and its record, or undefined when the trigger takes none.
- */
-function takenKindOf(
-  name: BuiltInTrigger,
-  what: Attached,
-  owner: Attachment | undefined,
-): [MotionKind, TakenKind] | undefined {
-  const kind = builtInFactsOf(name)?.kind;
-  if (kind === undefined) return undefined;
-  const value = builtInValueOf(what, name);
-  return [
-    kind,
-    {
-      owner,
-      trigger: name,
-      motion: motionNameOf(parseOf(name, value).motion),
-      kind,
-    },
-  ];
-}
-
-/**
  * Claims, for an attachment, the kinds of the built-in triggers its description gives on its element (spec §5.1). A trigger takes its
- * kind while it is not failed: a waiting trigger refuses a legacy binding of its kind from attach, and a failed one takes none until it is
- * given again. The first attachment that takes a kind keeps it, and a legacy binding of that kind that is already bound is destroyed.
+ * kind while it is not failed: a waiting trigger holds its kind from attach, and a failed one takes none until it is given again. The
+ * first attachment that takes a kind keeps it.
  * @param element - The element.
  * @param owner - The attachment.
- * @param what - Its description, which gives the triggers and the motion names the reports name.
- * @param development - Whether to report the legacy binding destroyed.
+ * @param what - Its description, which gives the triggers.
  */
-function claimKinds(
-  element: Element,
-  owner: Attachment,
-  what: Attached,
-  development: boolean,
-): void {
+function claimKinds(element: Element, owner: Attachment, what: Attached): void {
   const kinds = releaseKinds(element, owner);
   const failed = failedNamesOf(element, owner);
   for (const name of BUILT_IN_TRIGGERS) {
     if (failed.includes(name)) continue;
-    const value = builtInValueOf(what, name);
-    if (value === undefined || !hasBuiltInDefinition(name)) continue;
-    const taken = takenKindOf(name, what, owner);
-    if (taken === undefined) continue;
-    const [kind, record] = taken;
+    if (builtInValueOf(what, name) === undefined || !hasBuiltInDefinition(name))
+      continue;
+    const kind = builtInFactsOf(name)?.kind;
     // A kind that another attachment keeps stays with it.
-    if (kinds.get(kind)?.owner !== undefined) continue;
-    kinds.set(kind, record);
-    destroyLegacy(element, kind, record, development);
+    if (kind === undefined || kinds.has(kind)) continue;
+    kinds.set(kind, owner);
   }
 }
 
@@ -631,75 +582,7 @@ function claimKinds(
 function refreshKindsOf(element: MotionElement, owner: Attachment): void {
   const made = madeOf.get(owner);
   if (made === undefined || made.detached) return;
-  claimKinds(
-    element,
-    owner,
-    made.description,
-    made.options.development ?? isMotionDevelopment(),
-  );
-}
-
-/**
- * Records, at sight, the kinds that the starting attributes of an element take (spec §3.10). The scanner calls it before it binds the
- * element's `data-motion` list, so that a legacy presence or scrub of the same kind is refused, whatever the order of the attributes; a
- * legacy one already bound is destroyed. The reading stands until the first attachment of the element is made: that attachment takes it
- * over, and claims the kinds of its triggers before they bind. With an empty description, it removes the kinds the scanner read.
- * @param element - The element.
- * @param starting - The presence and the scroll that the starting attributes give, as `attach` takes them.
- * @param development - Whether to report the legacy binding destroyed.
- */
-export function markupKinds(
-  element: Element,
-  starting: Attached,
-  development: boolean,
-): void {
-  // The attachments of an element hold its kinds: the reading of the markup does not stand beside them.
-  if ((byElement.get(element)?.length ?? 0) > 0) return;
-  const kinds = releaseKinds(element, undefined);
-  for (const name of BUILT_IN_TRIGGERS) {
-    const value = builtInValueOf(starting, name);
-    if (value === undefined || !hasBuiltInDefinition(name)) continue;
-    const taken = takenKindOf(name, starting, undefined);
-    if (taken === undefined) continue;
-    const [kind, record] = taken;
-    if (kinds.has(kind)) continue;
-    kinds.set(kind, record);
-    destroyLegacy(element, kind, record, development);
-  }
-}
-
-/** The name of a motion source, when it has one: a defined name or a definition. An inline spec has none. */
-function motionNameOf(source: MotionSource | undefined): string | undefined {
-  if (typeof source === 'string') return source;
-  return typeof source === 'object' && source !== null && 'name' in source
-    ? (source as MotionRef).name
-    : undefined;
-}
-
-/**
- * Destroys the legacy binding of a kind that a trigger takes, unless a component reserved the kind: a presence for a presence, a scrub for
- * a scroll (a reveal keeps its own). Development reports it, once per element, naming both.
- * @param element - The element.
- * @param kind - The kind the trigger takes.
- * @param taken - What the trigger takes.
- * @param development - Whether to report.
- */
-function destroyLegacy(
-  element: Element,
-  kind: MotionKind,
-  taken: TakenKind,
-  development: boolean,
-): void {
-  const legacy = bindings.get(element)?.get(kind);
-  if (
-    legacy === undefined ||
-    legacy.owner !== undefined ||
-    (kind === 'view' && legacy.verb !== 'scrub')
-  )
-    return;
-  const ignored = names.get(legacy) ?? `a ${legacy.verb} spec`;
-  legacy.destroy();
-  if (development) reportTaken(element, ignored, taken);
+  claimKinds(element, owner, made.description);
 }
 
 /** The entries that bind triggers, by name: a trigger of one of them binds once the entry has evaluated. */

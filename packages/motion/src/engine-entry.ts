@@ -8,11 +8,6 @@ export {
   handBackAim,
   settleClaims,
 } from './claims.js';
-export {
-  claimExternally,
-  legacyClaimer,
-  LEVEL_OF_VERB,
-} from './claim-bridge.js';
 export { holdKeyframe, playPlan, setStateTween, stateTween } from './player.js';
 export { NEUTRAL_AXIS_BASE, parseAxisBase, readAxisBase } from './axis-base.js';
 export { AXIS_PROPERTIES } from './axis-names.js';

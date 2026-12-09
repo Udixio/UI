@@ -28,7 +28,6 @@ import {
 } from './html-options.js';
 import { STATE_ATTRIBUTE, STATE_PREFIX } from './html-states.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
-import { OLD_PRESENCE_MARKS } from './presence-state.js';
 import { clampAmount } from './viewport.js';
 
 /** Looks up a defined trigger by name: the options it declared, or undefined when no trigger is defined under the name. */
@@ -90,7 +89,7 @@ function namesWithOptions([name, options]: readonly [
 
 /**
  * Reads the trigger attributes of an element (spec §3.10, §3.11): the built-in triggers and the defined ones, with their options, the app
- * states, and the target. An old presence mark (`data-motion-presence` holding `entering`, `present` or `exiting`) is not a trigger. A
+ * states, and the target. A
  * `restoreFocus` reads its selector when the exit starts, so that a change of the attribute needs no new reading. A target with no trigger
  * reads as nothing.
  * @param element - The element.
@@ -105,6 +104,7 @@ export function readTriggerAttributes(
 ): Attached | null {
   const report: Report = options.report ?? (() => undefined);
   reportUnknownOptions(element, resolve, report);
+  reportRemovedAttributes(element, report);
   const presence = presenceOf(element, report, options.enterOnAttach ?? true);
   const description = compact({
     presence,
@@ -324,11 +324,9 @@ function sharedOf(element: Element, report: Report): string | undefined {
 function presenceOf(element: Element, report: Report, entering: boolean) {
   const enter = wordOf(element, 'presence');
   const exit = wordOf(element, 'presence-exit');
-  const motion =
-    enter !== undefined && !OLD_PRESENCE_MARKS.has(enter) ? enter : undefined;
-  if (motion === undefined && exit === undefined) return undefined;
+  if (enter === undefined && exit === undefined) return undefined;
   return {
-    ...(motion === undefined ? {} : { enter: motion }),
+    ...(enter === undefined ? {} : { enter }),
     ...(exit === undefined ? {} : { exit }),
     enterOnAttach:
       flagOf(element, 'presence-enter-on-attach', report) ?? entering,
@@ -402,6 +400,20 @@ function reportUnknownOptions(
         notAnOption(name, owner, options, report);
     }
   }
+}
+
+/**
+ * The attributes of the model before this one: the markup may still carry them, the model reads none of them, and development names each
+ * one an element carries, with the attribute that takes its place.
+ */
+/** Reports the removed attributes an element still carries: they are ignored, and each is named once per element. */
+function reportRemovedAttributes(element: Element, report: Report): void {
+  const removed: readonly (readonly [name: string, instead: string])[] = [
+    [`${PREFIX}paused`, `${PREFIX}loop-paused`],
+  ];
+  for (const [name, instead] of removed)
+    if (element.hasAttribute(name))
+      report(note(`"${name}" is not read: use "${instead}" instead.`));
 }
 
 /**

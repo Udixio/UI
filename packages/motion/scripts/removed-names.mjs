@@ -1,0 +1,26 @@
+// The names of the old model that the entry points no longer export (spec §5.2, rows 1, 2, 7, 10 and 11). Each task that removes an
+// export appends its names here: `old-names.test.mjs` refuses them in the built declarations of the package and of the adapters.
+export const REMOVED_NAMES = Object.freeze([
+  'motion',
+  'motionWhenDefined',
+  'motionsWhenDefined',
+  'getMotion',
+  'getMotions',
+  'playListed',
+  'listedTarget',
+  'orderMotions',
+  'MotionBinding',
+  'BindOptions',
+  'DeferredMotion',
+  'LEGACY_ATTRIBUTES',
+  'OLD_PRESENCE_MARKS',
+  'PHASE_OF_OLD_MARK',
+  'claimLegacy',
+  'adoptLegacyClaims',
+  'ClaimingVerb',
+  'LegacyClaimer',
+  'LegacyPlay',
+  'claimExternally',
+  'legacyClaimer',
+  'LEVEL_OF_VERB',
+]);

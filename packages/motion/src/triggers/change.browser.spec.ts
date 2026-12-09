@@ -5,12 +5,11 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, type Attachment } from '../attach.js';
-import { getMotion, motion } from '../bind.js';
 import { defineMotion } from '../define-motion.js';
 import { reserveMotion } from '../slots.js';
 
 // Each motion ends at rest, so that `release` leaves nothing behind. The slow one is paused and sought (x is 0.2 * t up to 500ms, then
-// 100 - 0.2 * (t - 500)); the quick one is awaited to its end. The legacy emphasis is the kind `change` takes.
+// 100 - 0.2 * (t - 500)); the quick one is awaited to its end.
 defineMotion('change-slide', {
   keyframes: [{ x: 0 }, { x: 100 }, { x: 0 }],
   timing: { duration: 1000, easing: 'linear' },
@@ -215,20 +214,6 @@ describe('under reduced motion', () => {
 });
 
 describe('the kind emphasis, which change takes', () => {
-  it('leaves out a legacy emphasis on the element, and reports it', () => {
-    const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
-    const el = element();
-    motion(el, 'change-pulse');
-    expect(getMotion(el, 'emphasis')).toBeDefined();
-    attached(attach(el, { change: { motion: 'change-slide', watch: 0 } }));
-    expect(getMotion(el, 'emphasis')).toBeUndefined();
-    const messages = warn.mock.calls.map(([message]) => String(message));
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toContain('"change-pulse" ignored');
-    expect(messages[0]).toContain('a change trigger');
-    expect(messages[0]).toContain('a legacy emphasis');
-  });
-
   it('is refused on an element whose emphasis a component reserves, and reported', () => {
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();

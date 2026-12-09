@@ -226,9 +226,6 @@ function buildManifestBase() {
       ],
       // The words a motion name may not take: only `defineMotion` checks this list, so a shared identity or a sequence may.
       motionNames: [
-        'entering',
-        'present',
-        'exiting',
         'presence',
         'emphasis',
         'layout',

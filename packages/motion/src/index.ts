@@ -128,12 +128,15 @@ export { resolveWaapiTiming, waapiSupport } from './timing-plan.js';
 export type { Contract, TimingGroup, TimingPlan } from './timing-plan.js';
 export {
   presencePhaseOf,
+  presenceMarkTaking,
   writePhase,
   holdInert,
-  OLD_PRESENCE_MARKS,
-  PHASE_OF_OLD_MARK,
 } from './presence-state.js';
-export type { InertHold, PresencePhase } from './presence-state.js';
+export type {
+  InertHold,
+  PresencePhase,
+  PresenceMarkTaking,
+} from './presence-state.js';
 export { readReducedWord } from './reduced-form.js';
 export type { ReducedForm, ReducedCause, ReducedPlan } from './reduced-form.js';
 export { timeScaleIn } from './motion-style.js';
@@ -161,7 +164,6 @@ export type {
   PlayedClaim,
 } from './claims.js';
 export type { AttachedView } from './attachment.js';
-export { claimLegacy, adoptLegacyClaims } from './legacy-claims.js';
 // The engine is in the main entry (spec §3.1): its claims, its trigger tables and its player's state tween are here at once.
 export { claimsOf } from './claims.js';
 export { attachedViewsOf, registerBuiltInTrigger } from './attachment.js';
@@ -177,34 +179,10 @@ export {
 } from './trigger.js';
 export { readMotion } from './read-motion.js';
 export { setStateTween, stateTween } from './player.js';
-export type {
-  ClaimingVerb,
-  LegacyClaimer,
-  LegacyPlay,
-} from './legacy-claims.js';
 export { prepareDraw, restoreDraw } from './svg-fields.js';
-export {
-  motion,
-  motionWhenDefined,
-  motionsWhenDefined,
-  getMotion,
-  getMotions,
-  playListed,
-  listedTarget,
-  orderMotions,
-  motionBox,
-  hasNoBox,
-  reserveMotion,
-  presenceMarkTaking,
-} from './bind.js';
-export { MOTION_BOX } from './box.js';
+export { hasNoBox, motionBox, MOTION_BOX } from './box.js';
+export { reserveMotion } from './slots.js';
 export type { MotionBoxDeclaration } from './box.js';
-export type {
-  BindOptions,
-  DeferredMotion,
-  MotionBinding,
-  PresenceMarkTaking,
-} from './bind.js';
 export type { ValueBinding } from './value-binding.js';
 export { watchView, viewedBox } from './viewport.js';
 export type { ViewAxis } from './viewport.js';
@@ -264,11 +242,7 @@ export type {
 } from './sequence.js';
 export type { Stretch, AxisProgress, ContentPlan } from './project.js';
 export type { Box, OwnTransform } from './flip.js';
-export {
-  connectMotion,
-  LEGACY_ATTRIBUTES,
-  STARTING_TRIGGERS,
-} from './connect.js';
+export { connectMotion, STARTING_TRIGGERS } from './connect.js';
 export { setPresentByHidden, releaseHiddenHold } from './hidden-presence.js';
 export { isMotionDevelopment } from './development.js';
 export type { IgnoredReason } from './ignored-report.js';

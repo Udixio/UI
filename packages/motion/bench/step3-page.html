@@ -70,7 +70,6 @@
         driversModule,
         getBinding,
         loadDrivers,
-        motion,
         springParams,
       } from '/src/index.ts';
       import { setStateTween } from '/src/engine-entry.ts';
@@ -489,7 +488,7 @@
           column.append(item);
           return item;
         });
-        for (const item of items) motion(item, 'step3-cascade');
+        for (const item of items) attach(item, { presence: 'step3-cascade' });
         await Promise.resolve();
         const result = { scale, items: items.map(timingOf) };
         column.remove();

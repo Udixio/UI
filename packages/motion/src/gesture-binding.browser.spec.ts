@@ -1,15 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { motion, getMotion, type MotionBinding } from './bind.js';
 import { connectMotion } from './connect.js';
 import { defineGesture } from './gesture.js';
 import { gesture, getGesture, type GestureBinding } from './gesture-binding.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { loadLayoutEngine } from './layout-loader.js';
-import { defineMotion } from './define-motion.js';
+import {} from './define-motion.js';
 
 // The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
-const reflow = defineMotion('reflow', { verb: 'layout' });
 
 // The layout motions of the reorder test follow at once: the engine is loaded before the first test.
 await loadLayoutEngine();
@@ -53,7 +51,6 @@ async function settle(binding: GestureBinding): Promise<boolean> {
 let clock = 1000;
 let page: HTMLElement;
 let bindings: GestureBinding[];
-let layouts: MotionBinding[];
 let attached: Attachment[];
 
 beforeEach(() => {
@@ -62,13 +59,11 @@ beforeEach(() => {
   page = document.createElement('div');
   document.body.append(page);
   bindings = [];
-  layouts = [];
   attached = [];
 });
 
 afterEach(() => {
   for (const binding of bindings) binding.destroy();
-  for (const layout of layouts) layout.destroy();
   for (const each of attached) each.detach();
   page.remove();
   delete document.documentElement.dataset.motionPolicy;
@@ -1274,98 +1269,6 @@ it('a keyboard move during a drag release replaces the release, and motion-drage
   expect(await settle(binding)).toBe(true);
   expect(binding.offset.x).toBe(156);
   expect(ends).toEqual([{ x: 156, y: 0 }]);
-});
-
-/**
- * Five items, each with a layout motion, the second one dragged down past the third and still held. The layout observer
- * has read the DOM move when this resolves; `start` is where the second item was before the drag.
- */
-async function passNeighbour(): Promise<{
-  second: HTMLElement;
-  third: HTMLElement;
-  start: DOMRect;
-}> {
-  const { list, items } = column(5);
-  for (const item of items) layouts.push(motion(item, reflow));
-  const [, second, third] = items;
-  const start = second.getBoundingClientRect();
-  clock = 1000;
-  pointer(second, 'pointerdown', start.left + 10, start.top + 20);
-  clock = 1100;
-  pointer(second, 'pointermove', start.left + 10, start.top + 70);
-  await tick();
-  expect(Array.from(list.children).map((child) => child.textContent)).toEqual([
-    'Item 1',
-    'Item 3',
-    'Item 2',
-    'Item 4',
-    'Item 5',
-  ]);
-  return { second, third, start };
-}
-
-it('reorders past a neighbour with a layout motion: the neighbour flies to its new place', async () => {
-  const { second, third, start } = await passNeighbour();
-  expect(movingOnTranslate(third)).toBe(true);
-  expect(getMotion(third, 'layout')!.handle).not.toBeNull();
-  pointer(second, 'pointerup', start.left + 10, start.top + 70);
-  expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
-  await settleAnimations();
-  // The neighbour took the place of the dragged item, and the dragged item the place of the neighbour.
-  expect(
-    Math.abs(third.getBoundingClientRect().top - start.top),
-  ).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
-  ).toBeLessThanOrEqual(1);
-});
-
-it('gives the dragged item no layout flight while it is dragged past a neighbour, nor when it is let go', async () => {
-  const { second, start } = await passNeighbour();
-  expect(getMotion(second, 'layout')!.handle).toBeNull();
-  expect(movingOnTranslate(second)).toBe(false);
-  pointer(second, 'pointerup', start.left + 10, start.top + 70);
-  // The layout observer reads the release (the element leaves its drag state) in a microtask: the release is its own move.
-  await tick();
-  expect(getMotion(second, 'layout')!.handle).toBeNull();
-  expect(movingOnTranslate(second)).toBe(false);
-  expect(await settle(getGesture(second) as GestureBinding)).toBe(true);
-  await settleAnimations();
-  // The release spring has brought the element to translate 0, in its new place.
-  expect(getGesture(second)!.offset).toEqual({ x: 0, y: 0 });
-  expect(getMotion(second, 'layout')!.handle).toBeNull();
-  expect(
-    Math.abs(second.getBoundingClientRect().top - (start.top + 40)),
-  ).toBeLessThanOrEqual(1);
-});
-
-it('gives a drag nudged from the keyboard no layout flight, and its neighbours still fly', async () => {
-  const row = document.createElement('div');
-  row.style.cssText = 'display:flex;width:600px;height:100px';
-  page.append(row);
-  const box = (): HTMLElement => {
-    const el = document.createElement('div');
-    el.style.cssText = 'flex:none;width:100px;height:100px;background:#888';
-    row.append(el);
-    return el;
-  };
-  const [nudged, gone, next] = [box(), box(), box()];
-  layouts.push(
-    motion(nudged, reflow),
-    motion(gone, reflow),
-    motion(next, reflow),
-  );
-  const binding = bind(nudged, 'gb-card');
-  key(nudged, 'ArrowRight');
-  expect(binding.offset.x).toBe(16);
-  await tick();
-  // The element after the nudged one moves to take the place of the one removed: it flies, the nudged one does not.
-  gone.remove();
-  await tick();
-  expect(getMotion(next, 'layout')!.handle).not.toBeNull();
-  expect(getMotion(nudged, 'layout')!.handle).toBeNull();
-  expect(movingOnTranslate(nudged)).toBe(false);
-  expect(nudged.getAnimations()).toHaveLength(0);
 });
 
 /** A host with no box (`data-motion-box="child"`), and in it the box that a test swaps for another one. */
