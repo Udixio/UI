@@ -17,6 +17,7 @@ import type { SkippedState } from './probe-states';
 import { analyzeTabHeights, type TabHeightRecord } from './tab-heights';
 import { ACCEPTED_KIND } from './accept';
 import { PLANNED_SEEN_KIND } from './finding';
+import { viewsAlikeFinding } from './views-alike';
 
 // The smallest target of a control, in CSS pixels, and on a phone.
 export const MIN_TARGET = 24;
@@ -346,6 +347,21 @@ export function analyzeStates(
         ),
       );
   return findings;
+}
+
+/**
+ * The findings of the whole probe, which are not those of one width: the views-alike finding of the page pass, read at the
+ * desktop widths only (see inspectComposition). It is raised once, by the first width, in the order probed, that raises
+ * it, and names no width.
+ */
+export function pageFindings(
+  measures: readonly { readonly composition?: Partial<Composition> | null }[],
+): Finding[] {
+  for (const { composition } of measures) {
+    const finding = viewsAlikeFinding(composition?.views ?? []);
+    if (finding !== null) return [finding];
+  }
+  return [];
 }
 
 /** The label of a finding of a probe at several widths. */

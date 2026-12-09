@@ -67,6 +67,7 @@ const compositionOf = (
       ...COMPOSITION_OPTIONS,
       scope: null,
       emptyZones: true,
+      viewsAlike: false,
       ...options,
     }),
   );
@@ -280,11 +281,13 @@ it('with a scope only what is inside it is read', async () => {
       ...COMPOSITION_OPTIONS,
       scope: 2,
       emptyZones: false,
+      viewsAlike: false,
     }),
     one: await page.evaluate(inspectComposition, {
       ...COMPOSITION_OPTIONS,
       scope: 1,
       emptyZones: false,
+      viewsAlike: false,
     }),
   }));
   assert.deepEqual(two.compressedViews, []);
@@ -542,4 +545,93 @@ it('a row of three, a column with no content and a box out of the flow are not t
     { minShare: 1 },
   );
   assert.deepEqual(overlay.columnZones, []);
+});
+
+// The views of the page, read for views-alike: a card of four labels that fit on one line, with a border and a radius,
+// holding what is given after them.
+const CARD_LABELS =
+  '<div>Net revenue</div><div>Gross sales</div><div>Unique visitors</div><div>Refunds</div>';
+const CARD = (inner = '', style = '') =>
+  '<section><div class="view" style="width:260px;' +
+  style +
+  '">' +
+  CARD_LABELS +
+  inner +
+  '</div></section>';
+const PICTURE =
+  '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:block;width:200px;height:120px">';
+const ICON =
+  '<svg width="24" height="24" role="img" aria-label="Icon"><rect width="24" height="24"/></svg>';
+const BIG_SVG =
+  '<svg width="200" height="120" role="img" aria-label="Figure"><rect width="200" height="120" fill="#99f"/></svg>';
+// A decorative box of the given size with a gradient, which is a background image as the other checks read it.
+const SWATCH = (size: number) =>
+  '<div style="width:' +
+  size +
+  'px;height:' +
+  size +
+  'px;background:linear-gradient(#99f,#f99)"></div>';
+const viewsOf = (body: string) =>
+  compositionOf(body, { emptyZones: false, viewsAlike: true }).then(
+    ({ views }) => views,
+  );
+
+it('the views of the page are read in document order, each with its label, its section and whether it holds media', async () => {
+  const views = await viewsOf(CARD() + CARD() + CARD() + CARD() + CARD());
+  assert.equal(views.length, 5);
+  assert.deepEqual(views[0], {
+    selector: 'div.view',
+    section: 1,
+    media: false,
+  });
+  assert.deepEqual(
+    views.map((view) => view.section),
+    [1, 2, 3, 4, 5],
+  );
+});
+
+it('of five views, two holding an image or a large svg hold media, and a view holding only an icon is a panel of text', async () => {
+  const views = await viewsOf(
+    CARD() + CARD(ICON) + CARD() + CARD(PICTURE) + CARD(BIG_SVG),
+  );
+  assert.deepEqual(
+    views.map((view) => view.media),
+    [false, false, false, true, true],
+  );
+});
+
+it('a descendant with a background image of the media size holds media, a smaller one does not, and the own background of a view is not read', async () => {
+  const views = await viewsOf(
+    CARD(SWATCH(200)) +
+      CARD(SWATCH(20)) +
+      '<section><div class="view" style="width:260px;background:linear-gradient(#99f,#f99)">' +
+      CARD_LABELS +
+      '</div></section>',
+  );
+  assert.deepEqual(
+    views.map((view) => view.media),
+    [true, false, false],
+  );
+});
+
+it('a view that holds another view is not counted: the one inside it is', async () => {
+  const views = await viewsOf(
+    '<section><div class="view" style="width:260px">' +
+      CARD_LABELS +
+      '<div class="inner" style="border:1px solid #888;border-radius:12px;padding:4px">' +
+      CARD_LABELS +
+      '</div></div></section>',
+  );
+  assert.deepEqual(views, [
+    { selector: 'div.inner', section: 1, media: false },
+  ]);
+});
+
+it('a box with fewer than four texts is not a view, and the views are read only when asked', async () => {
+  const few = await viewsOf(
+    '<section><div class="view" style="width:260px"><div>Net revenue</div><div>Refunds</div></div></section>',
+  );
+  assert.deepEqual(few, []);
+  const off = await compositionOf(CARD(), { emptyZones: false });
+  assert.deepEqual(off.views, []);
 });

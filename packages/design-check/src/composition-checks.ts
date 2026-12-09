@@ -1,7 +1,8 @@
 // What probe looks for in the composition of a page, in the page: a large zone of a section that holds nothing, the empty
-// column of a two-column row, and a figure or product view too narrow for its labels. inspectComposition is serialised
-// and sent to the page (page.evaluate), so it is self-contained; it needs the in-page probe (probe-page.ts) for the scope
-// and the section numbers. The Node side (compositionFindings) decides what is a finding.
+// column of a two-column row, a figure or product view too narrow for its labels, and the views of the page with whether
+// each holds media (for views-alike, see views-alike.ts). inspectComposition is serialised and sent to the page
+// (page.evaluate), so it is self-contained; it needs the in-page probe (probe-page.ts) for the scope and the section
+// numbers. The Node side (compositionFindings, viewsAlikeFinding) decides what is a finding.
 
 import { createFinding, type Finding } from './finding';
 import type { ProbeWindow } from './probe-page';
@@ -38,6 +39,9 @@ export const EMPTY_COLUMN_MIN_SHARE = 0.3;
 export const EMPTY_COLUMN_MIN_GAP = 160;
 // The title of a framed view is a heading of at most this many words; it is too narrow when it wraps.
 export const TITLE_MAX_WORDS = 8;
+// A view holds a picture when one of its descendants is media (MEDIA_SELECTOR) or has a background image, and is at least
+// this many CSS pixels on both sides: an icon is smaller.
+export const MEDIA_MIN_SIZE = 48;
 // What is content besides the texts: the media and the controls.
 export const MEDIA_SELECTOR =
   'img, svg, canvas, video, picture, iframe, input:not([type="hidden"]), select, textarea';
@@ -65,6 +69,7 @@ export interface CompositionOptions {
   emptyColumnMinShare: number;
   emptyColumnMinGap: number;
   titleMaxWords: number;
+  mediaMinSize: number;
   mediaSelector: string;
   controlSelector: string;
 }
@@ -73,6 +78,8 @@ export interface CompositionOptions {
 export interface InspectCompositionOptions extends CompositionOptions {
   scope?: CompositionScope;
   emptyZones: boolean;
+  // Whether the views are read for views-alike, which is judged on the page pass at a desktop width only.
+  viewsAlike: boolean;
 }
 
 export const COMPOSITION_OPTIONS: CompositionOptions = {
@@ -92,6 +99,7 @@ export const COMPOSITION_OPTIONS: CompositionOptions = {
   emptyColumnMinShare: EMPTY_COLUMN_MIN_SHARE,
   emptyColumnMinGap: EMPTY_COLUMN_MIN_GAP,
   titleMaxWords: TITLE_MAX_WORDS,
+  mediaMinSize: MEDIA_MIN_SIZE,
   mediaSelector: MEDIA_SELECTOR,
   controlSelector: CONTROL_SELECTOR,
 };
@@ -146,12 +154,21 @@ export interface CompressedViewByTitle {
 
 export type CompressedView = CompressedViewByLabels | CompressedViewByTitle;
 
-// What inspectComposition reads in the page: one list per kind of finding.
+// A view of the page, as views-alike reads it: its label (as compressed-view labels a view), its section, and whether it
+// holds media.
+export interface ViewReading {
+  selector: string;
+  section: number | null;
+  media: boolean;
+}
+
+// What inspectComposition reads in the page: one list per kind of finding, and the views of the page (see ViewReading).
 export interface Composition {
   emptyZones: EmptyZone[];
   viewZones: ViewZone[];
   compressedViews: CompressedView[];
   columnZones: ColumnZone[];
+  views: ViewReading[];
 }
 
 // A text of the page: its text node, and the element that holds it.
@@ -220,16 +237,18 @@ interface TitleCandidate {
 type PlacedZone = Pick<EmptyZone, 'x' | 'y' | 'width' | 'height'>;
 
 // In the page: the composition findings of the scope (a --section value, or a CSS selector; the whole page by
-// default). emptyZones tells whether to look for empty zones. Resolves
+// default). emptyZones tells whether to look for empty zones, and viewsAlike whether to read the views. Resolves
 // { emptyZones: [{ section, width, height, x, y, nearest }], viewZones: [{ view, section, width, height, x, y, nearest }],
 //   columnZones: [{ section, column, width, height, x, y, nearest }],
-//   compressedViews: [{ selector, section, labels, wrapped, examples } or { selector, section, title }] }:
+//   compressedViews: [{ selector, section, labels, wrapped, examples } or { selector, section, title }],
+//   views: [{ selector, section, media }] }:
 // the largest empty zone of each section that has one (x and y are page coordinates), the largest one of each framed
-// view that has one, the empty column of each two-column row that has one, and the views too narrow (by their labels,
-// or by their title).
+// view that has one, the empty column of each two-column row that has one, the views too narrow (by their labels, or by
+// their title), and the innermost views with whether each holds media (none unless viewsAlike).
 export function inspectComposition({
   scope: scopeSpec = null,
   emptyZones,
+  viewsAlike,
   cell,
   minHeight,
   minShare,
@@ -246,6 +265,7 @@ export function inspectComposition({
   emptyColumnMinShare,
   emptyColumnMinGap,
   titleMaxWords,
+  mediaMinSize,
   mediaSelector,
   controlSelector,
 }: InspectCompositionOptions): Composition {
@@ -264,6 +284,7 @@ export function inspectComposition({
     viewZones: [],
     compressedViews: [],
     columnZones: [],
+    views: [],
   };
 
   // The visible texts of an element, and the boxes of the lines of a text, its spaces around left out.
@@ -700,19 +721,30 @@ export function inspectComposition({
       });
   }
 
-  const views: Element[] = [];
-  for (const element of root.querySelectorAll('*')) {
-    if (found.compressedViews.length >= maxEntries) break;
-    if (SKIPPED.has(element.tagName) || insideSvg(element)) continue;
-    // A view inside a view that was reported is part of it.
-    if (views.some((view) => view.contains(element))) continue;
+  // ----- A view: an element with a border or a shadow, a corner radius of at least viewMinRadius CSS pixels, visible, and at
+  // least viewMinTexts texts. The texts it holds are returned; null for an element that is not a view.
+  const viewTexts = (element: Element): TextEntry[] | null => {
+    if (SKIPPED.has(element.tagName) || insideSvg(element)) return null;
     const style = getComputedStyle(element);
     const radius = style.borderTopLeftRadius;
-    if (px(radius) < viewMinRadius || radius.endsWith('%')) continue;
-    if (!hasBorder(style) && !hasShadow(style)) continue;
-    if (!visible(element)) continue;
+    if (px(radius) < viewMinRadius || radius.endsWith('%')) return null;
+    if (!hasBorder(style) && !hasShadow(style)) return null;
+    if (!visible(element)) return null;
     const texts = textsOf(element);
-    if (texts.length < viewMinTexts) continue;
+    return texts.length < viewMinTexts ? null : texts;
+  };
+  const viewCandidates: { element: Element; texts: TextEntry[] }[] = [];
+  for (const element of root.querySelectorAll('*')) {
+    const texts = viewTexts(element);
+    if (texts !== null) viewCandidates.push({ element, texts });
+  }
+
+  // ----- A view whose labels wrap.
+  const reported: Element[] = [];
+  for (const { element, texts } of viewCandidates) {
+    if (found.compressedViews.length >= maxEntries) break;
+    // A view inside a view that was reported is part of it.
+    if (reported.some((view) => view.contains(element))) continue;
     const labels = texts.filter(
       ({ node }) =>
         clean(node.textContent ?? '').split(' ').length <= labelMaxWords,
@@ -726,7 +758,7 @@ export function inspectComposition({
         wrapped.length < wrapMinCount)
     )
       continue;
-    views.push(element);
+    reported.push(element);
     found.compressedViews.push({
       selector: probe.describe(element),
       section: probe.sectionOf(element),
@@ -736,6 +768,33 @@ export function inspectComposition({
         .slice(0, 3)
         .map(({ node }) => clean(node.textContent ?? '')),
     });
+  }
+
+  // ----- The views of the page, for views-alike: the innermost ones (a view that holds another view is not counted, the
+  // one inside it is), each with whether it holds media. A view holds media when one of its descendants is an element of
+  // the media selector, or has a background image, and is at least mediaMinSize CSS pixels on both sides.
+  if (viewsAlike) {
+    const holdsMedia = (view: Element): boolean =>
+      [...view.querySelectorAll('*')].some((element) => {
+        if (insideSvg(element)) return false;
+        const box = element.getBoundingClientRect();
+        if (box.width < mediaMinSize || box.height < mediaMinSize) return false;
+        return (
+          element.matches(mediaSelector) ||
+          getComputedStyle(element).backgroundImage !== 'none'
+        );
+      });
+    for (const { element } of viewCandidates) {
+      const holdsView = viewCandidates.some(
+        ({ element: inner }) => inner !== element && element.contains(inner),
+      );
+      if (holdsView) continue;
+      found.views.push({
+        selector: probe.describe(element),
+        section: probe.sectionOf(element),
+        media: holdsMedia(element),
+      });
+    }
   }
   return found;
 }

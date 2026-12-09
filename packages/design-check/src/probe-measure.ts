@@ -320,6 +320,8 @@ export async function measure(
       ...COMPOSITION_OPTIONS,
       scope: section,
       emptyZones: viewport.width >= DESKTOP_MIN_WIDTH,
+      // The views are judged on the page pass, at the desktop widths only (see viewsAlikeFinding).
+      viewsAlike: section === null && viewport.width >= DESKTOP_MIN_WIDTH,
     }),
   );
   if (section === null) {

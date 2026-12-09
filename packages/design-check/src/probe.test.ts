@@ -390,6 +390,81 @@ describe('probe on a page with a composition', () => {
   );
 });
 
+// Product views of text: a card of four labels that fit on one line, with a border and a radius. The card with a picture has
+// an image of 200 by 120 pixels above its labels.
+const CARD_TEXT =
+  '<section><div class="card" style="width:260px;padding:8px;border:1px solid #888;border-radius:16px"><div>Net revenue today</div><div>Gross sales</div><div>Unique visitors</div><div>Refunds</div></div></section>';
+const CARD_PICTURE =
+  '<section><div class="card" style="width:260px;padding:8px;border:1px solid #888;border-radius:16px"><img alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" style="display:block;width:200px;height:120px"><div>Net revenue today</div><div>Gross sales</div><div>Unique visitors</div><div>Refunds</div></div></section>';
+const CARDS_PAGE = (cards: string) =>
+  '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif; background: #fff; color: #111 }</style></head><body>' +
+  cards +
+  '</body></html>';
+
+describe('probe on a page whose product views are all panels of text', () => {
+  it(
+    'raises views-alike once, unlabelled, at the desktop widths, and not at a phone width',
+    async () => {
+      const { code, stdout, io } = await probe(CARDS_PAGE(CARD_TEXT.repeat(5)));
+      expect(code, io.err.join('\n')).toBe(EXIT_OK);
+      expect(stdout.match(/^WARN views-alike /gm)).toHaveLength(1);
+      expect(stdout).toMatch(
+        /^WARN views-alike page: 5 of the 5 views are panels of text \(the first: div\.card, section 1\), none holds a picture, a drawing or a chart$/m,
+      );
+      const phone = await probe(CARDS_PAGE(CARD_TEXT.repeat(5)), [
+        '--width',
+        '390',
+      ]);
+      expect(phone.stdout).not.toMatch(/views-alike/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'is not raised with a picture in two of five views, nor with three views',
+    async () => {
+      const twoPictures = await probe(
+        CARDS_PAGE(CARD_TEXT.repeat(3) + CARD_PICTURE.repeat(2)),
+        ['--width', '1440'],
+      );
+      expect(twoPictures.stdout).not.toMatch(/views-alike/);
+      const three = await probe(CARDS_PAGE(CARD_TEXT.repeat(3)), [
+        '--width',
+        '1440',
+      ]);
+      expect(three.stdout).not.toMatch(/views-alike/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'is an INFO accepted line when the project accepts it, and a WARN does not fail the probe',
+    async () => {
+      const files = {
+        '.udixio/design.json': JSON.stringify({
+          accept: [
+            {
+              kind: 'views-alike',
+              reason: 'The screen is a list of data cards.',
+            },
+          ],
+        }),
+      };
+      const { code, stdout, io } = await probe(
+        CARDS_PAGE(CARD_TEXT.repeat(5)),
+        ['--width', '1440'],
+        files,
+      );
+      expect(code, io.err.join('\n')).toBe(EXIT_OK);
+      expect(stdout).toContain(
+        'INFO accepted views-alike page: The screen is a list of data cards.',
+      );
+      expect(stdout).not.toMatch(/^WARN views-alike/m);
+    },
+    TIMEOUT_MS,
+  );
+});
+
 // A page whose title touches the cut edge of a clipped field, and whose one action ends at 840px: below the first screen
 // of a 1024x768 desktop, inside the 900px one of a 1440x900 desktop.
 const FIRST_SCREEN_PAGE = `<!doctype html><html><head><style>

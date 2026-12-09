@@ -538,3 +538,53 @@ describe('a failing copy stage, through the gate', () => {
     TIMEOUT_MS,
   );
 });
+
+// Five product views of text, each a card of four labels: the page pass of the probe reads them as alike.
+const CARDS_PAGE =
+  '<!doctype html><html><head><style>body { margin: 0; font: 16px sans-serif }</style></head><body>' +
+  '<section><div class="card" style="width:260px;padding:8px;border:1px solid #888;border-radius:16px"><div>Net revenue today</div><div>Gross sales</div><div>Unique visitors</div><div>Refunds</div></div></section>'.repeat(
+    5,
+  ) +
+  '</body></html>';
+
+describe('a page-wide WARN of the probe, through the gate', () => {
+  it(
+    'is shown in the summary of the probe stage, and does not fail the gate',
+    async () => {
+      const server = await startTestServer({ '/': CARDS_PAGE });
+      const folder = await makeProject();
+      try {
+        const io = recordIo();
+        const result = await gate(
+          { projectDir: folder.dir, origin: server.origin, paths: ['/'] },
+          {
+            stages: [
+              {
+                name: 'probe desktop light',
+                command: 'probe',
+                args: ['--width', '1440'],
+                scope: 'page',
+              },
+            ],
+            io,
+          },
+        );
+        expect(result).toEqual({
+          passed: ['probe desktop light'],
+          failed: null,
+          code: EXIT_OK,
+        });
+        expect(io.out).toContain(
+          'WARN views-alike page: 5 of the 5 views are panels of text (the first: div.card, section 1), none holds a picture, a drawing or a chart',
+        );
+        expect(io.out.at(-1)).toMatch(
+          /^== check passed: 1 stages ==; full output: \.udixio\/check\.log$/,
+        );
+      } finally {
+        await server.close();
+        await folder.remove();
+      }
+    },
+    TIMEOUT_MS,
+  );
+});

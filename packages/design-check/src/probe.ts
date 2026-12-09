@@ -45,6 +45,7 @@ import {
   analyzePage,
   analyzeStates,
   findingLines,
+  pageFindings,
   widthLabel,
   type ProbeFinding,
 } from './probe-analysis';
@@ -64,7 +65,7 @@ import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
   formatReport,
-  withPlanFindings,
+  withWholeFindings,
   type ProbeResult,
   type WidthProbe,
 } from './probe-report';
@@ -276,6 +277,10 @@ async function readWidth(
   };
 }
 
+// The measures of the widths a probe read: its one width, or the run of each of several.
+const measuresOf = (probe: ProbeResult): Measures[] =>
+  'runs' in probe ? probe.runs.map((run) => run.measures) : [probe.measures];
+
 /**
  * The whole probe of a project. One width (--width): the probe at that width. Several: the probes of each width and
  * their findings, each labelled with its width. The project is served once for all of them, and read in one browser.
@@ -323,9 +328,13 @@ export async function probeProject(
       return { projectDir: target.projectDir, runs, findings };
     }),
   );
-  // The findings of plan.md are not those of a width: they are added once, to the whole probe.
+  // The findings of plan.md, and the page-wide ones (see pageFindings), are not those of a width: they are added once, to
+  // the whole probe.
   return acceptedProbe(
-    withPlanFindings(probe, plan?.findings ?? []),
+    withWholeFindings(probe, [
+      ...(plan?.findings ?? []),
+      ...pageFindings(measuresOf(probe)),
+    ]),
     target.config.accept ?? [],
   );
 }

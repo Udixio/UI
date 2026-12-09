@@ -7,10 +7,12 @@ import {
   analyzeStates,
   findingLines,
   minTarget,
+  pageFindings,
   type PageMeasures,
   type ProbeFinding,
 } from './probe-analysis';
 import type { Finding } from './finding';
+import type { ViewReading } from './composition-checks';
 
 const lines = (findings: readonly Finding[]): string[] =>
   findings.map(formatFinding);
@@ -576,5 +578,38 @@ describe('findingLines: the least severe first, the FAIL lines last', () => {
     expect(at('INFO accepted')).toBeGreaterThan(-1);
     expect(at('INFO accepted')).toBeLessThan(at('WARN overlapping-control'));
     expect(at('WARN overlapping-control')).toBeLessThan(at('FAIL contrast'));
+  });
+});
+
+describe('pageFindings', () => {
+  const cards = (count: number): ViewReading[] =>
+    Array.from({ length: count }, (_, index) => ({
+      selector: 'div.card',
+      section: index + 1,
+      media: false,
+    }));
+
+  it('raises views-alike once, at the first width that raises it, and names no width', () => {
+    expect(
+      lines(
+        pageFindings([
+          { composition: { views: [] } },
+          { composition: { views: cards(4) } },
+          { composition: { views: cards(5) } },
+        ]),
+      ),
+    ).toEqual([
+      'WARN views-alike page: 4 of the 4 views are panels of text (the first: div.card, section 1), none holds a picture, a drawing or a chart',
+    ]);
+  });
+
+  it('raises nothing when no width reads alike views', () => {
+    expect(
+      pageFindings([
+        { composition: { views: cards(3) } },
+        { composition: null },
+        {},
+      ]),
+    ).toEqual([]);
   });
 });
