@@ -1,7 +1,9 @@
 // The judgement of the planned motion: what plan.md says each section moves by (motion-plan.ts), against what the probe
 // saw there (probe-page.ts: the load window, then the scroll pass through the page). Pure functions over values, so they
 // are tested without a browser. What counts as seen, in a section (an animation belongs to the section of its element):
-// - scrub: an animation driven by a scroll or view timeline, and nothing else: never a loop, an appear or a reveal;
+// - scrub: an animation driven by a scroll or view timeline whose progress advanced while the page scrolled, and nothing
+//   else: never a loop, an appear or a reveal. One the probe does not judge (judgedScrub, probe-scrub.ts) is neither seen nor
+//   missing: its INFO note says it is not checked;
 // - loop: an infinite animation that changes something, seen running at a sample of the load window or of the scroll
 //   pass, and still on the page when the report is read: a loop paused out of view is still on the page, a spinner whose
 //   animation was cancelled is not;
@@ -11,10 +13,16 @@
 // - below the first viewport, what starts when the section is scrolled into view counts as an appear as well as a
 //   reveal, and a planned appear that nothing shows there is not missing: it is asked for an interaction instead.
 // The other verbs (emphasize, layout, disappear) need an interaction, so they are never missing: they are noted.
-import { createFinding, PLANNED_SEEN_KIND, type Finding } from './finding';
+import {
+  createFinding,
+  PLAN_NOT_CHECKED_KIND,
+  PLANNED_SEEN_KIND,
+  type Finding,
+} from './finding';
 import type { MotionPlan, MotionVerb } from './motion-plan';
 import { describeAnimation } from './probe-motion';
 import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
+import { judgedScrub, scrubAdvanced } from './probe-scrub';
 
 // The verbs the probe sees, in the order their findings print.
 const SEEN_VERBS: readonly MotionVerb[] = ['loop', 'appear', 'reveal', 'scrub'];
@@ -23,6 +31,9 @@ const SCRUB_TIMELINES: readonly string[] = ['scroll', 'view'];
 // The note of a planned appear below the first viewport that nothing shows.
 const APPEAR_BELOW_NOTE =
   'appear in a section below the first screen may need an interaction: not checked';
+// The note of a planned scrub on an element that scrolls on its own: the probe does not scroll it, so it judges nothing there.
+const UNJUDGED_SCRUB_NOTE =
+  'scrub follows an element that scrolls on its own: not checked';
 
 /** What the comparison reads: the plan, the sections the probe reads, and the reports of its motion. */
 export interface PlanObservation {
@@ -51,6 +62,10 @@ interface SectionSeen {
   readonly started: readonly AnimationEntry[];
   /** The animations driven by a scroll or view timeline that changed something. */
   readonly scrubs: readonly AnimationEntry[];
+  /** The scrubs the probe judges (judgedScrub). */
+  readonly judgedScrubs: readonly AnimationEntry[];
+  /** The judged scrubs that advanced while the page scrolled: the scrubs that are seen. */
+  readonly seenScrubs: readonly AnimationEntry[];
 }
 
 // What the probe saw in a section: each animation of the section that changes something is sorted by the verb it shows.
@@ -75,7 +90,22 @@ function seenIn(
     } else if (animation.firstSeen > load.now) started.push(animation);
     else if (!below) loaded.push(animation);
   }
-  return { below, loadEnd: load.now, loops, loaded, started, scrubs };
+  const judgedScrubs = scrubs.filter(
+    (animation) => animation.scrub !== null && judgedScrub(animation.scrub),
+  );
+  const seenScrubs = judgedScrubs.filter(
+    (animation) => animation.scrub !== null && scrubAdvanced(animation.scrub),
+  );
+  return {
+    below,
+    loadEnd: load.now,
+    loops,
+    loaded,
+    started,
+    scrubs,
+    judgedScrubs,
+    seenScrubs,
+  };
 }
 
 // The words of a list, joined as English joins them: "a", "a and b", "a, b and c".
@@ -122,6 +152,18 @@ function judgeSection(
       'motion-planned-missing',
       where,
       'the plan says ' + verb + ', none seen',
+    );
+  // A planned scrub that none of the judged scroll-driven animations shows: how many there were, none of them advancing.
+  const missingScrubs = (count: number): Finding =>
+    createFinding(
+      'WARN',
+      'motion-planned-missing',
+      where,
+      'the plan says scrub, none seen: ' +
+        count +
+        ' scroll-driven animation' +
+        (count === 1 ? '' : 's') +
+        ', none advanced while the page scrolled',
     );
   // An unplanned group, in the words of its finding: the verb it counts as, and when it started (or that it follows the
   // scroll). The author writes that verb in the line, or removes the animation.
@@ -181,8 +223,15 @@ function judgeSection(
   if (listed('reveal') && seen.started.length === 0)
     findings.push(missing('reveal'));
 
-  if (listed('scrub') && seen.scrubs.length === 0)
-    findings.push(missing('scrub'));
+  // A scrub is seen when it advanced. One the probe does not judge is neither seen nor missing (its INFO note says so).
+  if (listed('scrub') && seen.seenScrubs.length === 0) {
+    if (seen.judgedScrubs.length > 0)
+      findings.push(missingScrubs(seen.judgedScrubs.length));
+    else if (seen.scrubs.length === 0) findings.push(missing('scrub'));
+  }
+  // A planned scrub on an element that scrolls on its own is not judged: the probe does not scroll it, so the note says so.
+  if (listed('scrub') && seen.scrubs.length > seen.judgedScrubs.length)
+    notes.push(UNJUDGED_SCRUB_NOTE);
   if (!listed('scrub') && seen.scrubs.length > 0)
     findings.push(unplanned(seen.scrubs, 'a scrub', 'it follows the scroll'));
 
@@ -195,7 +244,7 @@ function judgeSection(
     );
   if (notes.length > 0)
     findings.push(
-      createFinding('INFO', 'motion-plan-not-checked', where, notes.join('; ')),
+      createFinding('INFO', PLAN_NOT_CHECKED_KIND, where, notes.join('; ')),
     );
   return findings;
 }
@@ -236,7 +285,7 @@ function animationsSeenAs(
     case 'reveal':
       return seen.started;
     case 'scrub':
-      return seen.scrubs;
+      return seen.seenScrubs;
     default:
       return [];
   }

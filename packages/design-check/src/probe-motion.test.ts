@@ -65,6 +65,7 @@ const animation = (
   path: '',
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 const report = (overrides: Partial<MotionReport> = {}): MotionReport => ({

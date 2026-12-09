@@ -39,6 +39,7 @@ const grows = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   path: BANNER,
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 

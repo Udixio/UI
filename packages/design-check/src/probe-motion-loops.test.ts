@@ -38,6 +38,7 @@ const loop = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   path: RIBBONS,
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 const report = (

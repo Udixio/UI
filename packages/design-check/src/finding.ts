@@ -28,3 +28,6 @@ export function formatFinding({ level, kind, message }: Finding): string {
 
 /** The kind of the INFO finding that says the planned verbs the probe sees (see seenPlannedMotion). */
 export const PLANNED_SEEN_KIND = 'motion-planned-seen';
+
+/** The kind of the INFO finding that notes what the motion judgement does not check (see judgeSection, probe-motion-plan.ts). */
+export const PLAN_NOT_CHECKED_KIND = 'motion-plan-not-checked';

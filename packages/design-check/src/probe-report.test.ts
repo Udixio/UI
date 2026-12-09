@@ -315,6 +315,7 @@ describe('formatReport: the animations the scroll pass saw, and the loops that r
     path: 'p.card',
     inView: [],
     offscreen: [],
+    scrub: null,
     ...overrides,
   });
 

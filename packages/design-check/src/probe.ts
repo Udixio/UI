@@ -61,6 +61,7 @@ import {
 } from './probe-motion-loops';
 import { layoutShiftFindings } from './probe-motion-layout';
 import { comparePlannedMotion, seenPlannedMotion } from './probe-motion-plan';
+import { scrubStillFindings } from './probe-scrub';
 import { traceReport } from './probe-trace';
 import {
   acceptedProbe,
@@ -258,6 +259,7 @@ async function readWidth(
     ...(measures.reveal ? loopOffscreenFindings(measures.reveal) : []),
     ...(measures.reveal ? motionCrowdedFindings(measures.reveal) : []),
     ...(measures.reveal ? layoutShiftFindings(measures.reveal) : []),
+    ...(measures.reveal ? scrubStillFindings(measures.reveal) : []),
     ...(planObservation ? comparePlannedMotion(planObservation) : []),
     ...(planObservation ? seenPlannedMotion(planObservation) : []),
   ];

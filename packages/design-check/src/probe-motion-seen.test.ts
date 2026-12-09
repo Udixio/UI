@@ -31,6 +31,7 @@ const animation = (
   path: 'body > main > div:nth-child(1)',
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 
