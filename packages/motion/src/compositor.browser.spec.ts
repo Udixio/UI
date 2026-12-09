@@ -3,7 +3,7 @@ import { page, userEvent } from 'vitest/browser';
 import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import './engine-entry.js';
+import './index.js';
 import { rise } from './presets.js';
 import {
   animationFrameDurations,

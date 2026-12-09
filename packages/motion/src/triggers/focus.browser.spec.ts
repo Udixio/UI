@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
-import '../engine-entry.js';
+import '../index.js';
 import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
 
 // The first case of this file that binds a focus meets a cold states entry: the cases wait for it with `bound`.

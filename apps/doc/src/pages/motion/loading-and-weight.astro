@@ -42,9 +42,8 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
       The new model adds three entries that load on first use:
       <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, <code class={CODE}>drivers</code>
       holds <code class={CODE}>scroll</code>, and <code class={CODE}>attributes</code> reads the trigger attributes of the markup, which the scanner
-      loads the first time it meets one. <code class={CODE}>@udixio/motion/engine</code> re-exports the engine's functions for a page that imports
-      them by name. Every row is a bundle of its entry. <code class={CODE}>states</code>, <code class={CODE}>drivers</code>, <code class={CODE}>axis-split</code>,
-      <code class={CODE}>continuous</code> and <code class={CODE}>scope</code> leave out the files the core loads, so each row is what it adds to a
+      loads the first time it meets one. Every row is a bundle of its entry. <code class={CODE}>states</code>, <code class={CODE}>drivers</code>, <code class={CODE}>axis-split</code>, and
+      <code class={CODE}>scope</code> leave out the files the core loads, so each row is what it adds to a
       page that has the core; the other rows are standalone bundles.
     </p>
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">

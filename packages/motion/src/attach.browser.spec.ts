@@ -30,11 +30,7 @@ import {
   sampleFrames,
   type Sample,
 } from './test-utils/no-jump.js';
-import {
-  loadRequests,
-  restoreLoads,
-  watchLoads,
-} from './test-utils/module-loads.js';
+import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
 
 // The engine is in the main entry (spec §3.1): an attachment binds in the call that makes it, so no case here waits for an entry.
 
@@ -235,22 +231,6 @@ afterEach(() => {
 });
 
 describe('attach: the first contact with the page', () => {
-  it('attach does not import the engine entry: an element attached in a click handler plays its entry in that task, with no request for it', async () => {
-    await watchLoads('engine-entry', 'all');
-    try {
-      const button = element('button');
-      const el = element();
-      button.addEventListener('click', () => {
-        attached(attach(el, { presence: 'attach-pulse' }));
-      });
-      button.click();
-      expect(el.getAnimations().length).toBeGreaterThan(0);
-      expect(await loadRequests('engine-entry')).toBe(0);
-    } finally {
-      await restoreLoads('engine-entry');
-    }
-  });
-
   it('an attachment binds in the call that makes it: the binding of its presence is defined at once', () => {
     const el = element();
     const attachment = attached(attach(el, { presence: 'attach-pulse' }));

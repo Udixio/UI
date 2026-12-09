@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
-import './engine-entry.js';
+import './index.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import { defineTrigger } from './trigger.js';
 import { expectNoJump, sampleWithTwin } from './test-utils/no-jump.js';

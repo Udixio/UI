@@ -1,4 +1,4 @@
-// The flash report of a loop (WCAG 2.3.1), read by the legacy loop of `continuous.ts` and by the `loop` trigger of `triggers/loop.ts`.
+// The flash report of a loop (WCAG 2.3.1), read by the `loop` trigger of `triggers/loop.ts`.
 import type { MotionElement, VisualFrame } from './contract.js';
 
 /**

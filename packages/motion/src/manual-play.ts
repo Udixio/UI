@@ -67,10 +67,24 @@ export interface PlayTarget {
 export const FADE_TIMING: SpringRef = 'spring.default.effects';
 
 /**
+ * The plan of a reduced fade (spec §3.1.4, amended 2026-12-09). Only the policy keeps a fade (`reducedPlan`), and the policy reduces the
+ * motion without cutting the fade: the fade takes the effects spring at scale 1 and with no delay, whatever `--udx-motion-scale`
+ * computes to, the 0 that `motion.css` sets under the policy included.
+ * @param frames - The frames of the fade.
+ * @returns The plan.
+ */
+export function fadePlanOf(frames: readonly StyleKeyframe[]): TimingPlan {
+  return planTiming(frames, {
+    contract: 'event',
+    timing: FADE_TIMING,
+    scale: 1,
+  });
+}
+
+/**
  * The parts of a reduced play, in order (spec §3.8): the fade of the opacity on the effects spring, then the frame that is set at once.
  * A fade the motion does not name is one the form adds: it is released, except on the exit of a presence, which holds it. Only an opacity
  * the motion names is kept as written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
- * @param element - The element the play is on.
  * @param reading - The motion that is played; its reduced form is `fallback` when it has none.
  * @param cause - Why the motion is reduced.
  * @param atEnd - How the play ends, for the parts that keep what they show.
@@ -79,7 +93,6 @@ export const FADE_TIMING: SpringRef = 'spring.default.effects';
  * @returns The parts, each with its frames, its plan and how it ends.
  */
 export function reducedPartsOf(
-  element: MotionElement,
   reading: MotionReading,
   cause: ReducedCause,
   atEnd: PlayPart['atEnd'],
@@ -100,11 +113,7 @@ export function reducedPartsOf(
   if (fade !== null)
     parts.push({
       frames: readKeyframes(fade),
-      plan: planTiming(fade, {
-        contract: 'event',
-        timing: FADE_TIMING,
-        scale: timeScaleIn(styleOf(element)),
-      }),
+      plan: fadePlanOf(fade),
       atEnd:
         namesOpacity(reading.frames) || phase === 'exit' ? atEnd : 'release',
     });
@@ -188,17 +197,17 @@ export function playManual(
 ): MotionHandle {
   const { element, claims, delay, events } = to;
   const cause = reducedCauseOf(element);
-  const parts: PlayPart[] = (
+  // A reduced play is not delayed by the cascade: a reduced fade starts at once (spec §3.1.4).
+  const parts: PlayPart[] =
     cause === null
       ? [
           {
             frames: reading.frames,
-            plan: planOf(element, reading, 'event'),
+            plan: delayedPlan(planOf(element, reading, 'event'), delay),
             atEnd,
           },
         ]
-      : reducedPartsOf(element, reading, cause, atEnd)
-  ).map((part) => ({ ...part, plan: delayedPlan(part.plan, delay) }));
+      : reducedPartsOf(reading, cause, atEnd);
   return playParts(
     claims,
     sourceOf('manual', BUILT_IN_FACTS.manual.level, owner, reading),
@@ -215,11 +224,16 @@ export function styleOf(element: Element): CSSStyleDeclaration {
   );
 }
 
-/** Why an element's motion is reduced now: the policy, `--udx-motion: none`, or a scale of 0; null when it is not. */
+/**
+ * Why an element's motion is reduced now, read in this order: `--udx-motion: none` on it or on an ancestor, then the reduced policy, then
+ * a scale of 0. Null when none holds. `none` comes first, so that it still gives no animation under the policy (spec §3.1.4).
+ * @param element - The element.
+ * @returns The cause, or null.
+ */
 export function reducedCauseOf(element: MotionElement): ReducedCause | null {
-  if (getMotionRuntime().policy.reduced) return 'policy';
   const style = styleOf(element);
   if (motionDisabledIn(style)) return 'disabled';
+  if (getMotionRuntime().policy.reduced) return 'policy';
   return motionScaleIn(style) === 0 ? 'zero-scale' : null;
 }
 

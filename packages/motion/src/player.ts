@@ -22,6 +22,12 @@ import {
 } from './timing-plan.js';
 import { schemeOf, type MotionScheme, type Timing } from './tokens.js';
 
+/** One timing group of a play: the handle that drives it, and the animations it created. */
+type PlayedLeg = {
+  readonly handle: MotionHandle;
+  readonly animations: Animation[];
+};
+
 /** The animations a play created, and the handle that drives them. */
 export interface PlayedAnimations {
   /** Drives every animation of the play; `cancel` removes them, finished or not. */
@@ -176,6 +182,23 @@ export function measuredKeyframes(
             : value,
         ]),
       ) as StyleKeyframe,
+  );
+}
+
+/** The elements whose play threw, reported once each. */
+const reportedThrow = new WeakSet<MotionElement>();
+
+/**
+ * Development: reports once per element that a play threw. The play lands at its end, at once, and never throws.
+ * @param element - The element the play is on.
+ * @param error - What the play threw: a provider's `animate`, or another error of the play.
+ */
+function reportPlayFailure(element: MotionElement, error: unknown): void {
+  if (!__MOTION_CHECKS__ || reportedThrow.has(element)) return;
+  reportedThrow.add(element);
+  console.error(
+    '[@udixio/motion] A play threw: the motion lands at its end, at once.',
+    error,
   );
 }
 
@@ -454,7 +477,8 @@ export function playedAnimations(
 
 /**
  * The play that does not animate: its end is written at once, as a hold of the frame it ends on, and its handle is finished; its
- * `cancel` removes what it wrote. A live end writes nothing, since the underlying value is the end.
+ * `cancel` removes what it wrote. A live end writes nothing, since the underlying value is the end. `inline` writes the end as
+ * inline values even where the element can animate: the play's own animations failed, and a hold would create one more.
  */
 function settleAtOnce(
   element: MotionElement,
@@ -464,6 +488,7 @@ function settleAtOnce(
   liveEnd: boolean,
   shape?: { readonly length: number },
   split?: ReadonlySet<SplitProperty>,
+  inline = false,
 ): PlayedAnimations {
   const last = splitFor(
     toWaapiKeyframes([end], channels, base, shape),
@@ -472,7 +497,9 @@ function settleAtOnce(
   )[0];
   if (liveEnd || !writesProperty(last))
     return { handle: settledHandle(), animations: [] };
-  const hold = holdKeyframe(element, last);
+  const hold = inline
+    ? inlineHold(element, heldKeyframe(last))
+    : holdKeyframe(element, last);
   return {
     handle: { ...settledHandle(), cancel: () => hold.cancel() },
     animations: [],
@@ -807,58 +834,85 @@ export function playPlan(
   const startsApart =
     repeat.iterations > 1 &&
     (options.from === 'current' || liveEnd || start !== undefined);
-  const legs = groups.map((group, index) => {
-    const { duration, easing } = timings[index];
-    const scaled = duration * plan.scale;
-    const first = startingFrom(
-      keyframesToPlay(group.keyframes, now, {
-        from: options.from,
-        liveEnd,
-        whole,
-      }),
-      start,
-    );
-    if (!startsApart) {
-      const animation = element.animate(first, {
+  // The animations the play creates: a provider that throws on one of them leaves none of them running.
+  const created: Animation[] = [];
+  const animate = (
+    keyframes: Keyframe[],
+    timing: KeyframeAnimationOptions,
+  ): Animation => {
+    const animation = element.animate(keyframes, timing);
+    created.push(animation);
+    return animation;
+  };
+  let legs: PlayedLeg[];
+  try {
+    legs = groups.map((group, index) => {
+      const { duration, easing } = timings[index];
+      const scaled = duration * plan.scale;
+      const first = startingFrom(
+        keyframesToPlay(group.keyframes, now, {
+          from: options.from,
+          liveEnd,
+          whole,
+        }),
+        start,
+      );
+      if (!startsApart) {
+        const animation = animate(first, {
+          duration: scaled,
+          easing,
+          delay: plan.delay,
+          fill: 'both',
+          iterations: repeat.iterations,
+          direction: repeat.alternate ? 'alternate' : 'normal',
+        });
+        return {
+          animations: [animation],
+          handle: handleOf([animation], plan.delay, scaled, repeat.iterations),
+        };
+      }
+      const pass = animate(first, {
         duration: scaled,
         easing,
         delay: plan.delay,
-        fill: 'both',
-        iterations: repeat.iterations,
-        direction: repeat.alternate ? 'alternate' : 'normal',
+        fill: 'backwards',
+        iterations: 1,
       });
+      const passes = animate(
+        keyframesToPlay(group.keyframes, now, {
+          from: 'first',
+          liveEnd: false,
+          whole,
+        }),
+        {
+          duration: scaled,
+          easing,
+          delay: plan.delay + scaled,
+          fill: 'forwards',
+          iterations: repeat.iterations - 1,
+          direction: repeat.alternate ? 'alternate-reverse' : 'normal',
+        },
+      );
       return {
-        animations: [animation],
-        handle: handleOf([animation], plan.delay, scaled, repeat.iterations),
+        animations: [pass, passes],
+        handle: handleOf([pass, passes], plan.delay, scaled, repeat.iterations),
       };
-    }
-    const pass = element.animate(first, {
-      duration: scaled,
-      easing,
-      delay: plan.delay,
-      fill: 'backwards',
-      iterations: 1,
     });
-    const passes = element.animate(
-      keyframesToPlay(group.keyframes, now, {
-        from: 'first',
-        liveEnd: false,
-        whole,
-      }),
-      {
-        duration: scaled,
-        easing,
-        delay: plan.delay + scaled,
-        fill: 'forwards',
-        iterations: repeat.iterations - 1,
-        direction: repeat.alternate ? 'alternate-reverse' : 'normal',
-      },
+  } catch (error) {
+    for (const animation of created) animation.cancel();
+    reportPlayFailure(element, error);
+    // The end is written inline: a hold would call the same provider again.
+    return settleAtOnce(
+      element,
+      endFrameOf(frames, repeat),
+      playable,
+      options.base,
+      liveEnd,
+      options.shape,
+      options.split,
+      true,
     );
-    return {
-      animations: [pass, passes],
-      handle: handleOf([pass, passes], plan.delay, scaled, repeat.iterations),
-    };
-  });
+  }
   return {
     handle: composeHandles(legs.map((leg) => leg.handle)),
     animations: legs.flatMap((leg) => leg.animations),

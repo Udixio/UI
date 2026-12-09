@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { contentKeyOf, defineMotion } from './define-motion.js';
-import { readMotion } from './engine-entry.js';
+import { readMotion } from './read-motion.js';
 import { unreadReasonOf } from './read-motion.js';
 // Registers the presets by name: the readings below find `rise` and `parallax` through them.
 import './presets.js';

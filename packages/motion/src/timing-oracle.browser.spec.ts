@@ -5,7 +5,7 @@ import { attach, getBinding, type Attachment } from './attach.js';
 import { isMotionHandle, MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import { driversModule } from './feature-loader.js';
-import './engine-entry.js';
+import './index.js';
 import { dip, parallax, rise } from './presets.js';
 import type { SpringParams } from './spring.js';
 import {

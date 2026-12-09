@@ -1,6 +1,6 @@
 // The `loop` trigger of the engine (spec §3.8): a motion that repeats for ever, as a driver over its period, on the registry of claims.
 // The period is the motion's own timing, and the registry runs it for ever; the trigger holds it where the author, the view or a hidden
-// tab holds it. Its guards are those of the legacy loop of `continuous.ts`, read one by one.
+// tab holds it.
 import { playedMotion } from '../played-motion.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 import type { LoopHandle } from '../contract.js';

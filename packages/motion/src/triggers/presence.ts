@@ -147,23 +147,25 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       current.owner,
       reading,
     );
-    const parts: PlayPart[] = (
+    // A reduced play is not delayed by the cascade: a reduced fade starts at once (spec §3.1.4).
+    const parts: PlayPart[] =
       cause === null
         ? [
             {
               frames: reading.frames,
-              plan: planOf(to.element, reading, 'event', phase === 'exit'),
+              plan: delayedPlan(
+                planOf(to.element, reading, 'event', phase === 'exit'),
+                to.delay,
+              ),
               atEnd,
             },
           ]
         : reducedPartsOf(
-            to.element,
             { ...reading, reduced: reading.reduced ?? 'fade' },
             cause,
             atEnd,
             phase,
-          )
-    ).map((part) => ({ ...part, plan: delayedPlan(part.plan, to.delay) }));
+          );
     if (atOnce)
       return playParts(
         to.claims,

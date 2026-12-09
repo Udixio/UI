@@ -4,15 +4,7 @@
  * motion, under `--udx-motion: none` and at a scale of 0; a bare loop plays, its handle pauses and plays it; and it reports an opacity
  * that flashes more than three times a second (WCAG 2.3.1).
  */
-import {
-  afterEach,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { animateStyle } from '../animate.js';
 import {
@@ -24,7 +16,6 @@ import {
 } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import '../driver-entry.js';
-import { loadContinuous } from '../feature-loader.js';
 import { connectMotion } from '../connect.js';
 import { spin } from '../presets.js';
 import { curveOracle, expectFollows } from '../test-utils/oracle.js';
@@ -67,10 +58,6 @@ const twoFrames = async (): Promise<void> => {
 let page: HTMLElement;
 let parking: HTMLElement;
 const made: Attachment[] = [];
-
-beforeAll(async () => {
-  await loadContinuous();
-});
 
 beforeEach(async () => {
   page = document.createElement('div');

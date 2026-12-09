@@ -11,7 +11,7 @@ import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import type { MotionHandle } from '../contract.js';
 import { defineMotion } from '../define-motion.js';
-import '../engine-entry.js';
+import '../index.js';
 import { readKeyframes, type StyleKeyframe } from '../keyframes.js';
 import { stateTween } from '../player.js';
 import { expectNoJump, type Sample } from '../test-utils/no-jump.js';

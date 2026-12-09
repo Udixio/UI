@@ -3,7 +3,7 @@ import { attach, getBinding, type Attachment } from './attach.js';
 import { CLAIM_LEVELS, claimsOf } from './claims.js';
 import type { MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
-import './engine-entry.js';
+import './index.js';
 import { planTiming } from './timing-plan.js';
 import { defineTrigger } from './trigger.js';
 

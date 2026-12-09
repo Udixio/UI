@@ -4,6 +4,7 @@ import {
   type Attachment,
   type VerblessSpec,
 } from '@udixio/motion';
+import { motionPolicy } from '@udixio/motion/policy';
 import type { BadgeMotion } from '../interfaces/badge.interface.js';
 import { resolveBoxElement } from './anchor-positioner.js';
 
@@ -116,7 +117,7 @@ export interface BadgeTransitionOptions {
   element: HTMLElement;
   /** Timing of the show-hide motion; the `appear` defaults when omitted. */
   motion?: BadgeMotion;
-  /** Overridable for tests; defaults to the system `prefers-reduced-motion`. */
+  /** An extra reduced-motion switch, read at each change; the document policy always applies. */
   reducedMotion?: () => boolean;
 }
 
@@ -126,25 +127,19 @@ export interface BadgeTransitionController {
   destroy(): void;
 }
 
-function systemPrefersReducedMotion(): boolean {
-  return (
-    typeof globalThis.matchMedia === 'function' &&
-    globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-}
-
 /**
  * Connects the shared show-hide effect for a badge: it scales and fades in
  * from nothing when it appears and back to nothing when it goes, the way
  * Material's badges enter and exit. Once hidden the element is also
  * `visibility: hidden`, so a hidden badge is neither painted nor hit-tested;
- * reduced motion jumps straight to either end state. Both React and Angular
+ * reduced motion, from the document policy or the system preference, jumps
+ * straight to either end state. Both React and Angular
  * connect this single controller through `@udixio/motion`.
  */
 export function createBadgeTransitionController({
   element,
   motion: badgeMotion,
-  reducedMotion = systemPrefersReducedMotion,
+  reducedMotion = () => false,
 }: BadgeTransitionOptions): BadgeTransitionController {
   const spec: VerblessSpec =
     badgeMotion?.timing === undefined
@@ -160,7 +155,8 @@ export function createBadgeTransitionController({
     setVisible(visible, instant = false) {
       const current = ++run;
       if (visible) element.style.visibility = '';
-      const jump = instant || reducedMotion();
+      // The document policy always applies, as it does to a menu and a snackbar.
+      const jump = instant || reducedMotion() || motionPolicy.reduced;
       attachment ??= attach(element, {
         presence: { enter: spec, enterOnAttach: false },
         present: jump ? visible : !visible,

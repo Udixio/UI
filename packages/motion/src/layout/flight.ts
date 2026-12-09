@@ -7,7 +7,7 @@ import {
 import type { OwnTransform } from '../flip.js';
 import { motionManifestBase } from '../manifest-contract.js';
 import type { SpringRef } from '../motion-spec.js';
-import { resolveWaapiTiming } from '../play.js';
+import { resolveWaapiTiming } from '../timing-plan.js';
 import {
   correctedRadius,
   easingOf,

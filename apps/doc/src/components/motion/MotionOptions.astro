@@ -48,9 +48,9 @@ const TIMING_VALUES: Record<string, string> = {
 };
 /**
  * What each value of `reduced` does for a verb, in words; the values a verb takes come from the manifest (`reducedValues`).
- * Under reduced motion, every value other than `fade` gives the end state at once (@udixio/motion, play.ts), so a verb lists
+ * Under reduced motion, every value other than `fade` gives the end state at once (@udixio/motion, reduced-form.ts), so a verb lists
  * `fade` and the name it gives to that. A scrub, a loop and a layout follow reduced motion their own way whatever the option
- * says (continuous.ts, layout/flush.ts): they take no `reduced`, and their pages say what they do.
+ * says (triggers/scroll.ts, triggers/loop.ts, layout/flush.ts): they take no `reduced`, and their pages say what they do.
  */
 const REDUCED_TEXT: Record<string, string> = {
   appear:
@@ -69,14 +69,14 @@ const IMPLICIT_DEFAULTS: Record<string, string> = {
   range: 'cross',
 };
 /**
- * The spring a verb's motion plays on without a `timing`, from the manifest (play.ts, planGroups): one spring for every field,
+ * The spring a verb's motion plays on without a `timing`, from the manifest (timing-plan.ts, planTiming): one spring for every field,
  * except appear and reveal, which have two (a movement, then an opacity). An exit plays the defaults of the verb that the unmount trigger fires.
  */
 const springOf = (verb: string, index = 0): string => ((defaults[verb]?.timing as string[] | undefined) ?? [])[index] ?? '';
 /** The spring an exit plays on: the timing of the verb that the unmount trigger fires, which is what an exit is. */
 const exitEntry = Object.values(defaults).find((entry) => entry.trigger === 'unmount');
 const exitSpring = ((exitEntry?.timing as string[] | undefined) ?? [])[0] ?? '';
-/** Without a stagger, a split's pieces start one after another at tight (split-play.ts); the elements that enter together do not. */
+/** Without a stagger, a split's pieces start one after another at tight (target.ts); the elements that enter together do not. */
 const CASCADE = { default: 'tight, in a split' };
 /**
  * What a row says for one verb, where the general sentence of `optionDocs` would be vague for it. Its default comes from the

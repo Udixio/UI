@@ -2,13 +2,12 @@ import { type SettleListener } from '../claims.js';
 import type { MotionElement, MotionHandle } from '../contract.js';
 import { type MotionReading } from '../define-motion.js';
 import {
-  FADE_TIMING,
+  fadePlanOf,
   partsEventsOf,
   planOf,
   playParts,
   reducedPartsOf,
   sourceOf,
-  styleOf,
   type PlayPart,
   type PlayTarget,
 } from '../manual-play.js';
@@ -20,14 +19,13 @@ import {
 import type { MotionPhase } from '../events.js';
 import { dispatchMotionEnd, dispatchMotionStart } from '../events.js';
 import { channelsOf, type Channel, type StyleKeyframe } from '../keyframes.js';
-import { timeScaleIn } from '../motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
 import {
   reducedPlan,
   type ReducedCause,
   type ReducedForm,
 } from '../reduced-form.js';
-import { delayedPlan, planTiming, type TimingPlan } from '../timing-plan.js';
+import { delayedPlan, type TimingPlan } from '../timing-plan.js';
 import { DEFINED_TRIGGER_FACTS } from '../trigger.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
 
@@ -139,28 +137,18 @@ export function playEventOnce(
   const { name, owner } = runtime;
   const { element, claims, delay, events } = to;
   const cause = runtime.reducedCause();
+  // A reduced play is not delayed by the cascade: a reduced fade starts at once (spec §3.1.4).
   const parts: PlayPart[] = (
     cause === null
       ? [
           {
             frames: reading.frames,
-            plan: planOf(element, reading, 'event'),
+            plan: delayedPlan(planOf(element, reading, 'event'), delay),
             atEnd: play.atEnd,
           },
         ]
-      : reducedPartsOf(
-          element,
-          reading,
-          cause,
-          play.atEnd,
-          'enter',
-          facts.reduced,
-        )
-  ).map((part) => ({
-    ...part,
-    from: play.from,
-    plan: delayedPlan(part.plan, delay),
-  }));
+      : reducedPartsOf(reading, cause, play.atEnd, 'enter', facts.reduced)
+  ).map((part) => ({ ...part, from: play.from }));
   const own =
     events ??
     partsEventsOf(element, name, 'enter', cause !== null, parts.length);
@@ -238,12 +226,7 @@ export function showOf(
     plan:
       fade === null
         ? planOf(element, reading, contract)
-        : planTiming(reading.frames, {
-            contract,
-            timing: FADE_TIMING,
-            delay: reading.delay,
-            scale: timeScaleIn(styleOf(element)),
-          }),
+        : fadePlanOf(reading.frames),
     atOnce: new Set(set === null ? [] : channelsOf([set])),
   };
 }

@@ -12,6 +12,7 @@ import { attach, getBinding, type Attachment, type Target } from './attach.js';
 import { type MotionHandle } from './contract.js';
 import { defineMotion } from './define-motion.js';
 import { textModule } from './feature-loader.js';
+import { visualRanks } from './stagger.js';
 import { easingFnOf } from './layout/flight.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import { motionManifest } from './manifest.js';
@@ -1352,21 +1353,29 @@ describe('the cascade of the entries that start together', () => {
 });
 
 describe('the ranks of the pieces of a text', () => {
-  it('ranks the pieces of a text in text order from its first piece', async () => {
-    const { textRanks } = await import('./text-entry.js');
-    expect(textRanks(4, 'first')).toEqual([0, 1, 2, 3]);
+  /** Pieces laid out in one row, left to right, in text order. */
+  const row = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
+      top: 0,
+      left: index * 10,
+      width: 10,
+      height: 10,
+      right: index * 10 + 10,
+      bottom: 10,
+    }));
+
+  it('ranks the pieces of a text in text order from its first piece', () => {
+    expect(visualRanks(row(4), 'first')).toEqual([0, 1, 2, 3]);
   });
 
-  it('counts from the last piece with origin last, and from the middle outwards with origin center', async () => {
-    const { textRanks } = await import('./text-entry.js');
-    expect(textRanks(4, 'last')).toEqual([3, 2, 1, 0]);
-    expect(textRanks(5, 'center')).toEqual([2, 1, 0, 1, 2]);
-    expect(textRanks(4, 'center')).toEqual([2, 1, 1, 2]);
+  it('counts from the last piece with origin last, and from the middle outwards with origin center', () => {
+    expect(visualRanks(row(4), 'last')).toEqual([3, 2, 1, 0]);
+    expect(visualRanks(row(5), 'center')).toEqual([2, 1, 0, 1, 2]);
+    expect(visualRanks(row(4), 'center')).toEqual([2, 1, 1, 2]);
   });
 
-  it('ranks no piece for an empty text', async () => {
-    const { textRanks } = await import('./text-entry.js');
-    expect(textRanks(0, 'first')).toEqual([]);
+  it('ranks no piece for an empty text', () => {
+    expect(visualRanks(row(0), 'first')).toEqual([]);
   });
 });
 

@@ -113,17 +113,6 @@ export {
   settledHandle,
   splitFrames,
 } from './compose.js';
-export {
-  playMotion,
-  playFrames,
-  applyFrame,
-  releaseFrame,
-  paintFrame,
-  applyRestingFrame,
-  releaseOwned,
-  restingFields,
-  distanceScaleOf,
-} from './play.js';
 export { resolveWaapiTiming, waapiSupport } from './timing-plan.js';
 export type { Contract, TimingGroup, TimingPlan } from './timing-plan.js';
 export {
@@ -140,7 +129,6 @@ export type {
 export { readReducedWord } from './reduced-form.js';
 export type { ReducedForm, ReducedCause, ReducedPlan } from './reduced-form.js';
 export { timeScaleIn } from './motion-style.js';
-export { amplitudeOf } from './amplitude.js';
 export { readKeyframes, isMotionFrames, endFrameOf } from './keyframes.js';
 export type { StyleKeyframe, Channel, MotionFrames } from './keyframes.js';
 export type { AxisBase } from './axis-base.js';
@@ -180,7 +168,6 @@ export {
 } from './trigger.js';
 export { readMotion } from './read-motion.js';
 export { setStateTween, stateTween } from './player.js';
-export { prepareDraw, restoreDraw } from './svg-fields.js';
 export { hasNoBox, motionBox, MOTION_BOX } from './box.js';
 export { reserveMotion } from './slots.js';
 export type { MotionBoxDeclaration } from './box.js';
@@ -202,8 +189,6 @@ export {
   gesturesModule,
   loadText,
   textModule,
-  loadContinuous,
-  continuousModule,
   loadStates,
   statesModule,
   loadDrivers,
@@ -216,7 +201,6 @@ export type {
   SequenceApi,
   GestureApi,
   TextApi,
-  ContinuousApi,
   StatesApi,
   DriversApi,
   AttributesApi,

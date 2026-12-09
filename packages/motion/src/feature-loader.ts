@@ -2,11 +2,9 @@ import type {
   attributeNames,
   readTriggerAttributes,
 } from './html-attributes.js';
-import type { createLoopBinding, createScrubBinding } from './continuous.js';
 import type { getGesture, gesture } from './gesture-binding.js';
 import type { press } from './press.js';
 import type { getSequence, sequence } from './sequence.js';
-import type { applySplitFrame, playSplit, revertSplit } from './split-play.js';
 import type { getSplit, splitText } from './text.js';
 import type { getValue, value, valuesOf } from './value-binding.js';
 import { loader } from './loader.js';
@@ -29,19 +27,10 @@ export type GestureApi = {
   readonly getGesture: typeof getGesture;
 };
 
-/** The functions of the text entry, as the entry provides them once it has evaluated in this copy of the package: the split of a definition, and the split of an element's text into pieces. */
+/** The functions of the text entry, as the entry provides them once it has evaluated in this copy of the package: the split of an element's text into pieces. */
 export type TextApi = {
-  readonly playSplit: typeof playSplit;
-  readonly applySplitFrame: typeof applySplitFrame;
-  readonly revertSplit: typeof revertSplit;
   readonly splitText: typeof splitText;
   readonly getSplit: typeof getSplit;
-};
-
-/** The functions that bind a scrub and a loop, as the continuous module provides them once it has evaluated in this copy of the package. */
-export type ContinuousApi = {
-  readonly createScrubBinding: typeof createScrubBinding;
-  readonly createLoopBinding: typeof createLoopBinding;
 };
 
 /** The functions of the states entry, as the entry provides them once it has evaluated in this copy of the package. */
@@ -60,7 +49,6 @@ let values: ValueApi | undefined;
 let sequences: SequenceApi | undefined;
 let gestures: GestureApi | undefined;
 let texts: TextApi | undefined;
-let continuous: ContinuousApi | undefined;
 let states: StatesApi | undefined;
 let drivers: DriversApi | undefined;
 let attributes: AttributesApi | undefined;
@@ -87,13 +75,6 @@ export function provideSequences(api: SequenceApi): void {
  */
 export function provideGestures(api: GestureApi): void {
   gestures = api;
-}
-
-/**
- * Called by the continuous module when it evaluates: a scrub or a loop bound from then on is made at once, with no wait for a load.
- */
-export function provideContinuous(api: ContinuousApi): void {
-  continuous = api;
 }
 
 /**
@@ -141,14 +122,9 @@ export function gesturesModule(): GestureApi | undefined {
   return gestures;
 }
 
-/** The functions that play a split definition, once the text module has evaluated in this copy of the package. */
+/** The functions that split the text of an element, once the text module has evaluated in this copy of the package. */
 export function textModule(): TextApi | undefined {
   return texts;
-}
-
-/** The functions that bind a scrub and a loop, once the continuous module has evaluated in this copy of the package. */
-export function continuousModule(): ContinuousApi | undefined {
-  return continuous;
 }
 
 /** The functions of the states entry, once the states entry has evaluated in this copy of the package. */
@@ -178,14 +154,6 @@ export const loadGestures = /* @__PURE__ */ loader(
  * Load the text module, once. A failed load rejects, and a later call tries again after a short wait (`LOAD_RETRY_MS`).
  */
 export const loadText = /* @__PURE__ */ loader(() => import('./text-entry.js'));
-
-/**
- * Load the continuous module, once. A failed load rejects, and a later call tries again after a short wait
- * (`LOAD_RETRY_MS`).
- */
-export const loadContinuous = /* @__PURE__ */ loader(
-  () => import('./continuous-entry.js'),
-);
 
 /**
  * Load the values module, once. The scanner loads it the first time it meets a `data-motion-value`: until it is loaded,

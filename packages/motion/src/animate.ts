@@ -161,7 +161,6 @@ function playRead(
           },
         ]
       : reducedPartsOf(
-          element,
           reading,
           cause,
           atEnd,

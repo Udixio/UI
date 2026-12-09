@@ -5,7 +5,7 @@
  *
  * - Entries: `size-limit --json`, the tool and the bundle of the lines of .size-limit.mjs, gzipped at level 9. Each figure is one
  *   entry bundled alone: its own code and the shared code it imports, so the figures of entries that share code overlap. The
- *   entries that add to a page with the core (`states`, `drivers`, `axis-split`, `continuous`, `scope`) leave out the files
+ *   entries that add to a page with the core (`states`, `drivers`, `axis-split`, `scope`) leave out the files
  *   the core loads, so their figures measure what each adds to the core. No line sums files gzipped one by one.
  * - Adapters: every module of the motion part of an adapter (lib/motion, and for React the useMotion* hooks of
  *   lib/hooks), bundled with esbuild (ESM, minified, tree-shaken) with `@udixio/*`, `react`, `@angular/*` and `svelte`

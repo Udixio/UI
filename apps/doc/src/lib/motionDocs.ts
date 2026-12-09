@@ -1,4 +1,4 @@
-/** What a timing is, for every field of the motion (play.ts: a timing given to a motion applies to all its fields). */
+/** What a timing is, for every field of the motion (timing-plan.ts: a timing given to a motion applies to all its fields). */
 export const TIMING_LEAD =
   'A spring token (spring.*) or a curve, { duration, easing }, each part a token or milliseconds and a CSS easing, for every field of the motion.';
 
@@ -16,14 +16,12 @@ export const optionDocs: Record<string, string> = {
     'The step between the elements that enter together: tight (20 ms), normal (50 ms) or loose (100 ms), capped at 400 ms in all. Without it, the elements that enter together play at once, and the pieces of a split cascade at tight.',
   origin:
     'Where the cascade starts: first (the default), last, or center, which spreads both ways from the middle.',
-  exit:
-    'How a leaving element moves its neighbours: in-place keeps it where it is until its exit ends; out-of-flow takes it out of the flow at once, so they close the gap while it fades. It needs a positioned parent.',
+  exit: 'How a leaving element moves its neighbours: in-place keeps it where it is until its exit ends; out-of-flow takes it out of the flow at once, so they close the gap while it fades. It needs a positioned parent.',
   split:
     'Cuts the text into words, chars or lines. Its pieces play in a cascade, in reading order, one stagger step apart: tight (20 ms) unless the definition gives a stagger.',
   repeat:
     'once (the default) plays a reveal the first time the element enters the view; always plays it on each entry.',
-  axis:
-    'The direction the motion follows: block (the vertical view or scroll, the default) or inline (the horizontal one).',
+  axis: 'The direction the motion follows: block (the vertical view or scroll, the default) or inline (the horizontal one).',
   range:
     'The part of the scroll the keyframes span: enter, cross (the default), exit, or contain.',
   shared:

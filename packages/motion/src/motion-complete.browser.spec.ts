@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
-import './engine-entry.js';
+import './index.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
 import { driversModule } from './feature-loader.js';

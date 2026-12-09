@@ -13,7 +13,6 @@ import { defineGesture } from './gesture.js';
 import { gesture, getGesture } from './gesture-binding.js';
 import {
   loadAttributes,
-  loadContinuous,
   loadGestures,
   loadStates,
   loadValues,
@@ -43,10 +42,9 @@ defineValue('scope-count', {
   timing: 'none',
 });
 
-// The attributes a connection reads, and the continuous, value and gesture modules, load on the first use of their kind: these tests run with them loaded.
+// The attributes a connection reads, and the value and gesture modules, load on the first use of their kind: these tests run with them loaded.
 beforeAll(async () => {
   await loadAttributes();
-  await loadContinuous();
   await loadValues();
   await loadGestures();
 });

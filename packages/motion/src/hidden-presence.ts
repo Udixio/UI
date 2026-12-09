@@ -1,6 +1,6 @@
 import type { MotionElement } from './contract.js';
 import { flushLayoutAround } from './layout-loader.js';
-import { isHtmlElement } from './svg-fields.js';
+import { isHtmlElement } from './html-element.js';
 
 /** The inline display held during an exit, with the author's inline value it replaces. */
 type Hold = { value: string; priority: string };

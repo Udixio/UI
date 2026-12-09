@@ -166,7 +166,7 @@ test('G2: the sideEffects list holds nothing it need not, and names files that e
     .map((pattern) => pattern.slice('./src/'.length, -'.ts'.length));
   assert.equal(
     modules.length,
-    12,
+    11,
     `${modules.length} modules of src are listed`,
   );
   for (const name of modules) {
