@@ -668,6 +668,21 @@ it('a CSS gradient is not a picture, and a url() background image of the media s
   assert.deepEqual(pictures(views), [false, true]);
 });
 
+it('an object, an embed or a url() background on the ::before of a view makes the view a picture of it', async () => {
+  const views = await viewsOf(
+    CARD(
+      `<object data="${GIF}" type="image/gif" style="display:block;width:200px;height:120px"></object>`,
+    ) +
+      CARD(
+        `<embed src="${GIF}" type="image/gif" style="display:block;width:200px;height:120px">`,
+      ) +
+      `<style>.decorated { position: relative } .decorated::before { content: ''; position: absolute; inset: 0; background: url('${GIF}') }</style>` +
+      `<section><div class="view decorated" style="width:260px">${CARD_LABELS}</div></section>` +
+      CARD(),
+  );
+  assert.deepEqual(pictures(views), [true, true, true, false]);
+});
+
 it("the view's own url() background counts as its descendants' do, and its own gradient does not", async () => {
   const views = await viewsOf(
     CARD('', "background-image:url('" + GIF + "')") +
@@ -913,4 +928,67 @@ it('nothing that begins below the first screen is in it', async () => {
     await firstScreenViewOf('<div style="height:900px"></div>' + CARD()),
     null,
   );
+});
+
+// A box of 300 by 100 CSS pixels, with a url() background drawn on its ::before or ::after over it: the picture is measured on
+// the box, and is the largest of the first screen, with 3% of it.
+const PSEUDO_HERO = (pseudo: string, declarations: string) =>
+  '<section><div class="hero" style="position:relative;width:300px;height:100px"></div></section>' +
+  `<style>.hero${pseudo} { ${declarations} }</style>`;
+const DRAWN = `content: ''; position: absolute; inset: 0; background: url('${GIF}')`;
+
+it('a url() background on the ::before or the ::after of a small element is its picture, measured on the element', async () => {
+  for (const pseudo of ['::before', '::after']) {
+    const finding = await firstScreenViewOf(PSEUDO_HERO(pseudo, DRAWN));
+    assert.match(
+      finding?.message ?? '',
+      /^first screen: the largest view or picture \(div\.hero, section 1\) takes 3% of it, under 15%$/,
+    );
+  }
+});
+
+it('a url() background on a ::before that generates no box is no picture of the first screen', async () => {
+  assert.equal(
+    await firstScreenViewOf(
+      PSEUDO_HERO(
+        '::before',
+        `position: absolute; inset: 0; background: url('${GIF}')`,
+      ),
+    ),
+    null,
+  );
+});
+
+// The overlays over the first screen: a dialog, an element that assistive technology takes for a modal one, a fixed element
+// with a url() background, and a picture inside a fixed element. None of them is what the page shows.
+const OVERLAYS = [
+  `<dialog open style="width:1000px;height:600px"><img alt="a photograph of a valley" src="${GIF}" style="display:block;width:1000px;height:600px"></dialog>`,
+  `<div aria-modal="true" style="position:absolute;left:0;top:0;width:1000px;height:600px"><img alt="a photograph of a valley" src="${GIF}" style="display:block;width:1000px;height:600px"></div>`,
+  `<div style="position:fixed;inset:0;background:url('${GIF}')"></div>`,
+  `<div style="position:fixed;left:0;top:0;width:1000px;height:600px"><img alt="a photograph of a valley" src="${GIF}" style="display:block;width:1000px;height:600px"></div>`,
+];
+
+it('a dialog, an aria-modal element and a position: fixed overlay are no candidates of the first screen: the card under them is its largest view', async () => {
+  for (const overlay of OVERLAYS) {
+    const finding = await firstScreenViewOf(overlay + CARD());
+    assert.match(finding?.message ?? '', SMALL_CARD_LINE);
+  }
+});
+
+it('an object or an embed is a picture of the first screen, as an img is', async () => {
+  const pictures = {
+    object: `<object data="${GIF}" type="image/gif" style="display:block;width:300px;height:200px"></object>`,
+    embed: `<embed src="${GIF}" type="image/gif" style="display:block;width:300px;height:200px">`,
+  };
+  for (const [tag, html] of Object.entries(pictures)) {
+    const finding = await firstScreenViewOf(
+      '<section>' + html + '</section>' + CARD(),
+    );
+    assert.match(
+      finding?.message ?? '',
+      new RegExp(
+        `^first screen: the largest view or picture \\(${tag}, section 1\\) takes \\d+% of it, under 15%$`,
+      ),
+    );
+  }
 });

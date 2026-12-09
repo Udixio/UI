@@ -7,11 +7,8 @@ import {
   type Composition,
   type ScreenShape,
 } from './composition-checks';
-import { createFinding, type Finding } from './finding';
+import { createFinding, FIRST_SCREEN_VIEW_KIND, type Finding } from './finding';
 import { usualHeightOf } from './page-session';
-
-/** The kind of the WARN finding of a first screen whose largest view or picture takes too little of it. */
-export const FIRST_SCREEN_VIEW_KIND = 'first-screen-view-small';
 
 /**
  * The share of the first screen that its largest view or picture must take: a first screen where it takes less is judged

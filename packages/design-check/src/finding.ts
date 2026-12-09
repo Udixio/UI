@@ -34,3 +34,9 @@ export const PLAN_NOT_CHECKED_KIND = 'motion-plan-not-checked';
 
 /** The kind of the INFO finding that notes a planned scrub the probe does not judge (see judgeSection, probe-motion-plan.ts). */
 export const SCRUB_NOT_CHECKED_KIND = 'scrub-not-checked';
+
+/** The kind of the WARN finding of a page whose views are all alike (see views-alike.ts). */
+export const VIEWS_ALIKE_KIND = 'views-alike';
+
+/** The kind of the WARN finding of a first screen whose largest view or picture takes too little of it (see first-screen-view.ts). */
+export const FIRST_SCREEN_VIEW_KIND = 'first-screen-view-small';

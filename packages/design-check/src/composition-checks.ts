@@ -42,11 +42,15 @@ export const EMPTY_COLUMN_MIN_SHARE = 0.3;
 export const EMPTY_COLUMN_MIN_GAP = 160;
 // The title of a framed view is a heading of at most this many words; it is too narrow when it wraps.
 export const TITLE_MAX_WORDS = 8;
-// A picture is an image, a drawing or a chart: an element of PICTURE_SELECTOR, or an element with a url() background image
-// (a CSS gradient is not one). It counts for a view when it is at least PICTURE_MIN_SIDE CSS pixels on both sides, and
-// covers at least PICTURE_MIN_SHARE of the view's box, both measured on the part of the picture inside the view: an icon
-// or an avatar is smaller. A form field is not a picture.
-export const PICTURE_SELECTOR = 'img, picture, svg, canvas, video, iframe';
+// A picture is an image, a drawing or a chart: an element of PICTURE_SELECTOR, or an element whose box, or whose ::before or
+// ::after, has a url() background image (a CSS gradient is not one). It counts for a view when it is at least PICTURE_MIN_SIDE
+// CSS pixels on both sides, and covers at least PICTURE_MIN_SHARE of the view's box, both measured on the part of the picture
+// inside the view: an icon or an avatar is smaller. A form field is not a picture.
+export const PICTURE_SELECTOR =
+  'img, picture, svg, canvas, video, iframe, object, embed';
+// The overlays: a dialog, and an element that assistive technology takes for a modal one. An element inside a position: fixed
+// element is an overlay too (see inspectComposition).
+export const OVERLAY_SELECTOR = 'dialog, [aria-modal="true"]';
 export const PICTURE_MIN_SIDE = 64;
 export const PICTURE_MIN_SHARE = 0.12;
 // What is content besides the texts: the media and the controls.
@@ -81,6 +85,7 @@ export interface CompositionOptions {
   pictureMinSide: number;
   pictureMinShare: number;
   controlSelector: string;
+  overlaySelector: string;
 }
 
 // The arguments of inspectComposition: the thresholds, the scope, and whether the empty zones are looked for.
@@ -115,6 +120,7 @@ export const COMPOSITION_OPTIONS: CompositionOptions = {
   pictureMinSide: PICTURE_MIN_SIDE,
   pictureMinShare: PICTURE_MIN_SHARE,
   controlSelector: CONTROL_SELECTOR,
+  overlaySelector: OVERLAY_SELECTOR,
 };
 
 // The largest empty zone of a section that has one: x and y are page coordinates, nearest is the content beside it.
@@ -298,6 +304,7 @@ export function inspectComposition({
   pictureMinSide,
   pictureMinShare,
   controlSelector,
+  overlaySelector,
 }: InspectCompositionOptions): Composition {
   const probe = (window as ProbeWindow).__probe;
   if (!probe) throw new Error('window.__probe is not installed');
@@ -815,10 +822,25 @@ export function inspectComposition({
     const bottom = Math.min(a.bottom, b.bottom);
     return right > left && bottom > top ? { left, top, right, bottom } : null;
   };
+  // A url() background image on the element's own box, or on its ::before or ::after when that is generated and shown: a
+  // pseudo-element with no content has no box. The names are literals: inspectComposition is serialised into the page, which
+  // reads no constant of this module.
+  const hasUrlBackground = (element: Element): boolean => {
+    if (/url\(/.test(getComputedStyle(element).backgroundImage)) return true;
+    return ['::before', '::after'].some((pseudo) => {
+      const style = getComputedStyle(element, pseudo);
+      return (
+        style.content !== 'none' &&
+        style.content !== 'normal' &&
+        style.display !== 'none' &&
+        /url\(/.test(style.backgroundImage)
+      );
+    });
+  };
   const isPicture = (element: Element): boolean => {
     if (insideSvg(element) || !visible(element)) return false;
-    const background = /url\(/.test(getComputedStyle(element).backgroundImage);
-    if (!element.matches(pictureSelector) && !background) return false;
+    if (!element.matches(pictureSelector) && !hasUrlBackground(element))
+      return false;
     return !(
       element instanceof HTMLImageElement &&
       element.complete &&
@@ -844,9 +866,9 @@ export function inspectComposition({
       const known = pictures.get(view);
       if (known) return known;
       const viewBox = view.getBoundingClientRect();
+      // The box first, which is cheap, then the picture's visibility and style (isPicture).
       const boxes = [view, ...view.querySelectorAll('*')].flatMap(
         (element): Box[] => {
-          if (!isPicture(element)) return [];
           const box = element.getBoundingClientRect();
           const part = shared(box, viewBox);
           if (part === null) return [];
@@ -856,7 +878,7 @@ export function inspectComposition({
             area(part) < pictureMinShare * area(viewBox)
           )
             return [];
-          return [box];
+          return isPicture(element) ? [box] : [];
         },
       );
       pictures.set(view, boxes);
@@ -892,37 +914,51 @@ export function inspectComposition({
 
   // ----- The shapes of the first screen, for first-screen-view (see firstScreenViewFinding): the outermost views of the page and
   // its pictures of at least pictureMinSide on both sides, each with its box, of those that meet the first screen, from the top
-  // of the page to the bottom of the viewport. A picture the page declares decorative is no candidate (probe.declaredDecorative):
-  // a view is one whatever its ARIA.
+  // of the page to the bottom of the viewport. A candidate is read cheap first: its box against the screen and its size, then
+  // whether it is a picture (its visibility and style), then whether the page declares it decorative, then whether it is an
+  // overlay. A view is one whatever its ARIA.
   if (firstScreenShapes) {
-    const shapeOf = (element: Element): ScreenShape | null => {
+    // A box meets the first screen when it begins above the bottom of the viewport and ends below the top of the page.
+    const meetsScreen = (box: DOMRect): boolean =>
+      box.top + window.scrollY < window.innerHeight &&
+      box.bottom + window.scrollY > 0;
+    // An overlay is what lies over the page, not what the page shows: a dialog, an element that assistive technology takes for
+    // a modal one, or an element inside a position: fixed one.
+    const isOverlay = (element: Element): boolean => {
+      if (element.closest(overlaySelector) !== null) return true;
+      for (let node: Element | null = element; node; node = node.parentElement)
+        if (getComputedStyle(node).position === 'fixed') return true;
+      return false;
+    };
+    const viewShapes = outermost(viewElements).filter(
+      (element) =>
+        meetsScreen(element.getBoundingClientRect()) && !isOverlay(element),
+    );
+    const pictureShapes = [...root.querySelectorAll('*')].filter((element) => {
       const box = element.getBoundingClientRect();
-      const top = box.top + window.scrollY;
-      const bottom = box.bottom + window.scrollY;
-      if (top >= window.innerHeight || bottom <= 0) return null;
+      if (
+        !meetsScreen(box) ||
+        box.width < pictureMinSide ||
+        box.height < pictureMinSide
+      )
+        return false;
+      return (
+        isPicture(element) &&
+        !probe.declaredDecorative(element) &&
+        !isOverlay(element)
+      );
+    });
+    found.shapes = [...viewShapes, ...pictureShapes].map((element) => {
+      const box = element.getBoundingClientRect();
       return {
         selector: probe.describe(element),
         section: probe.sectionOf(element),
         left: box.left + window.scrollX,
-        top,
+        top: box.top + window.scrollY,
         right: box.right + window.scrollX,
-        bottom,
+        bottom: box.bottom + window.scrollY,
       };
-    };
-    const pictureElements = [...root.querySelectorAll('*')].filter(
-      (element) => {
-        if (!isPicture(element) || probe.declaredDecorative(element))
-          return false;
-        const box = element.getBoundingClientRect();
-        return box.width >= pictureMinSide && box.height >= pictureMinSide;
-      },
-    );
-    found.shapes = [...outermost(viewElements), ...pictureElements].flatMap(
-      (element) => {
-        const shape = shapeOf(element);
-        return shape === null ? [] : [shape];
-      },
-    );
+    });
   }
 
   return found;
