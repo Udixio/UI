@@ -31,6 +31,13 @@ import { spin } from '../presets.js';
 import { curveOracle, expectFollows } from '../test-utils/oracle.js';
 
 // A hover that turns the element to 45 degrees in one millisecond, and holds there while the pointer is over it.
+// The legacy loop this spec binds, defined here in the old model's writing under its name: rotate left the presets with commit fb4ad31c.
+defineMotion('rotate', {
+  verb: 'loop',
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+  timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+});
+
 defineMotion('loop-hover-tilt', {
   keyframes: { rotate: 45 },
   timing: { duration: 1, easing: 'linear' },

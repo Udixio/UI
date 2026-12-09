@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { motion, reserveMotion } from '../bind.js';
-import { fade } from '../presets.js';
 import { presencePhaseOf } from '../presence-state.js';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
@@ -15,6 +14,12 @@ import {
 import { resolveWaapiTiming } from '../timing-plan.js';
 
 // The first import of this file loads the engine, so every attachment binds at once.
+
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
 
 defineMotion('pres-rise', {
   keyframes: [

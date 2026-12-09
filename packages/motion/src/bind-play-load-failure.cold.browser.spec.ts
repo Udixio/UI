@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { motion, type MotionBinding } from './bind.js';
 import { defineMotion } from './define-motion.js';
 import { textModule } from './feature-loader.js';
-import { fade } from './presets.js';
 import {
   loadRequests,
   restoreLoads,
@@ -12,6 +11,12 @@ import {
 // The text entry is cold in this file, and nothing here binds a split motion: the split definition is named by `--udx-motion` when
 // the presence plays, so the one load of the text entry is the one the play makes (bind.ts, playEntry). Its failure is reported
 // there, and only there: this file has the page to itself, so the once-per-entry report is the play's.
+// The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
+const fade = defineMotion('fade', {
+  verb: 'appear',
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+});
+
 const TEXT = 'text-entry';
 const SPLIT = 'split-rise-cold';
 
