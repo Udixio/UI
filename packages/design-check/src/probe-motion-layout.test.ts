@@ -32,6 +32,7 @@ const grows = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   firstSeen: 300,
   state: 'finished',
   live: true,
+  boxed: true,
   remaining: 0,
   timeline: 'document',
   changes: true,
@@ -39,6 +40,7 @@ const grows = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   path: BANNER,
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 

@@ -1,7 +1,9 @@
 // The judgement of the planned motion: what plan.md says each section moves by (motion-plan.ts), against what the probe
 // saw there (probe-page.ts: the load window, then the scroll pass through the page). Pure functions over values, so they
 // are tested without a browser. What counts as seen, in a section (an animation belongs to the section of its element):
-// - scrub: an animation driven by a scroll or view timeline, and nothing else: never a loop, an appear or a reveal;
+// - scrub: an animation driven by a scroll or view timeline whose progress advanced while the page scrolled, and nothing
+//   else: never a loop, an appear or a reveal. One the probe does not judge (judgedScrub, probe-scrub.ts) is neither seen nor
+//   missing: its INFO note says it is not checked;
 // - loop: an infinite animation that changes something, seen running at a sample of the load window or of the scroll
 //   pass, and still on the page when the report is read: a loop paused out of view is still on the page, a spinner whose
 //   animation was cancelled is not;
@@ -11,10 +13,23 @@
 // - below the first viewport, what starts when the section is scrolled into view counts as an appear as well as a
 //   reveal, and a planned appear that nothing shows there is not missing: it is asked for an interaction instead.
 // The other verbs (emphasize, layout, disappear) need an interaction, so they are never missing: they are noted.
-import { createFinding, PLANNED_SEEN_KIND, type Finding } from './finding';
+import {
+  createFinding,
+  PLAN_NOT_CHECKED_KIND,
+  PLANNED_SEEN_KIND,
+  SCRUB_NOT_CHECKED_KIND,
+  type Finding,
+} from './finding';
 import type { MotionPlan, MotionVerb } from './motion-plan';
 import { describeAnimation } from './probe-motion';
 import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
+import {
+  judgedScrub,
+  onPageScrub,
+  scrubAdvanced,
+  scrubsBySource,
+  type ScrubbedAnimation,
+} from './probe-scrub';
 
 // The verbs the probe sees, in the order their findings print.
 const SEEN_VERBS: readonly MotionVerb[] = ['loop', 'appear', 'reveal', 'scrub'];
@@ -49,8 +64,12 @@ interface SectionSeen {
   readonly loaded: readonly AnimationEntry[];
   /** The finite animations that changed something after the load: what starts on scroll. */
   readonly started: readonly AnimationEntry[];
-  /** The animations driven by a scroll or view timeline that changed something. */
-  readonly scrubs: readonly AnimationEntry[];
+  /** The scroll-driven animations of the section that are on the page (onPageScrub). */
+  readonly scrubs: readonly ScrubbedAnimation[];
+  /** The scrubs the probe judges (judgedScrub). */
+  readonly judgedScrubs: readonly ScrubbedAnimation[];
+  /** The judged scrubs that advanced while the page scrolled: the scrubs that are seen. */
+  readonly seenScrubs: readonly ScrubbedAnimation[];
 }
 
 // What the probe saw in a section: each animation of the section that changes something is sorted by the verb it shows.
@@ -65,18 +84,39 @@ function seenIn(
   const loops: AnimationEntry[] = [];
   const loaded: AnimationEntry[] = [];
   const started: AnimationEntry[] = [];
-  const scrubs: AnimationEntry[] = [];
+  const scrubs: ScrubbedAnimation[] = [];
   for (const animation of revealed.animations) {
     if (animation.section !== section.index || !animation.changes) continue;
-    if (SCRUB_TIMELINES.includes(animation.timeline)) scrubs.push(animation);
-    else if (animation.iterations === 'infinite') {
+    if (SCRUB_TIMELINES.includes(animation.timeline)) {
+      // A scrub the page no longer shows (cancelled, removed, or on a box that is display: none) is no scrub of the plan.
+      if (onPageScrub(animation)) scrubs.push(animation);
+    } else if (animation.iterations === 'infinite') {
       // A loop counts while it is on the page: a spinner whose animation was cancelled is no loop of the page.
       if (animation.seenRunning && animation.live) loops.push(animation);
     } else if (animation.firstSeen > load.now) started.push(animation);
     else if (!below) loaded.push(animation);
   }
-  return { below, loadEnd: load.now, loops, loaded, started, scrubs };
+  const judgedScrubs = scrubs.filter((animation) =>
+    judgedScrub(animation.scrub),
+  );
+  const seenScrubs = judgedScrubs.filter((animation) =>
+    scrubAdvanced(animation.scrub),
+  );
+  return {
+    below,
+    loadEnd: load.now,
+    loops,
+    loaded,
+    started,
+    scrubs,
+    judgedScrubs,
+    seenScrubs,
+  };
 }
+
+// A count of scroll-driven animations, in words: "1 scroll-driven animation", "2 scroll-driven animations".
+const scrollDriven = (count: number): string =>
+  count + ' scroll-driven animation' + (count === 1 ? '' : 's');
 
 // The words of a list, joined as English joins them: "a", "a and b", "a, b and c".
 function joinWords(words: readonly string[]): string {
@@ -123,6 +163,33 @@ function judgeSection(
       where,
       'the plan says ' + verb + ', none seen',
     );
+  // A planned scrub that none of the judged scroll-driven animations shows: how many there were, none of them advancing.
+  const missingScrubs = (count: number): Finding =>
+    createFinding(
+      'WARN',
+      'motion-planned-missing',
+      where,
+      'the plan says scrub, none seen: ' +
+        scrollDriven(count) +
+        ', none advanced while the page scrolled',
+    );
+  // The planned scrubs the probe does not judge, one INFO per source: the note says how many follow it, and what it is.
+  const notCheckedScrubs = (
+    animations: readonly ScrubbedAnimation[],
+  ): Finding[] =>
+    scrubsBySource(animations).map((group) => {
+      const [first] = group;
+      return createFinding(
+        'INFO',
+        SCRUB_NOT_CHECKED_KIND,
+        where,
+        'the plan says scrub: ' +
+          scrollDriven(group.length) +
+          (group.length === 1 ? ' follows ' : ' follow ') +
+          first.scrub.source +
+          ', which the probe does not scroll: not checked',
+      );
+    });
   // An unplanned group, in the words of its finding: the verb it counts as, and when it started (or that it follows the
   // scroll). The author writes that verb in the line, or removes the animation.
   const unplanned = (
@@ -181,11 +248,20 @@ function judgeSection(
   if (listed('reveal') && seen.started.length === 0)
     findings.push(missing('reveal'));
 
-  if (listed('scrub') && seen.scrubs.length === 0)
-    findings.push(missing('scrub'));
+  // A scrub is seen when it advanced. One the probe does not judge is neither seen nor missing: its own INFO note says so.
+  if (listed('scrub') && seen.seenScrubs.length === 0) {
+    if (seen.judgedScrubs.length > 0)
+      findings.push(missingScrubs(seen.judgedScrubs.length));
+    else if (seen.scrubs.length === 0) findings.push(missing('scrub'));
+  }
+  if (listed('scrub'))
+    findings.push(
+      ...notCheckedScrubs(
+        seen.scrubs.filter((animation) => !judgedScrub(animation.scrub)),
+      ),
+    );
   if (!listed('scrub') && seen.scrubs.length > 0)
     findings.push(unplanned(seen.scrubs, 'a scrub', 'it follows the scroll'));
-
   const unchecked = planned.filter((verb) => !SEEN_VERBS.includes(verb));
   if (unchecked.length > 0)
     notes.unshift(
@@ -195,7 +271,7 @@ function judgeSection(
     );
   if (notes.length > 0)
     findings.push(
-      createFinding('INFO', 'motion-plan-not-checked', where, notes.join('; ')),
+      createFinding('INFO', PLAN_NOT_CHECKED_KIND, where, notes.join('; ')),
     );
   return findings;
 }
@@ -236,7 +312,7 @@ function animationsSeenAs(
     case 'reveal':
       return seen.started;
     case 'scrub':
-      return seen.scrubs;
+      return seen.seenScrubs;
     default:
       return [];
   }

@@ -112,6 +112,42 @@ export interface AnimationInfo {
   keyframes: string[];
 }
 
+/**
+ * What a scroll or view timeline follows, and how the progress of its animation moved. The sampler reads the progress at
+ * each sample: a number widens the range it took, and a change between null (no active phase) and a number is noted when the
+ * window was scrolled from the sample the run began at (see recordProgress in installProbe). Whether the animation advanced
+ * is judged in probe-scrub.ts.
+ */
+export interface ScrubReading {
+  /** The lowest and the highest progress read; null when no sample read a number. */
+  progressRange: [number, number] | null;
+  /**
+   * Whether the progress went between null and a number between two samples taken at different window scroll positions: the
+   * scroll brought the animation into its active phase, or out of it (see recordProgress in installProbe).
+   */
+  toggledWhileScrolled: boolean;
+  /** The description of the element the timeline follows (the selector the sampler uses), or "nothing" when it follows none. */
+  source: string;
+  /** The DOM path of that element (see MotionTrack.path); '' when it follows none. */
+  sourcePath: string;
+  /** Whether that element is the document's scroller: the one the window's scroll moves. */
+  documentScroller: boolean;
+  /** Whether that element clips on the timeline's axis (its overflow there is hidden): nobody scrolls such a box, yet it is the timeline's scroller. */
+  sourceClips: boolean;
+  /**
+   * Whether the visitor can scroll that element: its overflow on the timeline's axis is auto or scroll, whether or not its
+   * content overflows its box. The document's scroller counts when the page is larger than the window there (see installProbe).
+   */
+  visitorScrolls: boolean;
+}
+
+// The timeline of an animation, as a scroll or a view timeline has it: a source element and an axis. The DOM typings have no
+// interface for either timeline.
+interface ScrollSource {
+  readonly source: Element | null;
+  readonly axis: string;
+}
+
 export interface AnimationEntry extends AnimationInfo {
   section: number | null;
   firstSeen: number;
@@ -119,6 +155,8 @@ export interface AnimationEntry extends AnimationInfo {
   seenRunning: boolean;
   state: string;
   live: boolean;
+  /** Whether its element has a box now: one under display: none has none, so the animation moves nothing that shows. */
+  boxed: boolean;
   remaining: number | null;
   /** The DOM path of the element it targets (see MotionTrack.path); '' when it has no target. */
   path: string;
@@ -126,6 +164,8 @@ export interface AnimationEntry extends AnimationInfo {
   inView: Span[];
   /** The spans it ran in while its element's box was entirely outside the viewport. */
   offscreen: Span[];
+  /** What a scroll or view timeline follows and how its progress moved (see ScrubReading); null on any other timeline. */
+  scrub: ScrubReading | null;
 }
 
 /** One sample of a tracked element: time, centre x and y, width, height, opacity and transform. */
@@ -232,6 +272,8 @@ export interface PageProbe {
   describe(element: Element): string;
   scopeRoot(spec: ScopeSpec): Element | null;
   sectionOf(element: Element): number | null;
+  /** Whether the page declares an element decorative: see declaredDecorative in installProbe. */
+  declaredDecorative(element: Element): boolean;
   sections(scopeSpec: ScopeSpec): SectionInfo[];
   pageSize(): PageSize;
   controls(scopeSpec: ScopeSpec): ControlsReport;
@@ -275,6 +317,15 @@ interface TrackedAnimation {
   /** Whether the last sample was in the span of each kind: a sample that continues it extends it. */
   inViewOpen: boolean;
   offscreenOpen: boolean;
+  /** The lowest and the highest progress read at the samples, when it is a scroll or a view timeline (see ScrubReading). */
+  progressLow: number | null;
+  progressHigh: number | null;
+  /** Whether the progress toggled between null and a number while the window scrolled (see ScrubReading). */
+  toggledWhileScrolled: boolean;
+  /** Whether the progress was null over the run of samples read last (null before the first read): see recordProgress. */
+  runNull: boolean | null;
+  /** The window scroll position at the first sample of that run. */
+  runScroll: [number, number];
 }
 
 interface Track {
@@ -965,6 +1016,39 @@ export function installProbe({
       entry.inViewOpen = false;
     }
   };
+  // The timelines a scrub runs on: a scroll timeline or a view timeline.
+  const isScrub = (kind: TimelineKind): boolean =>
+    kind === 'scroll' || kind === 'view';
+  // The progress of a scroll or a view timeline, read at each sample: the lowest and the highest of its numbers (see
+  // ScrubReading). A run of samples that read the same kind of progress, null (no active phase) or a number, ends when the
+  // other kind is read. The progress toggled while the window scrolled when the first sample of the run and the sample that
+  // ends it were taken at different window scroll positions. A run that starts at the load, before the page scrolls, and
+  // holds a number after it did not toggle.
+  const recordProgress = (
+    entry: TrackedAnimation,
+    animation: Animation,
+  ): void => {
+    if (!isScrub(entry.info.timeline)) return;
+    const progress = animation.effect?.getComputedTiming().progress;
+    if (progress !== null && typeof progress !== 'number') return;
+    const isNull = progress === null;
+    if (entry.runNull !== isNull) {
+      const [runX, runY] = entry.runScroll;
+      if (entry.runNull !== null && (scrollX !== runX || scrollY !== runY))
+        entry.toggledWhileScrolled = true;
+      entry.runNull = isNull;
+      entry.runScroll = [scrollX, scrollY];
+    }
+    if (progress === null) return;
+    entry.progressLow =
+      entry.progressLow === null
+        ? progress
+        : Math.min(entry.progressLow, progress);
+    entry.progressHigh =
+      entry.progressHigh === null
+        ? progress
+        : Math.max(entry.progressHigh, progress);
+  };
   const tick = () => {
     const now = performance.now();
     if ((now > maxSampleMs && !held) || !document.documentElement) return;
@@ -986,6 +1070,11 @@ export function installProbe({
             offscreen: [],
             inViewOpen: false,
             offscreenOpen: false,
+            progressLow: null,
+            progressHigh: null,
+            toggledWhileScrolled: false,
+            runNull: null,
+            runScroll: [0, 0],
           };
         } catch {
           continue;
@@ -995,6 +1084,7 @@ export function installProbe({
       // A loop is seen when it runs at a sample: its play state later, paused out of view, does not undo that.
       const running = animation.playState === 'running';
       if (running) entry.seenRunning = true;
+      recordProgress(entry, animation);
       if (!target) continue;
       if (!tracks.has(target) && tracks.size < trackLimit)
         tracks.set(target, {
@@ -1113,6 +1203,15 @@ export function installProbe({
     'a, button, input:not([type="hidden"]), select, textarea, [tabindex], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [role="switch"], [role="textbox"], [role="searchbox"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="menuitem"], [role="tab"]';
   const inAriaHidden = (element: Element): boolean =>
     element.closest('[aria-hidden="true"]') !== null;
+  // Whether the page declares an element decorative, so that a visitor is not shown it: the element is, or is inside, an
+  // aria-hidden="true" element; or it has a presentation or a none role; or it is an img with an empty alt attribute. This is
+  // the one rule of the page's declared decoration: first-screen-view leaves such a picture out (inspectComposition). A view
+  // is read whatever its ARIA, so the rule is not for views.
+  const declaredDecorative = (element: Element): boolean =>
+    inAriaHidden(element) ||
+    element.matches('[role="presentation"], [role="none"]') ||
+    (element instanceof HTMLImageElement && element.getAttribute('alt') === '');
+  probe.declaredDecorative = declaredDecorative;
   // Which element an element is, as a second load can tell it: its tag, the start of its text, and what it holds, in it or below
   // it: an image that is not in an aria-hidden subtree, and a control. Whether it is in an aria-hidden subtree tells decoration
   // apart. The class attribute is left out: a reveal changes it.
@@ -1195,6 +1294,57 @@ export function installProbe({
       capMs,
     );
 
+  // A block or an inline axis of a timeline is the vertical or the horizontal one, by the writing mode of the element.
+  const verticalAxis = (element: Element, axis: string): boolean => {
+    const horizontalWriting =
+      getComputedStyle(element).writingMode === 'horizontal-tb';
+    return (
+      axis === 'y' ||
+      (axis === 'block'
+        ? horizontalWriting
+        : axis === 'inline' && !horizontalWriting)
+    );
+  };
+  // The overflow of an element on an axis of a timeline, as it is computed.
+  const overflowOn = (element: Element, axis: string): string => {
+    const style = getComputedStyle(element);
+    return verticalAxis(element, axis) ? style.overflowY : style.overflowX;
+  };
+  // Whether the content of an element is larger than its box on an axis of a timeline.
+  const largerOn = (element: Element, axis: string): boolean =>
+    verticalAxis(element, axis)
+      ? element.scrollHeight > element.clientHeight
+      : element.scrollWidth > element.clientWidth;
+  // What a scroll or a view timeline follows, read when the report is: its source element, whether that is the
+  // document's scroller, whether that element clips on the timeline's axis, whether the visitor can scroll it, and the range
+  // its progress took (see ScrubReading). The visitor scrolls the document's scroller when the page is larger than the window,
+  // and a box whose overflow on the axis is auto or scroll, whether its content overflows or not. A box that clips is never
+  // scrolled by the visitor.
+  const scrubOf = (
+    animation: Animation,
+    entry: TrackedAnimation,
+  ): ScrubReading | null => {
+    if (!isScrub(entry.info.timeline)) return null;
+    const { source, axis } = animation.timeline as unknown as ScrollSource;
+    const documentScroller = !!source && source === document.scrollingElement;
+    const overflow = source === null ? 'visible' : overflowOn(source, axis);
+    return {
+      progressRange:
+        entry.progressLow === null || entry.progressHigh === null
+          ? null
+          : [entry.progressLow, entry.progressHigh],
+      toggledWhileScrolled: entry.toggledWhileScrolled,
+      source: source ? describe(source) : 'nothing',
+      sourcePath: source ? pathOf(source) : '',
+      documentScroller,
+      sourceClips: overflow === 'hidden',
+      visitorScrolls:
+        source !== null &&
+        (documentScroller
+          ? largerOn(source, axis)
+          : overflow === 'auto' || overflow === 'scroll'),
+    };
+  };
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
   probe.motionReport = (scopeSpec) => {
     const scope = probe.scopeRoot(scopeSpec);
@@ -1214,6 +1364,7 @@ export function installProbe({
         seenRunning: entry.seenRunning,
         state: animation.playState,
         live: live.has(animation),
+        boxed: !!target && target.getClientRects().length > 0,
         // Running now with an end in sight or not: the time left, null when it never ends.
         remaining:
           timing.endTime === Infinity
@@ -1224,6 +1375,7 @@ export function installProbe({
         path: entry.path,
         inView: entry.inView,
         offscreen: entry.offscreen,
+        scrub: scrubOf(animation, entry),
       });
     }
     // Where each element that a shift moved is now, in page pixels. The last of a move can be too small for the browser to
