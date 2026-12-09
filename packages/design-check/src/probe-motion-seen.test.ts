@@ -24,6 +24,7 @@ const animation = (
   firstSeen: 300,
   state: 'finished',
   live: true,
+  boxed: true,
   remaining: 0,
   timeline: 'document',
   changes: true,

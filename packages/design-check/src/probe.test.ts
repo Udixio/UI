@@ -2283,6 +2283,68 @@ const DOCUMENT_TIMELINE_PAGE = `<!doctype html><html><head><style>
 <section><p>Second</p></section>
 </body></html>`;
 
+// Scroll-driven pieces the probe must not judge: a stage whose pieces are cancelled, one whose stage is removed, and one whose
+// piece is an animation on a box that is display: none. The control stage stays and clips: only its pieces are judged.
+const CANCEL_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1200px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .stage { height: 240px; margin: 0 0 24px; background: #eee; overflow: hidden }
+  .product-piece { height: 8px; width: 300px; margin: 16px 0; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+  .plain { height: 8px; width: 300px; margin: 16px 0; background: #333 }
+</style></head><body>
+<section>
+<div class="stage" id="cancelled">${STAGE_PIECES}</div>
+<div class="stage" id="removed">${STAGE_PIECES}</div>
+<div class="stage" id="hidden"><div class="plain"></div></div>
+<div class="stage" id="control">${STAGE_PIECES}</div>
+</section>
+<script>
+  setTimeout(() => {
+    for (const animation of document.getAnimations())
+      if (animation.effect?.target?.closest('#cancelled')) animation.cancel();
+    document.getElementById('removed').remove();
+    const stage = document.getElementById('hidden');
+    const plain = stage.querySelector('.plain');
+    plain.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { timeline: new ScrollTimeline({ source: stage, axis: 'block' }), fill: 'both' });
+    plain.style.display = 'none';
+  }, 1000);
+</script>
+</body></html>`;
+// Three pieces of a bar on a view timeline, in a rail that scrolls on its own (overflow-x auto) and whose content fits it.
+const RAIL_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .rail { width: 1000px; overflow-x: auto }
+  .product-piece { height: 8px; width: 200px; display: inline-block; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+</style></head><body>
+<section><div class="rail"><div class="product-piece"></div><div class="product-piece"></div><div class="product-piece"></div></div></section>
+<section><p>Second</p></section>
+</body></html>`;
+// A bar on the document's own scroll timeline, in a page shorter than the window: the window has nothing to scroll.
+const SHORT_DOCUMENT_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .progress { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: scroll(root block) }
+</style></head><body>
+<section><div class="progress"></div></section>
+</body></html>`;
+// A bar that follows a stage through a named scroll timeline. The stage clips with overflow hidden only from 1 s on, and its
+// content overflows it: the progress is null until then, and a number after it, with no scroll of the window in between.
+const NULL_THEN_NUMBER_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .stage { height: 240px; background: #eee; scroll-timeline: --stage block }
+  .bar { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: --stage }
+  .tall { height: 600px }
+</style></head><body>
+<section><div class="stage" id="stage"><div class="bar"></div><div class="tall"></div></div></section>
+<section><p>Second</p></section>
+<script>setTimeout(() => { document.getElementById('stage').style.overflow = 'hidden'; }, 1000);</script>
+</body></html>`;
+
 describe('probe --motion judges a scroll-driven animation by what it follows', () => {
   it(
     'fails a stage that clips with overflow hidden: its animations never advance, so a planned scrub is missing, not seen',
@@ -2384,9 +2446,9 @@ describe('probe --motion judges a scroll-driven animation by what it follows', (
       );
       expect(findings).toContainEqual({
         level: 'INFO',
-        kind: 'motion-plan-not-checked',
+        kind: 'scrub-not-checked',
         message:
-          'section 1: scrub follows an element that scrolls on its own: not checked',
+          'section 1: the plan says scrub: 6 scroll-driven animations follow div.stage, which the probe does not scroll: not checked',
       });
     },
     TIMEOUT_MS,
@@ -2403,6 +2465,79 @@ describe('probe --motion judges a scroll-driven animation by what it follows', (
       expect(stdout).not.toMatch(/scrub-still/);
       expect(stdout).toMatch(
         /^INFO motion-planned-seen section 1: the plan says scrub: seen on 1 element, with the scroll$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+  it(
+    'sees no scrub that the page no longer shows: a cancelled or removed one, and one on a box that is display: none, raise no scrub-still',
+    async () => {
+      const { stdout } = await probe(CANCEL_PAGE, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout.match(/^FAIL scrub-still/gm)).toHaveLength(1);
+      expect(stdout).toMatch(
+        /^FAIL scrub-still section 1: 6 scroll-driven animations \(the first: grow auto on div\.product-piece\) follow div#control\.stage, which does not scroll: they never advance\./m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees no FAIL for a scroll-driven animation in a box that scrolls on its own, though its content fits: the planned scrub there is noted as not checked',
+    async () => {
+      const { stdout } = await probe(
+        RAIL_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none',
+        },
+      );
+      expect(stdout).not.toMatch(/scrub-still/);
+      expect(stdout).not.toMatch(/motion-planned-missing section 1/);
+      expect(stdout).toMatch(
+        /^INFO scrub-not-checked section 1: the plan says scrub: 3 scroll-driven animations follow div\.rail, which the probe does not scroll: not checked$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not fail a scroll timeline of the document on a page shorter than the window: the page cannot scroll, so the scrub is noted as not checked',
+    async () => {
+      const { stdout } = await probe(
+        SHORT_DOCUMENT_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(stdout).not.toMatch(/scrub-still/);
+      expect(stdout).toMatch(
+        /^INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows html, which the probe does not scroll: not checked$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not see a scrub whose progress goes from null to a number with no scroll: it did not advance, and the plan says it is missing',
+    async () => {
+      const { stdout } = await probe(
+        NULL_THEN_NUMBER_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says scrub, none seen: 1 scroll-driven animation, none advanced while the page scrolled$/m,
+      );
+      expect(stdout).not.toMatch(/motion-planned-seen section 1/);
+      expect(stdout).toMatch(
+        /^FAIL scrub-still section 1: 1 scroll-driven animation \(grow auto on div\.bar\) follows div#stage\.stage, which does not scroll: it never advances\./m,
       );
     },
     TIMEOUT_MS,

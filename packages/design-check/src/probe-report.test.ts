@@ -309,6 +309,7 @@ describe('formatReport: the animations the scroll pass saw, and the loops that r
     firstSeen: 300,
     state: 'finished',
     live: true,
+    boxed: true,
     remaining: 0,
     timeline: 'document',
     changes: true,

@@ -114,24 +114,29 @@ export interface AnimationInfo {
 
 /**
  * What a scroll or view timeline follows, and how the progress of its animation moved. The sampler reads the progress at
- * each sample: a number widens the range it took, and a null one (no active phase at that sample) is noted. Whether the
- * animation advanced is judged in probe-scrub.ts.
+ * each sample: a number widens the range it took, and a change between null (no active phase) and a number is noted when the
+ * window was scrolled from the sample the run began at (see recordProgress in installProbe). Whether the animation advanced
+ * is judged in probe-scrub.ts.
  */
 export interface ScrubReading {
   /** The lowest and the highest progress read; null when no sample read a number. */
   progressRange: [number, number] | null;
-  /** Whether a sample read a null progress: the animation had no active phase at that sample. */
-  inactiveSample: boolean;
+  /**
+   * Whether the progress went between null and a number between two samples taken at different window scroll positions: the
+   * scroll brought the animation into its active phase, or out of it (see recordProgress in installProbe).
+   */
+  toggledWhileScrolled: boolean;
   /** The description of the element the timeline follows (the selector the sampler uses), or "nothing" when it follows none. */
   source: string;
   /** The DOM path of that element (see MotionTrack.path); '' when it follows none. */
   sourcePath: string;
   /** Whether that element is the document's scroller: the one the window's scroll moves. */
   documentScroller: boolean;
+  /** Whether that element clips on the timeline's axis (its overflow there is hidden): nobody scrolls such a box, yet it is the timeline's scroller. */
+  sourceClips: boolean;
   /**
-   * Whether the visitor can scroll that element on the timeline's axis: its overflow there is auto or scroll, and its scroll
-   * size is larger than its client size. hidden never counts, since nobody scrolls a box that clips. The document's scroller
-   * counts when the page is larger than the window (see visitorScrollsOn in installProbe).
+   * Whether the visitor can scroll that element: its overflow on the timeline's axis is auto or scroll, whether or not its
+   * content overflows its box. The document's scroller counts when the page is larger than the window there (see installProbe).
    */
   visitorScrolls: boolean;
 }
@@ -150,6 +155,8 @@ export interface AnimationEntry extends AnimationInfo {
   seenRunning: boolean;
   state: string;
   live: boolean;
+  /** Whether its element has a box now: one under display: none has none, so the animation moves nothing that shows. */
+  boxed: boolean;
   remaining: number | null;
   /** The DOM path of the element it targets (see MotionTrack.path); '' when it has no target. */
   path: string;
@@ -313,8 +320,12 @@ interface TrackedAnimation {
   /** The lowest and the highest progress read at the samples, when it is a scroll or a view timeline (see ScrubReading). */
   progressLow: number | null;
   progressHigh: number | null;
-  /** Whether a sample read a null progress (see ScrubReading). */
-  inactive: boolean;
+  /** Whether the progress toggled between null and a number while the window scrolled (see ScrubReading). */
+  toggledWhileScrolled: boolean;
+  /** Whether the progress was null over the run of samples read last (null before the first read): see recordProgress. */
+  runNull: boolean | null;
+  /** The window scroll position at the first sample of that run. */
+  runScroll: [number, number];
 }
 
 interface Track {
@@ -1008,19 +1019,27 @@ export function installProbe({
   // The timelines a scrub runs on: a scroll timeline or a view timeline.
   const isScrub = (kind: TimelineKind): boolean =>
     kind === 'scroll' || kind === 'view';
-  // The progress of a scroll or a view timeline, read at each sample: the lowest and the highest of its numbers, and whether a
-  // sample read null (no active phase at that sample). See ScrubReading.
+  // The progress of a scroll or a view timeline, read at each sample: the lowest and the highest of its numbers (see
+  // ScrubReading). A run of samples that read the same kind of progress, null (no active phase) or a number, ends when the
+  // other kind is read. The progress toggled while the window scrolled when the first sample of the run and the sample that
+  // ends it were taken at different window scroll positions. A run that starts at the load, before the page scrolls, and
+  // holds a number after it did not toggle.
   const recordProgress = (
     entry: TrackedAnimation,
     animation: Animation,
   ): void => {
     if (!isScrub(entry.info.timeline)) return;
     const progress = animation.effect?.getComputedTiming().progress;
-    if (progress === null) {
-      entry.inactive = true;
-      return;
+    if (progress !== null && typeof progress !== 'number') return;
+    const isNull = progress === null;
+    if (entry.runNull !== isNull) {
+      const [runX, runY] = entry.runScroll;
+      if (entry.runNull !== null && (scrollX !== runX || scrollY !== runY))
+        entry.toggledWhileScrolled = true;
+      entry.runNull = isNull;
+      entry.runScroll = [scrollX, scrollY];
     }
-    if (typeof progress !== 'number') return;
+    if (progress === null) return;
     entry.progressLow =
       entry.progressLow === null
         ? progress
@@ -1053,7 +1072,9 @@ export function installProbe({
             offscreenOpen: false,
             progressLow: null,
             progressHigh: null,
-            inactive: false,
+            toggledWhileScrolled: false,
+            runNull: null,
+            runScroll: [0, 0],
           };
         } catch {
           continue;
@@ -1273,46 +1294,55 @@ export function installProbe({
       capMs,
     );
 
-  // Whether the visitor can scroll an element on an axis of a timeline. A block or an inline axis is the vertical or the
-  // horizontal one, by the writing mode of the element. The overflow of the element on that axis must be auto or scroll, and
-  // its scroll size larger than its client size: a box that clips (hidden) is never scrolled by the visitor, whatever its
-  // content. The document's scroller is the page, which the window scrolls: it counts when the page is larger than the window.
-  const visitorScrollsOn = (element: Element, axis: string): boolean => {
-    const style = getComputedStyle(element);
-    const horizontalWriting = style.writingMode === 'horizontal-tb';
-    const vertical =
+  // A block or an inline axis of a timeline is the vertical or the horizontal one, by the writing mode of the element.
+  const verticalAxis = (element: Element, axis: string): boolean => {
+    const horizontalWriting =
+      getComputedStyle(element).writingMode === 'horizontal-tb';
+    return (
       axis === 'y' ||
       (axis === 'block'
         ? horizontalWriting
-        : axis === 'inline' && !horizontalWriting);
-    const overflow = vertical ? style.overflowY : style.overflowX;
-    const larger = vertical
+        : axis === 'inline' && !horizontalWriting)
+    );
+  };
+  // The overflow of an element on an axis of a timeline, as it is computed.
+  const overflowOn = (element: Element, axis: string): string => {
+    const style = getComputedStyle(element);
+    return verticalAxis(element, axis) ? style.overflowY : style.overflowX;
+  };
+  // Whether the content of an element is larger than its box on an axis of a timeline.
+  const largerOn = (element: Element, axis: string): boolean =>
+    verticalAxis(element, axis)
       ? element.scrollHeight > element.clientHeight
       : element.scrollWidth > element.clientWidth;
-    const scrollable =
-      element === document.scrollingElement ||
-      overflow === 'auto' ||
-      overflow === 'scroll';
-    return scrollable && larger;
-  };
-  // What a scroll or a view timeline follows, read when the report is: its source element, whether that is the document's
-  // scroller, whether the visitor can scroll it on the timeline's axis, and the range its progress took (see ScrubReading).
+  // What a scroll or a view timeline follows, read when the report is: its source element, whether that is the
+  // document's scroller, whether that element clips on the timeline's axis, whether the visitor can scroll it, and the range
+  // its progress took (see ScrubReading). The visitor scrolls the document's scroller when the page is larger than the window,
+  // and a box whose overflow on the axis is auto or scroll, whether its content overflows or not. A box that clips is never
+  // scrolled by the visitor.
   const scrubOf = (
     animation: Animation,
     entry: TrackedAnimation,
   ): ScrubReading | null => {
     if (!isScrub(entry.info.timeline)) return null;
     const { source, axis } = animation.timeline as unknown as ScrollSource;
+    const documentScroller = !!source && source === document.scrollingElement;
+    const overflow = source === null ? 'visible' : overflowOn(source, axis);
     return {
       progressRange:
         entry.progressLow === null || entry.progressHigh === null
           ? null
           : [entry.progressLow, entry.progressHigh],
-      inactiveSample: entry.inactive,
+      toggledWhileScrolled: entry.toggledWhileScrolled,
       source: source ? describe(source) : 'nothing',
       sourcePath: source ? pathOf(source) : '',
-      documentScroller: !!source && source === document.scrollingElement,
-      visitorScrolls: !!source && visitorScrollsOn(source, axis),
+      documentScroller,
+      sourceClips: overflow === 'hidden',
+      visitorScrolls:
+        source !== null &&
+        (documentScroller
+          ? largerOn(source, axis)
+          : overflow === 'auto' || overflow === 'scroll'),
     };
   };
   // What the sampler saw, and the state of each animation now. With a scope, only the animations and elements inside it.
@@ -1334,6 +1364,7 @@ export function installProbe({
         seenRunning: entry.seenRunning,
         state: animation.playState,
         live: live.has(animation),
+        boxed: !!target && target.getClientRects().length > 0,
         // Running now with an end in sight or not: the time left, null when it never ends.
         remaining:
           timing.endTime === Infinity

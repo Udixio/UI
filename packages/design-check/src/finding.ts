@@ -31,3 +31,6 @@ export const PLANNED_SEEN_KIND = 'motion-planned-seen';
 
 /** The kind of the INFO finding that notes what the motion judgement does not check (see judgeSection, probe-motion-plan.ts). */
 export const PLAN_NOT_CHECKED_KIND = 'motion-plan-not-checked';
+
+/** The kind of the INFO finding that notes a planned scrub the probe does not judge (see judgeSection, probe-motion-plan.ts). */
+export const SCRUB_NOT_CHECKED_KIND = 'scrub-not-checked';

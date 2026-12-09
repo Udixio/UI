@@ -534,7 +534,7 @@ describe('findingLines', () => {
     ]);
   });
 
-  it('prints the motion-planned-seen INFO findings, and no other INFO finding', () => {
+  it('prints the motion-planned-seen and scrub-not-checked INFO findings, and no other INFO finding', () => {
     expect(
       findingLines([
         {
@@ -542,10 +542,17 @@ describe('findingLines', () => {
           kind: 'motion-planned-seen',
           message: 'section 1: the plan says loop seen: 1 element',
         },
+        {
+          level: 'INFO',
+          kind: 'scrub-not-checked',
+          message:
+            'section 1: the plan says scrub: 1 scroll-driven animation follows div.rail, which the probe does not scroll: not checked',
+        },
         { level: 'INFO', kind: 'k', message: 'w: d' },
       ]),
     ).toEqual([
       'INFO motion-planned-seen section 1: the plan says loop seen: 1 element',
+      'INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows div.rail, which the probe does not scroll: not checked',
     ]);
   });
 

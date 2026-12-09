@@ -58,6 +58,7 @@ const animation = (
   firstSeen: 100,
   state: 'finished',
   live: false,
+  boxed: true,
   remaining: 0,
   timeline: 'document',
   changes: true,

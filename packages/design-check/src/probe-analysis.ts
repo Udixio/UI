@@ -17,7 +17,7 @@ import type {
 import type { SkippedState } from './probe-states';
 import { analyzeTabHeights, type TabHeightRecord } from './tab-heights';
 import { ACCEPTED_KIND } from './accept';
-import { PLANNED_SEEN_KIND } from './finding';
+import { PLANNED_SEEN_KIND, SCRUB_NOT_CHECKED_KIND } from './finding';
 import { viewsAlikeFinding } from './views-alike';
 
 // The smallest target of a control, in CSS pixels, and on a phone.
@@ -369,15 +369,20 @@ export function pageFindings(
 /** The label of a finding of a probe at several widths. */
 export const widthLabel = (width: number): string => '[' + width + 'px]';
 
-// The INFO kinds that are listed: the accepted findings (see accept.ts), and the planned verbs the probe sees (the reader
-// checks the plan by them, see seenPlannedMotion).
-const LISTED_INFO_KINDS: readonly string[] = [ACCEPTED_KIND, PLANNED_SEEN_KIND];
+// The INFO kinds that are listed: the accepted findings (see accept.ts), the planned verbs the probe sees (the reader checks
+// the plan by them, see seenPlannedMotion), and the planned scrubs it does not judge (see judgeSection).
+const LISTED_INFO_KINDS: readonly string[] = [
+  ACCEPTED_KIND,
+  PLANNED_SEEN_KIND,
+  SCRUB_NOT_CHECKED_KIND,
+];
 
 /**
  * The finding lines: the accepted findings (INFO accepted, see accept.ts) first, then WARN, then FAIL, so that the FAIL
- * lines are the last; the other INFO findings are not listed, except the motion-planned-seen ones. The findings of a kind
- * are together, at most MAX_LINES_PER_KIND per kind, level and width, the rest counted. The lines of a kind are followed
- * by its trailer lines (trailerLines): the "see" line of its docs page, with base, and the accept entry of a WARN kind.
+ * lines are the last; the other INFO findings are not listed, except the motion-planned-seen and scrub-not-checked
+ * ones. The findings of a kind are together, at most MAX_LINES_PER_KIND per kind, level and width, the rest counted.
+ * The lines of a kind are followed by its trailer lines (trailerLines): the "see" line of its docs page, with base, and
+ * the accept entry of a WARN kind.
  */
 export function findingLines(
   findings: readonly ProbeFinding[],
