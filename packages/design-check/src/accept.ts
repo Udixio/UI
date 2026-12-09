@@ -2,8 +2,10 @@
 // the reason the project gave, by every command that prints findings. A FAIL is never accepted: a lint rule is silenced
 // at its source line instead (the Lint section of the README).
 import {
+  AGREED_PLACEHOLDER,
   DESIGN_CONFIG_PATH,
   REASON_PLACEHOLDER,
+  USER_AGREED_KINDS,
   type AcceptEntry,
 } from './design-config';
 import type { Finding } from './finding';
@@ -14,29 +16,47 @@ export const ACCEPTED_KIND = 'accepted';
 
 /**
  * The accept entry of a kind, as the JSON text to add to the accept list of .udixio/design.json. Its reason is the
- * placeholder: the project writes its own, and the config reader refuses the placeholder as a reason.
+ * placeholder: the project writes its own, and the config reader refuses the placeholder as a reason. A kind only the
+ * user accepts also carries the placeholder of its agreed words, which only the user gives.
  */
 export function acceptEntryText(kind: string): string {
+  const agreed = USER_AGREED_KINDS.includes(kind)
+    ? ', "agreed": "' + AGREED_PLACEHOLDER + '"'
+    : '';
   return (
     '{ "kind": ' +
     JSON.stringify(kind) +
     ', "reason": "' +
     REASON_PLACEHOLDER +
-    '" }'
+    '"' +
+    agreed +
+    ' }'
   );
 }
 
 /**
  * The line a command prints once after the WARN findings of a kind (see trailerLines in finding-docs.ts): the entry to
- * add to the accept list. A reason written anywhere else, in a plan or a report, does not accept the finding.
+ * add to the accept list. A reason written anywhere else, in a plan or a report, does not accept the finding. A kind only
+ * the user accepts is not the project's to accept: its line says so, and asks for what the user said.
  */
 export function acceptHintLine(kind: string): string {
+  const lead = USER_AGREED_KINDS.includes(kind)
+    ? 'accept: only the user accepts this one: show them the page, then add '
+    : 'accept: add ';
   return (
-    'accept: add ' +
+    lead +
     acceptEntryText(kind) +
     ' to the "accept" list of ' +
     DESIGN_CONFIG_PATH
   );
+}
+
+/**
+ * The agreement an entry carries, in brackets after its reason: nothing for an entry without one. applyAccepted and the summary
+ * of the gate print it the same way.
+ */
+export function agreedSuffix(entry: AcceptEntry): string {
+  return entry.agreed === undefined ? '' : ' (agreed: ' + entry.agreed + ')';
 }
 
 /** The place of a finding: its message up to the colon that ends it (see placeEnd). */
@@ -77,7 +97,13 @@ export function applyAccepted<F extends Finding>(
       ...finding,
       level: 'INFO',
       kind: ACCEPTED_KIND,
-      message: finding.kind + ' ' + placeOf(finding) + ': ' + entry.reason,
+      message:
+        finding.kind +
+        ' ' +
+        placeOf(finding) +
+        ': ' +
+        entry.reason +
+        agreedSuffix(entry),
       accepting: entry,
     };
   });

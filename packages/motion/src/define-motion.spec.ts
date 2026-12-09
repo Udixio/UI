@@ -463,7 +463,7 @@ describe('exit', () => {
 });
 
 describe('motion manifest with exit', () => {
-  it('no longer lists exit as deferred, and documents its domain', () => {
+  it('lists exit with its domain, and not as deferred', () => {
     expect(motionManifest.spec.deferred).not.toContain('exit');
     expect(motionManifest.deferredDomains).not.toHaveProperty('exit');
     expect(motionManifest.domains.exit).toEqual(['in-place', 'out-of-flow']);
@@ -471,7 +471,7 @@ describe('motion manifest with exit', () => {
 });
 
 describe('motion manifest without trigger', () => {
-  it('no longer lists trigger as deferred or as a deferred domain', () => {
+  it('lists trigger neither as deferred nor as a deferred domain', () => {
     expect(motionManifest.spec.deferred).not.toContain('trigger');
     expect(motionManifest.deferredDomains).not.toHaveProperty('trigger');
   });
@@ -1195,7 +1195,7 @@ describe('a motion without a verb: the complete spec', () => {
 });
 
 describe('a spec with a verb', () => {
-  it('is validated by the old validator, which refuses what the old model refuses', () => {
+  it('keeps a stagger on a spec with a verb, and refuses an interrupt it does not support', () => {
     expect(
       defineMotion('legacy-stagger', {
         verb: 'appear',
@@ -1215,9 +1215,6 @@ describe('a spec with a verb', () => {
 
 describe('reserved trigger words', () => {
   it.each([
-    'entering',
-    'present',
-    'exiting',
     'presence',
     'emphasis',
     'layout',
@@ -1234,6 +1231,18 @@ describe('reserved trigger words', () => {
       `"${name}" is reserved`,
     );
   });
+
+  it.each(['entering', 'present', 'exiting'])(
+    'takes %s as a motion name: the old presence marks no longer reserve it',
+    (name) => {
+      expect(() =>
+        defineMotion(name, {
+          verb: 'emphasize',
+          keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
+        }),
+      ).not.toThrow();
+    },
+  );
 
   it('still defines press, which is reserved only at step 5/8', () => {
     expect(

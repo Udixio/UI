@@ -1077,9 +1077,6 @@ const ENGINE_VALUES = [
   'readMotion',
   'registerBuiltInTrigger',
   'resolveTrigger',
-  'claimExternally',
-  'legacyClaimer',
-  'LEVEL_OF_VERB',
   'settleClaims',
 ];
 
@@ -1120,7 +1117,7 @@ test('engine entry point is public in both export maps', () => {
 test('dist/index.js reaches the claims and the player by static imports only', async () => {
   const sources = await staticClosure('dist/index.js');
   assert.ok(
-    sources.some((code) => /legacy:/.test(code)),
+    sources.some((code) => /changeAtOnce/.test(code)),
     'the claims are not in the static closure of dist/index.js',
   );
   assert.ok(
@@ -1217,8 +1214,6 @@ test('the main entry exports the engine values of its trigger and claim API as t
     'isMotionFrames',
     'endFrameOf',
     'readReducedWord',
-    'claimLegacy',
-    'adoptLegacyClaims',
     'triggerNamesOf',
   ]) {
     assert.ok(name in main, `the main entry does not export ${name}`);

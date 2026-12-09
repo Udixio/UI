@@ -3,10 +3,11 @@ import type { Page } from 'playwright-core';
 import { timed } from './timing';
 import {
   COMPOSITION_OPTIONS,
-  DESKTOP_MIN_WIDTH,
   inspectComposition,
+  isDesktopWidth,
   type Composition,
 } from './composition-checks';
+import { judgesFirstScreenView } from './first-screen-view';
 import {
   FIRST_SCREEN_OPTIONS,
   inspectFirstScreen,
@@ -321,9 +322,12 @@ export async function measure(
     page.evaluate(inspectComposition, {
       ...COMPOSITION_OPTIONS,
       scope: section,
-      emptyZones: viewport.width >= DESKTOP_MIN_WIDTH,
+      emptyZones: isDesktopWidth(viewport.width),
       // The views are judged on the page pass, at the desktop widths only (see viewsAlikeFinding).
-      viewsAlike: section === null && viewport.width >= DESKTOP_MIN_WIDTH,
+      viewsAlike: section === null && isDesktopWidth(viewport.width),
+      // The shapes of the first screen are read on the page pass, at the widths that judge it (see firstScreenViewFindings).
+      firstScreenShapes:
+        section === null && judgesFirstScreenView(viewport.width),
     }),
   );
   if (section === null) {

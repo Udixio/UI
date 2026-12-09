@@ -7,7 +7,12 @@ import {
   seenPlannedMotion,
   type PlanObservation,
 } from './probe-motion-plan';
-import type { AnimationEntry, MotionReport, SectionInfo } from './probe-page';
+import type {
+  AnimationEntry,
+  MotionReport,
+  ScrubReading,
+  SectionInfo,
+} from './probe-page';
 
 // The first viewport is 800 pixels high. The load is read at 6000 ms, the scroll pass is read after it.
 const VIEWPORT_HEIGHT = 800;
@@ -42,6 +47,7 @@ const animation = (
   firstSeen: 300,
   state: 'finished',
   live: true,
+  boxed: true,
   remaining: 0,
   timeline: 'document',
   changes: true,
@@ -49,6 +55,7 @@ const animation = (
   path: '',
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 
@@ -244,6 +251,15 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       timeline: 'view',
       section: 2,
       selector: 'div.bar',
+      scrub: {
+        progressRange: [0.1, 0.9],
+        toggledWhileScrolled: false,
+        sourceClips: false,
+        source: 'html',
+        sourcePath: 'html',
+        documentScroller: true,
+        visitorScrolls: true,
+      },
     });
     expect(
       judge('Motion 2: scrub: the bar grows.', {
@@ -335,6 +351,15 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       name: 'grow',
       duration: 'auto',
       timeline: 'view',
+      scrub: {
+        progressRange: [0.1, 0.9],
+        toggledWhileScrolled: false,
+        source: 'html',
+        sourcePath: 'html',
+        documentScroller: true,
+        sourceClips: false,
+        visitorScrolls: true,
+      },
       iterations: 'infinite',
       state: 'running',
       selector: 'div.bar',
@@ -350,6 +375,15 @@ describe('comparePlannedMotion: appear, reveal, loop and scrub', () => {
       name: 'grow',
       duration: 'auto',
       timeline: 'view',
+      scrub: {
+        progressRange: [0.1, 0.9],
+        toggledWhileScrolled: false,
+        source: 'html',
+        sourcePath: 'html',
+        documentScroller: true,
+        sourceClips: false,
+        visitorScrolls: true,
+      },
       selector: 'div.bar',
       firstSeen: 300,
     });
@@ -517,7 +551,7 @@ describe('seenPlannedMotion: the planned verbs the probe sees', () => {
     ]);
   });
 
-  it('says a scrub is seen with the scroll, whenever it started', () => {
+  it('says a scrub that advanced is seen with the scroll, whenever it started', () => {
     expect(
       seenLines('Motion 1: scrub: the bar grows.', {
         load: [
@@ -529,6 +563,15 @@ describe('seenPlannedMotion: the planned verbs the probe sees', () => {
             duration: 'auto',
             iterations: 1,
             firstSeen: 300,
+            scrub: {
+              progressRange: [0.1, 0.9],
+              toggledWhileScrolled: false,
+              sourceClips: false,
+              source: 'html',
+              sourcePath: 'html',
+              documentScroller: true,
+              visitorScrolls: true,
+            },
           }),
         ],
       }),
@@ -578,6 +621,156 @@ describe('seenPlannedMotion: the planned verbs the probe sees', () => {
     );
     expect(comparePlannedMotion(observation).map(formatFinding)).toEqual([
       'WARN motion-planned-missing section 1: the plan says loop, none seen',
+    ]);
+  });
+});
+
+describe('comparePlannedMotion and seenPlannedMotion: a scrub counts when its progress advanced', () => {
+  // A scroll-driven animation of section 1, judged or not by what it follows (see scrub in probe-scrub.test.ts).
+  const scrubbing = (
+    path: string,
+    progressRange: [number, number],
+    source: Partial<ScrubReading> = {},
+  ): AnimationEntry =>
+    animation({
+      name: 'grow',
+      selector: 'div.bar',
+      duration: 'auto',
+      timeline: 'view',
+      path,
+      scrub: {
+        progressRange,
+        toggledWhileScrolled: false,
+        sourceClips: false,
+        source: 'html',
+        sourcePath: 'html',
+        documentScroller: true,
+        visitorScrolls: true,
+        ...source,
+      },
+    });
+  const observe = (
+    planText: string,
+    revealed: AnimationEntry[],
+  ): PlanObservation => ({
+    plan: parseMotionPlan(planText),
+    sections: [section(1, 0)],
+    viewportHeight: VIEWPORT_HEIGHT,
+    load: report([], LOAD_END_MS),
+    revealed: report(revealed, REVEAL_END_MS),
+  });
+
+  it('says a planned scrub is missing, with how many scroll-driven animations there were, when none of them advanced', () => {
+    expect(
+      judge('Motion 1: scrub: the bar grows.', {
+        revealed: [scrubbing('a', [0.5, 0.5]), scrubbing('b', [0.2, 0.2])],
+      }),
+    ).toEqual([
+      'WARN motion-planned-missing section 1: the plan says scrub, none seen: 2 scroll-driven animations, none advanced while the page scrolled',
+    ]);
+  });
+
+  it('sees a scrub that advanced, and counts in the seen line only the ones that advanced', () => {
+    const revealed = [scrubbing('a', [0.1, 0.9]), scrubbing('b', [0.5, 0.5])];
+    expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([]);
+    expect(
+      seenPlannedMotion(
+        observe('Motion 1: scrub: the bar grows.', revealed),
+      ).map(formatFinding),
+    ).toEqual([
+      'INFO motion-planned-seen section 1: the plan says scrub: seen on 1 element, with the scroll',
+    ]);
+  });
+
+  it('neither sees nor misses a scrub on an element that scrolls on its own, and notes it as not checked', () => {
+    const revealed = [
+      scrubbing('a', [0.5, 0.5], {
+        documentScroller: false,
+        sourceClips: false,
+        visitorScrolls: true,
+        source: 'div.rail',
+        sourcePath: 'html > body > div',
+      }),
+    ];
+    expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
+      'INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows div.rail, which the probe does not scroll: not checked',
+    ]);
+    expect(
+      seenPlannedMotion(observe('Motion 1: scrub: the bar grows.', revealed)),
+    ).toEqual([]);
+  });
+
+  it('counts only the judged scroll-driven animations in a missing scrub, and notes the one that is not judged', () => {
+    const revealed = [
+      scrubbing('a', [0.649, 0.649], {
+        documentScroller: false,
+        visitorScrolls: false,
+        sourceClips: true,
+        source: 'div.stage',
+        sourcePath: 'html > body > div',
+      }),
+      scrubbing('b', [0.5, 0.5], {
+        documentScroller: false,
+        visitorScrolls: true,
+        sourceClips: false,
+        source: 'div.rail',
+        sourcePath: 'html > body > section',
+      }),
+    ];
+    expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
+      'WARN motion-planned-missing section 1: the plan says scrub, none seen: 1 scroll-driven animation, none advanced while the page scrolled',
+      'INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows div.rail, which the probe does not scroll: not checked',
+    ]);
+  });
+
+  it('sees no scrub that the page no longer shows: a cancelled, removed or display: none one is neither seen, missed nor noted', () => {
+    const revealed = [
+      { ...scrubbing('a', [0.1, 0.9]), live: false },
+      { ...scrubbing('b', [0.1, 0.9]), boxed: false },
+    ];
+    expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
+      'WARN motion-planned-missing section 1: the plan says scrub, none seen',
+    ]);
+    expect(
+      seenPlannedMotion(observe('Motion 1: scrub: the bar grows.', revealed)),
+    ).toEqual([]);
+  });
+
+  it('notes each source of a planned scrub that is not judged on its own line', () => {
+    const revealed = [
+      scrubbing('a', [0.5, 0.5], {
+        documentScroller: false,
+        visitorScrolls: true,
+        sourceClips: false,
+        source: 'div.rail',
+        sourcePath: 'html > body > div:nth-child(1)',
+      }),
+      scrubbing('b', [0.5, 0.5], {
+        documentScroller: false,
+        visitorScrolls: true,
+        sourceClips: false,
+        source: 'div.carousel',
+        sourcePath: 'html > body > div:nth-child(2)',
+      }),
+    ];
+    expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
+      'INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows div.rail, which the probe does not scroll: not checked',
+      'INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows div.carousel, which the probe does not scroll: not checked',
+    ]);
+  });
+
+  it('does not judge a document scroller of a page that does not scroll: its scrub is noted, and no WARN says it is missing', () => {
+    const revealed = [
+      scrubbing('a', [0.5, 0.5], {
+        documentScroller: true,
+        visitorScrolls: false,
+        sourceClips: false,
+        source: 'html',
+        sourcePath: 'html',
+      }),
+    ];
+    expect(judge('Motion 1: scrub: the bar grows.', { revealed })).toEqual([
+      'INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows html, which the probe does not scroll: not checked',
     ]);
   });
 });

@@ -277,7 +277,7 @@ describe('a binding that does not start leaves nothing behind (spec §3.2)', () 
 
   it('a state that its watch sets while the element leaves, when the set throws: the watch is stopped, and nothing throws', () => {
     const el = element();
-    el.setAttribute('data-motion-presence', 'exiting');
+    el.setAttribute('data-motion-phase', 'exit');
     const observe = MutationObserver.prototype.observe;
     vi.spyOn(MutationObserver.prototype, 'observe').mockImplementation(
       function (

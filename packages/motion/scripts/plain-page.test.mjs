@@ -31,9 +31,11 @@ const page = `<!doctype html>
   // Records the finished promise of the first animation made on the card, when it is made. Motion cancels the animation once it
   // has finished, and a cancelled animation hands out a new promise that never settles: the test cannot read it afterwards.
   const nativeAnimate = Element.prototype.animate;
+  window.seedAnimations = 0;
   Element.prototype.animate = function (...args) {
     const animation = nativeAnimate.apply(this, args);
     if (this.id === 'card' && window.cardFinished === undefined) window.cardFinished = animation.finished;
+    if (this.id === 'seed') window.seedAnimations += 1;
     return animation;
   };
   try {
@@ -56,13 +58,17 @@ const page = `<!doctype html>
   const seed = document.createElement('p');
   seed.id = 'seed';
   seed.dataset.motionPresence = 'fade';
+  window.seedStarts = 0;
+  seed.addEventListener('motion-start', () => {
+    window.seedStarts += 1;
+  });
   document.body.append(seed);
   connectMotion();
   window.connected = true;
-  // An element plays its entry only when the triggers entry was there at its insertion: the card is inserted once the seed is read.
+  // An element plays its entry only when the triggers entry was there at its insertion: the card is inserted once the seed is bound.
   await new Promise(function waitForSeed(resolve) {
-    if (seed.hasAttribute('data-motion-phase')) resolve();
-    else requestAnimationFrame(() => waitForSeed(resolve));
+    if (getBinding(seed, 'presence') !== undefined) resolve();
+    else setTimeout(() => waitForSeed(resolve), 10);
   });
   const card = document.createElement('p');
   card.id = 'card';
@@ -171,6 +177,17 @@ for (const name of browsers) {
           errors,
           [],
           'no page error while the inserted element animates',
+        );
+        assert.deepEqual(
+          await tab.evaluate(() => ({
+            animations: window.seedAnimations,
+            starts: window.seedStarts,
+            phase: document
+              .getElementById('seed')
+              .getAttribute('data-motion-phase'),
+          })),
+          { animations: 0, starts: 0, phase: 'rest' },
+          'the content on the page when it connects plays no entry',
         );
         assert.deepEqual(
           logged,

@@ -1,6 +1,6 @@
 // The per-kind slots of the elements, and what animates their properties now. A small module that the main entry and the
 // `animate` entry share: a component that animates its own element with `animateStyle` reserves its kind here, where
-// `motion()` reads it.
+// the bindings of `bind.ts` and the attachments read it.
 import { settledHandle } from './compose.js';
 import type { MotionBinding } from './bind.js';
 import type { MotionKind, LegacySpec } from './define-motion.js';
@@ -22,10 +22,14 @@ export function nameOf(binding: MotionBinding): string | undefined {
 }
 
 /**
- * Report in development, once per element and reason, a motion left out because the element already has one of its kind: `connectMotion`
- * and `motionsWhenDefined` keep the first listed name of each kind.
+ * Report in development, once per element and reason, a motion left out because the element already has one of its kind: `connectMotion` keeps the first listed name of each kind.
  */
-export function reportSameKind(target: Element, ignored: string, kept: string, kind: MotionKind): void {
+export function reportSameKind(
+  target: Element,
+  ignored: string,
+  kept: string,
+  kind: MotionKind,
+): void {
   reportIgnored(
     target,
     'second-name-of-kind',
@@ -38,7 +42,11 @@ export function reportSameKind(target: Element, ignored: string, kept: string, k
  * `setPresent` resolves `'finished'` at once, `play` returns undefined for a presence and a finished handle otherwise, `pause`
  * and `destroy` do nothing: the element is never touched.
  */
-export function inertBinding(kind: MotionKind, verb: LegacySpec['verb'] | null, owner?: string): MotionBinding {
+export function inertBinding(
+  kind: MotionKind,
+  verb: LegacySpec['verb'] | null,
+  owner?: string,
+): MotionBinding {
   return {
     handle: null,
     present: true,
@@ -54,10 +62,9 @@ export function inertBinding(kind: MotionKind, verb: LegacySpec['verb'] | null, 
 
 /**
  * Reserve kinds of an element for a component's own animations: the element holds them as it would hold motions, so that a
- * motion of one of those kinds bound there (by `motion()`, an adapter, `data-motion`, or on a host declared with no box whose
+ * motion of one of those kinds bound there (by a trigger, an adapter, or on a host declared with no box whose
  * box it is) is ignored, and development names the owner: `"pop" ignored: Snackbar already holds a presence on this element`.
- * A motion of the kind bound before the reservation is destroyed, with the same report. `getMotion`, `getMotions` and
- * `inspect` show each reserved kind as a binding whose `owner` is set and whose `verb` is null; its calls do nothing, and
+ * A motion of the kind bound before the reservation is destroyed, with the same report. `inspect` shows each reserved kind as a binding whose `owner` is set and whose `verb` is null; its calls do nothing, and
  * neither its `destroy()` nor `revert()` frees it: only the release does.
  *
  * A component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a
@@ -75,11 +82,21 @@ export function inertBinding(kind: MotionKind, verb: LegacySpec['verb'] | null, 
  * release();
  * ```
  */
-export function reserveMotion(element: Element, kinds: MotionKind | readonly MotionKind[], owner: string): () => void {
-  const slots = (typeof kinds === 'string' ? [kinds] : kinds).map(kind => {
+export function reserveMotion(
+  element: Element,
+  kinds: MotionKind | readonly MotionKind[],
+  owner: string,
+): () => void {
+  const slots = (typeof kinds === 'string' ? [kinds] : kinds).map((kind) => {
     const held = bindings.get(element)?.get(kind);
     if (held && held.owner === undefined) {
-      if (__MOTION_CHECKS__) reportReserved(element, nameOf(held) ?? `a ${held.verb} motion`, owner, kind);
+      if (__MOTION_CHECKS__)
+        reportReserved(
+          element,
+          nameOf(held) ?? `a ${held.verb} motion`,
+          owner,
+          kind,
+        );
       held.destroy();
     }
     let slots = bindings.get(element);
@@ -100,13 +117,14 @@ export function reserveMotion(element: Element, kinds: MotionKind | readonly Mot
 
 /** The component that reserves a kind of an element, if one does. */
 export function ownerOf(element: Element): string | undefined {
-  for (const binding of bindings.get(element)?.values() ?? []) if (binding.owner !== undefined) return binding.owner;
+  for (const binding of bindings.get(element)?.values() ?? [])
+    if (binding.owner !== undefined) return binding.owner;
   return undefined;
 }
 
 /**
  * A motion listed in development for the two-sources report (`checkSources`). A manual play (`animateStyle`, the component's own
- * motion) is marked `manual`; a motion bound by `motion()`, or a claim of a trigger, is not. `source` names it in the report.
+ * motion) is marked `manual`; a motion bound by `attach()`, or a claim of a trigger, is not. `source` names it in the report.
  */
 export interface RunningStyle {
   readonly properties: readonly string[];
@@ -132,7 +150,7 @@ export function unlistRunning(element: Element, entry: RunningStyle): void {
 }
 
 /**
- * Development: report once per element a property that a component (`animateStyle`) and a motion bound by `motion()` animate at
+ * Development: report once per element a property that a component (`animateStyle`) and a motion bound by `attach()` animate at
  * the same time, two kinds on one property: "opacity is animated by two sources: Snackbar and "pulse"". Called when `entry`
  * is listed or covered, whichever of the two starts first.
  */
@@ -140,7 +158,9 @@ export function checkSources(element: Element, entry: RunningStyle): void {
   if (reportedSources.has(element)) return;
   for (const other of running.get(element) ?? []) {
     if (other === entry || !other.manual === !entry.manual) continue;
-    const property = other.properties.find(each => entry.properties.includes(each));
+    const property = other.properties.find((each) =>
+      entry.properties.includes(each),
+    );
     if (property === undefined) continue;
     reportedSources.add(element);
     const [manual, named] = entry.manual ? [entry, other] : [other, entry];

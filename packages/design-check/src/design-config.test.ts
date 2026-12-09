@@ -3,8 +3,12 @@ import {
   parseDesignConfig,
   readAccept,
   readDesignConfig,
+  AGREED_PLACEHOLDER,
+  REASON_PLACEHOLDER,
+  USER_AGREED_KINDS,
 } from './design-config';
 import { makeProject, type TestProject } from './test-support/project';
+import { FIRST_SCREEN_VIEW_KIND, VIEWS_ALIKE_KIND } from './finding';
 
 let project: TestProject | null = null;
 afterEach(async () => {
@@ -185,4 +189,113 @@ describe('readDesignConfig', () => {
       /\.udixio\/design\.json is not valid JSON/,
     );
   });
+});
+
+it('keeps the agreed words of an entry, whatever its kind', () => {
+  expect(
+    parseDesignConfig({
+      accept: [
+        {
+          kind: 'views-alike',
+          reason: 'a list of data cards',
+          agreed: 'yes, in the review',
+        },
+        {
+          kind: 'long-heading',
+          reason: 'titles run long',
+          agreed: 'yes, on the call',
+        },
+      ],
+    }).accept,
+  ).toEqual([
+    {
+      kind: 'views-alike',
+      reason: 'a list of data cards',
+      agreed: 'yes, in the review',
+    },
+    {
+      kind: 'long-heading',
+      reason: 'titles run long',
+      agreed: 'yes, on the call',
+    },
+  ]);
+});
+
+it('refuses a kind only the user accepts when it has no agreed words', () => {
+  expect(() =>
+    parseDesignConfig({
+      accept: [{ kind: 'first-screen-view-small', reason: 'why' }],
+    }),
+  ).toThrow(
+    '.udixio/design.json: accept[0] accepts "first-screen-view-small", which only the user accepts: show them the page and write what they said in "agreed"',
+  );
+});
+
+it('refuses the placeholder of the agreed words, and blank ones, on any kind', () => {
+  expect(() =>
+    parseDesignConfig({
+      accept: [
+        {
+          kind: 'views-alike',
+          reason: 'why',
+          agreed: '<what the user said, and when>',
+        },
+      ],
+    }),
+  ).toThrow(
+    /accept\[0\] needs an "agreed": write what the user said, and when, in place of <what the user said, and when>/,
+  );
+  expect(() =>
+    parseDesignConfig({
+      accept: [{ kind: 'views-alike', reason: 'why', agreed: '  ' }],
+    }),
+  ).toThrow(/accept\[0\] "agreed" must be a non-empty string/);
+  expect(() =>
+    parseDesignConfig({
+      accept: [{ kind: 'long-heading', reason: 'why', agreed: '' }],
+    }),
+  ).toThrow(/accept\[0\] "agreed" must be a non-empty string/);
+});
+
+it('compares the placeholders of the agreed words and of the reason on their trimmed value', () => {
+  expect(() =>
+    parseDesignConfig({
+      accept: [
+        {
+          kind: 'views-alike',
+          reason: 'why',
+          agreed: '  ' + AGREED_PLACEHOLDER + '  ',
+        },
+      ],
+    }),
+  ).toThrow(/accept\[0\] needs an "agreed"/);
+  expect(() =>
+    parseDesignConfig({
+      accept: [
+        { kind: 'long-heading', reason: ' ' + REASON_PLACEHOLDER + ' ' },
+      ],
+    }),
+  ).toThrow(/accept\[0\] needs a "reason"/);
+});
+
+it('refuses an agreed that repeats the reason, both compared trimmed', () => {
+  expect(() =>
+    parseDesignConfig({
+      accept: [
+        { kind: 'views-alike', reason: 'the review', agreed: ' the review ' },
+      ],
+    }),
+  ).toThrow(
+    '.udixio/design.json: accept[0] "agreed" repeats the reason: write what the user said, and when',
+  );
+});
+
+it('names agreed among the fields of a malformed accept list', () => {
+  expect(() => parseDesignConfig({ accept: 'views-alike' })).toThrow(
+    '"reason", "agreed" } entries',
+  );
+});
+
+it('builds the kinds only the user accepts from the constants of their findings', () => {
+  expect(USER_AGREED_KINDS).toEqual([VIEWS_ALIKE_KIND, FIRST_SCREEN_VIEW_KIND]);
 });

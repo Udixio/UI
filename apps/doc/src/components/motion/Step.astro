@@ -1,11 +1,11 @@
 ---
 /**
- * One step of `Steps`: its number, the state the element is in (a value the runtime writes, such as `entering`), and what
+ * One step of `Steps`: its number, the state the element is in (a value the runtime writes, such as `enter`), and what
  * happens, in a sentence or two.
  */
 type Props = {
   /**
-   * The state of the element during this step, shown as code: `entering`, `present`, `exiting`. A `state` slot replaces
+   * The state of the element during this step, shown as code: `enter`, `rest`, `exit`. A `state` slot replaces
    * it where it differs by framework (`ForFramework as="span"`). Without either, the step shows no state.
    */
   state?: string;

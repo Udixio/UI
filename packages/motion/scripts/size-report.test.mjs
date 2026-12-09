@@ -26,7 +26,7 @@ test('size-report.json measures every line of .size-limit.mjs, and the motion pa
   }
 });
 
-test('the report holds the seven scenarios of each bundler and the plain page', () => {
+test('the report holds the six scenarios of each bundler and the plain page', () => {
   assert.deepEqual(Object.keys(committed.treeShaking), BUNDLERS);
   for (const [bundler, scenarios] of Object.entries(committed.treeShaking)) {
     assert.deepEqual(Object.keys(scenarios), MEASURED, bundler);

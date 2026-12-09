@@ -107,7 +107,6 @@
     }
   ],
   "pending": {
-    "apps/doc/src/components/ApiName.astro": ["old-api"],
     "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
     "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
     "apps/doc/src/components/motion/step5-figures.ts": ["old-preset"],

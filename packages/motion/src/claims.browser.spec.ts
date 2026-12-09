@@ -7,6 +7,7 @@ import {
   settleClaims,
   type ClaimRegistry,
   type ClaimSource,
+  channelsOfProperty,
 } from './claims.js';
 import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import {
@@ -24,8 +25,7 @@ import {
   curveOracle,
   expectFollows,
 } from './test-utils/oracle.js';
-import { claimExternally } from './claim-bridge.js';
-import type { MotionHandle } from './contract.js';
+import type { MotionElement, MotionHandle } from './contract.js';
 import { setStateTween, type StateTween } from './player.js';
 import { springStateTween } from './state-tween.js';
 import { springVelocity } from './spring.js';
@@ -33,6 +33,19 @@ import type { SpringRef } from './motion-spec.js';
 import { springParams } from './tokens.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
+
+/** An external claim on the element's properties, made as the registry makes it: `claimsOf(element).external`. */
+function claimExternally(
+  element: MotionElement,
+  source: ClaimSource,
+  properties: Iterable<string>,
+  animations?: () => readonly Animation[],
+): () => void {
+  const channels = [...properties].flatMap((property) =>
+    channelsOfProperty(property),
+  );
+  return claimsOf(element).external(source, channels, animations);
+}
 
 /** The length of a frame, which sizes the sampling of a test; the reads themselves follow requestAnimationFrame. */
 const FRAME_MS = 16;

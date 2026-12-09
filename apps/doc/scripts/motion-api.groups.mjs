@@ -81,7 +81,7 @@ export const GROUPS = [
     id: 'attach',
     title: 'Attach',
     intro:
-      'Bind a defined motion to an element: from HTML with connectMotion, or in code with motion().',
+      'Bind a defined motion to an element: from HTML with connectMotion, or in code with attach().',
     adapters: [
       'react-Motion',
       'react-Presence',
@@ -96,14 +96,6 @@ export const GROUPS = [
         symbols: {
           connectMotion: 'getting-started',
           ConnectOptions: 'getting-started',
-          motion: 'presence',
-          motionWhenDefined: 'presence',
-          motionsWhenDefined: 'presence',
-          getMotion: 'emphasis',
-          getMotions: 'presence',
-          playListed: 'choosing-an-api',
-          listedTarget: 'choosing-an-api',
-          orderMotions: 'choosing-an-api',
           motionBox: 'choosing-an-api',
           hasNoBox: 'choosing-an-api',
           MOTION_BOX: 'choosing-an-api',
@@ -111,10 +103,7 @@ export const GROUPS = [
           reserveMotion: 'how-it-works',
           presenceMarkTaking: 'presence',
           PresenceMarkTaking: 'presence',
-          BindOptions: 'presence',
           MotionSource: 'presence',
-          MotionBinding: 'presence',
-          DeferredMotion: 'presence',
           MotionElement: 'presence',
           setPresentByHidden: 'presence',
           releaseHiddenHold: 'presence',
@@ -173,7 +162,6 @@ export const GROUPS = [
           BUILT_IN_OPTIONS: null,
           DEFINED_TRIGGER_FACTS: null,
           STARTING_TRIGGERS: null,
-          LEGACY_ATTRIBUTES: null,
           RESERVED_TRIGGER_WORDS: null,
           RESERVED_TRIGGER_PREFIXES: null,
         },
@@ -209,19 +197,7 @@ export const GROUPS = [
           writePhase: null,
           holdInert: null,
           InertHold: null,
-          OLD_PRESENCE_MARKS: null,
-          PHASE_OF_OLD_MARK: null,
           restoreTargetOf: null,
-        },
-      },
-      {
-        title: 'Legacy claims (the old model, kept in the core)',
-        symbols: {
-          claimLegacy: null,
-          adoptLegacyClaims: null,
-          ClaimingVerb: null,
-          LegacyPlay: null,
-          LegacyClaimer: null,
         },
       },
       {
@@ -272,9 +248,6 @@ export const GROUPS = [
           compareClaims: null,
           HandBackAim: null,
           handBackAim: null,
-          claimExternally: null,
-          legacyClaimer: null,
-          LEVEL_OF_VERB: null,
           settleClaims: null,
         },
       },
@@ -903,17 +876,18 @@ export const HTML_GROUP = {
       value: 'boolean',
       description:
         'Setting it plays the exit: the element stays displayed and inert until the exit ends. Removing it plays the entry. An element inserted with it plays no entry.',
-      equivalent: ['api-MotionBinding'],
+      equivalent: ['api-attach'],
       need: 'presence',
     },
     {
       name: 'data-motion-state',
       kind: 'attribute',
-      on: 'an element with an emphasis',
-      value: 'any string',
-      description: 'Each change of its value replays the emphasis.',
-      equivalent: ['api-MotionBinding'],
-      need: 'emphasis',
+      on: 'an element with app states',
+      value: 'the name of its state',
+      description:
+        'Each change of its value plays the motion that its `data-motion-state-<name>` gives that state, on the same element.',
+      equivalent: ['api-attach'],
+      need: 'app-states',
     },
     {
       name: 'data-motion-restore-focus',
@@ -922,18 +896,8 @@ export const HTML_GROUP = {
       value: 'a CSS selector',
       description:
         'Where focus goes when an exit starts with focus inside the element (WCAG 2.4.3). The selector is looked up in the document when the exit starts; an invalid selector or a match inside the element gives no target.',
-      equivalent: ['api-BindOptions'],
+      equivalent: ['api-attach'],
       need: 'presence',
-    },
-    {
-      name: 'data-motion-paused',
-      kind: 'attribute',
-      on: 'an element with a loop',
-      value: 'boolean',
-      description:
-        'Pauses the loop while the attribute is present; removing it resumes the loop.',
-      equivalent: ['api-BindOptions'],
-      need: 'loop',
     },
     {
       name: 'data-motion-shared',
@@ -942,7 +906,7 @@ export const HTML_GROUP = {
       value: 'a key',
       description:
         'The shared identity: the element morphs from the place of another element that held the same key.',
-      equivalent: ['api-BindOptions', 'api-defineShared'],
+      equivalent: ['api-attach', 'api-defineShared'],
       need: 'shared-elements',
     },
     {
@@ -997,13 +961,13 @@ export const HTML_GROUP = {
       need: 'accessibility',
     },
     {
-      name: 'data-motion-presence',
+      name: 'data-motion-phase',
       kind: 'written',
       on: 'an element with a presence motion',
-      value: 'entering · present · exiting',
+      value: 'enter · rest · exit',
       description:
-        'Written by the runtime while the element enters, rests and leaves; authors do not set it. Style it with data-[motion-presence=exiting]:… variants.',
-      equivalent: ['api-MotionBinding'],
+        'Written by the runtime while the element enters, rests and leaves; authors do not set it. Style it with data-[motion-phase=exit]:… variants.',
+      equivalent: ['api-writePhase'],
       need: 'presence',
     },
     {
@@ -1080,8 +1044,8 @@ export const ESSENTIALS = {
   motion: [
     'defineMotion',
     'connectMotion',
-    'motion',
-    'getMotion',
+    'attach',
+    'getBinding',
     'fade',
     'rise',
     'grow',
@@ -1125,7 +1089,6 @@ export const ESSENTIALS = {
     'hidden',
     'data-motion-state',
     'data-motion-restore-focus',
-    'data-motion-paused',
     'data-motion-shared',
     'data-motion-scope',
     'data-motion-value',

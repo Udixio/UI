@@ -24,6 +24,7 @@ const animation = (
   firstSeen: 300,
   state: 'finished',
   live: true,
+  boxed: true,
   remaining: 0,
   timeline: 'document',
   changes: true,
@@ -31,6 +32,7 @@ const animation = (
   path: 'body > main > div:nth-child(1)',
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 

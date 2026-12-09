@@ -699,12 +699,12 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     expect(await until(() => near(scaleOf(el), 1.04) && idle(el))).toBe(true);
   });
 
-  it('P8: a legacy presence that exits, then enters, claims the hover remembered during its exit', async () => {
+  it('P8: a presence that exits, then enters, claims the hover remembered during its exit', async () => {
     const el = element();
     el.style.setProperty('--udx-motion-scale', '4');
     attached(attach(el, { hover: 'st-lift' }));
     expect(await bound(el, 'hover')).toBe(true);
-    el.setAttribute('data-motion-presence', 'exiting');
+    el.setAttribute('data-motion-phase', 'exit');
     el.dispatchEvent(
       new PointerEvent('pointerenter', {
         pointerType: 'mouse',
@@ -715,11 +715,11 @@ describe('the reduced path and the presence (spec §7.2, R1, R4, R5, P8, O1)', (
     expect(getBinding(el, 'hover')?.active).toBe(true);
     expect(getBinding(el, 'hover')?.handle).toBeNull();
     expect(scaleOf(el)).toBeCloseTo(1, 3);
-    el.setAttribute('data-motion-presence', 'entering');
+    el.setAttribute('data-motion-phase', 'enter');
     await Promise.resolve();
     expect(getBinding(el, 'hover')?.handle).not.toBeNull();
     expect(await until(() => near(scaleOf(el), 1.04) && idle(el))).toBe(true);
-    el.removeAttribute('data-motion-presence');
+    el.removeAttribute('data-motion-phase');
   });
 
   it('P8: the phase watch is gone once the state has claimed, and once it is unset', async () => {

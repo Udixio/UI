@@ -468,9 +468,9 @@ for (const name of browsers) {
         'defineMotion is not an essential',
       );
       assert.equal(
-        await page.locator('#advanced ~ div #api-listedTarget').count(),
+        await page.locator('#advanced ~ div #api-presenceMarkTaking').count(),
         1,
-        'listedTarget is not advanced',
+        'presenceMarkTaking is not advanced',
       );
       // A link of the index opens its entry and lands on it.
       await page
@@ -515,10 +515,10 @@ for (const name of browsers) {
       await page.getByText('Nothing matches “zzzq”').waitFor();
       // An anchor to an entry the filter hides clears the filter and opens the entry.
       await page.evaluate(() => {
-        location.hash = '#api-orderMotions';
+        location.hash = '#api-presenceMarkTaking';
       });
       await page.waitForFunction(
-        () => document.getElementById('api-orderMotions')?.open === true,
+        () => document.getElementById('api-presenceMarkTaking')?.open === true,
       );
       // The filter clears on the render after the entry opens.
       await page.waitForFunction(
@@ -546,7 +546,7 @@ for (const name of browsers) {
         .waitForFunction(
           () => {
             const top = document
-              .getElementById('api-orderMotions')
+              .getElementById('api-presenceMarkTaking')
               .getBoundingClientRect().top;
             return top >= -1 && top < 300;
           },
@@ -555,11 +555,11 @@ for (const name of browsers) {
         )
         .catch(() => {});
       const anchored = await page
-        .locator('#api-orderMotions')
+        .locator('#api-presenceMarkTaking')
         .evaluate((element) => element.getBoundingClientRect().top);
       assert.ok(
         anchored >= -1 && anchored < 300,
-        `#api-orderMotions is at ${anchored} px after its anchor`,
+        `#api-presenceMarkTaking is at ${anchored} px after its anchor`,
       );
       const documentWidth = await page.evaluate(
         () => document.documentElement.scrollWidth,
@@ -1745,7 +1745,11 @@ for (const name of browsers) {
         const spinner = page.locator(`${panel} .border-t-transparent`);
         const handle = await spinner.elementHandle();
         // Nothing is saving at first: the spinner is hidden, and holds still.
-        assert.equal(await spinner.isVisible(), false, `${framework}: the idle spinner is hidden`);
+        assert.equal(
+          await spinner.isVisible(),
+          false,
+          `${framework}: the idle spinner is hidden`,
+        );
         await page.waitForFunction(
           (element) => {
             const animations = element.getAnimations();
@@ -1769,7 +1773,11 @@ for (const name of browsers) {
           handle,
           { timeout: 5000 },
         );
-        assert.equal(await spinner.isVisible(), true, `${framework}: the spinner shows while Save runs`);
+        assert.equal(
+          await spinner.isVisible(),
+          true,
+          `${framework}: the spinner shows while Save runs`,
+        );
         // The save ends after two seconds: the spinner is hidden and holds still again.
         await page.waitForFunction(
           (element) =>
@@ -1779,7 +1787,11 @@ for (const name of browsers) {
           handle,
           { timeout: 6000 },
         );
-        assert.equal(await spinner.isVisible(), false, `${framework}: the spinner is hidden again`);
+        assert.equal(
+          await spinner.isVisible(),
+          false,
+          `${framework}: the spinner is hidden again`,
+        );
       }
       assert.deepEqual(await errors(), []);
     } finally {

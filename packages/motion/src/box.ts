@@ -14,7 +14,7 @@ import type { MotionElement } from './contract.js';
  */
 export function hasNoBox(element: Element, boxless = false): boolean {
   const declared = element.getAttribute('data-motion-box');
-  // An element with no box to give is not a delegation: it is where `motion()` stops, and binds nothing.
+  // An element with no box to give is not a delegation: it is where `attach()` stops, and binds nothing.
   if (declared === 'none') return false;
   if (boxless || declared === 'child') return true;
   // The style attribute first: reading `style` makes the element's style object, which most elements never need.
@@ -32,7 +32,7 @@ export function hasNoBox(element: Element, boxless = false): boolean {
  * `data-motion-box` is one vocabulary: on the element, `"child"` says "my box is a child"; on a child of an element with no
  * box, the attribute (empty, or any other value) says "this is the box". The marker is read only on a direct child of an element
  * with no box. `"none"` says "I have no box to give": a component whose surface is in a portal or the top layer. The walk
- * stops there, and `motion()` binds nothing on it (development points to the component's own `motion` prop).
+ * stops there, and `attach()` binds nothing on it (development points to the component's own `motion` prop).
  *
  * Production reads no computed style. Development checks two things, once per element: an element with no box and several
  * element children, none marked ("several children: mark the box with data-motion-box"), and an element that is
@@ -149,7 +149,7 @@ const reportedBoxes = new WeakSet<Element>();
  * The key of the static by which a component tells a wrapper that renders it what its box is, without the wrapper importing
  * it: `Tooltip[MOTION_BOX] = 'none'`, or a function of its props (`(props) => props.variant === 'modal' ? 'none' : undefined`).
  * `'none'` is the value of `data-motion-box`: React's `<Motion as={Tooltip}>` renders its wrapper with
- * `data-motion-box="none"`, so that `motion()` binds nothing there. It is `Symbol.for('udixio.motion.box')`, the same in every
+ * `data-motion-box="none"`, so that `attach()` binds nothing there. It is `Symbol.for('udixio.motion.box')`, the same in every
  * copy of the package.
  */
 export const MOTION_BOX = /* @__PURE__ */ Symbol.for('udixio.motion.box');

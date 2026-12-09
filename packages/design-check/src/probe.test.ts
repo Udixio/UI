@@ -446,6 +446,7 @@ describe('probe on a page whose product views are all panels of text', () => {
             {
               kind: 'views-alike',
               reason: 'The screen is a list of data cards.',
+              agreed: 'the user saw the page and agreed',
             },
           ],
         }),
@@ -457,7 +458,7 @@ describe('probe on a page whose product views are all panels of text', () => {
       );
       expect(code, io.err.join('\n')).toBe(EXIT_OK);
       expect(stdout).toContain(
-        'INFO accepted views-alike page: The screen is a list of data cards.',
+        'INFO accepted views-alike page: The screen is a list of data cards. (agreed: the user saw the page and agreed)',
       );
       expect(stdout).not.toMatch(/^WARN views-alike/m);
     },
@@ -2253,3 +2254,352 @@ const FIRST_SCREEN_ONLY_PAGE = `<!doctype html><html><head><style>
   .fade { width: 100px; height: 40px; background: #333; animation: fade 500ms linear both }
   @keyframes fade { from { opacity: 0 } to { opacity: 1 } }
 </style></head><body><section><div class="fade"></div></section></body></html>`;
+
+// Six pieces of a bar, each on a view timeline, in a stage that the case names. The stage clips with overflow hidden (the
+// browser takes it for the timeline's scroller, and it does not scroll with the page), clips with overflow clip (the page
+// is the scroller), or scrolls on its own (overflow auto, with content to scroll).
+const STAGE_PIECES = `<div class="product-piece"></div><div class="product-piece"></div><div class="product-piece"></div><div class="product-piece"></div><div class="product-piece"></div><div class="product-piece"></div>`;
+const STAGE_PAGE = (
+  stage: string,
+  content = '',
+) => `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .stage { height: 240px; background: #eee; ${stage} }
+  .product-piece { height: 8px; width: 300px; margin: 16px 0; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+</style></head><body>
+<section><div class="stage">${STAGE_PIECES}${content}</div></section>
+<section><p>Second</p></section>
+</body></html>`;
+// A bar on the document's own scroll timeline, which the window's scroll drives.
+const DOCUMENT_TIMELINE_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .progress { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: scroll(root block) }
+</style></head><body>
+<section><div class="progress"></div></section>
+<section><p>Second</p></section>
+</body></html>`;
+
+// Scroll-driven pieces the probe must not judge: a stage whose pieces are cancelled, one whose stage is removed, and one whose
+// piece is an animation on a box that is display: none. The control stage stays and clips: only its pieces are judged.
+const CANCEL_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1200px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .stage { height: 240px; margin: 0 0 24px; background: #eee; overflow: hidden }
+  .product-piece { height: 8px; width: 300px; margin: 16px 0; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+  .plain { height: 8px; width: 300px; margin: 16px 0; background: #333 }
+</style></head><body>
+<section>
+<div class="stage" id="cancelled">${STAGE_PIECES}</div>
+<div class="stage" id="removed">${STAGE_PIECES}</div>
+<div class="stage" id="hidden"><div class="plain"></div></div>
+<div class="stage" id="control">${STAGE_PIECES}</div>
+</section>
+<script>
+  setTimeout(() => {
+    for (const animation of document.getAnimations())
+      if (animation.effect?.target?.closest('#cancelled')) animation.cancel();
+    document.getElementById('removed').remove();
+    const stage = document.getElementById('hidden');
+    const plain = stage.querySelector('.plain');
+    plain.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { timeline: new ScrollTimeline({ source: stage, axis: 'block' }), fill: 'both' });
+    plain.style.display = 'none';
+  }, 1000);
+</script>
+</body></html>`;
+// Three pieces of a bar on a view timeline, in a rail that scrolls on its own (overflow-x auto) and whose content fits it.
+const RAIL_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .rail { width: 1000px; overflow-x: auto }
+  .product-piece { height: 8px; width: 200px; display: inline-block; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: view() }
+</style></head><body>
+<section><div class="rail"><div class="product-piece"></div><div class="product-piece"></div><div class="product-piece"></div></div></section>
+<section><p>Second</p></section>
+</body></html>`;
+// A bar on the document's own scroll timeline, in a page shorter than the window: the window has nothing to scroll.
+const SHORT_DOCUMENT_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .progress { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: scroll(root block) }
+</style></head><body>
+<section><div class="progress"></div></section>
+</body></html>`;
+// A bar that follows a stage through a named scroll timeline. The stage clips with overflow hidden only from 1 s on, and its
+// content overflows it: the progress is null until then, and a number after it, with no scroll of the window in between.
+const NULL_THEN_NUMBER_PAGE = `<!doctype html><html><head><style>
+  body { margin: 0; font: 16px sans-serif; background: #fff }
+  section { height: 1000px; box-sizing: border-box; padding: 24px }
+  @keyframes grow { from { transform: scaleX(0) } to { transform: scaleX(1) } }
+  .stage { height: 240px; background: #eee; scroll-timeline: --stage block }
+  .bar { height: 8px; width: 300px; background: #333; transform-origin: left; animation: grow linear both; animation-timeline: --stage }
+  .tall { height: 600px }
+</style></head><body>
+<section><div class="stage" id="stage"><div class="bar"></div><div class="tall"></div></div></section>
+<section><p>Second</p></section>
+<script>setTimeout(() => { document.getElementById('stage').style.overflow = 'hidden'; }, 1000);</script>
+</body></html>`;
+
+describe('probe --motion judges a scroll-driven animation by what it follows', () => {
+  it(
+    'fails a stage that clips with overflow hidden: its animations never advance, so a planned scrub is missing, not seen',
+    async () => {
+      const { code, stdout, io } = await probe(
+        STAGE_PAGE('overflow: hidden'),
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /\(width 1440, light, motion\)/,
+      );
+      expect(stdout).toMatch(
+        /^FAIL scrub-still section 1: 6 scroll-driven animations \(the first: grow auto on div\.product-piece\) follow div\.stage, which does not scroll: they never advance\. An ancestor that clips with overflow hidden or auto becomes the timeline's scroller; overflow: clip does not$/m,
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says scrub, none seen: 6 scroll-driven animations, none advanced while the page scrolled$/m,
+      );
+      expect(stdout).not.toMatch(/motion-planned-seen section 1/);
+      expect(code).toBe(EXIT_FINDINGS);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'fails a stage that clips with overflow hidden though its content is larger than it: a box that clips is not scrolled by the visitor',
+    async () => {
+      const { stdout, io } = await probe(
+        STAGE_PAGE('overflow: hidden', '<div style="height: 600px"></div>'),
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none' },
+      );
+      expect(stdout, io.err.join('\n')).toMatch(
+        /^FAIL scrub-still section 1: 6 scroll-driven animations \(the first: grow auto on div\.product-piece\) follow div\.stage, which does not scroll: they never advance\./m,
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says scrub, none seen: 6 scroll-driven animations, none advanced while the page scrolled$/m,
+      );
+      expect(stdout).not.toMatch(/motion-planned-seen section 1/);
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'reads the same stage in one section with --section: the finding is raised without a plan too',
+    async () => {
+      const { stdout } = await probe(STAGE_PAGE('overflow: hidden'), [
+        '--motion',
+        '--width',
+        '1440',
+        '--section',
+        '1',
+      ]);
+      expect(stdout).toMatch(
+        /^FAIL scrub-still section 1: 6 scroll-driven animations \(the first: grow auto on div\.product-piece\) follow div\.stage, which does not scroll: they never advance\./m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees the same pieces when their stage clips with overflow clip: the page is the scroller, and the scrub is seen with the scroll',
+    async () => {
+      const { stdout } = await probe(
+        STAGE_PAGE('overflow: clip'),
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none' },
+      );
+      expect(stdout).not.toMatch(/scrub-still/);
+      expect(stdout).not.toMatch(/motion-planned-missing section 1/);
+      expect(stdout).toMatch(
+        /^INFO motion-planned-seen section 1: the plan says scrub: seen on 6 elements, with the scroll$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not judge the pieces of a stage that scrolls on its own: no finding, a seen or a missing line, and a not-checked note',
+    async () => {
+      const { stdout } = await probe(
+        STAGE_PAGE('overflow: auto', '<div style="height: 600px"></div>'),
+        ['--motion', '--width', '1440', '--json'],
+        { 'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none' },
+      );
+      const findings = (
+        JSON.parse(stdout) as { findings: { kind: string; message: string }[] }
+      ).findings;
+      expect(findings.map((finding) => finding.kind)).not.toContain(
+        'scrub-still',
+      );
+      expect(
+        findings
+          .filter((finding) => finding.message.startsWith('section 1:'))
+          .map((finding) => finding.kind),
+      ).not.toContain('motion-planned-missing');
+      expect(findings.map((finding) => finding.kind)).not.toContain(
+        'motion-planned-seen',
+      );
+      expect(findings).toContainEqual({
+        level: 'INFO',
+        kind: 'scrub-not-checked',
+        message:
+          'section 1: the plan says scrub: 6 scroll-driven animations follow div.stage, which the probe does not scroll: not checked',
+      });
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    "sees a scrub on the document's own scroll timeline: it advances as the page scrolls",
+    async () => {
+      const { stdout } = await probe(
+        DOCUMENT_TIMELINE_PAGE,
+        ['--motion', '--width', '1440'],
+        { 'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none' },
+      );
+      expect(stdout).not.toMatch(/scrub-still/);
+      expect(stdout).toMatch(
+        /^INFO motion-planned-seen section 1: the plan says scrub: seen on 1 element, with the scroll$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+  it(
+    'sees no scrub that the page no longer shows: a cancelled or removed one, and one on a box that is display: none, raise no scrub-still',
+    async () => {
+      const { stdout } = await probe(CANCEL_PAGE, [
+        '--motion',
+        '--width',
+        '1440',
+      ]);
+      expect(stdout.match(/^FAIL scrub-still/gm)).toHaveLength(1);
+      expect(stdout).toMatch(
+        /^FAIL scrub-still section 1: 6 scroll-driven animations \(the first: grow auto on div\.product-piece\) follow div#control\.stage, which does not scroll: they never advance\./m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'sees no FAIL for a scroll-driven animation in a box that scrolls on its own, though its content fits: the planned scrub there is noted as not checked',
+    async () => {
+      const { stdout } = await probe(
+        RAIL_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the pieces grow.\nMotion 2: none',
+        },
+      );
+      expect(stdout).not.toMatch(/scrub-still/);
+      expect(stdout).not.toMatch(/motion-planned-missing section 1/);
+      expect(stdout).toMatch(
+        /^INFO scrub-not-checked section 1: the plan says scrub: 3 scroll-driven animations follow div\.rail, which the probe does not scroll: not checked$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not fail a scroll timeline of the document on a page shorter than the window: the page cannot scroll, so the scrub is noted as not checked',
+    async () => {
+      const { stdout } = await probe(
+        SHORT_DOCUMENT_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(stdout).not.toMatch(/scrub-still/);
+      expect(stdout).toMatch(
+        /^INFO scrub-not-checked section 1: the plan says scrub: 1 scroll-driven animation follows html, which the probe does not scroll: not checked$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'does not see a scrub whose progress goes from null to a number with no scroll: it did not advance, and the plan says it is missing',
+    async () => {
+      const { stdout } = await probe(
+        NULL_THEN_NUMBER_PAGE,
+        ['--motion', '--width', '1440'],
+        {
+          'plan.md': 'Motion 1: scrub: the bar grows.\nMotion 2: none',
+        },
+      );
+      expect(stdout).toMatch(
+        /^WARN motion-planned-missing section 1: the plan says scrub, none seen: 1 scroll-driven animation, none advanced while the page scrolled$/m,
+      );
+      expect(stdout).not.toMatch(/motion-planned-seen section 1/);
+      expect(stdout).toMatch(
+        /^FAIL scrub-still section 1: 1 scroll-driven animation \(grow auto on div\.bar\) follows div#stage\.stage, which does not scroll: it never advances\./m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+});
+
+describe('probe reads the largest view or picture of the first screen at a desktop width', () => {
+  const PARAGRAPH = 'A paragraph of the first screen. '.repeat(6);
+  // A first screen of text, with one small card at its foot: the card is its largest view.
+  const TEXT_FIRST_SCREEN =
+    '<!doctype html><html><head><style>' +
+    'body { margin: 0; font: 16px/24px sans-serif } ' +
+    '.card { box-sizing: border-box; width: 240px; padding: 12px; border: 1px solid #888; border-radius: 16px }' +
+    '</style></head><body><main>' +
+    '<section><h1>Our service</h1><p>' +
+    PARAGRAPH +
+    '</p>' +
+    '<div class="card"><h2>Plan</h2><p>One</p><p>Two</p><p>Three</p></div></section>' +
+    '<section><h2>Second</h2><p>Text.</p></section>' +
+    '</main></body></html>';
+
+  it(
+    'raises first-screen-view-small at a desktop width with a usual height, naming the card',
+    async () => {
+      const { stdout } = await probe(TEXT_FIRST_SCREEN, ['--width', '1440']);
+      expect(stdout).toMatch(
+        /^WARN first-screen-view-small first screen: the largest view or picture \(div\.card(, section \d+)?\) takes \d+% of it, under 15%$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'names the card under an aria-hidden band at a desktop width: the decoration is no picture of the first screen',
+    async () => {
+      const { stdout } = await probe(
+        TEXT_FIRST_SCREEN.replace(
+          '<main>',
+          '<main><div aria-hidden="true" style="height:320px"><svg width="100%" height="320" viewBox="0 0 10 10" preserveAspectRatio="none"><rect width="10" height="10" fill="#dde"/></svg></div>',
+        ),
+        ['--width', '1440'],
+      );
+      expect(stdout).toMatch(
+        /^WARN first-screen-view-small first screen: the largest view or picture \(div\.card, section 1\) takes \d+% of it, under 15%$/m,
+      );
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'raises no first-screen-view-small for a --section, nor at a phone width',
+    async () => {
+      const section = await probe(TEXT_FIRST_SCREEN, [
+        '--width',
+        '1440',
+        '--section',
+        '1',
+      ]);
+      expect(section.stdout).not.toMatch(/first-screen-view-small/);
+      const phone = await probe(TEXT_FIRST_SCREEN, ['--width', '390']);
+      expect(phone.stdout).not.toMatch(/first-screen-view-small/);
+    },
+    TIMEOUT_MS,
+  );
+});

@@ -25,7 +25,7 @@ export const sourceName = (owner: ClaimRecord | undefined): string =>
 
 /**
  * In development, lists the registry's animation on a property as running, so that a claim which animates the same property is
- * reported. A manual play is listed with the mark `manual`: the component's own motion, which a motion bound by `motion()` is not.
+ * reported. A manual play is listed with the mark `manual`: the component's own motion, which a motion bound by `attach()` is not.
  * @param element - The element.
  * @param property - The property the animation writes.
  * @param source - The name the listing gives its source.

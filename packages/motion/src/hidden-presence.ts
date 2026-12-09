@@ -5,7 +5,7 @@ import { isHtmlElement } from './svg-fields.js';
 /** The inline display held during an exit, with the author's inline value it replaces. */
 type Hold = { value: string; priority: string };
 
-/** What takes the presence: a binding of `motion()`, a motion of `motionWhenDefined()`. */
+/** What takes the presence: the presence bindings of the legacy presence motions. */
 export interface PresenceTaker {
   setPresent(present: boolean): Promise<'finished' | 'cancelled'>;
 }
@@ -97,8 +97,8 @@ export function isHiddenDisplayHeld(target: MotionElement): boolean {
  * it with `present: false`, and no exit plays.
  * @param target - The element.
  * @param present - True to show it, false to hide it.
- * @param motions - The motions that take the presence: the presence bindings of `motion()`, or the motions of
- *   `motionWhenDefined()`, which pass it to a presence motion and resolve at once otherwise.
+ * @param motions - The bindings that take the presence: the presence bindings of the legacy presence motions,
+ *   which pass it to a presence motion and resolve at once otherwise.
  * @returns `'finished'` once every entry or exit has finished, else `'cancelled'`.
  */
 export function setPresentByHidden(

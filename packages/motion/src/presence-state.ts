@@ -1,47 +1,30 @@
+import { declaredBox } from './box.js';
+import type { MotionElement } from './contract.js';
+import {
+  isVerbless,
+  kindOf,
+  resolveMotion,
+  type MotionRef,
+  type MotionSource,
+} from './define-motion.js';
 import { moveFocusTo } from './focus.js';
+import { bindings, takenKinds } from './kind-bindings.js';
 
 /** The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence. */
 export type PresencePhase = 'enter' | 'rest' | 'exit';
 
-/** The values of the old presence mark in `data-motion-presence`: a legacy presence writes them, and none of them names a trigger. */
-export type OldPresenceMark = 'entering' | 'present' | 'exiting';
-
 /**
- * The phase that each old presence mark stands for: the one table of both reads and writes. A legacy presence writes the mark and the
- * phase together, so that one reader serves both models (spec §3.6).
- */
-export const PHASE_OF_OLD_MARK: Readonly<
-  Record<OldPresenceMark, PresencePhase>
-> = {
-  entering: 'enter',
-  present: 'rest',
-  exiting: 'exit',
-};
-
-/** The values of the old presence mark, as keys of `PHASE_OF_OLD_MARK`. */
-export const OLD_PRESENCE_MARKS: ReadonlySet<string> = /* @__PURE__ */ new Set(
-  /* @__PURE__ */ Object.keys(PHASE_OF_OLD_MARK),
-);
-
-/** Whether a value of `data-motion-presence` is one of the old marks. */
-function isOldMark(value: string | null): value is OldPresenceMark {
-  return value !== null && OLD_PRESENCE_MARKS.has(value);
-}
-
-/**
- * The phase of an element in a presence: `data-motion-phase` when it holds a phase, else the old mark
- * `data-motion-presence` (`entering`, `present`, `exiting`). Undefined for an element in no presence.
- * @param element - The element that may carry the mark.
+ * The phase of an element in a presence: `data-motion-phase` when it holds one. Undefined for an element in no presence.
+ * @param element - The element that may carry the phase.
  */
 export function presencePhaseOf(element: Element): PresencePhase | undefined {
   const phase = element.getAttribute('data-motion-phase');
   if (phase === 'enter' || phase === 'rest' || phase === 'exit') return phase;
-  const mark = element.getAttribute('data-motion-presence');
-  return isOldMark(mark) ? PHASE_OF_OLD_MARK[mark] : undefined;
+  return undefined;
 }
 
 /**
- * Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`. The old mark is left as it is.
+ * Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`.
  * @param element - The element in the presence.
  * @param phase - The phase to write, or `null` to remove it.
  */
@@ -156,4 +139,54 @@ export function holdAbsent(
       writePhase(element, null);
     },
   };
+}
+
+/** What a list of motions bound on an element does with the rest phase that a server render marks on it (`data-motion-phase="rest"`). */
+export type PresenceMarkTaking = 'takes' | 'none' | 'waiting';
+
+function isRef(source: MotionSource): source is MotionRef {
+  return typeof source === 'object' && 'name' in source && 'spec' in source;
+}
+
+/**
+ * Whether a presence of a list of motions bound on `host` takes its rest phase. A server render marks a present element with
+ * `data-motion-phase="rest"` so that its presence binds settled in the browser: the presence reads the phase, and owns it from then
+ * on. A phase that no presence takes would stay on the element for good, and say that it holds a presence.
+ *
+ * - `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host has
+ *   no box to give (`data-motion-box="none"`), a component reserves the presence on the host's box (`reserveMotion`), or a trigger of
+ *   an attachment takes the kind (spec §5.1).
+ * - `'takes'`: a defined motion of the list is a presence, and nothing refuses it.
+ * - `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined.
+ *
+ * The box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are
+ * made in the browser: on the server neither is known, so a presence that a component will reserve reads `'takes'` there, and `'none'`
+ * in the browser once it is reserved.
+ * @param host - The element the list is bound to: the element that carries the phase.
+ * @param sources - The motions of the list, in order.
+ * @param options - The `boxless` option of the binding.
+ * @returns What the list does with the rest phase.
+ */
+export function presenceMarkTaking(
+  host: MotionElement,
+  sources: readonly MotionSource[],
+  options: { readonly boxless?: boolean } = {},
+): PresenceMarkTaking {
+  const box = declaredBox(host, options.boxless);
+  if (box.getAttribute('data-motion-box') === 'none') return 'none';
+  if (bindings.get(box)?.get('presence')?.owner !== undefined) return 'none';
+  if (takenKinds.get(host)?.has('presence')) return 'none';
+  let waiting = false;
+  for (const source of sources) {
+    const spec =
+      typeof source === 'string'
+        ? resolveMotion(source)?.spec
+        : isRef(source)
+          ? source.spec
+          : source;
+    if (spec === undefined) waiting = true;
+    else if (!isVerbless(spec) && kindOf(spec.verb) === 'presence')
+      return 'takes';
+  }
+  return waiting ? 'waiting' : 'none';
 }

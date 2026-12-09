@@ -2,7 +2,7 @@
 // drawing or a chart. A page of one repeated form is what a reviewer names, and the finding is a WARN like the others: a
 // project may accept it (an application screen made of data cards is a legitimate case).
 import type { ViewReading } from './composition-checks';
-import { createFinding, type Finding } from './finding';
+import { createFinding, type Finding, VIEWS_ALIKE_KIND } from './finding';
 
 // A page with fewer views than this is not judged: a few cards are not a repeated form.
 export const VIEWS_ALIKE_MIN_COUNT = 4;
@@ -30,7 +30,7 @@ export function viewsAlikeFinding(
   const verb = pictures > 1 ? 'hold' : 'holds';
   return createFinding(
     'WARN',
-    'views-alike',
+    VIEWS_ALIKE_KIND,
     'page',
     panels.length +
       ' of the ' +

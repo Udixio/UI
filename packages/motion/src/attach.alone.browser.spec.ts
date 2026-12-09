@@ -87,8 +87,7 @@ describe('attach alone', () => {
     expect(attachment.binding('constructor')).toBeDefined();
   });
 
-  it('T6: a loop attached before the drivers entry binds and takes its kind once the entry is imported', async () => {
-    const { takenKinds } = await import('./kind-bindings.js');
+  it('T6: a loop attached before the drivers entry binds once the entry is imported', async () => {
     const el = element();
     const attachment = attach(el, {
       loop: {
@@ -98,10 +97,8 @@ describe('attach alone', () => {
     });
     made.push(attachment);
     expect(attachment.binding('loop')).toBeUndefined();
-    expect(takenKinds.get(el)?.get('loop')).toBeUndefined();
     await import('./driver-entry.js');
     expect(attachment.binding('loop')).toBeDefined();
-    expect(takenKinds.get(el)?.get('loop')?.owner).toBe(attachment);
   });
 
   it('a listener that attaches and defines while it is told leaves every waiting trigger bound', async () => {
@@ -131,20 +128,33 @@ describe('attach alone', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  it('an attachment detached while it waits binds nothing when its motion lands', async () => {
+  it('an attachment detached while it waits binds nothing when its motion lands: a reserved kind reports once, for the attachment that stays', async () => {
     const { defineMotion } = await import('./define-motion.js');
+    const { reserveMotion } = await import('./slots.js');
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    const el = element();
-    const attachment = attach(el, {
-      change: { motion: 'alone-gone', watch: 0 },
+    const goneEl = element();
+    const liveEl = element();
+    // A reserved kind refuses the change that animates it, once the motion lands: that refusal is the report a binding made after the detach would make.
+    stops.push(reserveMotion(goneEl, 'emphasis', 'Snackbar'));
+    stops.push(reserveMotion(liveEl, 'emphasis', 'Snackbar'));
+    const gone = attach(goneEl, {
+      change: { motion: 'alone-refused', watch: 0 },
     });
-    made.push(attachment);
-    attachment.detach();
-    defineMotion('alone-gone', { keyframes: { scale: 1.1 } });
-    expect(attachment.binding('change')).toBeUndefined();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(error).not.toHaveBeenCalled();
+    const live = attach(liveEl, {
+      change: { motion: 'alone-refused', watch: 0 },
+    });
+    made.push(gone, live);
+    gone.detach();
+    // A definition the validator accepts: it lands, and the change that waits for it is refused where its kind is reserved.
+    defineMotion('alone-refused', { keyframes: { scale: 1.1 } });
+    expect(gone.binding('change')).toBeUndefined();
+    expect(live.binding('change')).toBeUndefined();
+    expect(goneEl.getAnimations()).toHaveLength(0);
+    expect(liveEl.getAnimations()).toHaveLength(0);
+    // The attachment that stays is refused once, with the report that names its owner: a detached one makes none.
+    expect(error).toHaveBeenCalledTimes(1);
+    expect(String(error.mock.calls[0]?.[0])).toContain('Snackbar');
   });
 });

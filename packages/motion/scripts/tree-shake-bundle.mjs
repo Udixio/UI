@@ -56,7 +56,6 @@ export const SCENARIOS = {
   isMotionDevelopment: named('isMotionDevelopment'),
   defineMotion: named('defineMotion'),
   attach: named('attach'),
-  motion: named('motion'),
   connectMotion: named('connectMotion'),
   presets: `import '${PACKAGE}/presets';\n`,
 };
@@ -68,14 +67,13 @@ export const RULING_23_FLOOR = [
   'definition-store',
 ];
 
-/** The scenarios of the report (M1): the seven of the research. */
+/** The scenarios of the report (M1): the seven of the research but `motion`, an export step 5c removed (Task 25). */
 export const MEASURED = [
   'bare',
   'RUNTIME_KEY',
   'resolveCurve',
   'defineMotion',
   'attach',
-  'motion',
   'connectMotion',
 ];
 

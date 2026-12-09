@@ -31,6 +31,7 @@ const loop = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   firstSeen: 100,
   state: 'running',
   live: true,
+  boxed: true,
   remaining: null,
   timeline: 'document',
   changes: true,
@@ -38,6 +39,7 @@ const loop = (overrides: Partial<AnimationEntry> = {}): AnimationEntry => ({
   path: RIBBONS,
   inView: [],
   offscreen: [],
+  scrub: null,
   ...overrides,
 });
 const report = (

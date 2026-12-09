@@ -408,7 +408,7 @@ function canonicalChecked(spec: unknown, name?: string): Readonly<MotionSpec> {
  * existing reference; a different spec throws. The spec is validated in every build: an invalid one throws, naming the motion, and registers nothing.
  * @param name - A kebab-case name, unique on the page.
  * @param spec - The verb, the keyframes and the options of the motion.
- * @returns The reference of the definition, to pass to `motion()` or an adapter.
+ * @returns The reference of the definition, to pass to `attach()` or an adapter.
  */
 export function defineMotion<N extends string>(
   name: N,

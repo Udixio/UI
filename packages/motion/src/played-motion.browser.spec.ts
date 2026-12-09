@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { attach, type Attachment } from './attach.js';
-import { motion, type MotionBinding } from './bind.js';
 import { claimsOf } from './claims.js';
 import { defineMotion } from './define-motion.js';
 import './driver-entry.js';
@@ -20,17 +19,6 @@ defineMotion('pl-rise', {
 defineMotion('pl-fade', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('pl-lift', { keyframes: { scale: 1.04 } });
 defineMotion('pl-slide', { keyframes: [{ x: 0 }, { x: 40 }] });
-defineMotion('pl-legacy-rise', {
-  verb: 'appear',
-  keyframes: [
-    { opacity: 0, y: 24 },
-    { opacity: 1, y: 0 },
-  ],
-});
-defineMotion('pl-legacy-fade', {
-  verb: 'appear',
-  keyframes: [{ opacity: 0 }, { opacity: 1 }],
-});
 defineTrigger('pl-ping', {
   contract: 'state',
   watch(element, set) {
@@ -60,7 +48,6 @@ let root: HTMLElement;
 const styles: HTMLStyleElement[] = [];
 let viewport: { width: number; height: number };
 const made: Attachment[] = [];
-const bindings: MotionBinding[] = [];
 
 /** The next animation frame. */
 const nextFrame = () =>
@@ -159,26 +146,6 @@ function detach(attachment: Attachment, el: HTMLElement): void {
   expect(el.getAnimations()).toHaveLength(0);
 }
 
-/** The fields the animations on an element write, sorted, as the legacy bindings are checked. */
-function animatedFields(el: HTMLElement): string[] {
-  const controls = new Set(['offset', 'computedOffset', 'easing', 'composite']);
-  return [
-    ...new Set(
-      el
-        .getAnimations()
-        .flatMap((animation) =>
-          animation.effect instanceof KeyframeEffect
-            ? animation.effect
-                .getKeyframes()
-                .flatMap((frame) =>
-                  Object.keys(frame).filter((key) => !controls.has(key)),
-                )
-            : [],
-        ),
-    ),
-  ].sort();
-}
-
 /** The development reports that name a text, as the console received them. */
 function reportsAbout(
   spy: { mock: { calls: unknown[][] } },
@@ -198,7 +165,6 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (const attachment of made.splice(0)) attachment.detach();
-  for (const binding of bindings.splice(0)) binding.destroy();
   // Once the attachments are detached, no animation is left on the elements of the test, whatever the test did.
   expect(
     [root, ...root.querySelectorAll('*')].flatMap((el) => el.getAnimations()),
@@ -623,22 +589,6 @@ it('a change reads --udx-motion-change: the motion it names plays in place of th
   expect(claimed(el)).toEqual([]);
   expect(el.getAnimations()).toHaveLength(0);
   detach(att, el);
-});
-
-it('a legacy binding still reads --udx-motion', async () => {
-  const el = element();
-  el.style.setProperty('--udx-motion', 'pl-legacy-fade');
-  const binding = motion(el, 'pl-legacy-rise', {
-    present: false,
-    development: true,
-  });
-  bindings.push(binding);
-  const entering = binding.setPresent(true);
-  expect(animatedFields(el)).toEqual(['opacity']);
-  expect(await entering).toBe('finished');
-  binding.destroy();
-  bindings.splice(bindings.indexOf(binding), 1);
-  expect(el.getAnimations()).toHaveLength(0);
 });
 
 defineMotion('pl-sink', {
