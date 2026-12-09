@@ -54,9 +54,9 @@ Start at `choosing-an-api` when two parts of the library answer one need, and at
 
 ## What cannot be built today
 
-A section that stays pinned while its content changes with the scroll (a scrub reads its own element's crossing, a scroll value the whole window); words that light up as the page scrolls (`split` is an option of an appear, a disappear or a reveal, never of a scrub); a colour, a background colour, a clip or a blur as a motion field, and every option the manifest lists as deferred.
+Words that light up as the page scrolls (`split` is an option of an appear, a disappear or a reveal, never of a scrub); a colour, a background colour, a clip or a blur as a motion field, and every option the manifest lists as deferred. A scene that stays in place while the scroll plays it can be built: a wrapper taller than the screen, a `position: sticky` stage inside it, and scrubs with `track: 'container'` on the page over the wrapper's extra height, as a pair of offsets in px.
 
-When the plan or the user asks for one: tell the user in plain words, build the closest documented version (pinned: a reveal per step; words: a split reveal; colour: `animateStyle`, which takes any CSS property, between the theme's tokens), and write a proposal.
+When the plan or the user asks for one: tell the user in plain words, build the closest documented version (words: a split reveal; colour: `animateStyle`, which takes any CSS property, between the theme's tokens), and write a proposal.
 
 ## Judge what a browser recorded
 
