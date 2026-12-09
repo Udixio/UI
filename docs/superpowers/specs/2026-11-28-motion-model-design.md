@@ -330,6 +330,8 @@ one when the motion alternates over an even number of iterations, the last one o
 away from rest" report (§3.5) read the same frame, through one function, `endFrameOf`, so that the three cannot
 disagree.
 
+Amended 2026-12-09 (step 5c, Task 26, ruling R1): under the policy a reduced `fade` is not scaled and has no delay: it lasts what `spring.default.effects` gives, whatever `--udx-motion-scale` is, the 0 that `motion.css` sets under the policy included. `--udx-motion: none` is read before the policy. A scale of 0 with the policy off makes `fade` `end`, as the row says; §3.1.2's "at 0 there is no motion" is that case.
+
 The default of each trigger is in §3.3. Every form can be asked under every trigger, and `fade` is defined for each
 contract: under an event or a presence, as above; under a state, the opacity of the frame animates and every other
 property of the frame is set at once, in both directions; under a driver there is nothing to fade, and `fade` is `none`.

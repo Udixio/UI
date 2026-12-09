@@ -295,7 +295,7 @@ const TABLES = [
   <p>
     A motion multiplies its durations and its delays by the scale, and never the distances of its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>. A layout
     flight keeps its real geometry, and a gesture keeps its own release. A scale of 0 is the reduced form: a motion shows its reduced frame at once,
-    chosen by each trigger, and a scroll motion starts nothing. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+    chosen by each trigger (a <code>fade</code> shows its end frame), and a scroll motion starts nothing. The reduced policy is the exception for a fade, which keeps its duration. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
   </p>
 
   <h2 id="values">The values and their CSS variables</h2>

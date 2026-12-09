@@ -28,3 +28,9 @@ Each built-in trigger has a default, which its `reduced` option overrides. `BUIL
 | `layout`                    | event, apart | `none`       |
 
 A defined trigger takes the default of its contract: `none` for an event, `end` for a state and `none` for a driver (`DEFINED_TRIGGER_FACTS`).
+
+## The fade under the policy
+
+Under the reduced policy (`<html data-motion-policy="reduce">`, or the system's request for it), a `fade` is not scaled and has no delay: it lasts the duration of `spring.default.effects`, whatever `--udx-motion-scale` computes to. The `0` that `motion.css` sets under the policy does not reach it, so an entry and an exit keep their change of opacity.
+
+Two other causes make `fade` `end`, which shows the end frame at once and animates nothing. `--udx-motion: none` on the element or on an ancestor is read first, under the policy too. An author's scale of 0, with the policy off, is the other. To have no animation under the policy, a motion sets `reduced: 'end'`, or its element sets `--udx-motion: none`.
