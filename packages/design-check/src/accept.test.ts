@@ -194,3 +194,54 @@ describe('acceptingEntryOf', () => {
     ).toBeUndefined();
   });
 });
+
+describe('the kinds only the user accepts: views-alike and first-screen-view-small', () => {
+  it('asks in the entry for what the user said, as "agreed", after the reason', () => {
+    expect(acceptEntryText('views-alike')).toBe(
+      '{ "kind": "views-alike", "reason": "<reason>", "agreed": "<what the user said, and when>" }',
+    );
+  });
+
+  it('says in the hint line that only the user accepts the finding, after the page is shown to them', () => {
+    expect(acceptHintLine('first-screen-view-small')).toBe(
+      'accept: only the user accepts this one: show them the page, then add { "kind": "first-screen-view-small", "reason": "<reason>", "agreed": "<what the user said, and when>" } to the "accept" list of .udixio/design.json',
+    );
+  });
+
+  it('prints the agreement in brackets after the reason, for an entry of any kind, and nothing for an entry without one', () => {
+    const agreed: AcceptEntry[] = [
+      {
+        kind: 'views-alike',
+        reason: 'a list of data cards',
+        agreed: 'yes, in the review',
+      },
+      {
+        kind: 'long-heading',
+        reason: 'titles run long',
+        agreed: 'yes, on the call',
+      },
+    ];
+    expect(
+      lines(
+        applyAccepted(
+          [
+            warn('views-alike', 'page', '5 of the 5 views'),
+            warn('long-heading', '"A" (section 1)'),
+          ],
+          agreed,
+        ),
+      ),
+    ).toEqual([
+      'INFO accepted views-alike page: a list of data cards (agreed: yes, in the review)',
+      'INFO accepted long-heading "A" (section 1): titles run long (agreed: yes, on the call)',
+    ]);
+    expect(
+      lines(
+        applyAccepted(
+          [warn('long-heading', '"A" (section 1)')],
+          [{ kind: 'long-heading', reason: 'titles run long' }],
+        ),
+      ),
+    ).toEqual(['INFO accepted long-heading "A" (section 1): titles run long']);
+  });
+});

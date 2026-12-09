@@ -210,3 +210,31 @@ describe('summarize: the budget', () => {
     );
   });
 });
+
+describe('summarize: the agreement an accept entry carries', () => {
+  it('prints the agreement of an entry the user agrees to, after its reason', () => {
+    const accept: AcceptEntry[] = [
+      {
+        kind: 'views-alike',
+        reason: 'a list of data cards',
+        agreed: 'yes, in the review',
+      },
+    ];
+    const found = applyAccepted(
+      [
+        createFinding(
+          'WARN',
+          'views-alike',
+          'page',
+          '5 of the 5 views are panels of text',
+        ),
+      ],
+      accept,
+    );
+    expect(
+      gate([{ name: 'probe every width light', stderr: [], findings: found }]),
+    ).toContain(
+      'accepted views-alike: 1 finding: a list of data cards (agreed: yes, in the review)',
+    );
+  });
+});

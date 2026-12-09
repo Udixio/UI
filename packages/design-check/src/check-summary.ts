@@ -6,7 +6,12 @@
 // When everything does not fit in the budget, the FAIL lines are kept before the WARN lines, and both before the accepted
 // and silenced lines; the result always stays. One line, just before the result, counts what was left out.
 // The whole output of the stages is in the log, which the summary names.
-import { ACCEPTED_KIND, acceptingEntryOf, placeOf } from './accept';
+import {
+  ACCEPTED_KIND,
+  acceptingEntryOf,
+  agreedSuffix,
+  placeOf,
+} from './accept';
 import type { AcceptEntry } from './design-config';
 import { formatFinding, type Finding } from './finding';
 import { findingBlocks, trailerLines } from './finding-docs';
@@ -64,7 +69,8 @@ function acceptedLine(entry: AcceptEntry, count: number): string {
     ': ' +
     plural(count, 'finding') +
     ': ' +
-    entry.reason
+    entry.reason +
+    agreedSuffix(entry)
   );
 }
 

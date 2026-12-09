@@ -10,6 +10,18 @@ export const PORT_PLACEHOLDER = '{port}';
 /** The placeholder a printed accept entry carries as its reason: the project writes its own, and it is refused as it is. */
 export const REASON_PLACEHOLDER = '<reason>';
 
+/** The placeholder a printed accept entry carries as its agreed words: only the user gives them, and the reader refuses it. */
+export const AGREED_PLACEHOLDER = '<what the user said, and when>';
+
+/**
+ * The kinds only the user accepts: a WARN of one of them is a judgement on what the visitor sees of the whole page, which
+ * the agent must not accept itself. An accept entry of one of them must carry "agreed" (see AcceptEntry).
+ */
+export const USER_AGREED_KINDS: readonly string[] = [
+  'views-alike',
+  'first-screen-view-small',
+];
+
 /**
  * A finding the project accepts: a WARN of this kind, in a place that holds where (every place when there is none),
  * is printed as an INFO "accepted" line with the reason. A FAIL is never accepted.
@@ -18,6 +30,8 @@ export interface AcceptEntry {
   readonly kind: string;
   readonly where?: string;
   readonly reason: string;
+  /** What the user said, and when (a non-empty string): only the user gives it. A kind in USER_AGREED_KINDS must carry it. */
+  readonly agreed?: string;
 }
 
 /**
@@ -38,7 +52,7 @@ export interface DesignConfig {
   readonly accept?: readonly AcceptEntry[];
 }
 
-const ACCEPT_FIELDS: readonly string[] = ['kind', 'where', 'reason'];
+const ACCEPT_FIELDS: readonly string[] = ['kind', 'where', 'reason', 'agreed'];
 
 const STRING_FIELDS = ['url', 'command', 'docsUrl'] as const;
 // The fields that are URLs: each must be an http or https one.
@@ -74,8 +88,9 @@ function stringField(
 }
 
 /**
- * Checks the accept list: a list of objects that hold a kind, a reason and, optionally, a place. An entry without a
- * reason is refused, and so is a field it does not know: a misspelt "where" would silently widen the entry.
+ * Checks the accept list: a list of objects that hold a kind, a reason and, optionally, a place and the user's agreement
+ * ("agreed"). An entry without a reason is refused, and so is a field it does not know: a misspelt "where" would silently
+ * widen the entry. A kind only the user accepts must carry its agreement (see USER_AGREED_KINDS).
  */
 function acceptEntries(value: unknown): AcceptEntry[] {
   if (!Array.isArray(value))
@@ -108,10 +123,30 @@ function acceptEntries(value: unknown): AcceptEntry[] {
       (typeof record.where !== 'string' || record.where === '')
     )
       throw new Error(name + ' "where" must be a non-empty string');
+    const { agreed } = record;
+    if (
+      agreed !== undefined &&
+      (typeof agreed !== 'string' || agreed.trim() === '')
+    )
+      throw new Error(name + ' "agreed" must be a non-empty string');
+    if (agreed === AGREED_PLACEHOLDER)
+      throw new Error(
+        name +
+          ' needs an "agreed": write what the user said, and when, in place of ' +
+          AGREED_PLACEHOLDER,
+      );
+    if (agreed === undefined && USER_AGREED_KINDS.includes(record.kind))
+      throw new Error(
+        name +
+          ' accepts "' +
+          record.kind +
+          '", which only the user accepts: show them the page and write what they said in "agreed"',
+      );
     return {
       kind: record.kind,
       reason: record.reason,
       ...(record.where === undefined ? {} : { where: record.where }),
+      ...(typeof agreed === 'string' ? { agreed } : {}),
     };
   });
 }

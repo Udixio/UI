@@ -446,6 +446,7 @@ describe('probe on a page whose product views are all panels of text', () => {
             {
               kind: 'views-alike',
               reason: 'The screen is a list of data cards.',
+              agreed: 'the user saw the page and agreed',
             },
           ],
         }),
@@ -457,7 +458,7 @@ describe('probe on a page whose product views are all panels of text', () => {
       );
       expect(code, io.err.join('\n')).toBe(EXIT_OK);
       expect(stdout).toContain(
-        'INFO accepted views-alike page: The screen is a list of data cards.',
+        'INFO accepted views-alike page: The screen is a list of data cards. (agreed: the user saw the page and agreed)',
       );
       expect(stdout).not.toMatch(/^WARN views-alike/m);
     },
