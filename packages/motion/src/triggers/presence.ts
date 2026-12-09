@@ -18,6 +18,7 @@ import {
   type PlayTarget,
 } from '../manual-play.js';
 import { flushLayoutAround, isHtmlElement } from '../layout-loader.js';
+import { endHiddenExit, releaseHiddenHold } from '../hidden-presence.js';
 import { pinOutOfFlow } from '../pin.js';
 import { AT_ONCE_PLAN, delayedPlan } from '../timing-plan.js';
 import { playOnTarget, wholeOf } from '../target.js';
@@ -184,6 +185,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
    * entry, or with `none`, the element is at rest.
    */
   function enter(): Promise<Outcome> {
+    releaseHiddenHold(element);
     hold?.release();
     hold = undefined;
     held = null;
@@ -251,7 +253,8 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       held = played;
       if (element.hasAttribute('hidden')) {
         endHold();
-        announce();
+        // The exit ends as the legacy hidden presence ends it (`setPresentByHidden`): an element with no box is held out of the flow.
+        endHiddenExit(element, getComputedStyle(element).display);
       }
     });
     return played.finished;
@@ -316,6 +319,16 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     return outcome;
   }
 
+  /**
+   * Shows an element that its author shows by removing its `hidden` attribute, as HTML does, while the presence has it absent: this is
+   * `setPresent(true)`, and the attachment is told, so that a box bound later is present too. `setPresentByHidden` sets the presence present
+   * with the removal it makes, so only a removal made by hand reaches here absent.
+   */
+  function showByHand(): void {
+    first.shownByHand();
+    void setPresent(true);
+  }
+
   /** Removes the presence: its play ends, its hold and its `inert` are released, and its phase is removed. No exit plays. */
   function dispose(): void {
     if (stopped) return;
@@ -329,6 +342,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     hold?.release();
     hold = undefined;
     watchHidden.disconnect();
+    releaseHiddenHold(element);
     returnToFlow();
     writePhase(element, null);
   }
@@ -343,7 +357,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       endHold();
       // Hidden while its exit plays: the exit's end tells the layout, as the legacy hidden presence does.
       if (leaving !== null) return;
-    }
+    } else if (!present) showByHand();
     announce();
   });
   watchHidden.observe(element, {

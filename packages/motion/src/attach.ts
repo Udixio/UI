@@ -310,6 +310,11 @@ export interface TriggerRuntime {
 export interface PresenceRuntime extends TriggerRuntime {
   /** Whether the attachment is present, read as it is when it is used: true unless it was given `present: false`. */
   present(): boolean;
+  /**
+   * Records that the element was shown by hand, through its `hidden` attribute: the attachment is present from now on, so that a box bound
+   * later is bound present too. The presence trigger calls it when it shows the element itself.
+   */
+  shownByHand(): void;
   /** Whether an element attached present plays its entry: its `enterOnAttach` option, and false when it is content painted before it was attached. */
   readonly enterOnAttach: boolean;
 }

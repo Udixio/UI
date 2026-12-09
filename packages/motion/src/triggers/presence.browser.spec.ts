@@ -1048,6 +1048,21 @@ describe('presence: the hidden attribute, and a host with no box (spec §3.5, §
     expect(box.hasAttribute('data-motion-phase')).toBe(false);
   });
 
+  it('a root swapped under a host with no box keeps the state on the host: an absent host stays exit and inert, and its new root waits in its exited frame', async () => {
+    const { host, box } = declaredHost('attribute');
+    attached(attach(host, { presence: fadeOutExit, present: false }));
+    const binding = getBinding(host, 'presence');
+    const next = document.createElement('section');
+    next.textContent = 'New root';
+    box.replaceWith(next);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(getBinding(host, 'presence')).toBe(binding);
+    expect(host.dataset.motionPhase).toBe('exit');
+    expect(host.hasAttribute('inert')).toBe(true);
+    expect(next.hasAttribute('data-motion-phase')).toBe(false);
+    expect(getComputedStyle(next).opacity).toBe('0');
+  });
+
   it('focus inside the box of a host with no box keeps the host focusable until it leaves, and restoreFocus moves it out before the host is inert', async () => {
     const { host, box } = declaredHost('attribute');
     box.innerHTML = '<button type="button">Inside</button>';
@@ -1119,6 +1134,66 @@ describe('presence: the hidden attribute, and a host with no box (spec §3.5, §
     expect(host.style.display).toBe('none');
     releaseHiddenHold(host);
     expect(host.style.display).toBe('contents');
+  });
+
+  it('hidden: removed by hand after its exit, a host with no box is displayed again and plays its entry', async () => {
+    const { host, box } = declaredHost('style');
+    const att = attached(attach(host, { presence: fadeOutExit }));
+    await getBinding(host, 'presence')?.handle?.finished;
+    host.hidden = true;
+    expect(await att.setPresent(false)).toBe('finished');
+    expect(drawn(box)).toBe(false);
+    // HTML shows an element by removing its hidden attribute: the presence shows it, with no call to setPresent.
+    host.removeAttribute('hidden');
+    await Promise.resolve();
+    expect(host.style.getPropertyValue('display')).toBe('contents');
+    expect(drawn(box)).toBe(true);
+    expect(host.dataset.motionPhase).toBe('enter');
+    expect(box.getAnimations().length).toBeGreaterThan(0);
+    expect(await getBinding(host, 'presence')?.handle?.finished).toBe(
+      'finished',
+    );
+    expect(host.dataset.motionPhase).toBe('rest');
+    expect(opacityOf(box)).toBe(1);
+  });
+
+  it('hidden: removed by hand during its exit, the exit is cancelled and the entry plays', async () => {
+    const { host, box } = declaredHost('style');
+    const att = attached(attach(host, { presence: fadeOutExit }));
+    await getBinding(host, 'presence')?.handle?.finished;
+    host.hidden = true;
+    const leaving = att.setPresent(false);
+    expect(host.dataset.motionPhase).toBe('exit');
+    host.removeAttribute('hidden');
+    await Promise.resolve();
+    expect(await leaving).toBe('cancelled');
+    expect(host.dataset.motionPhase).toBe('enter');
+    expect(drawn(box)).toBe(true);
+    expect(await getBinding(host, 'presence')?.handle?.finished).toBe(
+      'finished',
+    );
+    expect(opacityOf(box)).toBe(1);
+  });
+
+  it('hidden: shown by hand, a box swapped under the host later is present too, and plays no entry', async () => {
+    const { host, box } = declaredHost('style');
+    const att = attached(attach(host, { presence: fadeOutExit }));
+    await getBinding(host, 'presence')?.handle?.finished;
+    host.hidden = true;
+    await att.setPresent(false);
+    host.removeAttribute('hidden');
+    await Promise.resolve();
+    await getBinding(host, 'presence')?.handle?.finished;
+    const next = document.createElement('article');
+    next.style.cssText = 'display: block; width: 200px; height: 80px';
+    next.textContent = 'Weekly report, again';
+    box.replaceWith(next);
+    // The box watcher of the attachment follows the swap: the new root is bound with the presence the author gave.
+    await Promise.resolve();
+    expect(drawn(next)).toBe(true);
+    expect(next.getAnimations()).toHaveLength(0);
+    expect(opacityOf(next)).toBe(1);
+    expect(host.dataset.motionPhase).toBe('rest');
   });
 
   it('under reduced motion, a host with no box fades its box out and is then not drawn; shown again, its state is on the host', async () => {
