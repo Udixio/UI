@@ -144,10 +144,10 @@ export function createSideSheetTransitionController({
 }: SideSheetTransitionOptions): SideSheetTransitionController {
   let containerMotion: MotionHandle | undefined;
   let overlayMotion: MotionHandle | undefined;
-  // The sheet shows and hides its panel by animating its width: it holds the panel's presence and layout.
+  // The sheet shows and hides its panel by animating its width: it holds the panel's presence, its layout, and the width.
   const reservation = reserveMotion(
     container,
-    { presence: true, layout: true },
+    { presence: true, layout: true, channels: ['width'] },
     'SideSheet',
   );
   let destroyed = false;
