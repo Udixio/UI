@@ -127,11 +127,15 @@ import { glossaryHref } from '@/lib/motion-glossary';
     You do not move the focus yourself. To send it elsewhere, name a target with
     <ApiName html={'data-motion-restore-focus="<selector>"'} react="gestureRestoreFocus" angular="[udxMotionRestoreFocus]" svelte="restoreFocus" />
     (an element, or a function that gives one then), or <code>false</code> to leave it where it is. A swipe you prevent keeps
-    the element, and the focus with it. The target is read only with the gesture: in React it is the
-    <code>gestureRestoreFocus</code> prop of <code>&lt;Motion gesture&gt;</code>, in Angular the
-    <code>udxMotionRestoreFocus</code> input of the gesture, in Svelte the <code>restoreFocus</code> option of
-    <code>motionGesture()</code>. The focus of a presence's exit is its own: <code>{'presence={{ restoreFocus }}'}</code>.
+    the element, and the focus with it. The target is read only with the gesture, and the focus of a presence's exit is its own:
+    <code>{'presence={{ restoreFocus }}'}</code>.
   </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-restore-focus</code> on the swiped element, with a selector of the target: it is read only with its gesture.</p>
+    <p slot="react">Pass <code>gestureRestoreFocus</code> to <code>&lt;Motion gesture&gt;</code>, next to <code>gesture</code>: it is read only with it.</p>
+    <p slot="angular">Bind <code>[udxMotionRestoreFocus]</code> on the element that has the <code>udxMotionGesture</code> directive: it is read only with it.</p>
+    <p slot="svelte">Pass <code>restoreFocus</code> in the options of <code>motionGesture()</code>: it is read only with the gesture.</p>
+  </ForFramework>
   <MotionUsage name="motion-gestures-dismiss" live={false} />
 
   <h3 id="reorder-a-list">Reorder a list</h3>
