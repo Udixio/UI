@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import {
   badgeStyle,
   resolveBadgeLabel,
@@ -21,7 +27,9 @@ export type ReactBadgeProps = BadgeProps &
 
 export const useBadgeStyle = createUseStyle(badgeStyle);
 
-const HIDDEN_STYLE = { visibility: 'hidden', opacity: 0 } as const;
+// Only `visibility`: the core controller's entry motion fades from opacity 0,
+// and an inline opacity would be the rest state it returns to once it ends.
+const HIDDEN_STYLE = { visibility: 'hidden' } as const;
 
 /**
  * @status beta

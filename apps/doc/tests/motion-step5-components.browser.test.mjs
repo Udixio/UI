@@ -54,11 +54,12 @@ const SHOWN = {
       .locator('[role="status"]')
       .evaluate((element) => element.getAttribute('aria-hidden') !== 'true'),
   badge: (figure) =>
-    figure
-      .getByText('3', { exact: true })
-      .evaluate((element) =>
-        element.checkVisibility({ visibilityProperty: true }),
-      ),
+    figure.getByText('3', { exact: true }).evaluate((element) =>
+      element.checkVisibility({
+        visibilityProperty: true,
+        opacityProperty: true,
+      }),
+    ),
   menu: (figure) =>
     figure
       .locator('[role="menu"]')
@@ -173,6 +174,16 @@ for (const name of browsers) {
               await settles(() => runningIn(figure, surface), 0),
               component + ' in ' + reading + ' ends its open',
             );
+            // Once the open has ended the badge must still read as shown: an inline opacity left from first paint would be the rest
+            // state the fade returns to, and the badge would vanish here while the visibility check still passed.
+            if (component === 'badge')
+              assert.ok(
+                await SHOWN.badge(figure),
+                component +
+                  ' in ' +
+                  reading +
+                  ' stays shown after its open ends',
+              );
             if (component === 'menu')
               assert.ok(
                 await SHOWN.menu(figure),
