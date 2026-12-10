@@ -3646,6 +3646,14 @@
           "readonly": true,
           "default": null,
           "description": "Set on a manual play, the play of `animateStyle`: the two-sources report names it as the component's own motion."
+        },
+        {
+          "name": "development",
+          "type": "boolean",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the development reports of the claim are made: the `development` option of its attachment. Absent, they follow the build's checks."
         }
       ],
       "description": "Who makes a claim: its level, its name (the trigger's, or `legacy:<kind>`), and its rank at that level when the caller owns it.",
@@ -4823,7 +4831,7 @@
         },
         {
           "name": "watch",
-          "type": "(element: MotionElement, set: (progress: number) => void, options: O) => () => void",
+          "type": "(element: MotionElement, set: (progress: number) => void, options: O, development?: boolean) => () => void",
           "optional": false,
           "readonly": false,
           "default": null,
@@ -16263,6 +16271,14 @@
           "readonly": false,
           "default": null,
           "description": "Called with each reorder step of the gesture, before the element moves. Calling `event.preventDefault()` keeps the order."
+        },
+        {
+          "name": "restoreFocus",
+          "type": "UseMotionGestureOptions['restoreFocus']",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Where focus goes when a swipe of the gesture flies the element out with focus inside it (WCAG 2.4.3): an element, or a function\nthat gives one then; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else\nthe previous one, else the parent. Read when the swipe flies out."
         }
       ],
       "description": "The props `Motion` adds to the props of its element.",
