@@ -81,7 +81,9 @@ export function bindDriver(
         const reading = playedNow();
         if (reading !== undefined) {
           driven = first.claims.drive(
-            sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
+            sourceOf(name, CLAIM_LEVELS.driver, owner, reading, {
+              development: first.development,
+            }),
             reading.frames,
             timeline,
             range,
@@ -100,7 +102,9 @@ export function bindDriver(
         : showOf(first.element, reading, cause, 'driver');
     if (reading !== undefined && shown !== undefined)
       reduced = first.claims.hold(
-        sourceOf(name, CLAIM_LEVELS.driver, owner, reading),
+        sourceOf(name, CLAIM_LEVELS.driver, owner, reading, {
+          development: first.development,
+        }),
         shown.frames,
         shown.plan,
         { atOnce: shown.atOnce },
@@ -125,7 +129,8 @@ export function bindDriver(
   try {
     stop = once(
       startWatch(
-        (guarded) => trigger.watch(first.element, guarded, options),
+        (guarded) =>
+          trigger.watch(first.element, guarded, options, first.development),
         (next: number) => {
           if (released) return;
           progress = next;

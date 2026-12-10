@@ -15,7 +15,7 @@ import { type EventPlay, playEventOnce, runningCounter } from './shared.js';
  * trigger (its motion, its interrupt or its atEnd changed with the value) compares the value with the one the binding it replaces watched,
  * so that a change made with the new motion plays it.
  * @param first - The runtime the trigger is bound with. Its watched value is the first one, which plays nothing, unless it replaces a
- * binding: then it is compared with the value that binding watched.
+ * binding, or it waited for its motion: then it is compared with the value that binding, or the first value given, watched.
  * @returns The trigger, whose `replay` plays the motion now.
  */
 export function bindChange(first: TriggerRuntime): TriggerBinding {

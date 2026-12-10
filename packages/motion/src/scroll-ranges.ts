@@ -104,7 +104,7 @@ export function parseViewRange(
   if (typeof range === 'string') {
     if (!isViewName(range))
       throw new TypeError(
-        `"${range}" is not a view range name: ${VIEW_NAMES.join(', ')}`,
+        `"${range}" is not a view range: a name (${VIEW_NAMES.join(', ')}), or a pair of offsets written as an array, such as ['entry 0%', 'cover 50%']`,
       );
     return [
       { name: range, percent: 0 },
@@ -136,7 +136,7 @@ export function parseScrollRange(
   if (range === 'scroll') return [{ percent: 0 }, { percent: 100 }];
   if (typeof range === 'string')
     throw new TypeError(
-      `"${range}" is not a scroll range: "scroll" or a pair of offsets`,
+      `"${range}" is not a scroll range: "scroll", or a pair of offsets written as an array, such as ['0%', '400px']`,
     );
   return [scrollOffsetOf(range[0]), scrollOffsetOf(range[1])];
 }

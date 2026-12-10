@@ -110,6 +110,7 @@ export function bindInView(first: TriggerRuntime): TriggerBinding {
         BUILT_IN_FACTS['in-view'].level,
         current.owner,
         reading,
+        { development: current.development },
       ),
       [frame],
       AT_ONCE_PLAN,

@@ -154,19 +154,26 @@ export function playEventOnce(
     partsEventsOf(element, name, 'enter', cause !== null, parts.length);
   let started = false;
   let open = parts.length;
-  return playParts(claims, sourceOf(name, facts.level, owner, reading), parts, {
-    onStart: () => {
-      started = true;
-      running(true);
-      own.onStart?.();
+  return playParts(
+    claims,
+    sourceOf(name, facts.level, owner, reading, {
+      development: runtime.development,
+    }),
+    parts,
+    {
+      onStart: () => {
+        started = true;
+        running(true);
+        own.onStart?.();
+      },
+      onSettle: (outcome) => {
+        open -= 1;
+        // A play cancelled before it starts never ran: it has nothing to end for `running`.
+        if (open === 0 && started) running(false);
+        own.onSettle?.(outcome);
+      },
     },
-    onSettle: (outcome) => {
-      open -= 1;
-      // A play cancelled before it starts never ran: it has nothing to end for `running`.
-      if (open === 0 && started) running(false);
-      own.onSettle?.(outcome);
-    },
-  });
+  );
 }
 
 /**

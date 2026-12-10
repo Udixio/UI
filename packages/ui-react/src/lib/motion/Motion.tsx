@@ -28,6 +28,7 @@ import { useMotion, type MotionControls } from '../hooks/useMotion';
 import {
   useMotionGesture,
   type UseMotionGestureHandlers,
+  type UseMotionGestureOptions,
 } from '../hooks/useMotionGesture';
 import {
   PresenceChildContext,
@@ -128,6 +129,13 @@ export interface MotionOwnProps {
   onMotionSwipe?: UseMotionGestureHandlers['onSwipe'];
   /** Called with each reorder step of the gesture, before the element moves. Calling `event.preventDefault()` keeps the order. */
   onMotionReorder?: UseMotionGestureHandlers['onReorder'];
+  /**
+   * Where focus goes when a swipe of the gesture flies the element out with focus inside it (WCAG 2.4.3): an element, or a function
+   * that gives one then; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else
+   * the previous one, else the parent. Read when the swipe flies out. It is read only together with `gesture`: the focus of a
+   * presence's exit is `presence={{ restoreFocus }}`.
+   */
+  gestureRestoreFocus?: UseMotionGestureOptions['restoreFocus'];
 }
 
 /** The props of `Motion`: its own, and the props of the element it renders (`as`). */
@@ -270,6 +278,7 @@ export function Motion<T extends MotionTag = 'div'>(
     onMotionDragEnd,
     onMotionSwipe,
     onMotionReorder,
+    gestureRestoreFocus,
     ref,
     ...rest
   } = props;
@@ -308,6 +317,7 @@ export function Motion<T extends MotionTag = 'div'>(
     onDragEnd: onMotionDragEnd,
     onSwipe: onMotionSwipe,
     onReorder: onMotionReorder,
+    restoreFocus: gestureRestoreFocus,
   });
 
   // The motions of a child report to its Presence whether their exits have played: the child goes once they all have.
