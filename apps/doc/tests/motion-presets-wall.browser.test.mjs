@@ -4,6 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
+import { motionUrl } from './motion-url.mjs';
 
 const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
 const browserTypes = { chromium, firefox, webkit };
@@ -44,7 +45,7 @@ for (const browserName of browsers) {
       const page = await browser.newPage({
         viewport: { width, height: 900 },
       });
-      await page.goto(`${base}/react/motion/presets`, {
+      await page.goto(base + motionUrl('presets'), {
         waitUntil: 'load',
         timeout: 240000,
       });
