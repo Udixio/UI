@@ -107,7 +107,7 @@ export interface MotionOwnProps {
   layout?: Triggers['layout'];
   /** The app states: each name listed in `state` plays its motion while it is listed, as `states={{ open: 'lift' }}`. */
   states?: Triggers['states'];
-  /** The cascade of the element among the elements that start with it: `stagger="normal"`, or with its `origin`. */
+  /** The stagger of the element among the elements that start with it: `stagger="normal"`, or with its `origin`. */
   stagger?: Target['stagger'];
   /** The pieces of the element's text that its motions play on: `split="words"`, `"chars"` or `"lines"`. */
   split?: Target['split'];

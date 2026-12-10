@@ -132,7 +132,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'Define, attach, trigger, play: the parts of the library, its six verbs, what an element can carry, and the words the rest of the documentation uses.',
+      'Define, attach, trigger, play: the parts of the library, its triggers, what an element can carry, and the words the rest of the documentation uses.',
     related: ['choosing-an-api', 'getting-started'],
   },
   {
@@ -143,7 +143,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'When two parts of the library answer the same need, which one to take: a motion or any CSS property, an element or a component, a preset or your own motion, a loop, a scroll effect, a cascade.',
+      'When two parts of the library answer the same need, which one to take: a motion or any CSS property, an element or a component, a preset or your own motion, a loop, a scroll effect, a stagger.',
     related: ['how-it-works'],
   },
   {
@@ -265,7 +265,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     tabs: ['guide'],
     hints: ['defineMotion · stagger'],
     summary:
-      'Items added together cascade in visual order; a leaving item lets its neighbours close the gap.',
+      'Items added together stagger in visual order; a leaving item lets its neighbours close the gap.',
     related: ['presence', 'layout', 'shared-elements'],
     scene: 'inbox',
   },
@@ -457,7 +457,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'A dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.',
+      'A dialog, toasts, an accordion, a tab indicator, a navigation menu and a pinned scene, each complete in HTML, React, Angular and Svelte.',
     related: [],
     nav: false,
   },
@@ -525,6 +525,19 @@ export const MOTION_NEEDS: MotionNeed[] = [
     summary:
       'Each submenu grows from its trigger, and its links stay in the page for search engines.',
     related: ['presence', 'accessibility', 'recipes/tab-indicator'],
+  },
+  {
+    slug: 'recipes/pinned-scene',
+    label: 'Pinned scene',
+    need: 'Pin a stage while the page scrolls past it',
+    section: 'Recipes',
+    href: '/motion/recipes/pinned-scene',
+    perFramework: true,
+    features: ['scrub'],
+    hints: [],
+    summary:
+      'A stage that stays on screen while the page scrolls past a tall frame, and its pieces move in one after another on the scroll.',
+    related: ['scrub', 'recipes/accordion'],
   },
   {
     slug: 'api',

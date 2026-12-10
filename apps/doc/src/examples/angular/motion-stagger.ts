@@ -21,7 +21,7 @@ const TITLES = ['Intro', 'Morning', 'Harbour', 'Afterglow', 'Halfway'];
       />
     </div>
     <ul data-motion-scope class="flex w-full flex-col gap-2">
-      <!-- The items are present together: udxMotionStagger="normal" cascades them in visual order, in and out. -->
+      <!-- The items are present together: udxMotionStagger="normal" staggers them in visual order, in and out. -->
       @for (title of titles; track title) {
         <li
           data-item

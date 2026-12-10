@@ -5,14 +5,13 @@ import MotionPage from '@/components/MotionPage.astro';
 <MotionPage slug="limits" title="Motion: limits" description="The current limits of @udixio/motion, family by family, as the package README states them.">
   <p>
     The package is under construction. Its current limits are listed here, family by family, each with what to do about it. The
-    page of a family repeats the limits that concern its code, next to that code. All six verbs exist: <code>appear</code>,
-    <code>emphasize</code>, <code>reveal</code>, <code>scrub</code>, <code>loop</code> and <code>layout</code>. An exit is <code>presence: &#123; exit &#125;</code>, not a verb.
+    page of a family repeats the limits that concern its code, next to that code. An exit is set on the presence trigger, as <code>presence: &#123; exit &#125;</code>.
   </p>
 
   <h2>Definitions and sequences</h2>
   <ul>
     <li>If you need the values of a preset to be final, define your own motion: the presets are not calibrated yet.</li>
-    <li>If a cascade of a sequence step runs past <code>--udx-motion-stagger-max</code> (400 ms by default), its later delays are capped there. Give the late elements an <code>at</code> delay, which is not capped.</li>
+    <li>If a stagger of a sequence step runs past <code>--udx-motion-stagger-max</code> (400 ms by default), its later delays are capped there. Give the late elements an <code>at</code> delay, which is not capped.</li>
     <li>If a child belongs to a nested sequence, the outer sequence does not count it as one of its steps: time that child in the nested sequence.</li>
   </ul>
 
@@ -49,7 +48,6 @@ import MotionPage from '@/components/MotionPage.astro';
 
   <h2>Scroll and scopes</h2>
   <ul>
-    <li>If the visitor scrolls while <code>scrollTo</code> runs, the scroll stops where it is: start it again when you need it.</li>
     <li>If the browser has no view timeline, a scroll link measures the scroll itself, one read per frame, so the element still follows the scroll. See <DocLink href="/motion/scrub">Scroll</DocLink>.</li>
   </ul>
 

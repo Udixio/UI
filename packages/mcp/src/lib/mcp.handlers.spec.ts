@@ -439,10 +439,20 @@ describe('MCP registered tools/resources', () => {
       });
     });
 
-    it('no tool or resource description says verb', () => {
+    it('no tool, parameter or resource description says verb', () => {
       const descriptions = [
         ...[...server.tools.values()].map(
           (tool) => (tool.config as { description?: string }).description,
+        ),
+        // The describe text of each parameter, such as the section of the manifest tool.
+        ...[...server.tools.values()].flatMap((tool) =>
+          Object.values(
+            (
+              tool.config as {
+                inputSchema?: Record<string, { description?: string }>;
+              }
+            ).inputSchema ?? {},
+          ).map((parameter) => parameter.description),
         ),
         ...[...server.resources.values()].map(
           (resource) => (resource.meta as { description?: string }).description,

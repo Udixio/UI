@@ -2,7 +2,7 @@ import { defineMotion } from '@udixio/motion';
 import { Motion } from '@udixio/ui-react';
 import '@udixio/motion/presets';
 
-// Without a verb, the state names the motion.
+// The motion is defined by its keyframes; the hover trigger plays it.
 defineMotion('lift', { keyframes: { scale: 1.04 } });
 
 const CARD = [

@@ -1,4 +1,4 @@
-<!-- Five items that show and hide together: each is a presence with the same stagger, so they cascade in and out in visual order. -->
+<!-- Five items that show and hide together: each is a presence with the same stagger, so they stagger in and out in visual order. -->
 <div id="stagger-demo" class="flex w-full max-w-80 flex-col items-start gap-4">
   <div class="flex gap-2">
     <button
@@ -73,7 +73,7 @@
 
   const demo = document.getElementById('stagger-demo');
   const items = [...demo.querySelectorAll('[data-item]')];
-  // The items that change in one task cascade together, in visual order.
+  // The items that change in one task stagger together, in visual order.
   demo.querySelector('[data-show]').addEventListener('click', () => {
     for (const item of items) item.hidden = false;
   });

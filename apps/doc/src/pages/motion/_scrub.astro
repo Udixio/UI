@@ -96,7 +96,7 @@ const scrollRows = [
   { name: 'range', values: 'cover · contain · entry · exit · entry-crossing · exit-crossing · two offsets', default: 'cover', description: 'The part of the view the keyframes span, from the first position to the last.' },
   { name: 'axis', values: 'block · inline', default: 'block', description: 'The axis the scroll runs along: inline follows the horizontal scroll of a row.' },
   { name: 'track', values: 'element · container', default: 'element', description: 'Whether the progress reads the view of the element, or the scroll of its container, which takes a range of scroll or two offsets.' },
-  { name: 'container', values: 'an element, or in HTML a selector', description: 'The scroller the progress reads, when the track is a container.' },
+  { name: 'container', values: 'an element, or in HTML a selector', description: 'The scroller the progress reads. On a container track it is the container whose scroll is read; on an element track it is the scroller of the view, and the nearest scroll container is read when none is given.' },
 ];
 ---
 <MotionPage
@@ -173,7 +173,8 @@ const scrollRows = [
   <ul>
     <li>
       A scroll motion moves the motion fields: <code>opacity</code>, <code>x</code>, <code>y</code>, <code>scale</code>,
-      <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>. A colour or a width follows the scroll through a
+      <code>scaleX</code>, <code>scaleY</code>, <code>rotate</code> and <code>visibility</code>, which the progress switches between its keyframes.
+      A colour or a width follows the scroll through a
       <DocLink href="/motion/values">scroll value</DocLink>.
     </li>
     <li><code>play()</code> does nothing on a scroll motion: the scroll drives it, and development warns once.</li>
@@ -182,7 +183,7 @@ const scrollRows = [
   <h2 id="variants">Variants</h2>
   <h3 id="define-your-own-scrub">Define your own scroll motion</h3>
   <p>
-    Define a motion with its keyframes, and no verb. Then attach it by its name to the scroll trigger, as you would a preset. Its
+    Define a motion with its keyframes alone. Then attach it by its name to the scroll trigger, as you would a preset. Its
     <code>range</code> chooses the part of the view its keyframes span: <code>entry</code> (the element entering the viewport),
     <code>cover</code> (the default: its crossing of the viewport), <code>exit</code> (leaving it), or <code>contain</code> (its
     containment in the viewport). In React: <code>{"scroll={{ motion: 'drift-in', range: 'entry' }}"}</code>.
@@ -192,6 +193,12 @@ const scrollRows = [
 
   <h3 id="read-the-scroll-as-a-number">Read the scroll as a number</h3>
   <p>A number that follows the scroll, such as the progress of a reading bar, is a scroll value: see <DocLink href="/motion/values">Values</DocLink>.</p>
+
+  <h3 id="a-pinned-scene">A pinned scene</h3>
+  <p>
+    A stage that stays on screen while the page scrolls past a tall frame, with pieces that move in one after another, is a recipe of its own:
+    see <DocLink href="/motion/recipes/pinned-scene">Pinned scene</DocLink>.
+  </p>
 
   <h2 id="the-scroll-trigger">The scroll trigger</h2>
   <p>
@@ -283,6 +290,11 @@ const scrollRows = [
     </Fact>
     <Fact label="Limits">
       <ul>
+        <li>
+          On an element track, the nearest scroll container is the source of the timeline: a stage framed with <code>overflow: hidden</code> is
+          one, so the progress of a scroll motion on an element inside it never moves. Frame the stage with <code>overflow: clip</code>, which
+          clips without making a scroll container. In a development build, the console names the container once, with its fix.
+        </li>
         <li>
           Where the browser has no view timeline, the trigger measures the scroll itself, one read per frame, so the motion still follows
           the scroll. The view timeline comes with {firstRelease}. Among the oldest supported browsers, {withoutTimeline} have none.

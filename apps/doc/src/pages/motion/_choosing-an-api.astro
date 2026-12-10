@@ -52,7 +52,7 @@ const stop = watchActive(badge, (active) => {
 });
 // When the badge leaves the page: stop(); glow?.cancel();`;
 
-const cascades = `import { defineMotion } from '@udixio/motion';
+const staggers = `import { defineMotion } from '@udixio/motion';
 import { animateStyle, staggerCap, staggerDelay, staggerStep } from '@udixio/motion/animate';
 
 // The option is the element's stagger, not the spec's: the items that enter together under one presence start one after
@@ -81,7 +81,7 @@ const comingFrom: { motion: string; here: string }[] = [
   { motion: '`layout` and `layoutId`', here: '`layout` and `shared`' },
   { motion: '`useScroll`', here: '`scroll`, or a scroll value' },
   { motion: '`transition`', here: 'The motion\'s `timing` and `timingBy`' },
-  { motion: '`AnimatePresence mode="wait"`', here: '`<Presence mode="wait">`' },
+  { motion: '`AnimatePresence mode="wait"`', here: '`<Presence>`, with no mode: its children leave in the order their exits end' },
 ];
 
 // What each Udixio component gives a motion: its box (the element the motion moves, React and Angular alike; a different
@@ -225,7 +225,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
     <Choice href="/motion/presets" link="Define a motion">
       <Fragment slot="title">defineMotion()</Fragment>
       <Fragment slot="when">the element fades, moves, scales or turns, and it enters, leaves, reacts to a change, reveals, loops or follows the scroll.</Fragment>
-      <Fragment slot="because">the motion gets a name that you attach in markup, and the runtime starts it, cascades it and reduces it for you.</Fragment>
+      <Fragment slot="because">the motion gets a name that you attach in markup, and the runtime starts it, staggers it and reduces it for you.</Fragment>
     </Choice>
     <Choice href="/motion/animate" link="Animate now">
       <Fragment slot="title">animateStyle()</Fragment>
@@ -243,7 +243,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         <tr><td>What starts it</td><td>Its trigger: a presence, a change, the view, a state, the scroll, the layout</td><td>Your call</td></tr>
         <tr><td>Enter and leave</td><td>The exit plays before the element goes, and the element is <code>inert</code> meanwhile</td><td>No presence: it does not know if the element is shown</td></tr>
         <tr><td>Several on one element</td><td>One motion per <DocLink href={glossaryHref('trigger')}>trigger</DocLink>, and several triggers</td><td>A new call on the same properties cancels the one before</td></tr>
-        <tr><td>Cascade</td><td>The <code>stagger</code> option</td><td><code>staggerDelay()</code> in the <code>delay</code> option</td></tr>
+        <tr><td>Stagger</td><td>The <code>stagger</code> option</td><td><code>staggerDelay()</code> in the <code>delay</code> option</td></tr>
         <tr><td>Reduced motion</td><td>Each trigger has its reduced form: a fade, the end frame, a still loop</td><td>The <code>reduced</code> frame, chosen when you call it</td></tr>
         <tr><td><code>--udx-motion-scale</code></td><td>Scales the durations and the delays, never a distance</td><td>Scales the durations and the delays only</td></tr>
         <tr><td>Timing</td><td>A spring token or a curve, <code>&#123; duration, easing &#125;</code>, as the trigger allows; each trigger has a default</td><td>A spring token or a curve</td></tr>
@@ -568,7 +568,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
       <Fragment slot="because"><code>staggerDelay(rank, step, max)</code> returns <code>min(rank × step, max)</code>, and <code>staggerStep()</code> and <code>staggerCap()</code> read the same tokens as the runtime.</Fragment>
     </Choice>
   </Choices>
-  <Code data-code={cascades} data-language="ts" />
+  <Code data-code={staggers} data-language="ts" />
   <p>
     With the functions, the rank is yours: the DOM order, unless you compute another. The delays stay under reduced
     motion: <code>animateStyle()</code> ignores them, since it shows its frame at once, but a CSS transition does not.

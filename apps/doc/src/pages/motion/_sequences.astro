@@ -131,7 +131,7 @@ getSequence(panel)?.play(); // replays the sequence bound to the panel`;
       { name: 'timing', values: 'spring.* token, or { duration, easing }', default: 'spring.default.spatial · spring.default.effects', description: 'The motion of the step. Without it, the spatial fields use spring.default.spatial, and opacity uses spring.default.effects, as in an appear.' },
       { name: 'reduced', values: 'fade · instant', default: 'fade', description: 'What the step shows under reduced motion: a short fade of the opacity, or the end state at once.' },
       { name: 'stagger', values: 'tight · normal · loose', default: 'none', description: 'The delay between the elements of one step, in visual order.' },
-      { name: 'origin', values: 'first · last · center', default: 'first', description: 'Where the cascade of a step starts.' },
+      { name: 'origin', values: 'first · last · center', default: 'first', description: 'Where the stagger of a step starts.' },
       { name: 'at', values: 'an earlier step, or +=tight · +=normal · +=loose', description: 'When the step starts. Without it, the step starts when everything before it has ended.' },
     ]}
   />
@@ -147,13 +147,13 @@ getSequence(panel)?.play(); // replays the sequence bound to the panel`;
     <Fact label="Timing">
       <p>
         The title plays over an extra long duration, with the standard easing. The kicker and the artist have no timing, so
-        they play on the default springs. The delays follow the document scale as the durations do: the delays of a cascade and its cap, and the <code>at</code> offsets of a sequence, are multiplied by <code>--udx-motion-scale</code>.
+        they play on the default springs. The delays follow the document scale as the durations do: the delays of a stagger and its cap, and the <code>at</code> offsets of a sequence, are multiplied by <code>--udx-motion-scale</code>.
       </p>
       <MotionTokens tokens={['duration.extraLong2', 'easing.standard', 'spring.default.effects']} />
     </Fact>
     <Fact label="Limits">
       <ul>
-        <li>If a cascade has many elements, its delays stop at <code>--udx-motion-stagger-max</code>, so the elements past the cap start together. A step started with <code>at</code> is not capped.</li>
+        <li>If a stagger has many elements, its delays stop at <code>--udx-motion-stagger-max</code>, so the elements past the cap start together. A step started with <code>at</code> is not capped.</li>
         <li>If you nest a sequence in another, the outer one does not play the children of the inner one: give those children the steps of the inner sequence.</li>
         <ForFramework as="li">
           <Fragment slot="html">If the root is on the page when <code>connectMotion()</code> runs, it plays no entry: call <code>play()</code> on its binding to play the sequence.</Fragment>

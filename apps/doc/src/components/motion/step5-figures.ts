@@ -28,7 +28,7 @@ export const STAGGER_SPAN = 1.2;
 
 /**
  * How far the pointer glide carries the tile, to the right of its place, in px: the glide of step5-motions.ts runs from its place to this
- * distance. The tile is 160 px wide (`w-40`), and its column is at least 240 px wide from 320 px up (the reflow width), so the tile stays
+ * distance. The tile is 160 px wide (`w-40`), and its column is at least 240 px wide from 320 px up (the wrap width), so the tile stays
  * in its column at every progress: 160 + 64 fits in 240.
  */
 export const GLIDE_PX = 64;
@@ -326,7 +326,7 @@ export const FIGURE_TEXT: Record<
   stagger: {
     title: 'Stagger',
     sentence:
-      'The items of a list rise one after another: the elements that start together form one cascade.',
+      'The items of a list rise one after another: the elements that start together form one stagger.',
     steps: ['Scroll until the list has left the screen, then back.'],
     expect: 'The items rise one after another, from the first to the last.',
   },

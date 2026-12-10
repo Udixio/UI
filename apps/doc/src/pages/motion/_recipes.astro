@@ -12,13 +12,14 @@ const ANCHORS: Record<string, string> = {
   'recipes/accordion': 'accordion',
   'recipes/tab-indicator': 'tab-indicator',
   'recipes/navigation-menu': 'navigation-menu',
+  'recipes/pinned-scene': 'pinned-scene',
 };
 const recipes = MOTION_NEEDS.filter((need) => need.section === 'Recipes' && need.slug !== 'recipes');
 ---
 <MotionPage
   slug="recipes"
   title="Motion: recipes"
-  description="Complete examples of a modal dialog, a toast queue, an accordion, a tab indicator and a navigation menu with submenus, animated with @udixio/motion in HTML, React, Angular and Svelte."
+  description="Complete examples of a modal dialog, a toast queue, an accordion, a tab indicator, a navigation menu with submenus and a pinned scene, animated with @udixio/motion in HTML, React, Angular and Svelte."
 >
   <p>
     Each recipe is a complete example you can copy: choose your framework in its tabs. Every recipe says why it is accessible

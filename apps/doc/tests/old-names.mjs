@@ -11,6 +11,12 @@ export const OLD_NAMES = [
       'no verb: the trigger that plays the motion (presence, inView, change, scroll, loop or layout)',
   },
   {
+    id: 'verb-word',
+    pattern: /\b[Vv]erbs?\b(?!\s*:\s*['"`])/,
+    replacedBy:
+      'no verb in the prose: say the trigger that plays the motion (presence, inView, change, scroll, loop or layout)',
+  },
+  {
     id: 'name-prop',
     pattern: /<Motion\b[^>]*?\sname=/,
     replacedBy:
