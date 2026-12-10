@@ -1,5 +1,11 @@
+import {
+  authorHover,
+  expectHoverPlays,
+  refusalOf,
+  reportsOf,
+} from './testing/author-motion.js';
 import { resolveWaapiTiming } from '@udixio/motion';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createTooltipTransitionController,
   type TooltipTransitionController,
@@ -17,11 +23,15 @@ import {
 } from './testing/animated-style.js';
 
 /** The duration in ms of a motion token in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, ref: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, ref, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  ref: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, ref, 'expressive')!.duration;
 
-const heightOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).height);
-const opacityOf = (element: HTMLElement) => parseFloat(getComputedStyle(element).opacity);
+const heightOf = (element: HTMLElement) =>
+  parseFloat(getComputedStyle(element).height);
+const opacityOf = (element: HTMLElement) =>
+  parseFloat(getComputedStyle(element).opacity);
 
 /** At rest on `auto`: no animation writes the height, the inline height is unset or `auto`, and the computed height is the content's. */
 function expectAutoAtRest(element: HTMLElement) {
@@ -65,8 +75,12 @@ describe('tooltip transition controller in the browser', () => {
     controller = mountClosed();
     controller.setOpen(true);
 
-    expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(tokenDuration(element, 'spring.fast.spatial'));
-    expect(animationOf(element, 'opacity').effect!.getComputedTiming().duration).toBe(tokenDuration(element, 'spring.fast.effects'));
+    expect(
+      animationOf(element, 'height').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.fast.spatial'));
+    expect(
+      animationOf(element, 'opacity').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.fast.effects'));
     expect(element.style.overflow).toBe('hidden');
     expect(writersOf(element, 'height').length).toBeGreaterThan(0);
     expect(heightOf(element)).toBe(16);
@@ -156,12 +170,19 @@ describe('tooltip transition controller in the browser', () => {
   });
 
   it('takes the timing it is given for the height and keeps the effects spring for the opacity', () => {
-    const timing = { duration: 'duration.long1', easing: 'easing.linear' } as const;
+    const timing = {
+      duration: 'duration.long1',
+      easing: 'easing.linear',
+    } as const;
     controller = mountClosed({ timing });
     controller.setOpen(true);
 
-    expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(tokenDuration(element, timing));
-    expect(animationOf(element, 'opacity').effect!.getComputedTiming().duration).toBe(tokenDuration(element, 'spring.fast.effects'));
+    expect(
+      animationOf(element, 'height').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, timing));
+    expect(
+      animationOf(element, 'opacity').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.fast.effects'));
   });
 
   it('a state set at once and then animated shows the animated value', async () => {
@@ -223,5 +244,50 @@ describe('tooltip transition controller in the browser', () => {
       'opacity',
     ]);
     expect(heightOf(element)).toBeCloseTo(16, 0);
+  });
+});
+
+describe('the surface of the tooltip is reserved from an author (spec §5.3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function mountSurface(): HTMLElement {
+    const surface = document.createElement('div');
+    surface.innerHTML = '<span>Tip</span>';
+    document.body.append(surface);
+    return surface;
+  }
+
+  it('an author hover that writes opacity, which the surface animates, is refused, and names Tooltip', async () => {
+    const surface = mountSurface();
+    const controller = createTooltipTransitionController({ element: surface });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(surface, 'author-fade');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-fade', 'Tooltip', 'opacity'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    attachment.detach();
+    controller.destroy();
+    surface.remove();
+  });
+
+  it('an author hover that writes scale, which the surface does not animate, plays', async () => {
+    const surface = mountSurface();
+    const controller = createTooltipTransitionController({ element: surface });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(surface, 'author-grow');
+    await expectHoverPlays(surface, attachment, 'scale');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
+    surface.remove();
   });
 });

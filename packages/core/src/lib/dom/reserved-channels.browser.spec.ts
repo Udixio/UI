@@ -89,7 +89,12 @@ describe('what each controller reserves on the element it animates', () => {
     const surface = element();
     const controller = createTooltipTransitionController({ element: surface });
     expect(holdsOf(surface)).toEqual([
-      { owner: 'Tooltip', channels: [], presence: true, layout: true },
+      {
+        owner: 'Tooltip',
+        channels: ['height', 'opacity'],
+        presence: true,
+        layout: true,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(surface)).toEqual([]);
@@ -243,7 +248,12 @@ describe('what each controller reserves on the element it animates', () => {
       extended: false,
     });
     expect(holdsOf(rail)).toEqual([
-      { owner: 'NavigationRail', channels: [], presence: false, layout: true },
+      {
+        owner: 'NavigationRail',
+        channels: ['minWidth', 'maxWidth'],
+        presence: false,
+        layout: true,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(rail)).toEqual([]);
