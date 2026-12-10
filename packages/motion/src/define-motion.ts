@@ -341,7 +341,7 @@ export function checkSpec(spec: unknown, name?: string): void {
   if (issues.length > 0) throw refusalOf(issues, name);
 }
 
-/** Checks a spec, named or not, and returns its canonical frozen copy: the one path of a definition and of `validateMotionSpec`. */
+/** Checks a spec, named or not, and returns its canonical frozen copy: the one path of a definition. */
 function canonicalChecked(spec: unknown, name?: string): Readonly<MotionSpec> {
   checkSpec(spec, name);
   return sharedCanonical(spec);
