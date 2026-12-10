@@ -2,8 +2,10 @@ import { press } from '@udixio/motion';
 import {
   animateStyle,
   cssTiming,
+  reserveMotion,
   type CurveTiming,
   type MotionHandle,
+  type MotionReservation,
   type SpringRef,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
@@ -26,8 +28,14 @@ export interface StateLayerController {
 /** The custom property that sizes a ripple; it is registered as a percentage, so that it interpolates. */
 const RIPPLE_RADIUS = '--udixio-ripple-radius';
 /** The ripple grows over 500 ms, and fades over 300 ms, on the standard decelerate curve. */
-const RIPPLE_ENTER: CurveTiming = { duration: 'duration.long2', easing: 'easing.standardDecelerate' };
-const RIPPLE_EXIT: CurveTiming = { duration: 'duration.medium2', easing: 'easing.standardDecelerate' };
+const RIPPLE_ENTER: CurveTiming = {
+  duration: 'duration.long2',
+  easing: 'easing.standardDecelerate',
+};
+const RIPPLE_EXIT: CurveTiming = {
+  duration: 'duration.medium2',
+  easing: 'easing.standardDecelerate',
+};
 
 /** The documents whose ripple property is registered: registering it twice throws. */
 const registeredDocuments = new WeakSet<Document>();
@@ -39,13 +47,21 @@ function registerRippleRadius(document: Document): void {
   const css = document.defaultView?.CSS;
   if (typeof css?.registerProperty !== 'function') return;
   try {
-    css.registerProperty({ name: RIPPLE_RADIUS, syntax: '<percentage>', inherits: false, initialValue: '0%' });
+    css.registerProperty({
+      name: RIPPLE_RADIUS,
+      syntax: '<percentage>',
+      inherits: false,
+      initialValue: '0%',
+    });
   } catch {
     // The property is already registered in this document: the ripple still animates it.
   }
 }
 
-function getRippleOrigin(event: PointerEvent | KeyboardEvent, layer: HTMLElement) {
+function getRippleOrigin(
+  event: PointerEvent | KeyboardEvent,
+  layer: HTMLElement,
+) {
   const rect = layer.getBoundingClientRect();
 
   if (event.type === 'keydown' || rect.width === 0 || rect.height === 0) {
@@ -114,10 +130,12 @@ export function findStateLayerTrigger(
  * The inline colour transition of a state layer, from its motion: the layer
  * snaps when the motion has no timing. Both adapters write it on the layer.
  */
-export function getStateLayerTransitionStyle(
-  motion?: ComponentMotion,
-):
-  | { transitionProperty: string; transitionDuration: string; transitionTimingFunction: string }
+export function getStateLayerTransitionStyle(motion?: ComponentMotion):
+  | {
+      transitionProperty: string;
+      transitionDuration: string;
+      transitionTimingFunction: string;
+    }
   | undefined {
   if (motion?.timing === undefined) {
     return undefined;
@@ -156,6 +174,20 @@ export function createStateLayerController({
    */
   const releaseRadius = (): void => {
     animateStyle(trigger, { borderRadius: null }, { atOnce: true });
+  };
+  // The radius of the trigger is reserved while a shape is set: the controller animates it then, and an author's motion on it is refused.
+  // Without a shape the radius is the author's, and the controller holds nothing on it.
+  let reservation: MotionReservation | undefined;
+  const reserveRadius = (): void => {
+    reservation ??= reserveMotion(
+      trigger,
+      { channels: ['borderRadius'] },
+      'StateLayer',
+    );
+  };
+  const releaseReservedRadius = (): void => {
+    reservation?.release();
+    reservation = undefined;
   };
 
   const applyShape = (
@@ -252,10 +284,12 @@ export function createStateLayerController({
         shapeMotion = undefined;
         requestedBorderRadius = undefined;
         releaseRadius();
+        releaseReservedRadius();
         layer.style.borderRadius = initialLayerBorderRadius;
         return;
       }
 
+      reserveRadius();
       layer.style.borderRadius = 'inherit';
       if (!isPressing) {
         applyShape(shape.restingBorderRadius, shape.timing, hadShape);
@@ -273,6 +307,7 @@ export function createStateLayerController({
       ripples.forEach((ripple) => ripple.remove());
       ripples.clear();
       releaseRadius();
+      releaseReservedRadius();
       layer.style.borderRadius = initialLayerBorderRadius;
     },
   };

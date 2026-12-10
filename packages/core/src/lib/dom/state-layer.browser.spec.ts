@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { attach, defineMotion } from '@udixio/motion';
+import { inspect } from '@udixio/motion/scope';
 import type { StateLayerShapeMotion } from '../interfaces/state-layer.interface.js';
 import {
   createStateLayerController,
@@ -90,7 +92,9 @@ describe('state layer controller in the browser', () => {
     trigger.dispatchEvent(pointer('pointerdown'));
     const [morph] = motionsOf(trigger);
     expect(morph!.effect!.getComputedTiming().duration).toBe(500);
-    expect((morph!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect((morph!.effect as KeyframeEffect).getTiming().easing).toBe(
+      'cubic-bezier(0.2, 0, 0, 1)',
+    );
     await settled(trigger);
     expect(getComputedStyle(trigger).borderRadius).toBe('16px');
   });
@@ -113,7 +117,10 @@ describe('state layer controller in the browser', () => {
     expect(releasing).toBeDefined();
     expect(releasing).not.toBe(pressing);
     const [first] = (releasing!.effect as KeyframeEffect).getKeyframes();
-    expect(parseFloat(String(first!.borderRadius))).toBeCloseTo(parseFloat(shown), 1);
+    expect(parseFloat(String(first!.borderRadius))).toBeCloseTo(
+      parseFloat(shown),
+      1,
+    );
   });
 
   it('grows the ripple from 0% to 100% of its radius, which interpolates as a registered property', async () => {
@@ -128,7 +135,9 @@ describe('state layer controller in the browser', () => {
     expect((grow!.effect as KeyframeEffect).getKeyframes()).toHaveLength(2);
     grow!.pause();
     grow!.currentTime = 250;
-    const middle = getComputedStyle(ripple!).getPropertyValue('--udixio-ripple-radius').trim();
+    const middle = getComputedStyle(ripple!)
+      .getPropertyValue('--udixio-ripple-radius')
+      .trim();
     expect(middle).not.toBe('0%');
     expect(middle).not.toBe('100%');
 
@@ -154,7 +163,9 @@ describe('state layer controller in the browser', () => {
       (animation) => animation.effect!.getComputedTiming().duration === 300,
     );
     expect(fade).toBeDefined();
-    await vi.waitFor(() => expect(ripple!.isConnected).toBe(false), { timeout: 4000 });
+    await vi.waitFor(() => expect(ripple!.isConnected).toBe(false), {
+      timeout: 4000,
+    });
   });
 
   it('creates no ripple under the reduced motion policy, and shows the pressed radius at once', () => {
@@ -176,7 +187,11 @@ describe('state layer controller in the browser', () => {
 
   it('creates no ripple while disabled', () => {
     const { trigger, layer } = mount();
-    controller = createStateLayerController({ trigger, layer, disabled: () => true });
+    controller = createStateLayerController({
+      trigger,
+      layer,
+      disabled: () => true,
+    });
 
     trigger.dispatchEvent(pointer('pointerdown'));
 
@@ -190,7 +205,9 @@ describe('state layer controller in the browser', () => {
     controller.updateShape(shape);
 
     trigger.dispatchEvent(pointer('pointerdown', { button: 2 }));
-    trigger.dispatchEvent(pointer('pointerdown', { isPrimary: false, pointerId: 2 }));
+    trigger.dispatchEvent(
+      pointer('pointerdown', { isPrimary: false, pointerId: 2 }),
+    );
 
     expect(ripplesOf(layer)).toHaveLength(0);
     expect(motionsOf(trigger)).toHaveLength(0);
@@ -203,18 +220,28 @@ describe('state layer controller in the browser', () => {
     controller = createStateLayerController({ trigger, layer });
     controller.updateShape(shape);
 
-    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    trigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
     const [enter] = ripplesOf(layer);
     expect(enter!.style.getPropertyValue('--udixio-ripple-x')).toBe('50%');
     await settled(trigger);
     expect(getComputedStyle(trigger).borderRadius).toBe('16px');
 
-    trigger.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
-    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    trigger.dispatchEvent(
+      new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }),
+    );
+    trigger.dispatchEvent(
+      new KeyboardEvent('keydown', { key: ' ', bubbles: true }),
+    );
     expect(ripplesOf(layer)).toHaveLength(2);
 
-    trigger.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', bubbles: true }));
-    await vi.waitFor(() => expect(enter!.isConnected).toBe(false), { timeout: 4000 });
+    trigger.dispatchEvent(
+      new KeyboardEvent('keyup', { key: ' ', bubbles: true }),
+    );
+    await vi.waitFor(() => expect(enter!.isConnected).toBe(false), {
+      timeout: 4000,
+    });
   });
 
   it('removes its ripples, restores the resting radius and stops listening on destroy', () => {
@@ -328,5 +355,110 @@ describe('state layer controller in the browser', () => {
 
     expect(keptFramesOf(trigger)).toHaveLength(1);
     expect(getComputedStyle(trigger).borderRadius).toBe('40px');
+  });
+});
+
+defineMotion('state-layer-round', {
+  keyframes: [{ borderRadius: '40px' }, { borderRadius: '8px' }],
+  timing: { duration: 200, easing: 'linear' },
+});
+defineMotion('state-layer-lift', {
+  keyframes: [{ y: 0 }, { y: -8 }],
+  timing: { duration: 200, easing: 'linear' },
+});
+
+/** What the state layers of the page hold, as the scope inspection reports it: their channels, one entry per reservation. */
+const stateLayerHolds = () =>
+  inspect(document.body)
+    .reservations.filter((reservation) => reservation.owner === 'StateLayer')
+    .map(({ channels }) => channels);
+
+describe('the state layer reserves the radius of its trigger while it animates the radius', () => {
+  let controller: StateLayerController | undefined;
+  let attachment: ReturnType<typeof attach> | undefined;
+
+  afterEach(() => {
+    attachment?.detach();
+    attachment = undefined;
+    controller?.destroy();
+    controller = undefined;
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('with a shape, a hover whose motion writes the radius of the trigger binds nothing, and development names StateLayer', async () => {
+    const { trigger, layer } = mount();
+    controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    attachment = attach(
+      trigger,
+      { hover: 'state-layer-round' },
+      { development: true },
+    );
+
+    await vi.waitFor(() =>
+      expect(String(error.mock.calls[0]?.[0])).toContain(
+        '"state-layer-round" ignored: StateLayer animates borderRadius on this element',
+      ),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+  });
+
+  it('without a shape, the same hover writes the radius of the trigger and plays', async () => {
+    const { trigger, layer } = mount();
+    controller = createStateLayerController({ trigger, layer });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    attachment = attach(
+      trigger,
+      { hover: 'state-layer-round' },
+      { development: true },
+    );
+
+    await vi.waitFor(() => expect(attachment?.binding('hover')).toBeDefined());
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('a hover that writes y on the trigger binds, and plays, with a shape', () => {
+    const { trigger, layer } = mount();
+    controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    attachment = attach(
+      trigger,
+      { hover: 'state-layer-lift' },
+      { development: true },
+    );
+
+    expect(attachment.binding('hover')).toBeDefined();
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('holds the reservation while a shape is set, releases it when the shape is cleared, and releases it on destroy', () => {
+    const { trigger, layer } = mount();
+    controller = createStateLayerController({ trigger, layer });
+    expect(stateLayerHolds()).toEqual([]);
+
+    controller.updateShape(shape);
+    expect(stateLayerHolds()).toEqual([['borderRadius']]);
+
+    controller.updateShape(undefined);
+    expect(stateLayerHolds()).toEqual([]);
+
+    controller.updateShape(shape);
+    expect(stateLayerHolds()).toEqual([['borderRadius']]);
+
+    controller.destroy();
+    controller = undefined;
+    expect(stateLayerHolds()).toEqual([]);
   });
 });
