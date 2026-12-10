@@ -64,7 +64,7 @@ export function createNavigationRailWidthController({
   let isExtended = extended;
   let destroyed = false;
   // The rail animates its own width: it holds its layout.
-  const release = reserveMotion(rail, 'layout', 'NavigationRail');
+  const reservation = reserveMotion(rail, { layout: true }, 'NavigationRail');
 
   const setRest = (value: boolean) => {
     const bounds = getNavigationRailRestStyle(value);
@@ -105,7 +105,7 @@ export function createNavigationRailWidthController({
       motion = undefined;
       // A kept bound outlives the motion that made it, so both bounds are given back whether or not a motion is tracked.
       animateStyle(rail, { minWidth: null, maxWidth: null }, { atOnce: true });
-      release();
+      reservation.release();
     },
   };
 }

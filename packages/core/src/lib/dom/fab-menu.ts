@@ -80,7 +80,10 @@ export function createFabMenuController({
    * The menu shows and hides its panel and wipes each action in and out: it holds their presence. It morphs the size of its
    * trigger: it holds its layout. Each action is reserved when it is first seen.
    */
-  const releases = [reserveMotion(panel, 'presence', 'FabMenu'), reserveMotion(trigger, 'layout', 'FabMenu')];
+  const reservations = [
+    reserveMotion(panel, { presence: true }, 'FabMenu'),
+    reserveMotion(trigger, { layout: true }, 'FabMenu'),
+  ];
   let animationGeneration = 0;
   let destroyed = false;
   let isOpen = root.dataset['open'] === 'true';
@@ -103,7 +106,7 @@ export function createFabMenuController({
   const rememberActionStyles = (actions: HTMLElement[]) => {
     for (const action of actions) {
       if (!initialActionOverflows.has(action)) {
-        releases.push(reserveMotion(action, 'presence', 'FabMenu'));
+        reservations.push(reserveMotion(action, { presence: true }, 'FabMenu'));
         initialActionOverflows.set(action, action.style.overflow);
       }
     }
@@ -423,7 +426,7 @@ export function createFabMenuController({
           { atOnce: true },
         );
       }
-      for (const release of releases) release();
+      for (const reservation of reservations) reservation.release();
       observer.disconnect();
       ownerDocument.removeEventListener('keydown', handleKeyDown);
       ownerDocument.removeEventListener('pointerdown', handlePointerDown, true);

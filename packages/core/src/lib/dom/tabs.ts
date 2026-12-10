@@ -333,7 +333,7 @@ export function animateTabPanelEnter({
   timing?: SpringRef | CurveTiming;
 }): MotionHandle | undefined {
   // A panel is shown and hidden by its tabs: it holds its presence, whether or not it slides, for as long as it exists.
-  reserveMotion(panel, 'presence', 'TabPanel');
+  reserveMotion(panel, { presence: true }, 'TabPanel');
   if (motionPolicy.reduced || reducedMotion() || direction === 0) {
     animateStyle(panel, { translate: null, opacity: null }, { atOnce: true });
     return undefined;
@@ -384,7 +384,7 @@ export function animateTabPanelExit({
   timing?: CurveTiming;
 }): MotionHandle | undefined {
   // Like the entrance, the exit holds the panel's presence for as long as the panel exists.
-  reserveMotion(panel, 'presence', 'TabPanel');
+  reserveMotion(panel, { presence: true }, 'TabPanel');
   if (motionPolicy.reduced || reducedMotion() || direction === 0)
     return undefined;
 
