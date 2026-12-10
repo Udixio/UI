@@ -315,7 +315,14 @@ for (const name of browsers) {
         ],
         [
           'Recipes',
-          ['Dialog', 'Toasts', 'Accordion', 'Tab indicator', 'Navigation menu'],
+          [
+            'Dialog',
+            'Toasts',
+            'Accordion',
+            'Tab indicator',
+            'Navigation menu',
+            'Pinned scene',
+          ],
         ],
         [
           'Reference',
