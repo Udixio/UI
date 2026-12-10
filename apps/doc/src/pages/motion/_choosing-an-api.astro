@@ -283,6 +283,15 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         Put <code>useMotion()</code>'s <code>ref</code> on a component only when that <code>ref</code> reaches its root: the
         <code>ref</code> of a TextField is its <code>&lt;input&gt;</code>, so a shake through it would move the input alone.
       </p>
+      <p>
+        An author's trigger on a channel that the component holds is refused, whole, and never plays. A Snackbar holds the
+        presence, the opacity and the scale of its panel, so with <code>&lt;Motion as=&#123;Snackbar&#125; /&gt;</code>:
+      </p>
+      <ul>
+        <li><code>&lt;Motion as=&#123;Snackbar&#125; hover="lift" /&gt;</code>: <strong>plays</strong>, since "lift" writes <code>y</code>, which the Snackbar does not animate.</li>
+        <li><code>&lt;Motion as=&#123;Snackbar&#125; presence="rise" /&gt;</code>: <strong>refused</strong>, "rise" ignored: Snackbar already holds the presence of this element.</li>
+        <li><code>&lt;Motion as=&#123;Snackbar&#125; hover="grow" /&gt;</code>: <strong>refused</strong>, "grow" ignored: Snackbar animates scale on this element.</li>
+      </ul>
     </Fragment>
     <Fragment slot="angular">
       <p>
@@ -296,6 +305,12 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         <DocLink href={glossaryHref('box')}>box</DocLink>, the component's root element: the <code>&lt;button&gt;</code> of a Button,
         the outlined box of a text field. The host keeps the state: <code>hidden</code>, <code>data-motion-phase</code>
         and <code>inert</code> stay on <code>&lt;udx-button&gt;</code>, so <code>[udxMotionPresent]</code> hides it.
+      </p>
+      <p>
+        The same three outcomes on a Snackbar: <code>&lt;udx-snackbar udxHover="lift" /&gt;</code> <strong>plays</strong>, since "lift" writes
+        <code>y</code>, which the Snackbar does not animate; <code>&lt;udx-snackbar udxPresence="rise" /&gt;</code> is <strong>refused</strong>,
+        since the Snackbar already holds the presence of its panel; <code>&lt;udx-snackbar udxHover="grow" /&gt;</code> is
+        <strong>refused</strong>, since the Snackbar animates scale on its panel.
       </p>
     </Fragment>
     <Fragment slot="svelte">
@@ -311,6 +326,12 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         outlined box of a TextField. <code>bind:this</code> on a component gives the component, not its element: to reach
         <code>getBinding()</code>, take the element with an attachment of your own, as the example does.
       </p>
+      <p>
+        The same three outcomes on a Snackbar: <code>&lt;Snackbar &#123;@attach motion(&#123; hover: 'lift' &#125;)&#125; /&gt;</code> <strong>plays</strong>,
+        since "lift" writes <code>y</code>, which the Snackbar does not animate; <code>&lt;Snackbar &#123;@attach motion(&#123; presence: 'rise' &#125;)&#125; /&gt;</code>
+        is <strong>refused</strong>, since the Snackbar already holds the presence of its panel; <code>&lt;Snackbar &#123;@attach motion(&#123; hover: 'grow' &#125;)&#125; /&gt;</code>
+        is <strong>refused</strong>, since the Snackbar animates scale on its panel.
+      </p>
     </Fragment>
     <Fragment slot="html">
       <p>
@@ -323,6 +344,11 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         wrapper <code>data-motion-box="child"</code>. It then has no box of its own: its motion moves its child marked
         <code>data-motion-box</code>, or else its first element child, which is its <DocLink href={glossaryHref('box')}>box</DocLink>.
         The wrapper keeps the state: its <code>hidden</code>, its <code>data-motion-phase</code>, and the state the runtime writes.
+      </p>
+      <p>
+        HTML has no Udixio component, so the same rule is written with a reservation of your own: an element that a component of
+        <code>@udixio/core/dom</code> reserves, such as a Snackbar's panel, refuses a <code>data-motion-presence</code> or a
+        <code>data-motion-hover</code> that writes a channel it holds. The refusal says so in development, with the owner's name.
       </p>
     </Fragment>
   </ForFramework>

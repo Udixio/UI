@@ -39,6 +39,11 @@ determinate value or as an unspecified wait time.
   <ProgressIndicatorIndeterminateAngular slot="angular" client:load />
 </Code>
 
+## Motion
+
+The progress indicators reserve no channel: every motion you put on one plays, beside its own loop and its
+show and hide. Their indeterminate loop follows the shared motion policy (see Accessibility).
+
 ## Accessibility
 
 Every variant renders `role="progressbar"` with `aria-valuemin`/`aria-valuemax`;
