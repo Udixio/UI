@@ -78,6 +78,7 @@
         "InViewOptions",
         "isMotionDevelopment",
         "isMotionFrames",
+        "isMotionSource",
         "layoutEngine",
         "LayoutOptions",
         "layoutScopeOf",
@@ -653,6 +654,7 @@
           "title": "Presets (@udixio/motion/presets)",
           "symbols": [
             "api-fade",
+            "api-isMotionSource",
             "api-rise",
             "api-grow",
             "api-trace",
@@ -6273,6 +6275,38 @@
       "examples": [],
       "group": "model",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-isMotionSource": {
+      "id": "api-isMotionSource",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion"
+      ],
+      "name": "isMotionSource",
+      "source": "packages/motion/src/trigger-value.ts",
+      "kind": "function",
+      "signatures": [
+        "isMotionSource(value: unknown): value is MotionSource"
+      ],
+      "params": [
+        {
+          "name": "value",
+          "type": "unknown",
+          "optional": false,
+          "default": null,
+          "description": "The value of the presence."
+        }
+      ],
+      "returns": {
+        "type": "value is MotionSource",
+        "description": "Whether the value is a motion."
+      },
+      "description": "Whether the value of a presence is a motion rather than its options: a name, or an object that has `keyframes`, `spec` (a definition),\nor a field a spec does not take (`exit` aside, which is the presence's own option). The core parses a presence through this test, and\nso do the adapters, so that they agree on `{ repeat: 2 }`: a motion, which the core refuses.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/presence",
       "tier": "advanced"
     },
     "api-isStretched": {

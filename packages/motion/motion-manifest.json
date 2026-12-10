@@ -1178,6 +1178,7 @@
         "holdInert",
         "isMotionDevelopment",
         "isMotionFrames",
+        "isMotionSource",
         "layoutEngine",
         "layoutScopeOf",
         "loadAttributes",

@@ -34,6 +34,7 @@ export const GROUPS = [
         title: 'Presets (@udixio/motion/presets)',
         symbols: {
           fade: 'presets',
+          isMotionSource: 'presence',
           rise: 'presence',
           grow: 'presets',
           trace: 'svg',
