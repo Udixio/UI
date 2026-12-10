@@ -2,12 +2,11 @@
 // that the engine reads a reservation without importing the component that makes it (spec §5.3). The facade of `attach` writes the kinds
 // its triggers take as they are attached, updated, fail and stop (spec §5.1).
 import type { TriggerKind } from './built-in-triggers.js';
-import type { ReservedKind } from './slots.js';
 
 /** A kind a component reserves on an element for its own animations: the component holds it, and a trigger of that kind gives way. */
 export interface Reservation {
   /** The kind that is held. */
-  readonly kind: ReservedKind;
+  readonly kind: TriggerKind;
   /** The component that holds it, as development names it (`Snackbar`). */
   readonly owner: string;
 }

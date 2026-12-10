@@ -1,12 +1,13 @@
 // The kinds a component reserves on an element, and what animates their properties now. A small module that the main entry and the
 // `animate` entry share: a component that animates its own element with `animateStyle` reserves its kind here, where the attachments
 // read it.
+import type { TriggerKind } from './built-in-triggers.js';
 import { bindings, type Reservation } from './kind-bindings.js';
 
 export { reportNoBox, reportReserved } from './ignored-report.js';
 
-/** The kinds a component can reserve on an element for its own animations. */
-export type ReservedKind = 'presence' | 'layout' | 'emphasis';
+/** The kinds a component can reserve on an element for its own animations: the kinds of the built-in triggers. */
+export type ReservedKind = TriggerKind;
 
 /**
  * Reserve kinds of an element for a component's own animations: the element holds them, so that a motion of one of those kinds bound
