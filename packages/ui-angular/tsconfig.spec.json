@@ -2,20 +2,10 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./out-tsc/jest",
-    "types": [
-      "jest",
-      "node"
-    ],
-    "lib": [
-      "es2022",
-      "dom"
-    ],
+    "types": ["jest", "node"],
+    "lib": ["es2022", "dom"],
     "declaration": true
   },
-  "files": [
-    "src/test-setup.ts"
-  ],
-  "include": [
-    "src/**/*.ts"
-  ]
+  "files": ["src/test-setup.ts"],
+  "include": ["src/**/*.ts", "../motion/src/build-flags.d.ts"]
 }
