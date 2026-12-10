@@ -71,7 +71,7 @@
       {@attach motion({ presence: 'fade', change: 'dip' }, () => ({ change: { watch: pulses } }))}
     />
     <p class="text-body-small text-on-surface-variant">
-      Development: <code>"fade" ignored: Snackbar already holds a presence on this element</code>.
+      Development: <code>"fade" ignored: Snackbar already holds the presence of this element</code>.
     </p>
     <!-- Step E: the menu is in the top layer and the trigger is the author's: the root has no box to give. -->
     <ContextMenu accessibleLabel="Draft actions" {@attach motion({ press: 'dip' })}>

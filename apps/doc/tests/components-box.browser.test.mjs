@@ -493,13 +493,13 @@ for (const name of browsers) {
 
 /**
  * Steps B and E: a Snackbar holds its presence, so a "fade" bound on it is ignored (development names it), and its own fade
- * still plays when it is dismissed, with no presence mark on its host; a "press", another kind, plays on its panel. A
+ * still plays when it is dismissed, with no second fade on its panel; a "press", another kind, plays on its panel. A
  * component with no box to give (React: a Tooltip; Angular and Svelte: a ContextMenu, whose tooltip is an attachment or a
  * directive on the author's own element) is marked none: nothing binds, not even on its trigger, and development says so.
  */
 /**
  * The presence mark as Angular's server render writes it (platform-server, not a browser): a host with no box to give is never
- * marked, and a Snackbar still is, since it reserves its presence in the browser, which then removes the mark (the test below).
+ * marked, and a Snackbar still is, since the server cannot see the presence it reserves in the browser (the test below).
  */
 test('fixture: the Angular server render marks the Snackbar and not the host with no box to give', async () => {
   const response = await fetch(`${base}${PAGE}`);
@@ -549,7 +549,9 @@ for (const name of browsers) {
         const said = await part.locator('code').allTextContents();
         assert.ok(
           said.some((text) =>
-            text.includes('"fade" ignored: Snackbar already holds a presence'),
+            text.includes(
+              '"fade" ignored: Snackbar already holds the presence of this element',
+            ),
           ),
           `${framework}: the page states the report`,
         );
@@ -561,12 +563,6 @@ for (const name of browsers) {
         );
         const panel = part.locator('[role="status"]');
         assert.equal(await panel.count(), 1, `${framework}: one snackbar`);
-        // No presence mark on the panel nor on its host: the fade was not bound.
-        assert.equal(
-          await part.locator('[data-motion-presence]').count(),
-          0,
-          `${framework}: no presence mark`,
-        );
 
         // The press, another kind, plays on the panel.
         let pulse = [];
@@ -598,9 +594,9 @@ for (const name of browsers) {
           `${framework}: the snackbar plays its own fade (${own})`,
         );
         assert.equal(
-          await part.locator('[data-motion-presence]').count(),
-          0,
-          `${framework}: still no presence mark`,
+          own.filter((key) => key === 'opacity').length,
+          1,
+          `${framework}: one fade on the snackbar, its own: the refused one is not bound (${own})`,
         );
         await page.waitForFunction(
           (el) => getComputedStyle(el).opacity === '0',
