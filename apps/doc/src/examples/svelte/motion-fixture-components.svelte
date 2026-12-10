@@ -1,6 +1,7 @@
 <!-- Test fixture (tests/components-box.browser.test.mjs): Udixio components that take a motion with no wrapper box. Not a documentation example. -->
 <script lang="ts">
   import '@udixio/motion/presets';
+  import '../../components/motion/step5-motions';
   import { Button, Card, ContextMenu, MenuItem, Snackbar, TextField, motion } from '@udixio/ui-svelte';
 
   let saves = $state(0);
@@ -68,7 +69,7 @@
     <Snackbar
       bind:open={notified}
       message="Draft saved"
-      {@attach motion({ presence: 'fade', change: 'dip' }, () => ({ change: { watch: pulses } }))}
+      {@attach motion({ presence: 'fade', change: 'step5-lift' }, () => ({ change: { watch: pulses } }))}
     />
     <p class="text-body-small text-on-surface-variant">
       Development: <code>"fade" ignored: Snackbar already holds the presence of this element</code>.

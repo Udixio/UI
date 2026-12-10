@@ -10,6 +10,7 @@ import {
   Tooltip,
 } from '@udixio/ui-react';
 import '@udixio/motion/presets';
+import { lift } from '../../components/motion/step5-motions';
 
 export function MotionFixtureComponentsReact() {
   const [saves, setSaves] = useState(0);
@@ -146,7 +147,7 @@ export function MotionFixtureComponentsReact() {
         <Motion
           as={Snackbar}
           presence="fade"
-          change={{ motion: 'dip', watch: pulses }}
+          change={{ motion: lift, watch: pulses }}
           open={notified}
           onOpenChange={setNotified}
           message="Draft saved"

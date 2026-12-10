@@ -39,6 +39,13 @@ class SideSheetHost {}
 
 @Component({
   standalone: true,
+  imports: [Snackbar, Motion],
+  template: `<udx-snackbar udxHover="grow" message="Saved" />`,
+})
+class SnackbarGrowHost {}
+
+@Component({
+  standalone: true,
   imports: [ContextMenu, MenuItem],
   template: `
     <udx-context-menu accessibleLabel="Document actions">
@@ -89,7 +96,9 @@ describe('a Udixio component holds the channels it animates (step B)', () => {
     ) as HTMLElement;
     const panel = host.querySelector('[role="status"]') as HTMLElement;
     expect(getBinding(host, 'presence')).toBeUndefined();
-    expect(getBinding(panel, 'presence')).toBeUndefined();
+    // No motion plays on the panel and nothing is written on its opacity: its presence is the Snackbar's own, at rest.
+    expect(getBinding(panel, 'presence')?.handle).toBeNull();
+    expect(panel.style.opacity).toBe('');
     expect(
       reported(
         error,
@@ -111,10 +120,19 @@ describe('a Udixio component holds the channels it animates (step B)', () => {
     fixture.destroy();
   });
 
-  // Carried to Task 30: the Snackbar reserves its scale with its own motion there (spec §5.4), and only then is a hover that grows it refused.
-  it.todo(
-    'udx-snackbar: a hover that grows it is refused, since the Snackbar animates scale (Task 30)',
-  );
+  it('udx-snackbar: a hover that grows it is refused, since the Snackbar reserves its opacity and its scale', async () => {
+    const fixture = TestBed.createComponent(SnackbarGrowHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host = fixture.nativeElement.querySelector(
+      'udx-snackbar',
+    ) as HTMLElement;
+    expect(reported(error, '"grow" ignored: Snackbar animates')).toHaveLength(
+      1,
+    );
+    expect(getBinding(host, 'hover')).toBeUndefined();
+    fixture.destroy();
+  });
 
   it('udx-side-sheet (standard): a presence on it is refused whole, and development names SideSheet', () => {
     const fixture = TestBed.createComponent(SideSheetHost);
