@@ -66,7 +66,7 @@ describe('what each controller reserves on the element it animates', () => {
     const container = element();
     const controller = createSideSheetTransitionController({ container });
     expect(holdsOf(container)).toEqual([
-      { owner: 'SideSheet', channels: [], presence: true, layout: true },
+      { owner: 'SideSheet', channels: ['width'], presence: true, layout: true },
     ]);
     controller.destroy();
     expect(holdsOf(container)).toEqual([]);
@@ -225,7 +225,12 @@ describe('what each controller reserves on the element it animates', () => {
       open: false,
     });
     expect(holdsOf(results)).toEqual([
-      { owner: 'Search', channels: [], presence: true, layout: true },
+      {
+        owner: 'Search',
+        channels: ['height', 'opacity'],
+        presence: true,
+        layout: true,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(results)).toEqual([]);
