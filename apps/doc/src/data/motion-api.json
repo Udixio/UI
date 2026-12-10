@@ -78,14 +78,10 @@
         "InViewOptions",
         "isMotionDevelopment",
         "isMotionFrames",
-        "isPresenceVerb",
-        "isVerbless",
-        "kindOf",
         "layoutEngine",
         "LayoutOptions",
         "layoutScopeOf",
         "LayoutTracking",
-        "LegacySpec",
         "Live",
         "loadAttributes",
         "loadAxisSplit",
@@ -108,7 +104,6 @@
         "MotionEndEvent",
         "MotionFrames",
         "MotionHandle",
-        "MotionKind",
         "MotionName",
         "MotionPhase",
         "MotionProvider",
@@ -221,7 +216,6 @@
         "Triggers",
         "UnreadMotion",
         "validateMotionSpec",
-        "validateVerblessSpec",
         "ValueApi",
         "ValueAxis",
         "ValueBinding",
@@ -231,8 +225,6 @@
         "ValueSource",
         "ValueSpec",
         "ValueUnit",
-        "Verb",
-        "VerblessSpec",
         "ViewAxis",
         "viewedBox",
         "ViewRangeName",
@@ -453,7 +445,6 @@
         "CurveTiming",
         "MotionElement",
         "MotionHandle",
-        "MotionKind",
         "reserveMotion",
         "SpringNumber",
         "SpringNumberOptions",
@@ -473,6 +464,9 @@
         "MotionInspection",
         "MotionInspectionAttachment",
         "MotionInspectionBinding",
+        "MotionInspectionNamed",
+        "MotionInspectionReservation",
+        "MotionInspectionSequence",
         "revert"
       ]
     },
@@ -638,7 +632,7 @@
     {
       "id": "define",
       "title": "Define",
-      "intro": "Name a motion once, by what it does (its verb) and its keyframes, then attach it anywhere by that name.",
+      "intro": "Name a motion once, by its keyframes, then attach it anywhere by that name: the trigger says when it plays.",
       "sections": [
         {
           "title": "Motions",
@@ -646,21 +640,14 @@
             "api-defineMotion",
             "api-defineShared",
             "api-validateMotionSpec",
-            "api-validateVerblessSpec",
             "api-assertMotionName",
             "api-resolveMotion",
             "api-onMotionDefined",
             "api-definedMotions",
-            "api-isPresenceVerb",
-            "api-isVerbless",
-            "api-kindOf",
             "api-MotionSpec",
-            "api-VerblessSpec",
             "api-MotionRef",
             "api-MotionName",
             "api-MotionRegistry",
-            "api-MotionKind",
-            "api-Verb",
             "api-ReducedRender"
           ]
         },
@@ -1210,7 +1197,10 @@
             "api-revert",
             "api-MotionInspection",
             "api-MotionInspectionBinding",
-            "api-MotionInspectionAttachment"
+            "api-MotionInspectionAttachment",
+            "api-MotionInspectionNamed",
+            "api-MotionInspectionReservation",
+            "api-MotionInspectionSequence"
           ]
         },
         {
@@ -1325,8 +1315,7 @@
             "api-MotionReading",
             "api-UnreadMotion",
             "api-readMotion",
-            "api-contentKeyOf",
-            "api-LegacySpec"
+            "api-contentKeyOf"
           ]
         }
       ]
@@ -3088,9 +3077,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const blink: MotionRef<'blink', VerblessSpec>"
+        "const blink: MotionRef<'blink', MotionSpec>"
       ],
-      "type": "MotionRef<'blink', VerblessSpec>",
+      "type": "MotionRef<'blink', MotionSpec>",
       "description": "Looping: one dim flash per second, under the three flashes a second of WCAG 2.3.1.",
       "tags": {},
       "examples": [],
@@ -3162,9 +3151,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const breathe: MotionRef<'breathe', VerblessSpec>"
+        "const breathe: MotionRef<'breathe', MotionSpec>"
       ],
-      "type": "MotionRef<'breathe', VerblessSpec>",
+      "type": "MotionRef<'breathe', MotionSpec>",
       "description": "Looping: swells to 104% and back in one second.",
       "tags": {},
       "examples": [],
@@ -3938,7 +3927,7 @@
           "type": "Readonly<MotionSpec>",
           "optional": false,
           "default": null,
-          "description": "A spec of either shape."
+          "description": "A motion spec."
         }
       ],
       "returns": {
@@ -4380,8 +4369,6 @@
       "source": "packages/motion/src/define-motion.ts",
       "kind": "function",
       "signatures": [
-        "defineMotion<N extends string>(name: N, spec: LegacySpec): MotionRef<N, LegacySpec>",
-        "defineMotion<N extends string>(name: N, spec: VerblessSpec): MotionRef<N, VerblessSpec>",
         "defineMotion<N extends string>(name: N, spec: MotionSpec): MotionRef<N>"
       ],
       "params": [
@@ -4390,21 +4377,21 @@
           "type": "N",
           "optional": false,
           "default": null,
-          "description": ""
+          "description": "A kebab-case name, unique on the page."
         },
         {
           "name": "spec",
           "type": "MotionSpec",
           "optional": false,
           "default": null,
-          "description": ""
+          "description": "The keyframes, and the timing and the options of the motion."
         }
       ],
       "returns": {
         "type": "MotionRef<N>",
-        "description": ""
+        "description": "The reference of the definition, to pass to `attach()` or an adapter."
       },
-      "description": "Define a named motion. Re-defining a name with an identical spec returns the\nexisting reference; a different spec throws. The spec is validated in every build: an invalid one throws, naming the motion, and registers nothing.",
+      "description": "Define a named motion. Re-defining a name with an identical spec returns the existing reference; a different spec throws. The spec is\nvalidated in every build: an invalid one throws, naming the motion, and registers nothing.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -4612,9 +4599,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const dip: MotionRef<'dip', VerblessSpec>"
+        "const dip: MotionRef<'dip', MotionSpec>"
       ],
-      "type": "MotionRef<'dip', VerblessSpec>",
+      "type": "MotionRef<'dip', MotionSpec>",
       "description": "Pressed feedback: dips to 96% while a press holds it.",
       "tags": {},
       "examples": [],
@@ -5095,9 +5082,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const fade: MotionRef<'fade', VerblessSpec>"
+        "const fade: MotionRef<'fade', MotionSpec>"
       ],
-      "type": "MotionRef<'fade', VerblessSpec>",
+      "type": "MotionRef<'fade', MotionSpec>",
       "description": "Fades in, or out.",
       "tags": {},
       "examples": [],
@@ -5802,9 +5789,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const grow: MotionRef<'grow', VerblessSpec>"
+        "const grow: MotionRef<'grow', MotionSpec>"
       ],
-      "type": "MotionRef<'grow', VerblessSpec>",
+      "type": "MotionRef<'grow', MotionSpec>",
       "description": "Fades in while growing from 80%.",
       "tags": {},
       "examples": [],
@@ -6118,9 +6105,9 @@
       ],
       "returns": {
         "type": "MotionInspection",
-        "description": "A plain report: the policy, each binding, the defined motions, each attachment."
+        "description": "The report."
       },
-      "description": "A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy, each binding with\nits element, kind, name, verb and state, the defined motions, and each attachment with its triggers, whether the engine has bound it, and its claims.\nIt changes nothing on the page.",
+      "description": "A plain, serialisable report of the motions under `root` (for development): the reduced-motion policy; each attachment with its\nelement, its triggers, whether the engine has bound it, the binding of each trigger and the claims per channel; the values, the\ngestures and the sequences; the reservations, each with its owner; and the defined motions. It changes nothing on the page.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -6292,38 +6279,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-isPresenceVerb": {
-      "id": "api-isPresenceVerb",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "isPresenceVerb",
-      "source": "packages/motion/src/define-motion.ts",
-      "kind": "function",
-      "signatures": [
-        "isPresenceVerb(verb: LegacySpec['verb']): verb is 'appear' | 'disappear'"
-      ],
-      "params": [
-        {
-          "name": "verb",
-          "type": "LegacySpec['verb']",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "verb is 'appear' | 'disappear'",
-        "description": ""
-      },
-      "description": "Whether a verb is a presence verb, which enters and leaves the page.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presence",
-      "tier": "advanced"
-    },
     "api-isStretched": {
       "id": "api-isStretched",
       "package": "@udixio/motion",
@@ -6354,70 +6309,6 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
-      "tier": "advanced"
-    },
-    "api-isVerbless": {
-      "id": "api-isVerbless",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "isVerbless",
-      "source": "packages/motion/src/define-motion.ts",
-      "kind": "function",
-      "signatures": [
-        "isVerbless(spec: Readonly<MotionSpec>): spec is Readonly<VerblessSpec>"
-      ],
-      "params": [
-        {
-          "name": "spec",
-          "type": "Readonly<MotionSpec>",
-          "optional": false,
-          "default": null,
-          "description": "A spec of either shape."
-        }
-      ],
-      "returns": {
-        "type": "spec is Readonly<VerblessSpec>",
-        "description": "Whether the spec has no verb."
-      },
-      "description": "Whether a spec has no verb: a motion of the new model, which `attach` takes and the old entry points refuse.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
-      "tier": "advanced"
-    },
-    "api-kindOf": {
-      "id": "api-kindOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "kindOf",
-      "source": "packages/motion/src/define-motion.ts",
-      "kind": "function",
-      "signatures": [
-        "kindOf(verb: LegacySpec['verb']): MotionKind"
-      ],
-      "params": [
-        {
-          "name": "verb",
-          "type": "LegacySpec['verb']",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "MotionKind",
-        "description": ""
-      },
-      "description": "The kind of a verb: `appear` and `disappear` are presence motions, `emphasize` an emphasis, `layout` a layout,\n`reveal` and `scrub` view motions (driven by the viewport and the scroll), `loop` a loop.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
       "tier": "advanced"
     },
     "api-layoutEngine": {
@@ -6665,26 +6556,6 @@
       "examples": [],
       "group": "layout",
       "need": "/motion/layout",
-      "tier": "advanced"
-    },
-    "api-LegacySpec": {
-      "id": "api-LegacySpec",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "LegacySpec",
-      "source": "packages/motion/src/definition-store.ts",
-      "kind": "type",
-      "signatures": [
-        "type LegacySpec = MotionDocument['spec']"
-      ],
-      "type": "MotionDocument['spec']",
-      "description": "A motion spec with a verb: the old model, as `validateMotionDocument` accepts it.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
       "tier": "advanced"
     },
     "api-lerpBox": {
@@ -7773,12 +7644,44 @@
           "description": "Whether motion is reduced, and what reduces it: the `data-motion-policy` attribute, the system setting, or nothing."
         },
         {
-          "name": "bindings",
-          "type": "readonly MotionInspectionBinding[]",
+          "name": "attachments",
+          "type": "readonly MotionInspectionAttachment[]",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Each binding under the root, the root included."
+          "description": "Each attachment under the root, the root included: made, bound or not."
+        },
+        {
+          "name": "values",
+          "type": "readonly MotionInspectionNamed[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The values bound under the root, by name."
+        },
+        {
+          "name": "gestures",
+          "type": "readonly MotionInspectionNamed[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The gestures bound under the root, by name."
+        },
+        {
+          "name": "sequences",
+          "type": "readonly MotionInspectionSequence[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The sequences under the root: playing or idle."
+        },
+        {
+          "name": "reservations",
+          "type": "readonly MotionInspectionReservation[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The kinds a component reserves under the root (`reserveMotion`), each with the component that holds it."
         },
         {
           "name": "definitions",
@@ -7787,14 +7690,6 @@
           "readonly": true,
           "default": null,
           "description": "The names of the defined motions, in definition order."
-        },
-        {
-          "name": "attachments",
-          "type": "readonly MotionInspectionAttachment[]",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Each attachment under the root, bound or not: its triggers and, once it is bound, its claims."
         }
       ],
       "description": "A plain report of the motions under a root, for development.",
@@ -7831,7 +7726,7 @@
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Whether the engine has bound it: false while its box is marked none."
+          "description": "Whether the engine has bound it: false while its box is marked none, and before the engine binds it."
         },
         {
           "name": "triggers",
@@ -7842,15 +7737,23 @@
           "description": "The triggers it names, built in or defined, in the order it gives them."
         },
         {
+          "name": "bindings",
+          "type": "readonly MotionInspectionBinding[]",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The binding of each trigger the engine has bound, in the order of `triggers`; empty until the attachment is bound."
+        },
+        {
           "name": "claims",
           "type": "readonly Omit<ClaimView, 'owner'>[]",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "Its claims, one per channel, with their level and whether each is the top: the claims whose owner is this attachment. None until it is bound."
+          "description": "The claims the attachment holds, one per channel; empty until the attachment is bound."
         }
       ],
-      "description": "One attachment under the root: its triggers, whether it is bound, and its claims per channel.",
+      "description": "One attachment under the root: its triggers, whether the engine has bound it and, once it is bound, its bindings and its claims.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -7871,6 +7774,59 @@
       ],
       "members": [
         {
+          "name": "trigger",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The name of the trigger."
+        },
+        {
+          "name": "contract",
+          "type": "'event' | 'state' | 'driver'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The contract the trigger is written on: an event, a state or a driver."
+        },
+        {
+          "name": "active",
+          "type": "boolean",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the binding is active: see `Binding.active`."
+        },
+        {
+          "name": "motion",
+          "type": "string | null",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The motion the trigger plays: its name, or `inline` for a spec written in the call; null for a trigger that plays none."
+        }
+      ],
+      "description": "The binding of one trigger of an attachment: its contract, whether it is active, and the motion it plays.",
+      "tags": {},
+      "examples": [],
+      "group": "tooling",
+      "need": "/motion/inspect",
+      "tier": "advanced"
+    },
+    "api-MotionInspectionNamed": {
+      "id": "api-MotionInspectionNamed",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/scope"
+      ],
+      "name": "MotionInspectionNamed",
+      "source": "packages/motion/src/scope-entry.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface MotionInspectionNamed"
+      ],
+      "members": [
+        {
           "name": "element",
           "type": "string",
           "optional": false,
@@ -7879,72 +7835,117 @@
           "description": "The element, as a short CSS path."
         },
         {
-          "name": "kind",
-          "type": "MotionKind | 'value' | 'gesture' | 'sequence'",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "A motion kind, or `value`, `gesture` or `sequence`."
-        },
-        {
           "name": "name",
-          "type": "string | null",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The name the binding was made from, or null when it was made from a raw definition."
-        },
-        {
-          "name": "verb",
-          "type": "LegacySpec['verb'] | null",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The verb of a motion; null for a value, a gesture, a sequence, or a kind a component reserves."
-        },
-        {
-          "name": "owner",
           "type": "string",
-          "optional": true,
+          "optional": false,
           "readonly": true,
           "default": null,
-          "description": "The component that reserves the kind for its own animations (`reserveMotion`); absent for a motion."
+          "description": "The name it is bound from."
         },
         {
           "name": "state",
-          "type": "'present' | 'absent' | 'playing' | 'idle' | 'paused' | 'bound' | 'reserved'",
+          "type": "'bound'",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "`present` or `absent` for a presence, `playing` or `paused` for a loop, `playing` or `idle` for another motion or a sequence,\n`bound` for a value or a gesture, `reserved` for a kind a component holds."
+          "description": "Always `bound`: a value or a gesture is listed while it is bound."
         }
       ],
-      "description": "One binding under the root: the element it is on, as a short CSS path, and its state.",
+      "description": "A value or a gesture bound on an element, by its name.",
       "tags": {},
       "examples": [],
       "group": "tooling",
       "need": "/motion/inspect",
       "tier": "advanced"
     },
-    "api-MotionKind": {
-      "id": "api-MotionKind",
+    "api-MotionInspectionReservation": {
+      "id": "api-MotionInspectionReservation",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
-        "@udixio/motion/animate"
+        "@udixio/motion/scope"
       ],
-      "name": "MotionKind",
-      "source": "packages/motion/src/define-motion.ts",
-      "kind": "type",
+      "name": "MotionInspectionReservation",
+      "source": "packages/motion/src/scope-entry.ts",
+      "kind": "interface",
       "signatures": [
-        "type MotionKind = 'presence' | 'emphasis' | 'layout' | 'view' | 'loop'"
+        "interface MotionInspectionReservation"
       ],
-      "type": "'presence' | 'emphasis' | 'layout' | 'view' | 'loop'",
-      "description": "The kind of a motion: an element holds at most one binding of each kind.",
+      "members": [
+        {
+          "name": "element",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The element, as a short CSS path."
+        },
+        {
+          "name": "reserved",
+          "type": "ReservedKind",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The kind that is held: `presence`, `layout` or `emphasis`."
+        },
+        {
+          "name": "owner",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The component that holds it, as development names it."
+        }
+      ],
+      "description": "A kind a component reserves on an element (`reserveMotion`), with the component that holds it.",
       "tags": {},
       "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
+      "group": "tooling",
+      "need": "/motion/inspect",
+      "tier": "advanced"
+    },
+    "api-MotionInspectionSequence": {
+      "id": "api-MotionInspectionSequence",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/scope"
+      ],
+      "name": "MotionInspectionSequence",
+      "source": "packages/motion/src/scope-entry.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface MotionInspectionSequence"
+      ],
+      "members": [
+        {
+          "name": "element",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The element, as a short CSS path."
+        },
+        {
+          "name": "name",
+          "type": "null",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Always null: a sequence has no name."
+        },
+        {
+          "name": "state",
+          "type": "'playing' | 'idle'",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the sequence is playing."
+        }
+      ],
+      "description": "A sequence on an element: whether it is playing.",
+      "tags": {},
+      "examples": [],
+      "group": "tooling",
+      "need": "/motion/inspect",
       "tier": "advanced"
     },
     "api-motionManifest": {
@@ -8216,7 +8217,7 @@
           "optional": true,
           "readonly": true,
           "default": null,
-          "description": "The reduced form; absent when none is set. The old words of a spec with a verb are read as the new ones."
+          "description": "The reduced form; absent when none is set."
         }
       ],
       "description": "A motion as the new model reads it: its frames, its timing, its delay and its reduced form, with the key of its spec.",
@@ -8575,12 +8576,69 @@
       ],
       "name": "MotionSpec",
       "source": "packages/motion/src/definition-store.ts",
-      "kind": "type",
+      "kind": "interface",
       "signatures": [
-        "type MotionSpec = LegacySpec | VerblessSpec"
+        "interface MotionSpec"
       ],
-      "type": "LegacySpec | VerblessSpec",
-      "description": "A motion spec: with a verb (`LegacySpec`), or without one (`VerblessSpec`).",
+      "members": [
+        {
+          "name": "keyframes",
+          "type": "StyleKeyframe | readonly StyleKeyframe[]",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "One keyframe, or a list of them: at least one. A keyframe takes any CSS property, shorthands kept."
+        },
+        {
+          "name": "timing",
+          "type": "Timing",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "A spring of the manifest, a free spring or a curve; without one, each property takes its default timing."
+        },
+        {
+          "name": "timingBy",
+          "type": "Readonly<Record<string, Timing>>",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The timing of some keys of the keyframes, by key: a key that no keyframe writes is refused. A channel takes its key's timing, else `timing`."
+        },
+        {
+          "name": "delay",
+          "type": "number",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Milliseconds before the motion starts: a finite number, not negative."
+        },
+        {
+          "name": "iterations",
+          "type": "number",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists."
+        },
+        {
+          "name": "alternate",
+          "type": "boolean",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "Whether each iteration plays back and forth: the direction alternates."
+        },
+        {
+          "name": "reduced",
+          "type": "'fade' | 'end' | 'start' | 'none' | StyleKeyframe",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The reduced form: `fade`, `end`, `start` or `none`, or a keyframe shown at once."
+        }
+      ],
+      "description": "A motion spec, as `defineMotion` and `attach` take it: its keyframes, and the timing and the options of the motion (spec §3.1).\nA key that the old model took (`verb`, `repeat`, `range`…) is not a key of the spec: it is refused as an unknown field.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -9161,9 +9219,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const parallax: MotionRef<'parallax', VerblessSpec>"
+        "const parallax: MotionRef<'parallax', MotionSpec>"
       ],
-      "type": "MotionRef<'parallax', VerblessSpec>",
+      "type": "MotionRef<'parallax', MotionSpec>",
       "description": "Scrolling: drifts from 48px below its place to 48px above it, as its container scrolls.",
       "tags": {},
       "examples": [],
@@ -9550,7 +9608,7 @@
         "type": "PresenceMarkTaking",
         "description": "What the list does with the rest phase."
       },
-      "description": "Whether a presence of a list of motions bound on `host` takes its rest phase. A server render marks a present element with\n`data-motion-phase=\"rest\"` so that its presence binds settled in the browser: the presence reads the phase, and owns it from then\non. A phase that no presence takes would stay on the element for good, and say that it holds a presence.\n\n- `'none'`: no presence binds. The list holds no motion of the presence kind (a motion without a verb does not bind), the host has\n  no box to give (`data-motion-box=\"none\"`), a component reserves the presence on the host's box (`reserveMotion`), or a trigger of\n  an attachment takes the kind (spec §5.1).\n- `'takes'`: a defined motion of the list is a presence, and nothing refuses it.\n- `'waiting'`: no defined motion of the list is a presence, and a name not defined yet may be one: ask again once it is defined.\n\nThe box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are\nmade in the browser: on the server neither is known, so a presence that a component will reserve reads `'takes'` there, and `'none'`\nin the browser once it is reserved.",
+      "description": "Whether a list of motions bound on `host` waits for its rest phase, which a server render marks on it (`data-motion-phase=\"rest\"`).\n\n- `'none'`: the host has no box to give (`data-motion-box=\"none\"`), a component reserves the presence on the host's box\n  (`reserveMotion`), a trigger of an attachment takes the kind (spec §5.1), or every name of the list is defined.\n- `'waiting'`: a name of the list is not defined yet: ask again once it is defined.\n\nThe box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are\nmade in the browser: on the server neither is known, so the answer there is the markup's alone.",
       "tags": {},
       "examples": [],
       "group": "attach",
@@ -9567,9 +9625,9 @@
       "source": "packages/motion/src/presence-state.ts",
       "kind": "type",
       "signatures": [
-        "type PresenceMarkTaking = 'takes' | 'none' | 'waiting'"
+        "type PresenceMarkTaking = 'none' | 'waiting'"
       ],
-      "type": "'takes' | 'none' | 'waiting'",
+      "type": "'none' | 'waiting'",
       "description": "What a list of motions bound on an element does with the rest phase that a server render marks on it (`data-motion-phase=\"rest\"`).",
       "tags": {},
       "examples": [],
@@ -10078,7 +10136,7 @@
         "type": "MotionReading | UnreadMotion | undefined",
         "description": "The reading, the unread motion, or undefined for a name that is not defined yet."
       },
-      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a\nspec of either shape. A spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid\none is unread, with its issues, and is never thrown. A spec with a verb gives its keyframes, its timing and its reduced form only,\nand is unread when its verb is refused (`disappear`). A motion left with nothing to play (a layout, or a keyframe that holds no property) is\nan `UnreadMotion`, whole.",
+      "description": "Read a motion for the new model: a defined name (undefined while no motion of that name is defined), a definition, or a spec.\nA spec is validated in every build and kept nowhere, the merged one when the call gives a timing; an invalid one is unread, with its\nissues, and is never thrown. A spec that carries a field it does not take (`verb`, `repeat`…) is unread with that field as its reason.\nA motion left with nothing to play (a keyframe that holds no property) is an `UnreadMotion`, whole.",
       "tags": {},
       "examples": [],
       "group": "model",
@@ -10523,7 +10581,7 @@
       "source": "packages/motion/src/slots.ts",
       "kind": "function",
       "signatures": [
-        "reserveMotion(element: Element, kinds: MotionKind | readonly MotionKind[], owner: string): () => void"
+        "reserveMotion(element: Element, kinds: ReservedKind | readonly ReservedKind[], owner: string): () => void"
       ],
       "params": [
         {
@@ -10535,7 +10593,7 @@
         },
         {
           "name": "kinds",
-          "type": "MotionKind | readonly MotionKind[]",
+          "type": "ReservedKind | readonly ReservedKind[]",
           "optional": false,
           "default": null,
           "description": "The kind, or the kinds, the component holds there."
@@ -10552,7 +10610,7 @@
         "type": "() => void",
         "description": "The release: it frees each kind still held by this reservation. A later reservation of a kind replaces this one."
       },
-      "description": "Reserve kinds of an element for a component's own animations: the element holds them as it would hold motions, so that a\nmotion of one of those kinds bound there (by a trigger, an adapter, or on a host declared with no box whose\nbox it is) is ignored, and development names the owner: `\"pop\" ignored: Snackbar already holds a presence on this element`.\nA motion of the kind bound before the reservation is destroyed, with the same report. `inspect` shows each reserved kind as a binding whose `owner` is set and whose `verb` is null; its calls do nothing, and\nneither its `destroy()` nor `revert()` frees it: only the release does.\n\nA component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a\nfeedback it plays on interaction, `layout` for a size it animates. The other kinds stay free for the author.",
+      "description": "Reserve kinds of an element for a component's own animations: the element holds them, so that a motion of one of those kinds bound\nthere (by a trigger, an adapter, or on a host declared with no box whose box it is) is ignored, and development names the owner:\n`\"pop\" ignored: Snackbar already holds a presence on this element`. `inspect` lists each reservation with its owner.\n\nA component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a\nfeedback it plays on interaction, `layout` for a size it animates. The other kinds stay free for the author.",
       "tags": {},
       "examples": [
         "// A third-party component that fades its own panel in and out.\nconst release = reserveMotion(panel, 'presence', 'Toast');\n// … when the component is destroyed:\nrelease();"
@@ -11078,7 +11136,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Destroy every motion binding under `root` and its descendants (presence, emphasis, layout, reveal, scrub, loop, values,\ngestures, sequences and the attachments of the engine). Each element is left in its stylesheet state: inline values, the presence marks (`data-motion-phase` and `data-motion-presence`) and `inert` are\nreleased. A kind a component reserves (`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a connection made afterwards binds it again.",
+      "description": "Detach every attachment under `root` and its descendants, and destroy their values, gestures and sequences. Each element is left in\nits stylesheet state: its inline values, its phase mark (`data-motion-phase`) and `inert` are released. A kind a component reserves\n(`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a\nconnection made afterwards binds it again.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -11095,9 +11153,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const rise: MotionRef<'rise', VerblessSpec>"
+        "const rise: MotionRef<'rise', MotionSpec>"
       ],
-      "type": "MotionRef<'rise', VerblessSpec>",
+      "type": "MotionRef<'rise', MotionSpec>",
       "description": "Fades in while rising 24px, or fades out while sinking.",
       "tags": {},
       "examples": [],
@@ -12191,9 +12249,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const shake: MotionRef<'shake', VerblessSpec>"
+        "const shake: MotionRef<'shake', MotionSpec>"
       ],
-      "type": "MotionRef<'shake', VerblessSpec>",
+      "type": "MotionRef<'shake', MotionSpec>",
       "description": "Emphasis: shakes sideways by 6px, then settles, to signal a refused action.",
       "tags": {},
       "examples": [],
@@ -12263,9 +12321,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const spin: MotionRef<'spin', VerblessSpec>"
+        "const spin: MotionRef<'spin', MotionSpec>"
       ],
-      "type": "MotionRef<'spin', VerblessSpec>",
+      "type": "MotionRef<'spin', MotionSpec>",
       "description": "Looping: turns a full turn in one second at a linear pace.",
       "tags": {},
       "examples": [],
@@ -14052,7 +14110,7 @@
         "type Timing = SpringRef | SpringParams | CurveTiming"
       ],
       "type": "SpringRef | SpringParams | CurveTiming",
-      "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\" | CurveTiming | SpringParams",
+      "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\" | SpringParams | CurveTiming",
       "description": "The one timing grammar of",
       "tags": {
         "udixio": "/motion: a spring token, a free spring (`SpringParams`), or a curve. Each API takes the\nforms its nature allows: a scrub takes none, a loop a curve, what follows a moving target and keeps its velocity (a spring\nnumber, a scroll, a gesture, a smoothed value) a spring, and everything else both."
@@ -14319,9 +14377,9 @@
       "source": "packages/motion/src/presets.ts",
       "kind": "constant",
       "signatures": [
-        "const trace: MotionRef<'trace', VerblessSpec>"
+        "const trace: MotionRef<'trace', MotionSpec>"
       ],
-      "type": "MotionRef<'trace', VerblessSpec>",
+      "type": "MotionRef<'trace', MotionSpec>",
       "description": "Draws a path or a basic shape: its stroke goes from nothing to the whole shape, measured from the shape itself.",
       "tags": {},
       "examples": [],
@@ -14888,11 +14946,11 @@
         },
         {
           "name": "reason",
-          "type": "'no-keyframes' | 'empty-keyframe' | 'invalid' | RefusedVerb",
+          "type": "'no-keyframes' | 'empty-keyframe' | 'invalid' | RemovedFieldPath",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "`no-keyframes`: a layout motion. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\nA refused verb, such as `disappear`: the old verb, which the new model does not play; the reason is that verb. `invalid`: an inline spec that its validator refuses."
+          "description": "`no-keyframes`: a spec with no keyframe. `empty-keyframe`: a keyframe holds no property, only an offset or an easing.\n`invalid`: a spec its validator refuses. A spec that carries a field it does not take, such as `verb`, gives the path of that field."
         },
         {
           "name": "issues",
@@ -14984,8 +15042,7 @@
       "source": "packages/motion/src/define-motion.ts",
       "kind": "function",
       "signatures": [
-        "validateMotionSpec(spec: { verb: unknown; [key: string]: unknown; }): Readonly<LegacySpec>",
-        "validateMotionSpec(spec: unknown): Readonly<MotionSpec>"
+        "validateMotionSpec(spec: unknown): readonly string[]"
       ],
       "params": [
         {
@@ -14993,14 +15050,14 @@
           "type": "unknown",
           "optional": false,
           "default": null,
-          "description": ""
+          "description": "The spec, as written."
         }
       ],
       "returns": {
-        "type": "Readonly<MotionSpec>",
-        "description": ""
+        "type": "readonly string[]",
+        "description": "The issues."
       },
-      "description": "Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.\nA spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.\nThe check runs in every build: a production build refuses what development refuses.",
+      "description": "The issues of a motion spec, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one\nframe or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`). The offsets of a list go up,\nin its order.",
       "tags": {},
       "examples": [],
       "group": "define",
@@ -15037,38 +15094,6 @@
       "examples": [],
       "group": "values",
       "need": "/motion/values",
-      "tier": "advanced"
-    },
-    "api-validateVerblessSpec": {
-      "id": "api-validateVerblessSpec",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "validateVerblessSpec",
-      "source": "packages/motion/src/define-motion.ts",
-      "kind": "function",
-      "signatures": [
-        "validateVerblessSpec(spec: unknown): readonly string[]"
-      ],
-      "params": [
-        {
-          "name": "spec",
-          "type": "unknown",
-          "optional": false,
-          "default": null,
-          "description": "The spec, as written."
-        }
-      ],
-      "returns": {
-        "type": "readonly string[]",
-        "description": "The issues."
-      },
-      "description": "The issues of a spec without a verb, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one\nframe or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`). The offsets of a list go up,\nin its order.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
       "tier": "advanced"
     },
     "api-value": {
@@ -15457,184 +15482,6 @@
       "examples": [],
       "group": "values",
       "need": "/motion/values",
-      "tier": "advanced"
-    },
-    "api-Verb": {
-      "id": "api-Verb",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "Verb",
-      "source": "packages/motion/src/motion-spec.ts",
-      "kind": "type",
-      "signatures": [
-        "type Verb = ManifestVerb"
-      ],
-      "type": "ManifestVerb",
-      "resolved": "\"loop\" | \"layout\" | \"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\"",
-      "description": "Semantic intent of a motion definition.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
-      "tier": "advanced"
-    },
-    "api-VerblessSpec": {
-      "id": "api-VerblessSpec",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "VerblessSpec",
-      "source": "packages/motion/src/definition-store.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface VerblessSpec"
-      ],
-      "members": [
-        {
-          "name": "keyframes",
-          "type": "StyleKeyframe | readonly StyleKeyframe[]",
-          "optional": false,
-          "readonly": false,
-          "default": null,
-          "description": "One keyframe, or a list of them: at least one. A keyframe takes any CSS property, shorthands kept."
-        },
-        {
-          "name": "timing",
-          "type": "Timing",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "A spring of the manifest, a free spring or a curve; without one, each property takes its default timing."
-        },
-        {
-          "name": "timingBy",
-          "type": "Readonly<Record<string, Timing>>",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "The timing of some keys of the keyframes, by key: a key that no keyframe writes is refused. A channel takes its key's timing, else `timing`."
-        },
-        {
-          "name": "delay",
-          "type": "number",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Milliseconds before the motion starts: a finite number, not negative."
-        },
-        {
-          "name": "iterations",
-          "type": "number",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists."
-        },
-        {
-          "name": "alternate",
-          "type": "boolean",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "Whether each iteration plays back and forth: the direction alternates."
-        },
-        {
-          "name": "reduced",
-          "type": "'fade' | 'end' | 'start' | 'none' | StyleKeyframe",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": "The reduced form: `fade`, `end`, `start` or `none`, or a keyframe shown at once."
-        },
-        {
-          "name": "verb",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "interrupt",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "stagger",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "origin",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "split",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "exit",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "shared",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "repeat",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "axis",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "range",
-          "type": "never",
-          "optional": true,
-          "readonly": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "description": "A motion of the new model: no verb, and only the options that a trigger reads.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/presets",
       "tier": "advanced"
     },
     "api-ViewAxis": {

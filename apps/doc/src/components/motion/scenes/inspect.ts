@@ -22,8 +22,10 @@ export function mount(root: HTMLElement): () => void {
     const target = event.target instanceof Element ? event.target : null;
     if (!target?.closest('[data-inspect-button]')) return;
     const report = inspect(section);
-    const kinds = report.bindings.map((binding) => binding.kind).join(', ');
-    readout.textContent = `${POLICY[report.policy.source]}. ${report.bindings.length} bindings in this section: ${kinds}. ${report.definitions.length} motions defined on the page.`;
+    const triggers = report.bindings
+      .map((binding) => binding.trigger)
+      .join(', ');
+    readout.textContent = `${POLICY[report.policy.source]}. ${report.bindings.length} bindings in this section: ${triggers}. ${report.definitions.length} motions defined on the page.`;
   };
   root.addEventListener('click', onClick);
 
