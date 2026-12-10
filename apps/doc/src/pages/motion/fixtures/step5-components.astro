@@ -5,13 +5,13 @@
 // sentence says what the component does under reduced motion. The browser test is tests/motion-step5-components.browser.test.mjs, and
 // the baseline of its readings is tests/fixtures/step5-components-baseline.json.
 import MotionPage from '@/components/MotionPage.astro';
-import { FIXTURE_COMPONENTS, type FixtureComponent } from '@/components/motion/step5-components';
+import { AUTHOR_FIGURES, FIXTURE_COMPONENTS, type FixtureFigure } from '@/components/motion/step5-components';
 import { MotionFixtureStep5ComponentsReact } from '@/examples/react/motion-fixture-step5-components.tsx';
 import { MotionFixtureStep5ComponentsAngular } from '@/examples/angular/motion-fixture-step5-components.ts';
 import MotionFixtureStep5ComponentsSvelte from '@/examples/svelte/motion-fixture-step5-components.svelte';
 
 /** The title and the reduced-motion sentence of each component. */
-const TEXT: Record<FixtureComponent, { title: string; reduced: string }> = {
+const TEXT: Record<FixtureFigure, { title: string; reduced: string }> = {
   snackbar: {
     title: 'Snackbar',
     reduced: 'Under reduced motion, the message appears and leaves at once, with no movement and no fade.',
@@ -31,6 +31,14 @@ const TEXT: Record<FixtureComponent, { title: string; reduced: string }> = {
   'linear-progress': {
     title: 'Linear progress',
     reduced: 'Under reduced motion, the bar stays a static frame: no sweep runs.',
+  },
+  'snackbar-lift': {
+    title: "An author's hover that plays",
+    reduced: "The author's hover lifts the Snackbar: it does not hold y, so the lift is not refused.",
+  },
+  'snackbar-grow': {
+    title: "An author's hover that is refused",
+    reduced: "The author's hover grows the Snackbar: it holds the scale of its panel, so the grow is refused.",
   },
 };
 
@@ -56,7 +64,7 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <section class={panel} aria-labelledby="step5c-react">
       <h2 id="step5c-react" class="mb-6 text-title-large text-on-surface">React</h2>
       <div class="flex flex-col gap-6">
-        {FIXTURE_COMPONENTS.map((component) => (
+        {[...FIXTURE_COMPONENTS, ...AUTHOR_FIGURES].map((component) => (
           <figure data-step5c={component} data-step5c-reading="react" class={figure}>
             <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
             <MotionFixtureStep5ComponentsReact component={component} client:load />
@@ -68,7 +76,7 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <section class={panel} aria-labelledby="step5c-angular">
       <h2 id="step5c-angular" class="mb-6 text-title-large text-on-surface">Angular</h2>
       <div class="flex flex-col gap-6">
-        {FIXTURE_COMPONENTS.map((component) => (
+        {[...FIXTURE_COMPONENTS, ...AUTHOR_FIGURES].map((component) => (
           <figure data-step5c={component} data-step5c-reading="angular" class={figure}>
             <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
             <MotionFixtureStep5ComponentsAngular component={component} client:load />
@@ -80,7 +88,7 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <section class={panel} aria-labelledby="step5c-svelte">
       <h2 id="step5c-svelte" class="mb-6 text-title-large text-on-surface">Svelte</h2>
       <div class="flex flex-col gap-6">
-        {FIXTURE_COMPONENTS.map((component) => (
+        {[...FIXTURE_COMPONENTS, ...AUTHOR_FIGURES].map((component) => (
           <figure data-step5c={component} data-step5c-reading="svelte" class={figure}>
             <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
             <MotionFixtureStep5ComponentsSvelte component={component} client:load />

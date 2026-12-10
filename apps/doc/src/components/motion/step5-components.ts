@@ -13,3 +13,18 @@ export const FIXTURE_COMPONENTS: readonly FixtureComponent[] = [
   'circular-progress',
   'linear-progress',
 ];
+
+/**
+ * The author's pair on a Snackbar: a hover that plays on it (`snackbar-lift`, which writes `y`, a channel the Snackbar does not hold)
+ * and one that is refused by it (`snackbar-grow`, which writes `scale`, a channel it reserves).
+ */
+export type AuthorFigure = 'snackbar-lift' | 'snackbar-grow';
+
+/** Each figure of the page: a component, or an author's figure. */
+export type FixtureFigure = FixtureComponent | AuthorFigure;
+
+/** The author's figures, shown after the components in each reading. */
+export const AUTHOR_FIGURES: readonly AuthorFigure[] = [
+  'snackbar-lift',
+  'snackbar-grow',
+];

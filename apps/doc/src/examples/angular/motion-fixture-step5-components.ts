@@ -11,12 +11,14 @@ import {
   Button,
   ContextMenu,
   Icon,
+  Motion,
   MenuItem,
   ProgressIndicator,
   Snackbar,
 } from '@udixio/ui-angular';
 import { iInbox } from '@udixio/icons-rounded-400/inbox';
-import type { FixtureComponent } from '../../components/motion/step5-components';
+import type { FixtureFigure } from '../../components/motion/step5-components';
+import '../../components/motion/step5-motions';
 
 @Component({
   selector: 'docs-motion-fixture-step5-components-angular',
@@ -25,6 +27,7 @@ import type { FixtureComponent } from '../../components/motion/step5-components'
     Button,
     ContextMenu,
     Icon,
+    Motion,
     MenuItem,
     ProgressIndicator,
     Snackbar,
@@ -42,6 +45,40 @@ import type { FixtureComponent } from '../../components/motion/step5-components'
             (click)="open.set(!open())"
           />
           <udx-snackbar
+            message="Draft saved"
+            [open]="open()"
+            (openChange)="open.set($event)"
+          />
+        </div>
+      }
+      @case ('snackbar-lift') {
+        <div class="flex flex-col items-start gap-4">
+          <udx-button
+            data-step5c-control
+            size="small"
+            variant="tonal"
+            [label]="open() ? 'Close the message' : 'Open the message'"
+            (click)="open.set(!open())"
+          />
+          <udx-snackbar
+            udxHover="step5-lift"
+            message="Draft saved"
+            [open]="open()"
+            (openChange)="open.set($event)"
+          />
+        </div>
+      }
+      @case ('snackbar-grow') {
+        <div class="flex flex-col items-start gap-4">
+          <udx-button
+            data-step5c-control
+            size="small"
+            variant="tonal"
+            [label]="open() ? 'Close the message' : 'Open the message'"
+            (click)="open.set(!open())"
+          />
+          <udx-snackbar
+            udxHover="step5-pulse"
             message="Draft saved"
             [open]="open()"
             (openChange)="open.set($event)"
@@ -117,7 +154,7 @@ import type { FixtureComponent } from '../../components/motion/step5-components'
   `,
 })
 export class MotionFixtureStep5ComponentsAngular {
-  readonly component = input<FixtureComponent>();
+  readonly component = input<FixtureFigure>();
   protected readonly open = signal(false);
   protected readonly shown = signal(true);
   protected readonly badgeShown = signal(false);
