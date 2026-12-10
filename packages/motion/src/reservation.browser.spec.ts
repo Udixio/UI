@@ -346,6 +346,80 @@ describe('a component reserves what it animates on an element (spec §5.3)', () 
     ]);
   });
 
+  it('a hover bound before a reservation is detached when its motion changes to one that writes the reserved channel, and reported once', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = attachTo(
+      panel,
+      { hover: 'rsv-fade' },
+      { development: true },
+    );
+    expect(attachment.binding('hover')).toBeDefined();
+    reserve(panel, { channels: ['scale'] }, 'Snackbar');
+    // Its opacity is free of the scale: the hover stays bound until its motion changes.
+    expect(attachment.binding('hover')).toBeDefined();
+    attachment.update({ hover: 'rsv-grow' });
+    // A motion that scales waits for the axis split to load: the refusal is reported once it has.
+    await vi.waitFor(() =>
+      expect(messages(error)).toEqual([
+        '[@udixio/motion] "rsv-grow" ignored: Snackbar animates scale on this element',
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+  });
+
+  it('a presence bound before a reservation is detached when its motion changes to one that writes the reserved channel, and reported once', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = attachTo(
+      panel,
+      { presence: 'rsv-fade', present: true },
+      { development: true },
+    );
+    expect(attachment.binding('presence')).toBeDefined();
+    reserve(panel, { channels: ['scale'] }, 'Snackbar');
+    expect(attachment.binding('presence')).toBeDefined();
+    attachment.update({ presence: 'rsv-grow', present: true });
+    await vi.waitFor(() =>
+      expect(messages(error)).toEqual([
+        '[@udixio/motion] "rsv-grow" ignored: Snackbar animates scale on this element',
+      ]),
+    );
+    expect(attachment.binding('presence')).toBeUndefined();
+  });
+
+  it('a presence bound before its presence is reserved is detached, and reported once', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = attachTo(
+      panel,
+      { presence: 'rsv-fade', present: true },
+      { development: true },
+    );
+    expect(attachment.binding('presence')).toBeDefined();
+    reserve(panel, { presence: true }, 'Menu');
+    expect(attachment.binding('presence')).toBeUndefined();
+    expect(messages(error)).toEqual([
+      '[@udixio/motion] "rsv-fade" ignored: Menu already holds the presence of this element',
+    ]);
+  });
+
+  it('a layout bound before its layout is reserved is detached, and reported once', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = attachTo(panel, { layout: true }, { development: true });
+    await vi.waitFor(() => expect(attachment.binding('layout')).toBeDefined());
+    reserve(panel, { layout: true }, 'Search');
+    expect(attachment.binding('layout')).toBeUndefined();
+    expect(messages(error)).toEqual([
+      '[@udixio/motion] "layout" ignored: Search already holds the layout of this element',
+    ]);
+  });
+
   it('the HTML scanner leaves a reserved presence to its owner', async () => {
     reserve(panel, { presence: true }, 'Snackbar');
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
