@@ -368,7 +368,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
       <strong>The component already holds that <DocLink href={glossaryHref('reserved channel')}>channel</DocLink>.</strong> A component
       that animates its own element holds the channel of that animation there: a Snackbar holds the presence, the opacity
       and the scale of its panel. A motion of that channel on it is ignored; a motion of a channel it does not hold still
-      plays, so a <code>hover</code> that lifts it works. Time the component's own animation with its <code>motion</code>
+      plays, so a <code>hover</code> that moves it up with <code>y</code> works. Time the component's own animation with its <code>motion</code>
       prop, where it has one: a Snackbar, a SideSheet, a Tooltip, a NavigationRail.
     </li>
     <li>

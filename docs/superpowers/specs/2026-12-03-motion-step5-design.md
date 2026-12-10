@@ -943,6 +943,8 @@ const SNACKBAR_PRESENCE = {
     timingBy: { opacity: 'spring.fast.effects', scale: timing },
     reduced: 'end',
   },
+  // Amended 2026-12-10 (Task 30): the panel created open shows its rest without playing, as Badge does.
+  enterOnAttach: false,
 } as const;
 ```
 
