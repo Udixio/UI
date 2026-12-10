@@ -125,9 +125,12 @@ import { glossaryHref } from '@/lib/motion-glossary';
   </ForFramework>
   <p>
     You do not move the focus yourself. To send it elsewhere, name a target with
-    <ApiName html={'data-motion-restore-focus="<selector>"'} react="restoreFocus" angular="[udxMotionRestoreFocus]" svelte="restoreFocus" />
+    <ApiName html={'data-motion-restore-focus="<selector>"'} react="gestureRestoreFocus" angular="[udxMotionRestoreFocus]" svelte="restoreFocus" />
     (an element, or a function that gives one then), or <code>false</code> to leave it where it is. A swipe you prevent keeps
-    the element, and the focus with it.
+    the element, and the focus with it. The target is read only with the gesture: in React it is the
+    <code>gestureRestoreFocus</code> prop of <code>&lt;Motion gesture&gt;</code>, in Angular the
+    <code>udxMotionRestoreFocus</code> input of the gesture, in Svelte the <code>restoreFocus</code> option of
+    <code>motionGesture()</code>. The focus of a presence's exit is its own: <code>{'presence={{ restoreFocus }}'}</code>.
   </p>
   <MotionUsage name="motion-gestures-dismiss" live={false} />
 

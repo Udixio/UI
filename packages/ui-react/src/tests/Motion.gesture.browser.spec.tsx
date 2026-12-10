@@ -60,7 +60,7 @@ describe('Motion gesture restoreFocus, with the real gesture in Chromium', () =>
           as="li"
           tabIndex={0}
           gesture="motion-browser-restore-dismiss"
-          restoreFocus={back}
+          gestureRestoreFocus={back}
           data-testid="first"
         >
           first
@@ -85,7 +85,7 @@ describe('Motion gesture restoreFocus, with the real gesture in Chromium', () =>
           as="li"
           tabIndex={0}
           gesture="motion-browser-restore-dismiss"
-          restoreFocus={false}
+          gestureRestoreFocus={false}
           data-testid="first"
         >
           first

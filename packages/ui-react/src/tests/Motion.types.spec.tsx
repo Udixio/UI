@@ -79,8 +79,18 @@ function typeChecks() {
   const settled = <Motion settled hover="lift" />;
   // @ts-expect-error `paused` is not a prop: the loop takes it, as `looping={{ motion, paused }}`
   const paused = <Motion paused hover="lift" />;
-  // @ts-expect-error `restoreFocus` is not a prop: the presence takes it, as `presence={{ restoreFocus }}`
-  const restoreFocus = <Motion restoreFocus={null} />;
+  // @ts-expect-error `restoreFocus` is not a prop: a swipe takes `gestureRestoreFocus`, and an exit takes `presence={{ restoreFocus }}`
+  const topRestoreFocus = <Motion restoreFocus={false} />;
+  // T4b: where a swipe of the gesture sends focus: an element, a function that gives one, or false.
+  const gestureFocus = (
+    <Motion gesture="drag-card" gestureRestoreFocus={document.body} />
+  );
+  const gestureFocusFn = (
+    <Motion gesture="drag-card" gestureRestoreFocus={() => document.body} />
+  );
+  const gestureFocusOff = (
+    <Motion gesture="drag-card" gestureRestoreFocus={false} />
+  );
   const ended = <Motion onMotionEnd={(event) => event.detail.outcome} />;
   // @ts-expect-error a hover is a motion, not a number
   const badHover = <Motion hover={5} />;
@@ -410,6 +420,9 @@ function typeChecks() {
     link,
     named,
     ended,
+    gestureFocus,
+    gestureFocusFn,
+    gestureFocusOff,
     badHover,
     badAttribute,
     badStart,
