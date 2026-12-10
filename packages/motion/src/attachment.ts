@@ -74,8 +74,8 @@ interface Slot {
   waited: boolean;
   /** Whether the trigger was added after the attachment was made, or moved to another box (`moveBox`): a presence it binds then plays no entry. */
   late: boolean;
-  /** The options the binding this slot replaces read last, when an update re-attached it: undefined for a first binding (`TriggerRuntime.previous`). */
-  readonly seen: Record<string, unknown> | undefined;
+  /** The options the binding this slot replaces read last, when an update re-attached it: undefined for a first binding (`TriggerRuntime.previous`). A slot that waits keeps the options it was first given here. */
+  seen: Record<string, unknown> | undefined;
   /** The `setPresent` call that waits for the presence to bind: it resolves with the result of the call that applies. */
   arrival: ((result: 'finished' | 'cancelled') => void) | undefined;
   /** The trigger the slot was last bound with: its binding reads it, and still does once the trigger is detached. */
@@ -565,6 +565,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     for (const { name, key, motion, exit, options } of next) {
       const slot = slots.get(name);
       if (slot?.key === key) {
+        // A slot that never bound keeps the options it was first given, so that a change made while it waits plays once it binds.
+        if (slot.bound === undefined) slot.seen ??= { ...slot.options };
         setOptions(slot, options);
         if (slot.bound !== undefined) refresh(slot);
         else attempt(slot);
