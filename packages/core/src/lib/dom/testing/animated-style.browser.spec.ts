@@ -165,11 +165,17 @@ describe('readings of the animations of an element in the browser', () => {
     it('ends with a clear error when motions keep starting motions', async () => {
       const element = mountElement();
       let stopped = false;
+      // Each motion is ended by finish(), not by its timing. A motion that ends by its timing leaves a gap: once the clock
+      // has passed its end, getAnimations() no longer lists it, but Chromium resolves its finished promise only at the next
+      // animation update, so a read in between (a late task under load) sees no motion and the next one is not started yet.
+      // finish() resolves the promise at once, so the next motion starts in the same task and every read sees one.
       const restart = (): void => {
         if (stopped) return;
-        element
-          .animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1 })
-          .finished.then(restart);
+        const motion = element.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 60_000,
+        });
+        motion.finished.then(restart);
+        setTimeout(() => motion.finish());
       };
       restart();
       try {
