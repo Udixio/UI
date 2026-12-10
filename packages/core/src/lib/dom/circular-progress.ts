@@ -68,7 +68,10 @@ export function createCircularProgressController({
       // `turn` makes the circle a full extra turn during the shrink half, so the trailing edge catches up to the leading
       // edge instead of the leading edge retreating. A circle is rotationally symmetric, so this is equivalent to advancing
       // the draw start point.
-      const arc = easedLoopKeyframes([0, 0.5, 1], { length: [0.1, 0.9, 0.1], turn: [0, 0, 360] });
+      const arc = easedLoopKeyframes([0, 0.5, 1], {
+        length: [0.1, 0.9, 0.1],
+        turn: [0, 0, 360],
+      });
       animations.push(
         animateStyle(
           circle,

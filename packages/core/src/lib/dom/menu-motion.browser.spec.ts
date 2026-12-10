@@ -49,7 +49,8 @@ async function settle(element: Element) {
 }
 
 /** The transform origin set on the menu, without the `0px` depth Firefox adds when it serializes two values. */
-const originOf = (menu: HTMLElement) => menu.style.transformOrigin.replace(/ 0px$/, '');
+const originOf = (menu: HTMLElement) =>
+  menu.style.transformOrigin.replace(/ 0px$/, '');
 
 describe('createMenuTransitionController in the browser', () => {
   let controller: MenuTransitionController | undefined;

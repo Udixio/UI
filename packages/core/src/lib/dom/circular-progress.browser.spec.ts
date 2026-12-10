@@ -49,7 +49,10 @@ function seek(svg: SVGElement, circle: SVGElement, time: number) {
 
 /** The computed stroke-dasharray as numbers, in pathLength units: browsers serialise the list differently. */
 const dashOf = (element: SVGElement) =>
-  getComputedStyle(element).strokeDasharray.replaceAll('px', '').split(/[\s,]+/).map(Number);
+  getComputedStyle(element)
+    .strokeDasharray.replaceAll('px', '')
+    .split(/[\s,]+/)
+    .map(Number);
 
 /** Lets the policy observer run after a change of the document attribute. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -71,7 +74,11 @@ describe('createCircularProgressController in the browser', () => {
     const [rotation] = motionsOf(svg);
     expectPlay(svg, ['transform']);
     expectPlay(circle, ['strokeDasharray', 'transform']);
-    expect(rotation.effect!.getComputedTiming()).toMatchObject({ duration: 1500, iterations: Infinity, easing: 'linear' });
+    expect(rotation.effect!.getComputedTiming()).toMatchObject({
+      duration: 1500,
+      iterations: Infinity,
+      easing: 'linear',
+    });
     for (const arc of motionsOf(circle)) {
       expect(arc.effect!.getComputedTiming()).toMatchObject({
         duration: 3000,
@@ -98,9 +105,20 @@ describe('createCircularProgressController in the browser', () => {
       const circleAngle = angleOf(getComputedStyle(circle).transform);
       const dash = parseFloat(getComputedStyle(circle).strokeDasharray);
       // Angles wrap at 360 degrees.
-      expect(Math.abs((((svgAngle - sample.svg + 540) % 360) + 360) % 360 - 180), `rotation at ${sample.time} ms`).toBeLessThan(1);
-      expect(Math.abs((((circleAngle - sample.circle + 540) % 360) + 360) % 360 - 180), `turn at ${sample.time} ms`).toBeLessThan(1);
-      expect(Math.abs(dash - sample.dash), `arc at ${sample.time} ms`).toBeLessThan(0.01);
+      expect(
+        Math.abs(((((svgAngle - sample.svg + 540) % 360) + 360) % 360) - 180),
+        `rotation at ${sample.time} ms`,
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(
+          ((((circleAngle - sample.circle + 540) % 360) + 360) % 360) - 180,
+        ),
+        `turn at ${sample.time} ms`,
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(dash - sample.dash),
+        `arc at ${sample.time} ms`,
+      ).toBeLessThan(0.01);
     }
   });
 
@@ -132,7 +150,13 @@ describe('createCircularProgressController in the browser', () => {
 
   it('shows the static frame at once when the reduced-motion option is set', () => {
     const { svg, circle } = mount();
-    cleanups.push(createCircularProgressController({ svg, circle, reducedMotion: () => true }));
+    cleanups.push(
+      createCircularProgressController({
+        svg,
+        circle,
+        reducedMotion: () => true,
+      }),
+    );
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
     expect(svg.style.transform).toBe('rotate(-90deg)');
@@ -159,7 +183,9 @@ describe('createCircularProgressController in the browser', () => {
 
   it('scales both motions with the cycle option', () => {
     const { svg, circle } = mount();
-    cleanups.push(createCircularProgressController({ svg, circle, cycle: 1000 }));
+    cleanups.push(
+      createCircularProgressController({ svg, circle, cycle: 1000 }),
+    );
     expectPlay(svg, ['transform']);
     for (const motion of motionsOf(svg)) {
       expect(motion.effect!.getComputedTiming().duration).toBe(1000);
