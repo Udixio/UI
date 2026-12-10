@@ -81,7 +81,6 @@
     bind:this={badge}
     class={styles.current['badge']}
     style:visibility={initiallyHidden ? 'hidden' : undefined}
-    style:opacity={initiallyHidden ? 0 : undefined}
     role={announced ? 'status' : undefined}
     aria-hidden={announced ? undefined : true}
   >
