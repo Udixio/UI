@@ -146,6 +146,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
       CLAIM_LEVELS.presence,
       current.owner,
       reading,
+      { development: current.development },
     );
     // A reduced play is not delayed by the cascade: a reduced fade starts at once (spec §3.1.4).
     const parts: PlayPart[] =

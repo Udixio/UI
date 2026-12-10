@@ -15,7 +15,6 @@ import { textModule } from './feature-loader.js';
 import { visualRanks } from './stagger.js';
 import { easingFnOf } from './layout/flight.js';
 import { loadLayoutEngine } from './layout-loader.js';
-import { motionManifest } from './manifest.js';
 import { type SpringRef } from './motion-spec.js';
 import { rise } from './presets.js';
 import { getMotionRuntime } from './runtime.js';
@@ -1120,7 +1119,7 @@ describe('the layout of a shared element flies from its holder', () => {
   it('[Step 8a-4] the progress the layout reads from an easing is the progress the browser plays, at each instant', async () => {
     const probe = document.createElement('div');
     document.body.append(probe);
-    const timing = motionManifest.defaults.layout.timing[0] as SpringRef;
+    const timing = 'spring.default.spatial' as SpringRef;
     const spring = resolveWaapiTiming(probe, timing, 'expressive');
     if (!spring)
       throw new Error('the default layout spring has no WAAPI timing');

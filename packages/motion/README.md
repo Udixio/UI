@@ -790,7 +790,7 @@ The app states of an element are written in `data-motion-state`, as the names it
 - Removing `hidden` plays the entry.
 - A change of `data-motion-state` applies the app states it names, and a change of an element's motion plays its new trigger.
 - Adding or removing `data-motion-loop-paused` pauses or resumes a loop.
-- An element present at connect plays no entry. An `inView` element waits in its first frame while it is out of view, and a loop or a scroll starts at once. An element removed from the root is destroyed.
+- An element present at connect plays no entry. An `inView` element waits in its first frame while it is out of view, and a loop starts at once. A scroll starts at once where its progress is measured; where the browser runs it on a scroll-driven timeline, the browser binds it to its range at the next frame, and the element keeps its own style for that frame. An element removed from the root is destroyed.
 - An unknown name leaves the element untouched. With `connectMotion({ development: true })` an error names the missing motion, and the element is bound once that name is defined.
 
 ### JavaScript

@@ -112,6 +112,7 @@ describe('the built-in triggers', () => {
     expect(BUILT_IN_FACTS).toEqual({
       presence: {
         key: 'presence',
+        readsTiming: true,
         contract: 'event',
         level: 9,
         options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus', 'flow'],
@@ -124,6 +125,7 @@ describe('the built-in triggers', () => {
       },
       hover: {
         key: 'hover',
+        readsTiming: true,
         contract: 'state',
         level: 5,
         options: ['hold'],
@@ -132,6 +134,7 @@ describe('the built-in triggers', () => {
       },
       press: {
         key: 'press',
+        readsTiming: true,
         contract: 'state',
         level: 7,
         options: ['hold'],
@@ -140,6 +143,7 @@ describe('the built-in triggers', () => {
       },
       focus: {
         key: 'focus',
+        readsTiming: true,
         contract: 'state',
         level: 6,
         options: ['within', 'hold'],
@@ -148,6 +152,7 @@ describe('the built-in triggers', () => {
       },
       scroll: {
         key: 'scroll',
+        readsTiming: false,
         contract: 'driver',
         level: 3,
         options: ['track', 'container', 'range', 'axis'],
@@ -156,6 +161,7 @@ describe('the built-in triggers', () => {
       },
       change: {
         key: 'change',
+        readsTiming: true,
         contract: 'event',
         level: 8,
         options: ['watch', 'interrupt', 'atEnd'],
@@ -165,6 +171,7 @@ describe('the built-in triggers', () => {
       },
       'in-view': {
         key: 'inView',
+        readsTiming: true,
         contract: 'event',
         level: 8,
         options: [
@@ -181,6 +188,7 @@ describe('the built-in triggers', () => {
       },
       pointer: {
         key: 'pointer',
+        readsTiming: false,
         contract: 'driver',
         level: 3,
         options: ['area', 'axis'],
@@ -189,6 +197,7 @@ describe('the built-in triggers', () => {
       },
       loop: {
         key: 'loop',
+        readsTiming: true,
         contract: 'driver',
         level: 3,
         options: ['paused'],
@@ -198,6 +207,7 @@ describe('the built-in triggers', () => {
       },
       layout: {
         key: 'layout',
+        readsTiming: true,
         contract: 'event',
         apart: true,
         options: ['timing', 'watch', 'interrupt'],
@@ -208,6 +218,7 @@ describe('the built-in triggers', () => {
       },
       manual: {
         contract: 'event',
+        readsTiming: true,
         level: 8,
         options: ['atEnd'],
         reduced: 'end',

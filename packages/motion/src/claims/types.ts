@@ -20,6 +20,8 @@ export interface ClaimSource {
   readonly owner?: object;
   /** The name of the motion the claim plays, when it is defined by name: the development report names it. */
   readonly motion?: string;
+  /** Whether the development reports of the claim are made: the `development` option of its attachment. Absent, they follow the build's checks. */
+  readonly development?: boolean;
 }
 
 /** A claim as the registry lists it: once for each channel it writes. */

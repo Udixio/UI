@@ -12,11 +12,7 @@ import {
   type MotionValidationCode,
 } from './manifest-validation.js';
 import type { ReducedForm } from './reduced-form.js';
-import {
-  isSpringParams,
-  isValidSpringParams,
-  type SpringParams,
-} from './spring.js';
+import { isSpringParams } from './spring.js';
 import { isRecord } from './record.js';
 import type { Timing } from './tokens.js';
 import {
@@ -70,8 +66,8 @@ const SPEC_KEYS = /* @__PURE__ */ specKeys();
 /** The keys a motion spec may hold: its required and its optional ones. */
 function specKeys(): readonly string[] {
   return [
-    ...motionManifestBase.verbless.required,
-    ...motionManifestBase.verbless.optional,
+    ...motionManifestBase.spec.required,
+    ...motionManifestBase.spec.optional,
   ];
 }
 
@@ -80,11 +76,9 @@ function easingTokens(): readonly string[] {
   return motionManifestBase.domains.easings;
 }
 
-/** The params of a free spring. */
-const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a motion spec: the words of `reduced` that the manifest names. */
 function reducedWords(): readonly string[] {
-  return motionManifestBase.verbless.reducedValues;
+  return motionManifestBase.spec.reducedValues;
 }
 
 /** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
@@ -167,25 +161,10 @@ function isCurveInput(value: unknown): boolean {
   return isRecord(value) && !isSpringParams(value);
 }
 
-/** Adds the issues of a free spring's params at `path`: a key that is not `stiffness` or `dampingRatio`, and params that `isValidSpringParams` refuses (spec §3.2). */
-function springParamsIssues(
-  params: Record<string, unknown> & SpringParams,
-  path: string,
-  add: IssueAdder,
-): void {
-  for (const key of setKeys(params))
-    if (!SPRING_PARAM_KEYS.includes(key))
-      add(`${path}/${key}`, 'unknown_field');
-  if (!isValidSpringParams(params)) add(path, 'invalid_value');
-}
-
-/** Adds the issues of a timing of a spec without a verb at `path`: a spring token, a free spring or a curve. */
+/** Adds the issues of a timing of a spec at `path`: a spring token, a free spring or a curve, as `timingIssues` reads them (spec §3.2). */
 function timingIssuesAt(timing: unknown, path: string, add: IssueAdder): void {
-  if (isRecord(timing) && isSpringParams(timing))
-    springParamsIssues(timing, path, add);
-  else
-    for (const issue of timingIssues(timing, ['spring', 'curve']))
-      add(`${path}${issue.path}`, issue.code);
+  for (const issue of timingIssues(timing, ['spring', 'curve', 'free']))
+    add(`${path}${issue.path}`, issue.code);
 }
 
 /** The keyframes of a spec without a verb that are records, as a list. */

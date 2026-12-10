@@ -278,14 +278,17 @@ export function sourceOf(
   level: number,
   owner: object,
   reading: MotionReading | undefined,
-  order?: number,
+  placed: { readonly order?: number; readonly development?: boolean } = {},
 ): ClaimSource {
   return {
     level,
     name,
     owner,
     ...(reading?.name !== undefined && { motion: reading.name }),
-    ...(order !== undefined && { order }),
+    ...(placed.order !== undefined && { order: placed.order }),
+    ...(placed.development !== undefined && {
+      development: placed.development,
+    }),
   };
 }
 

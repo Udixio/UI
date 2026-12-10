@@ -2465,6 +2465,37 @@ describe('the layout trigger flies an element', () => {
     for (const handle of [first, second, free]) handle.cancel();
   });
 
+  it('[Y2b] a change that writes transform on an element with a layout warns in development, and not when its attachment has development off', () => {
+    page(
+      css(),
+      '<div class="box" id="quiet"></div><div class="box" id="loud"></div>',
+    );
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const motion = {
+      keyframes: [
+        { transform: 'translateX(0px)' },
+        { transform: 'translateX(4px)' },
+      ],
+    };
+    const quiet = attach(
+      byId('quiet'),
+      { layout: true, change: { motion, watch: 0 } },
+      { development: false },
+    );
+    const loud = attach(
+      byId('loud'),
+      { layout: true, change: { motion, watch: 0 } },
+      { development: true },
+    );
+    attached.push(quiet, loud);
+    quiet.update({ layout: true, change: { motion, watch: 1 } });
+    expect(warn).not.toHaveBeenCalled();
+    loud.update({ layout: true, change: { motion, watch: 1 } });
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('use the shorthands');
+    warn.mockRestore();
+  });
+
   it('retarget and isFlying on an element at rest: nothing is in flight, and the change runs alone and plans nothing', () => {
     page(
       css(),

@@ -14,6 +14,7 @@ type Watch = (
   element: MotionElement,
   set: (...args: unknown[]) => void,
   options: unknown,
+  development?: boolean,
 ) => () => void;
 
 /**
@@ -29,7 +30,7 @@ export function containedTrigger<T extends Trigger>(
   site: TriggerSite,
 ): T {
   const source = trigger as unknown as { readonly watch: Watch };
-  const watch: Watch = (element, set, options) => {
+  const watch: Watch = (element, set, options, development) => {
     let starting = true;
     let live = true;
     const guarded = (...args: unknown[]): void => {
@@ -44,7 +45,7 @@ export function containedTrigger<T extends Trigger>(
     };
     let stop: () => void;
     try {
-      stop = source.watch(element, guarded, options);
+      stop = source.watch(element, guarded, options, development);
     } catch (error) {
       // A failed start leaves nothing listening: a set that a listener it left behind makes reaches no binder.
       live = false;

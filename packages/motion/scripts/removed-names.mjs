@@ -82,4 +82,6 @@ export const REMOVED_NAMES = Object.freeze([
   'checkSources',
   'listRunning',
   'unlistRunning',
+  'ManifestVerb',
+  'ManifestVisualField',
 ]);

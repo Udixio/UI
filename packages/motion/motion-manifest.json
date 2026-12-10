@@ -1,27 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
   "domains": {
-    "verbs": [
-      "appear",
-      "disappear",
-      "emphasize",
-      "reveal",
-      "scrub",
-      "loop",
-      "layout"
-    ],
-    "supportedVerbs": [
-      "appear",
-      "disappear",
-      "emphasize",
-      "reveal",
-      "scrub",
-      "loop",
-      "layout"
-    ],
-    "refusedVerbs": [
-      "disappear"
-    ],
     "springs": [
       "spring.fast.spatial",
       "spring.fast.effects",
@@ -54,13 +33,6 @@
       "easing.standardAccelerate",
       "easing.standardDecelerate"
     ],
-    "reduced": [
-      "fade",
-      "instant",
-      "static",
-      "neutral",
-      "frozen"
-    ],
     "interrupt": [
       "carry",
       "restart"
@@ -80,59 +52,21 @@
       "words",
       "lines"
     ],
-    "exit": [
-      "in-place",
-      "out-of-flow"
-    ],
-    "repeat": [
-      "once",
-      "always"
-    ],
     "axis": [
       "block",
       "inline"
-    ],
-    "range": [
-      "enter",
-      "cross",
-      "exit",
-      "contain"
-    ],
-    "visualFields": [
-      "opacity",
-      "x",
-      "y",
-      "scale",
-      "scaleX",
-      "scaleY",
-      "rotate",
-      "draw",
-      "along"
-    ],
-    "deferredVisualFields": [
-      "color",
-      "backgroundColor",
-      "clipPath",
-      "blur"
-    ],
-    "lengthUnits": [
-      "px",
-      "%",
-      "em",
-      "rem",
-      "vw",
-      "vh",
-      "vmin",
-      "vmax",
-      "svw",
-      "svh",
-      "lvw",
-      "lvh",
-      "dvw",
-      "dvh",
-      "ch"
     ]
   },
+  "shorthands": [
+    "x",
+    "y",
+    "scale",
+    "scaleX",
+    "scaleY",
+    "rotate",
+    "draw",
+    "along"
+  ],
   "envelope": {
     "required": [
       "version",
@@ -140,87 +74,6 @@
     ]
   },
   "spec": {
-    "required": [
-      "verb",
-      "keyframes"
-    ],
-    "optional": [
-      "timing",
-      "reduced",
-      "interrupt",
-      "stagger",
-      "origin",
-      "split",
-      "exit",
-      "shared",
-      "repeat",
-      "axis",
-      "range"
-    ],
-    "deferred": [
-      "direction",
-      "distance"
-    ],
-    "interruptVerbs": [
-      "emphasize",
-      "layout"
-    ],
-    "staggerVerbs": [
-      "appear",
-      "disappear",
-      "reveal"
-    ],
-    "splitVerbs": [
-      "appear",
-      "disappear",
-      "reveal"
-    ],
-    "exitVerbs": [
-      "appear",
-      "disappear"
-    ],
-    "keyframelessVerbs": [
-      "layout"
-    ],
-    "sharedVerbs": [
-      "layout"
-    ],
-    "repeatVerbs": [
-      "reveal"
-    ],
-    "axisVerbs": [
-      "reveal",
-      "scrub"
-    ],
-    "rangeVerbs": [
-      "scrub"
-    ],
-    "untimedVerbs": [
-      "scrub"
-    ],
-    "curveTimingVerbs": [
-      "loop"
-    ],
-    "reducedValues": {
-      "appear": [
-        "fade",
-        "instant"
-      ],
-      "disappear": [
-        "fade",
-        "instant"
-      ],
-      "emphasize": [
-        "static",
-        "fade"
-      ],
-      "reveal": [
-        "instant",
-        "fade"
-      ]
-    }
-  },
-  "verbless": {
     "required": [
       "keyframes"
     ],
@@ -231,6 +84,10 @@
       "iterations",
       "alternate",
       "reduced"
+    ],
+    "deferred": [
+      "direction",
+      "distance"
     ],
     "reducedValues": [
       "fade",
@@ -261,66 +118,37 @@
     "lengthVisualFields": [
       "x",
       "y"
-    ]
-  },
-  "defaults": {
-    "appear": {
-      "trigger": "load",
-      "interrupt": "carry",
-      "reduced": "fade",
-      "timing": [
-        "spring.default.spatial",
-        "spring.default.effects"
-      ]
-    },
-    "disappear": {
-      "trigger": "unmount",
-      "interrupt": "carry",
-      "reduced": "fade",
-      "timing": [
-        "spring.default.effects"
-      ]
-    },
-    "emphasize": {
-      "trigger": "state",
-      "interrupt": "restart",
-      "reduced": "static",
-      "timing": [
-        "spring.fast.spatial"
-      ]
-    },
-    "reveal": {
-      "trigger": "view",
-      "interrupt": "restart",
-      "reduced": "instant",
-      "timing": [
-        "spring.default.spatial",
-        "spring.default.effects"
-      ]
-    },
-    "scrub": {
-      "trigger": "scroll",
-      "interrupt": "carry",
-      "reduced": "neutral",
-      "timing": []
-    },
-    "loop": {
-      "trigger": "load",
-      "interrupt": "restart",
-      "reduced": "frozen",
-      "timing": [],
-      "curve": {
-        "duration": "duration.extraLong4",
-        "easing": "easing.linear"
+    ],
+    "lengthUnits": [
+      "px",
+      "%",
+      "em",
+      "rem",
+      "vw",
+      "vh",
+      "vmin",
+      "vmax",
+      "svw",
+      "svh",
+      "lvw",
+      "lvh",
+      "dvw",
+      "dvh",
+      "ch"
+    ],
+    "freeSpring": {
+      "stiffness": {
+        "exclusiveMinimum": 0,
+        "maximum": 100000
+      },
+      "dampingRatio": {
+        "minimum": 0.2,
+        "maximum": 1
+      },
+      "settle": {
+        "withinSeconds": 5,
+        "epsilon": 0.001
       }
-    },
-    "layout": {
-      "trigger": "state",
-      "interrupt": "carry",
-      "reduced": "instant",
-      "timing": [
-        "spring.default.spatial"
-      ]
     }
   },
   "reserved": {
@@ -357,7 +185,9 @@
     {
       "name": "presence",
       "contract": "event",
+      "module": "core",
       "level": 9,
+      "apart": false,
       "options": [
         "enter",
         "exit",
@@ -365,63 +195,89 @@
         "restoreFocus",
         "flow"
       ],
-      "reduced": "fade"
+      "live": [],
+      "reduced": "fade",
+      "readsTiming": true
     },
     {
       "name": "hover",
       "contract": "state",
+      "module": "states",
       "level": 5,
+      "apart": false,
       "options": [
         "hold"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "press",
       "contract": "state",
+      "module": "states",
       "level": 7,
+      "apart": false,
       "options": [
         "hold"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "scroll",
       "contract": "driver",
+      "module": "drivers",
       "level": 3,
+      "apart": false,
       "options": [
         "track",
         "container",
         "range",
         "axis"
       ],
-      "reduced": "none"
+      "live": [],
+      "reduced": "none",
+      "readsTiming": false
     },
     {
       "name": "focus",
       "contract": "state",
+      "module": "states",
       "level": 6,
+      "apart": false,
       "options": [
         "within",
         "hold"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "change",
       "contract": "event",
+      "module": "core",
       "level": 8,
+      "apart": false,
       "options": [
         "watch",
         "interrupt",
         "atEnd"
       ],
-      "reduced": "none"
+      "live": [
+        "watch"
+      ],
+      "reduced": "none",
+      "readsTiming": true
     },
     {
       "name": "in-view",
       "contract": "event",
+      "module": "core",
       "level": 8,
+      "apart": false,
       "options": [
         "once",
         "root",
@@ -431,36 +287,55 @@
         "playWhenVisible",
         "atEnd"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "pointer",
       "contract": "driver",
+      "module": "drivers",
       "level": 3,
+      "apart": false,
       "options": [
         "area",
         "axis"
       ],
-      "reduced": "none"
+      "live": [],
+      "reduced": "none",
+      "readsTiming": false
     },
     {
       "name": "loop",
       "contract": "driver",
+      "module": "drivers",
       "level": 3,
+      "apart": false,
       "options": [
         "paused"
       ],
-      "reduced": "none"
+      "live": [
+        "paused"
+      ],
+      "reduced": "none",
+      "readsTiming": true
     },
     {
       "name": "layout",
       "contract": "event",
+      "module": "core",
+      "level": null,
+      "apart": true,
       "options": [
         "timing",
         "watch",
         "interrupt"
       ],
-      "reduced": "none"
+      "live": [
+        "watch"
+      ],
+      "reduced": "none",
+      "readsTiming": true
     }
   ],
   "claimLevels": {
@@ -567,78 +442,6 @@
       "initialValue": "1"
     }
   ],
-  "verbs": {
-    "appear": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "stagger",
-        "origin",
-        "split",
-        "exit"
-      ]
-    },
-    "disappear": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "stagger",
-        "origin",
-        "split",
-        "exit"
-      ]
-    },
-    "emphasize": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "interrupt"
-      ]
-    },
-    "reveal": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "stagger",
-        "origin",
-        "split",
-        "repeat",
-        "axis"
-      ]
-    },
-    "scrub": {
-      "keyframes": "required",
-      "timing": "none",
-      "options": [
-        "axis",
-        "range"
-      ]
-    },
-    "loop": {
-      "keyframes": "required",
-      "timing": "curve",
-      "options": [
-        "timing"
-      ]
-    },
-    "layout": {
-      "keyframes": "none",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "interrupt",
-        "shared"
-      ]
-    }
-  },
   "timing": {
     "forms": {
       "spring": {
@@ -655,36 +458,36 @@
           "token": "easings",
           "css": "easing-function"
         }
+      },
+      "free": {
+        "params": [
+          "stiffness",
+          "dampingRatio"
+        ],
+        "stiffness": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "dampingRatio": {
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "settle": {
+          "withinSeconds": 5,
+          "epsilon": 0.001
+        }
       }
     },
     "accepts": {
-      "appear": [
+      "motion": [
         "spring",
-        "curve"
-      ],
-      "disappear": [
-        "spring",
-        "curve"
-      ],
-      "emphasize": [
-        "spring",
-        "curve"
-      ],
-      "reveal": [
-        "spring",
-        "curve"
-      ],
-      "scrub": [],
-      "loop": [
-        "curve"
-      ],
-      "layout": [
-        "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "animateStyle": [
         "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "morph": [
         "spring",
@@ -692,7 +495,8 @@
       ],
       "sequenceStep": [
         "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "createSpring": [
         "spring"
@@ -1077,6 +881,7 @@
         "MotionRef",
         "MotionRegistry",
         "MotionRequest",
+        "MotionReservation",
         "MotionRuntime",
         "MotionScheme",
         "MotionSource",
@@ -1103,6 +908,7 @@
         "ReducedForm",
         "ReducedPlan",
         "ReducedRender",
+        "ReservedParts",
         "ResolvedCurve",
         "ResolvedSpring",
         "STARTING_TRIGGERS",
@@ -1257,6 +1063,8 @@
         "CurveTiming",
         "MotionElement",
         "MotionHandle",
+        "MotionReservation",
+        "ReservedParts",
         "SpringNumber",
         "SpringNumberOptions",
         "SpringRef",
@@ -1398,9 +1206,8 @@
         "ManifestDurationToken",
         "ManifestEasingToken",
         "ManifestReduced",
+        "ManifestShorthand",
         "ManifestSpringRef",
-        "ManifestVerb",
-        "ManifestVisualField",
         "MotionDocument",
         "MotionValidationCode",
         "MotionValidationError",

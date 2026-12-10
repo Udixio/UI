@@ -133,6 +133,8 @@ interface TriggerFactsCommon {
   readonly reduced: ReducedForm;
   /** The module that holds it: `core`, or an entry loaded on first use. */
   readonly module: 'core' | 'states' | 'drivers';
+  /** Whether the trigger reads the timing of its motion: a scroll or a pointer driver takes none; the time driver `loop` reads one (spec §3.2). */
+  readonly readsTiming: boolean;
   /** The part of the element it takes as a whole, beside the channels its motions write: a reservation of that part refuses the trigger (spec §5.3). */
   readonly reserves?: Reserves;
   /** Whether the trigger holds the element while it is absent and waits for its motion: the presence does (spec §3.7). */
@@ -164,6 +166,7 @@ function triggerFacts() {
   return {
     presence: {
       key: 'presence',
+      readsTiming: true,
       contract: 'event',
       level: CLAIM_LEVELS.presence,
       options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus', 'flow'],
@@ -176,6 +179,7 @@ function triggerFacts() {
     },
     hover: {
       key: 'hover',
+      readsTiming: true,
       contract: 'state',
       level: CLAIM_LEVELS.hover,
       options: ['hold'],
@@ -184,6 +188,7 @@ function triggerFacts() {
     },
     press: {
       key: 'press',
+      readsTiming: true,
       contract: 'state',
       level: CLAIM_LEVELS.press,
       options: ['hold'],
@@ -192,6 +197,7 @@ function triggerFacts() {
     },
     focus: {
       key: 'focus',
+      readsTiming: true,
       contract: 'state',
       level: CLAIM_LEVELS.focus,
       options: ['within', 'hold'],
@@ -200,6 +206,7 @@ function triggerFacts() {
     },
     scroll: {
       key: 'scroll',
+      readsTiming: false,
       contract: 'driver',
       level: CLAIM_LEVELS.driver,
       options: ['track', 'container', 'range', 'axis'],
@@ -208,6 +215,7 @@ function triggerFacts() {
     },
     change: {
       key: 'change',
+      readsTiming: true,
       contract: 'event',
       level: CLAIM_LEVELS.event,
       options: ['watch', 'interrupt', 'atEnd'],
@@ -217,6 +225,7 @@ function triggerFacts() {
     },
     'in-view': {
       key: 'inView',
+      readsTiming: true,
       contract: 'event',
       level: CLAIM_LEVELS.event,
       options: [
@@ -233,6 +242,7 @@ function triggerFacts() {
     },
     pointer: {
       key: 'pointer',
+      readsTiming: false,
       contract: 'driver',
       level: CLAIM_LEVELS.driver,
       options: ['area', 'axis'],
@@ -241,6 +251,7 @@ function triggerFacts() {
     },
     loop: {
       key: 'loop',
+      readsTiming: true,
       contract: 'driver',
       level: CLAIM_LEVELS.driver,
       options: ['paused'],
@@ -250,6 +261,7 @@ function triggerFacts() {
     },
     layout: {
       key: 'layout',
+      readsTiming: true,
       contract: 'event',
       // A flight is apart: it claims no channel, so it has no level (spec §3.9).
       apart: true,
@@ -274,6 +286,7 @@ function builtInFacts() {
     ...TRIGGER_FACTS,
     manual: {
       contract: 'event',
+      readsTiming: true,
       level: CLAIM_LEVELS.event,
       options: ['atEnd'],
       reduced: 'end',

@@ -71,18 +71,20 @@ export function registerToolsAndResources(server: McpServer) {
 
   // ============ MOTION TOOLS ============
 
-  // Tool: the motion manifest (verbs, options, presets, tokens, entries and their exports)
+  // Tool: the motion manifest (triggers, presets, tokens, entries and their exports)
   server.registerTool(
     'getMotionManifest',
     {
       title: 'Get Motion Manifest',
       description:
-        'Gets the @udixio/motion manifest: verbs and their options, presets with their keyframes, tokens, entries and their exports. Pass a section to get only that part.',
+        'Gets the @udixio/motion manifest: triggers with their contract, level and options, presets with their keyframes, tokens, entries and their exports. Pass a section to get only that part.',
       inputSchema: {
         section: z
           .enum(MOTION_MANIFEST_SECTIONS)
           .optional()
-          .describe('Top-level section of the manifest, such as verbs or presets'),
+          .describe(
+            'Top-level section of the manifest, such as triggers or presets',
+          ),
       },
     },
     async ({ section }) => {

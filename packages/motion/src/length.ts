@@ -6,7 +6,7 @@ let forms: LengthForms | undefined;
 
 function lengthForms(): LengthForms {
   if (forms === undefined) {
-    const units = `(${motionManifestBase.domains.lengthUnits.join('|')})`;
+    const units = `(${motionManifestBase.constraints.lengthUnits.join('|')})`;
     forms = {
       length: new RegExp(
         `^([+-]?(?:[0-9]+[.]?[0-9]*|[.][0-9]+)(?:[eE][+-]?[0-9]+)?)${units}$`,
@@ -36,5 +36,7 @@ export function lengthNumberOf(value: string): number | undefined {
 
 /** Whether a length is zero, so that its visual field rests: the number 0, or a zero with one of the units of the contract. */
 export function isZeroLength(value: string | number): boolean {
-  return value === 0 || (typeof value === 'string' && lengthForms().zero.test(value));
+  return (
+    value === 0 || (typeof value === 'string' && lengthForms().zero.test(value))
+  );
 }

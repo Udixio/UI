@@ -32,7 +32,7 @@ The component and data pages are also available as markdown: append `.md` to the
 
 - [Motion overview](https://ui.udixio.fr/motion.md): what @udixio/motion does, need by need, with a live example of each.
 - [Getting started](https://ui.udixio.fr/motion/getting-started.md): install, connect the runtime once, attach a motion by name.
-- [How it works](https://ui.udixio.fr/motion/how-it-works.md): define, attach, trigger, play: the parts of the library, the six verbs, what an element can carry.
+- [How it works](https://ui.udixio.fr/motion/how-it-works.md): define, attach, trigger, play: the parts of the library, the triggers, what an element can carry.
 - [Choosing an API](https://ui.udixio.fr/motion/choosing-an-api.md): which part of the library to take when two answer the same need.
 - [Recipes](https://ui.udixio.fr/motion/recipes.md): a dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.
 - [Dialog](https://ui.udixio.fr/motion/recipes/dialog.md): a dialog that enters over a scrim, and gives focus back to the button that opened it when it leaves.
@@ -57,8 +57,8 @@ The component and data pages are also available as markdown: append `.md` to the
 - [Sequences](https://ui.udixio.fr/motion/sequences.md): named steps of one root, with one handle.
 - [animateStyle and springs](https://ui.udixio.fr/motion/animate.md): animateStyle, createSpring and their helpers, for any CSS property.
 - [Tokens](https://ui.udixio.fr/motion/tokens.md): springs, durations, easings, distances and the document scale.
-- [Presets](https://ui.udixio.fr/motion/presets.md): defineMotion, the six verbs and the presets.
-- [Accessibility](https://ui.udixio.fr/motion/accessibility.md): the reduced-motion policy and what each verb shows under it; focus, pause and reading.
+- [Presets](https://ui.udixio.fr/motion/presets.md): defineMotion, the triggers and the presets.
+- [Accessibility](https://ui.udixio.fr/motion/accessibility.md): the reduced-motion policy and what each trigger shows under it; focus, pause and reading.
 - [Per breakpoint](https://ui.udixio.fr/motion/per-breakpoint.md): a different motion per breakpoint with the trigger utilities `motion-<trigger>-[name]` and `motion-<trigger>-none`; `motion-none` is the live switch of the generic motion.
 - [Loading and weight](https://ui.udixio.fr/motion/loading-and-weight.md): what each import path weighs and when it loads, and the browser support of each feature.
 - [API reference](https://ui.udixio.fr/motion/api.md): every export, grouped by task, with signatures, options and defaults.
@@ -66,7 +66,7 @@ The component and data pages are also available as markdown: append `.md` to the
 - [Troubleshooting](https://ui.udixio.fr/motion/troubleshooting.md): each symptom with its cause and its fix.
 - [Inspect and revert](https://ui.udixio.fr/motion/inspect.md): inspect() and revert() from @udixio/motion/scope.
 - [Limits](https://ui.udixio.fr/motion/limits.md): the current limits, family by family.
-- [Motion manifest](https://ui.udixio.fr/motion-manifest.json): the machine-readable contract of the package, as JSON. It lists the verbs, their options and domains, the presets with their keyframes, the tokens, and each entry of the package with its public exports. Read it before you write a motion definition, and do not use a name it does not list.
+- [Motion manifest](https://ui.udixio.fr/motion-manifest.json): the machine-readable contract of the package, as JSON. It lists the triggers and their options, the spec of a motion, the presets with their keyframes, the tokens, and each entry of the package with its public exports. Read it before you write a motion definition, and do not use a name it does not list.
 
 ## Components
 

@@ -5,7 +5,6 @@ import {
   type MotionStartDetail,
 } from '../events.js';
 import type { OwnTransform } from '../flip.js';
-import { motionManifestBase } from '../manifest-contract.js';
 import type { SpringRef } from '../motion-spec.js';
 import { resolveWaapiTiming } from '../timing-plan.js';
 import {
@@ -35,9 +34,12 @@ import {
   type Velocity,
 } from './types.js';
 
-/** The timing of a layout flight whose item gives none: the first spring of the layout defaults. */
+/** The spring of a layout flight whose item gives none: the spring of the layout trigger's default timing. */
+const DEFAULT_FLIGHT_SPRING = 'spring.default.spatial' as SpringRef;
+
+/** The timing of a layout flight whose item gives none. */
 function defaultTiming(): SpringRef {
-  return motionManifestBase.defaults.layout.timing[0] as SpringRef;
+  return DEFAULT_FLIGHT_SPRING;
 }
 
 /** The velocity of the spring flight of an item at its current instant; null when no spring is in flight. */

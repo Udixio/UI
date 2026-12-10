@@ -161,4 +161,74 @@ describe('attach alone', () => {
     expect(error).toHaveBeenCalledTimes(1);
     expect(String(error.mock.calls[0]?.[0])).toContain('Snackbar');
   });
+
+  it('a change made while its motion waits plays its latest value once, when the motion lands', async () => {
+    const { defineMotion } = await import('./define-motion.js');
+    const el = element();
+    const attachment = attach(el, {
+      change: { motion: 'alone-waits-change', watch: 0 },
+    });
+    made.push(attachment);
+    attachment.update({ change: { motion: 'alone-waits-change', watch: 1 } });
+    attachment.update({ change: { motion: 'alone-waits-change', watch: 2 } });
+    expect(attachment.binding('change')).toBeUndefined();
+    defineMotion('alone-waits-change', { keyframes: { scale: 1.1 } });
+    expect(attachment.binding('change')).toBeDefined();
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it('a change made while its motion waits and then undone plays nothing when the motion lands', async () => {
+    const { defineMotion } = await import('./define-motion.js');
+    const el = element();
+    const attachment = attach(el, {
+      change: { motion: 'alone-waits-undone', watch: 0 },
+    });
+    made.push(attachment);
+    attachment.update({ change: { motion: 'alone-waits-undone', watch: 1 } });
+    attachment.update({ change: { motion: 'alone-waits-undone', watch: 0 } });
+    defineMotion('alone-waits-undone', { keyframes: { scale: 1.1 } });
+    expect(attachment.binding('change')).toBeDefined();
+    expect(el.getAnimations()).toHaveLength(0);
+  });
+
+  it('a change made while its motion waits, with the motion renamed meanwhile, plays its latest value once the new motion lands', async () => {
+    const { defineMotion } = await import('./define-motion.js');
+    const el = element();
+    const attachment = attach(el, {
+      change: { motion: 'alone-waits-renamed-old', watch: 0 },
+    });
+    made.push(attachment);
+    attachment.update({
+      change: { motion: 'alone-waits-renamed-new', watch: 1 },
+    });
+    expect(attachment.binding('change')).toBeUndefined();
+    defineMotion('alone-waits-renamed-new', { keyframes: { scale: 1.1 } });
+    expect(attachment.binding('change')).toBeDefined();
+    expect(el.getAnimations().length).toBeGreaterThan(0);
+  });
+
+  it('the cannot-animate report of a play follows the development option of its attachment', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const quiet = element();
+    const loud = element();
+    for (const el of [quiet, loud])
+      Object.defineProperty(el, 'animate', { value: undefined });
+    made.push(
+      attach(
+        quiet,
+        { presence: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+        { development: false },
+      ),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    made.push(
+      attach(
+        loud,
+        { presence: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+        { development: true },
+      ),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('cannot animate');
+  });
 });
