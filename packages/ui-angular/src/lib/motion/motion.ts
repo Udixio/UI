@@ -95,7 +95,13 @@ const presenceOf = (
   const form: PresenceForm = isPresenceForm(presence)
     ? presence
     : { enter: presence };
-  return { ...form, enterOnAttach: form.enterOnAttach ?? enterOnAttach };
+  return {
+    enter: form.enter,
+    exit: form.exit,
+    restoreFocus: form.restoreFocus,
+    flow: form.flow,
+    enterOnAttach: form.enterOnAttach ?? enterOnAttach,
+  };
 };
 
 /** Whether a value of `play()` is a replay of a trigger, rather than a motion. */
