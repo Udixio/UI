@@ -11845,7 +11845,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "A spring token or a curve (`{ duration, easing }`); without it, the springs of an appear motion."
+          "description": "A spring token, a free spring (`{ stiffness, dampingRatio }`) or a curve (`{ duration, easing }`); without it, the springs of an appear motion."
         },
         {
           "name": "reduced",

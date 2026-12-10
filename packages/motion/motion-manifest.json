@@ -491,12 +491,12 @@
       ],
       "morph": [
         "spring",
-        "curve",
-        "free"
+        "curve"
       ],
       "sequenceStep": [
         "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "createSpring": [
         "spring"

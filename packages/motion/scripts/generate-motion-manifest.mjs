@@ -113,8 +113,8 @@ function timingTable(freeSpring) {
     accepts: {
       motion: withFree,
       animateStyle: withFree,
-      morph: withFree,
-      sequenceStep: both,
+      morph: both,
+      sequenceStep: withFree,
       createSpring: ['spring'],
       gesture: ['spring'],
       value: ['spring', 'none'],

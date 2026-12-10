@@ -233,8 +233,8 @@ describe('the timing and the delay of a spec in the validator', () => {
     expect(json.timing.accepts).toEqual({
       motion: ['spring', 'curve', 'free'],
       animateStyle: ['spring', 'curve', 'free'],
-      morph: ['spring', 'curve', 'free'],
-      sequenceStep: ['spring', 'curve'],
+      morph: ['spring', 'curve'],
+      sequenceStep: ['spring', 'curve', 'free'],
       createSpring: ['spring'],
       gesture: ['spring'],
       value: ['spring', 'none'],

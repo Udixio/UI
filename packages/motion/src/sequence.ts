@@ -46,7 +46,7 @@ export { onSequenceDefined, resolveSequence } from './registries.js';
 export interface SequenceStep {
   /** Non-empty, as for an appear motion. */
   keyframes: VisualFrame[];
-  /** A spring token or a curve (`{ duration, easing }`); without it, the springs of an appear motion. */
+  /** A spring token, a free spring (`{ stiffness, dampingRatio }`) or a curve (`{ duration, easing }`); without it, the springs of an appear motion. */
   timing?: Timing;
   /** What the step shows under reduced motion, as for an appear motion: `fade` or `instant`. */
   reduced?: 'fade' | 'instant';
