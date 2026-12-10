@@ -1,3 +1,4 @@
+---
 import type { OptionRow } from '@/lib/motionDocs';
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 
 const { rows, caption = 'Options and their defaults' } = Astro.props;
 if (rows.length === 0) throw new Error('MotionOptions needs at least one row');
+---
 
 {/*
   From 600 px, a table: one row per option. Below (a phone), the same rows as stacked cards: a table of four columns would
