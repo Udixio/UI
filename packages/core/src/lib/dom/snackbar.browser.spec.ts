@@ -28,13 +28,17 @@ function mountPanel(): HTMLElement {
   return document.querySelector<HTMLElement>('#panel')!;
 }
 
-const heightOf = (element: Element) => parseFloat(getComputedStyle(element).height);
-const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opacity);
+const heightOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).height);
+const opacityOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).opacity);
 /** The scale the panel shows: matrix `a` of its transform times its `scale` property, the composed reader of Task 9. */
 const scaleOf = (element: Element) => composedMatrixOf(element).a;
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, timing, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  timing: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
 describe('createSnackbarTransitionController in the browser', () => {
   let controller: SnackbarTransitionController | undefined;
@@ -48,7 +52,10 @@ describe('createSnackbarTransitionController in the browser', () => {
 
   it('shows an open panel at its content height, and a closed one at zero, without an animation', () => {
     const open = mountPanel();
-    controller = createSnackbarTransitionController({ panel: open, open: true });
+    controller = createSnackbarTransitionController({
+      panel: open,
+      open: true,
+    });
 
     expect(open.style.height).toBe('auto');
     expect(motionsOf(open)).toHaveLength(0);
@@ -59,7 +66,10 @@ describe('createSnackbarTransitionController in the browser', () => {
 
     controller.destroy();
     const closed = mountPanel();
-    controller = createSnackbarTransitionController({ panel: closed, open: false });
+    controller = createSnackbarTransitionController({
+      panel: closed,
+      open: false,
+    });
 
     expect(closed.style.height).toBe('0px');
     expect(motionsOf(closed)).toHaveLength(0);
@@ -87,8 +97,12 @@ describe('createSnackbarTransitionController in the browser', () => {
     const scale = animationOf(panel, 'scale');
     expect(writersOf(panel, 'height')).toHaveLength(0);
     expect(propertiesWritten(motionsOf(panel))).toEqual(['opacity', 'scale']);
-    expect(fade!.effect!.getComputedTiming().duration).toBe(tokenDuration(panel, 'spring.fast.effects'));
-    expect(scale!.effect!.getComputedTiming().duration).toBe(tokenDuration(panel, 'spring.fast.spatial'));
+    expect(fade!.effect!.getComputedTiming().duration).toBe(
+      tokenDuration(panel, 'spring.fast.effects'),
+    );
+    expect(scale!.effect!.getComputedTiming().duration).toBe(
+      tokenDuration(panel, 'spring.fast.spatial'),
+    );
 
     await finishMotions(panel);
     expect(panel.style.height).toBe('auto');
@@ -104,7 +118,9 @@ describe('createSnackbarTransitionController in the browser', () => {
     controller.setOpen(true);
 
     // Read as pixels: Firefox serialises the inline origin with a z component.
-    const [originX, originY] = getComputedStyle(panel).transformOrigin.split(' ').map(parseFloat);
+    const [originX, originY] = getComputedStyle(panel)
+      .transformOrigin.split(' ')
+      .map(parseFloat);
     expect(originX).toBeCloseTo(panel.offsetWidth / 2, 0);
     expect(originY).toBeCloseTo(panel.offsetHeight, 0);
     freezeAt(panel, 0);
@@ -209,7 +225,9 @@ describe('createSnackbarTransitionController in the browser', () => {
     const scale = animationOf(panel, 'scale');
     const fade = animationOf(panel, 'opacity');
     expect(scale!.effect!.getComputedTiming().duration).toBe(450);
-    expect(fade!.effect!.getComputedTiming().duration).toBe(tokenDuration(panel, 'spring.fast.effects'));
+    expect(fade!.effect!.getComputedTiming().duration).toBe(
+      tokenDuration(panel, 'spring.fast.effects'),
+    );
   });
 
   it('does not animate a request for the state it already shows', () => {

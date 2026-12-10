@@ -2,8 +2,7 @@
   <button
     type="button"
     id="save"
-    class="h-10 rounded-full bg-primary px-4
-      text-label-large text-on-primary"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
   >
     Save to library
   </button>
@@ -13,17 +12,14 @@
     <div
       id="toast"
       data-motion-presence="toast"
-      class="flex min-h-12 items-center gap-2 rounded
-        bg-inverse-surface py-0.5 ps-4 pe-2
-        text-body-medium text-inverse-on-surface"
+      class="flex min-h-12 items-center gap-2 rounded bg-inverse-surface py-0.5 ps-4 pe-2 text-body-medium text-inverse-on-surface"
       hidden
     >
       Saved to your library
       <button
         type="button"
         id="undo"
-        class="h-10 rounded-full px-4
-          text-label-large text-inverse-primary"
+        class="h-10 rounded-full px-4 text-label-large text-inverse-primary"
       >
         Undo
       </button>
@@ -32,10 +28,7 @@
 </div>
 
 <script type="module">
-  import {
-    connectMotion,
-    defineMotion,
-  } from '@udixio/motion';
+  import { connectMotion, defineMotion } from '@udixio/motion';
 
   // Step 2: the motion, defined once by name.
   defineMotion('toast', {

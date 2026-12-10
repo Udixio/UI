@@ -4,26 +4,20 @@
 <div class="flex h-16 items-end gap-2">
   <span
     data-motion-loop="beat-low"
-    class="block h-full w-3 origin-bottom
-      rounded-full bg-primary"
+    class="block h-full w-3 origin-bottom rounded-full bg-primary"
   ></span>
   <span
     data-motion-loop="beat-mid"
-    class="block h-full w-3 origin-bottom
-      rounded-full bg-primary"
+    class="block h-full w-3 origin-bottom rounded-full bg-primary"
   ></span>
   <span
     data-motion-loop="beat-high"
-    class="block h-full w-3 origin-bottom
-      rounded-full bg-primary"
+    class="block h-full w-3 origin-bottom rounded-full bg-primary"
   ></span>
 </div>
 
 <script type="module">
-  import {
-    connectMotion,
-    defineMotion,
-  } from '@udixio/motion';
+  import { connectMotion, defineMotion } from '@udixio/motion';
 
   // Each beat's cycle, in milliseconds.
   const beats = [
@@ -36,11 +30,7 @@
   // from its first keyframe: the last returns to it.
   for (const { name, duration } of beats) {
     defineMotion(name, {
-      keyframes: [
-        { scaleY: 0.3 },
-        { scaleY: 1 },
-        { scaleY: 0.3 },
-      ],
+      keyframes: [{ scaleY: 0.3 }, { scaleY: 1 }, { scaleY: 0.3 }],
       timing: { duration, easing: 'easing.standard' },
     });
   }

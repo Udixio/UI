@@ -86,7 +86,9 @@ function bindSequenceWhenDefined(
 })
 export class MotionSequence implements OnDestroy {
   /** The sequence: the name of a defined sequence, or its definition. A change binds the element again. */
-  readonly source = input.required<SequenceRef | string>({ alias: 'udxMotionSequence' });
+  readonly source = input.required<SequenceRef | string>({
+    alias: 'udxMotionSequence',
+  });
   /** Skips the entry: the content is already in its place, such as after server rendering. */
   readonly settled = input(false, {
     alias: 'udxMotionSequenceSettled',

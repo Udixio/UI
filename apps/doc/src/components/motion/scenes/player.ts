@@ -48,10 +48,14 @@ const HOLD = 3800;
 const RESUME_LEFT = 1600;
 
 export function mount(root: HTMLElement): () => void {
-  const mini = root.querySelector<HTMLButtonElement>('[data-player-open][data-motion-shared]');
+  const mini = root.querySelector<HTMLButtonElement>(
+    '[data-player-open][data-motion-shared]',
+  );
   const full = root.querySelector<HTMLElement>('[data-player-full]');
   const items = [...root.querySelectorAll<HTMLElement>('[data-player-item]')];
-  const miniItems = [...root.querySelectorAll<HTMLElement>('[data-player-mini-item]')];
+  const miniItems = [
+    ...root.querySelectorAll<HTMLElement>('[data-player-mini-item]'),
+  ];
   if (!mini || !full) return () => {};
   /** The player's Close: an island's button, looked up when it is needed. */
   const close = () => root.querySelector<HTMLElement>('[data-player-close]');
@@ -72,7 +76,10 @@ export function mount(root: HTMLElement): () => void {
 
   /** Play is pressed. The island renders it (aria-pressed, the label, data-motion-change-watch); the scene only keeps it. */
   let isPlaying = false;
-  const state = createSceneState<PlayerState>(root, () => ({ open: !full.hidden, playing: isPlaying }));
+  const state = createSceneState<PlayerState>(root, () => ({
+    open: !full.hidden,
+    playing: isPlaying,
+  }));
   /** The control that opened the player, where the focus goes back when the visitor closes it. */
   let opener: 'mini' | 'caption' = 'mini';
 
@@ -114,8 +121,11 @@ export function mount(root: HTMLElement): () => void {
     const seek = () => {
       // The island holds a Button and an IconButton, one of them displayed (by the width of the page). The button that
       // left comes back as the same element, inert until its entry starts: focus cannot land on it before then.
-      const caption = [...root.querySelectorAll<HTMLElement>('[data-player-caption] button')].find(
-        (button) => button.getClientRects().length > 0 && !button.closest('[inert]'),
+      const caption = [
+        ...root.querySelectorAll<HTMLElement>('[data-player-caption] button'),
+      ].find(
+        (button) =>
+          button.getClientRects().length > 0 && !button.closest('[inert]'),
       );
       if (caption) caption.focus();
       else if (++frames < 20) requestAnimationFrame(seek);
@@ -149,7 +159,11 @@ export function mount(root: HTMLElement): () => void {
   const held = () => hovered || focused;
   const step = () => (full.hidden ? rest : HOLD);
   function mark(): void {
-    root.dataset.playerAutoplay = motionPolicy.reduced ? 'off' : held() ? 'held' : 'on';
+    root.dataset.playerAutoplay = motionPolicy.reduced
+      ? 'off'
+      : held()
+        ? 'held'
+        : 'on';
   }
 
   /** Stops the clock, keeping the time it ran. */
@@ -165,7 +179,8 @@ export function mount(root: HTMLElement): () => void {
     pauseClock();
     if (!active || held()) return;
     since = performance.now();
-    const next = !full!.hidden && !pressed && elapsed < PRESS_AT ? PRESS_AT : step();
+    const next =
+      !full!.hidden && !pressed && elapsed < PRESS_AT ? PRESS_AT : step();
     timer = window.setTimeout(advance, Math.max(0, next - elapsed));
   }
 
@@ -238,7 +253,8 @@ export function mount(root: HTMLElement): () => void {
       return took(() => open(true));
     }
     if (target.closest('[data-player-close]')) return took(() => shut(true));
-    if (target.closest('[data-player-play]')) took(() => setPlaying(!isPlaying));
+    if (target.closest('[data-player-play]'))
+      took(() => setPlaying(!isPlaying));
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -263,7 +279,11 @@ export function mount(root: HTMLElement): () => void {
     mark();
   };
   const onFocusOut = (event: FocusEvent) => {
-    if (event.relatedTarget instanceof Node && root.contains(event.relatedTarget)) return;
+    if (
+      event.relatedTarget instanceof Node &&
+      root.contains(event.relatedTarget)
+    )
+      return;
     // A control that leaves (the island's button while it is re-rendered) drops the focus to the body for a moment.
     window.setTimeout(() => {
       if (root.contains(document.activeElement)) return;

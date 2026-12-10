@@ -79,6 +79,7 @@ Each is carried into the model spec, as its §9.3, when the sub-step that makes 
    development reports it once per element (§3.8).
 
    Dated 2026-12-07 (the pause ruling): the case no longer exists. `essential` is removed, so a loop attaches and plays with `paused` or without it; nothing is reported for it and nothing throws.
+
 3. **A reservation also names the layout**: `reserveMotion(element, { channels, presence, layout }, owner)`, where the
    model has `{ channels, presence }` (§4). Five controllers reserve the kind `layout` today [Doc: grep of
    `reserveMotion(`], and the layout is "apart": it claims no channel, so no list of channels can refuse it (§5.3).
@@ -1324,6 +1325,7 @@ answer follows it. No default is left open.
    throws.
 
    Dated 2026-12-07 (the pause ruling): the case no longer exists. `essential` is removed, and a loop with no `paused` attaches and plays, so nothing is reported and nothing is ignored.
+
 5. **Three gates, so three looks from you?** (§2.) Gate 1/3 is the one with new things to see (seven triggers, about
    fifteen minutes on one page). Gate 2/3 is syntax: it can be accepted on the parity table without you. Gate 3/3 is
    your components against production. **Recommended: you look at 1/3 and 3/3; 2/3 is accepted on its tests, with the

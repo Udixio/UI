@@ -5,7 +5,11 @@ import { defineGesture, getGesture } from '@udixio/motion/gesture';
 import { MotionGesture } from './motion-gesture';
 
 // Nothing is mocked here: the gesture runs through the real binding.
-defineGesture('ng-drag-real', { type: 'drag', bounds: 'none', alternative: 'arrows' });
+defineGesture('ng-drag-real', {
+  type: 'drag',
+  bounds: 'none',
+  alternative: 'arrows',
+});
 defineGesture('ng-dismiss-real', { type: 'swipe', alternative: 'action' });
 
 @Component({
@@ -23,7 +27,11 @@ const settle = () => new Promise<void>((resolve) => setTimeout(resolve));
   standalone: true,
   imports: [MotionGesture],
   template: `
-    <div data-testid="host" data-motion-box="child" udxMotionGesture="ng-drag-real">
+    <div
+      data-testid="host"
+      data-motion-box="child"
+      udxMotionGesture="ng-drag-real"
+    >
       @if (swapped) {
         <section data-testid="box"></section>
       } @else {
@@ -43,8 +51,17 @@ class BoxSwapDragHost {
   template: `
     <button data-testid="elsewhere" #elsewhere type="button">Elsewhere</button>
     <ul>
-      <li data-testid="row" tabindex="0" udxMotionGesture="ng-dismiss-real" [udxMotionRestoreFocus]="elsewhere">One</li>
-      <li data-testid="next" tabindex="0" udxMotionGesture="ng-dismiss-real">Two</li>
+      <li
+        data-testid="row"
+        tabindex="0"
+        udxMotionGesture="ng-dismiss-real"
+        [udxMotionRestoreFocus]="elsewhere"
+      >
+        One
+      </li>
+      <li data-testid="next" tabindex="0" udxMotionGesture="ng-dismiss-real">
+        Two
+      </li>
     </ul>
   `,
 })
@@ -52,13 +69,32 @@ class SwipeFocusHost {}
 
 /** A key pressed on an element, as the browser delivers it. */
 function key(el: Element, value: string): void {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key: value, bubbles: true, cancelable: true }));
+  el.dispatchEvent(
+    new KeyboardEvent('keydown', {
+      key: value,
+      bubbles: true,
+      cancelable: true,
+    }),
+  );
 }
 
 /** A pointer event of `type` at `x` on an element. jsdom has no PointerEvent, so a MouseEvent carries the pointer fields. */
-function pointer(el: Element, type: 'pointerdown' | 'pointermove' | 'pointerup', x: number): void {
-  const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 0, button: 0 });
-  Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } });
+function pointer(
+  el: Element,
+  type: 'pointerdown' | 'pointermove' | 'pointerup',
+  x: number,
+): void {
+  const event = new MouseEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    clientX: x,
+    clientY: 0,
+    button: 0,
+  });
+  Object.defineProperties(event, {
+    pointerId: { value: 1 },
+    isPrimary: { value: true },
+  });
   el.dispatchEvent(event);
 }
 
@@ -66,8 +102,12 @@ describe('MotionGesture (Angular directive, real binding)', () => {
   it('follows a synthetic pointer drag with its host, and holds the offset of the pointer', () => {
     const fixture = TestBed.createComponent(DragHost);
     fixture.detectChanges();
-    const box = fixture.nativeElement.querySelector('[data-testid="box"]') as HTMLElement;
-    expect(fixture.debugElement.query(By.directive(MotionGesture))).toBeDefined();
+    const box = fixture.nativeElement.querySelector(
+      '[data-testid="box"]',
+    ) as HTMLElement;
+    expect(
+      fixture.debugElement.query(By.directive(MotionGesture)),
+    ).toBeDefined();
 
     pointer(box, 'pointerdown', 10);
     pointer(box, 'pointermove', 60);
@@ -83,7 +123,9 @@ describe('MotionGesture (Angular directive, real binding)', () => {
     fixture.componentInstance.swapped = true;
     fixture.detectChanges();
     await settle();
-    const box = fixture.nativeElement.querySelector('[data-testid="box"]') as HTMLElement;
+    const box = fixture.nativeElement.querySelector(
+      '[data-testid="box"]',
+    ) as HTMLElement;
 
     pointer(box, 'pointerdown', 10);
     pointer(box, 'pointermove', 60);
@@ -96,9 +138,15 @@ describe('MotionGesture (Angular directive, real binding)', () => {
   it('a swipe that flies out with focus inside sends focus to the restoreFocus the gesture was given', () => {
     const fixture = TestBed.createComponent(SwipeFocusHost);
     fixture.detectChanges();
-    const row = fixture.nativeElement.querySelector('[data-testid="row"]') as HTMLElement;
-    const elsewhere = fixture.nativeElement.querySelector('[data-testid="elsewhere"]') as HTMLElement;
-    const next = fixture.nativeElement.querySelector('[data-testid="next"]') as HTMLElement;
+    const row = fixture.nativeElement.querySelector(
+      '[data-testid="row"]',
+    ) as HTMLElement;
+    const elsewhere = fixture.nativeElement.querySelector(
+      '[data-testid="elsewhere"]',
+    ) as HTMLElement;
+    const next = fixture.nativeElement.querySelector(
+      '[data-testid="next"]',
+    ) as HTMLElement;
 
     row.focus();
     key(row, 'Delete');

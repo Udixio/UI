@@ -42,8 +42,16 @@ export function PlayerControls() {
   const [ref, state] = useSceneState<PlayerState>(initial);
 
   return (
-    <div ref={ref} className="flex items-center justify-center gap-4 @max-[560px]/motion-root:gap-1">
-      <IconButton label="Previous track" icon={iSkipPreviousFilled} className="text-on-surface" stateColor="on-surface" />
+    <div
+      ref={ref}
+      className="flex items-center justify-center gap-4 @max-[560px]/motion-root:gap-1"
+    >
+      <IconButton
+        label="Previous track"
+        icon={iSkipPreviousFilled}
+        className="text-on-surface"
+        stateColor="on-surface"
+      />
       <IconButton
         variant="filled"
         width="wide"
@@ -59,7 +67,12 @@ export function PlayerControls() {
         data-motion-change-watch={state.playing ? 'playing' : 'paused'}
         data-player-play
       />
-      <IconButton label="Next track" icon={iSkipNextFilled} className="text-on-surface" stateColor="on-surface" />
+      <IconButton
+        label="Next track"
+        icon={iSkipNextFilled}
+        className="text-on-surface"
+        stateColor="on-surface"
+      />
     </div>
   );
 }

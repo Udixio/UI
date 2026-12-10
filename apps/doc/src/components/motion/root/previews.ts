@@ -11,14 +11,25 @@
  * nears the view (`Gallery.astro`), so the page shell does not load it.
  */
 import { getMotionRuntime, visualRanks, watchView } from '@udixio/motion';
-import { animateStyle, createSpring, type StyleKeyframe, type Timing } from '@udixio/motion/animate';
+import {
+  animateStyle,
+  createSpring,
+  type StyleKeyframe,
+  type Timing,
+} from '@udixio/motion/animate';
 
-type Play = (preview: HTMLElement, signal: { left: boolean }) => Promise<unknown>;
+type Play = (
+  preview: HTMLElement,
+  signal: { left: boolean },
+) => Promise<unknown>;
 
-const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+const wait = (ms: number) =>
+  new Promise((resolve) => window.setTimeout(resolve, ms));
 
 /** The marks of a preview named `name` (`data-p`). */
-const marks = (preview: HTMLElement, name: string) => [...preview.querySelectorAll<HTMLElement>(`[data-p="${name}"]`)];
+const marks = (preview: HTMLElement, name: string) => [
+  ...preview.querySelectorAll<HTMLElement>(`[data-p="${name}"]`),
+];
 const mark = (preview: HTMLElement, name: string) => marks(preview, name)[0];
 
 /** The keys of a keyframe that are not a property. */
@@ -31,12 +42,23 @@ const TIMING_KEYS = new Set(['offset', 'easing', 'composite']);
 const animated = new WeakMap<HTMLElement, Set<string>>();
 
 /** Plays keyframes on an element and resolves when they end; its end is kept until the preview gives it back. */
-function to(element: Element | undefined, keyframes: StyleKeyframe | StyleKeyframe[], timing: Timing, delay = 0) {
+function to(
+  element: Element | undefined,
+  keyframes: StyleKeyframe | StyleKeyframe[],
+  timing: Timing,
+  delay = 0,
+) {
   if (!element) return Promise.resolve();
   const properties = animated.get(element as HTMLElement) ?? new Set<string>();
-  for (const keyframe of [keyframes].flat()) for (const key of Object.keys(keyframe)) if (!TIMING_KEYS.has(key)) properties.add(key);
+  for (const keyframe of [keyframes].flat())
+    for (const key of Object.keys(keyframe))
+      if (!TIMING_KEYS.has(key)) properties.add(key);
   animated.set(element as HTMLElement, properties);
-  return animateStyle(element as HTMLElement, keyframes, { timing, delay, reduced: 'start' }).finished;
+  return animateStyle(element as HTMLElement, keyframes, {
+    timing,
+    delay,
+    reduced: 'start',
+  }).finished;
 }
 
 /** Gives back what the plays of a mark kept: the mark shows its stylesheet and its own inline style again. */
@@ -44,35 +66,70 @@ function release(element: HTMLElement): void {
   const properties = animated.get(element);
   if (!properties) return;
   animated.delete(element);
-  animateStyle(element, Object.fromEntries([...properties].map((property) => [property, null])), { atOnce: true });
+  animateStyle(
+    element,
+    Object.fromEntries([...properties].map((property) => [property, null])),
+    { atOnce: true },
+  );
 }
 
 const FAST = 'spring.fast.spatial';
 const DEFAULT = 'spring.default.spatial';
 const SLOW = 'spring.slow.spatial';
 const EFFECTS = 'spring.fast.effects';
-const LINEAR = { duration: 'duration.extraLong2', easing: 'easing.linear' } as const;
+const LINEAR = {
+  duration: 'duration.extraLong2',
+  easing: 'easing.linear',
+} as const;
 
 const PLAYS: Record<string, Play> = {
   async presence(preview) {
     const toast = mark(preview, 'toast');
-    await to(toast, [{ opacity: 1, translate: '0 0', scale: 1 }, { opacity: 0, translate: '0 10px', scale: 0.94 }], EFFECTS);
+    await to(
+      toast,
+      [
+        { opacity: 1, translate: '0 0', scale: 1 },
+        { opacity: 0, translate: '0 10px', scale: 0.94 },
+      ],
+      EFFECTS,
+    );
     await wait(260);
-    await to(toast, [{ opacity: 0, translate: '0 10px', scale: 0.94 }, { opacity: 1, translate: '0 0', scale: 1 }], DEFAULT);
+    await to(
+      toast,
+      [
+        { opacity: 0, translate: '0 10px', scale: 0.94 },
+        { opacity: 1, translate: '0 0', scale: 1 },
+      ],
+      DEFAULT,
+    );
   },
 
   async lists(preview) {
     const rows = marks(preview, 'row');
-    await Promise.all(rows.map((row) => to(row, [{ opacity: 1 }, { opacity: 0 }], EFFECTS)));
+    await Promise.all(
+      rows.map((row) => to(row, [{ opacity: 1 }, { opacity: 0 }], EFFECTS)),
+    );
     await wait(120);
     await Promise.all(
-      rows.map((row, index) => to(row, [{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], DEFAULT, index * 70)),
+      rows.map((row, index) =>
+        to(
+          row,
+          [
+            { opacity: 0, translate: '0 14px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          DEFAULT,
+          index * 70,
+        ),
+      ),
     );
   },
 
   async emphasis(preview) {
     const field = mark(preview, 'field');
-    const error = getComputedStyle(field).getPropertyValue('--color-error').trim() || 'currentColor';
+    const error =
+      getComputedStyle(field).getPropertyValue('--color-error').trim() ||
+      'currentColor';
     await Promise.all([
       to(
         field,
@@ -86,10 +143,18 @@ const PLAYS: Record<string, Play> = {
         ],
         { duration: 'duration.long2', easing: 'easing.standard' },
       ),
-      to(field, [{ borderColor: error }, { borderColor: error, offset: 0.6 }, { borderColor: getComputedStyle(field).borderColor }], {
-        duration: 'duration.extraLong1',
-        easing: 'easing.standard',
-      }),
+      to(
+        field,
+        [
+          { borderColor: error },
+          { borderColor: error, offset: 0.6 },
+          { borderColor: getComputedStyle(field).borderColor },
+        ],
+        {
+          duration: 'duration.extraLong1',
+          easing: 'easing.standard',
+        },
+      ),
     ]);
   },
 
@@ -98,9 +163,25 @@ const PLAYS: Record<string, Play> = {
     const chip = mark(preview, 'chip');
     const track = chip.parentElement!.clientWidth - chip.offsetWidth;
     const wide = card.parentElement!.clientWidth;
-    await Promise.all([to(card, [{ width: '56px' }, { width: `${wide}px` }], DEFAULT), to(chip, [{ translate: '0 0' }, { translate: `${track}px 0` }], DEFAULT, 60)]);
+    await Promise.all([
+      to(card, [{ width: '56px' }, { width: `${wide}px` }], DEFAULT),
+      to(
+        chip,
+        [{ translate: '0 0' }, { translate: `${track}px 0` }],
+        DEFAULT,
+        60,
+      ),
+    ]);
     await wait(420);
-    await Promise.all([to(card, [{ width: `${wide}px` }, { width: '56px' }], DEFAULT), to(chip, [{ translate: `${track}px 0` }, { translate: '0 0' }], DEFAULT, 60)]);
+    await Promise.all([
+      to(card, [{ width: `${wide}px` }, { width: '56px' }], DEFAULT),
+      to(
+        chip,
+        [{ translate: `${track}px 0` }, { translate: '0 0' }],
+        DEFAULT,
+        60,
+      ),
+    ]);
   },
 
   async 'shared-elements'(preview) {
@@ -108,33 +189,71 @@ const PLAYS: Record<string, Play> = {
     const shape = mark(preview, 'shape');
     const width = panel.clientWidth;
     const height = panel.clientHeight;
-    const closed = 'inset(calc(100% - 36px) calc(100% - 36px) 0px 0px round 10px)';
+    const closed =
+      'inset(calc(100% - 36px) calc(100% - 36px) 0px 0px round 10px)';
     const opened = 'inset(0px 0px 0px 0px round 16px)';
     const centre = `${width / 2 - 18}px ${-(height / 2 - 18)}px`;
     await Promise.all([
       to(panel, [{ clipPath: closed }, { clipPath: opened }], DEFAULT),
-      to(shape, [{ translate: '0 0', scale: 1 }, { translate: centre, scale: 1.8 }], DEFAULT),
+      to(
+        shape,
+        [
+          { translate: '0 0', scale: 1 },
+          { translate: centre, scale: 1.8 },
+        ],
+        DEFAULT,
+      ),
     ]);
     await wait(520);
     await Promise.all([
       to(panel, [{ clipPath: opened }, { clipPath: closed }], DEFAULT),
-      to(shape, [{ translate: centre, scale: 1.8 }, { translate: '0 0', scale: 1 }], DEFAULT),
+      to(
+        shape,
+        [
+          { translate: centre, scale: 1.8 },
+          { translate: '0 0', scale: 1 },
+        ],
+        DEFAULT,
+      ),
     ]);
   },
 
   async gestures(preview) {
     const [first, second] = marks(preview, 'row');
     const pitch = second.offsetTop - first.offsetTop;
-    await to(first, [{ scale: 1, boxShadow: '0 0 0 0 transparent' }, { scale: 1.05, boxShadow: '0 6px 14px -4px rgb(0 0 0 / 0.35)' }], EFFECTS);
+    await to(
+      first,
+      [
+        { scale: 1, boxShadow: '0 0 0 0 transparent' },
+        { scale: 1.05, boxShadow: '0 6px 14px -4px rgb(0 0 0 / 0.35)' },
+      ],
+      EFFECTS,
+    );
     await Promise.all([
       to(first, [{ translate: '0 0' }, { translate: `0 ${pitch}px` }], DEFAULT),
-      to(second, [{ translate: '0 0' }, { translate: `0 ${-pitch}px` }], DEFAULT, 40),
+      to(
+        second,
+        [{ translate: '0 0' }, { translate: `0 ${-pitch}px` }],
+        DEFAULT,
+        40,
+      ),
     ]);
-    await to(first, [{ scale: 1.05, boxShadow: '0 6px 14px -4px rgb(0 0 0 / 0.35)' }, { scale: 1, boxShadow: '0 0 0 0 transparent' }], EFFECTS);
+    await to(
+      first,
+      [
+        { scale: 1.05, boxShadow: '0 6px 14px -4px rgb(0 0 0 / 0.35)' },
+        { scale: 1, boxShadow: '0 0 0 0 transparent' },
+      ],
+      EFFECTS,
+    );
     await wait(380);
     await Promise.all([
       to(first, [{ translate: `0 ${pitch}px` }, { translate: '0 0' }], DEFAULT),
-      to(second, [{ translate: `0 ${-pitch}px` }, { translate: '0 0' }], DEFAULT),
+      to(
+        second,
+        [{ translate: `0 ${-pitch}px` }, { translate: '0 0' }],
+        DEFAULT,
+      ),
     ]);
   },
 
@@ -144,10 +263,24 @@ const PLAYS: Record<string, Play> = {
     const travel = thumb.parentElement!.clientHeight - thumb.offsetHeight;
     await Promise.all([
       to(thumb, [{ translate: '0 0' }, { translate: `0 ${travel}px` }], SLOW),
-      ...cards.map((card, index) => to(card, [{ opacity: 0, translate: '0 18px' }, { opacity: 1, translate: '0 0' }], DEFAULT, 80 + index * 90)),
+      ...cards.map((card, index) =>
+        to(
+          card,
+          [
+            { opacity: 0, translate: '0 18px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          DEFAULT,
+          80 + index * 90,
+        ),
+      ),
     ]);
     await wait(300);
-    await to(thumb, [{ translate: `0 ${travel}px` }, { translate: '0 0' }], DEFAULT);
+    await to(
+      thumb,
+      [{ translate: `0 ${travel}px` }, { translate: '0 0' }],
+      DEFAULT,
+    );
   },
 
   async scrub(preview) {
@@ -174,7 +307,14 @@ const PLAYS: Record<string, Play> = {
     // A keyboard focus has no pointer: the card tilts along a short path instead.
     if (signal.left) return;
     const tilt = mark(preview, 'tilt');
-    await to(tilt, [{ transform: 'rotateX(0deg) rotateY(0deg)' }, { transform: 'rotateX(10deg) rotateY(-14deg)' }], FAST);
+    await to(
+      tilt,
+      [
+        { transform: 'rotateX(0deg) rotateY(0deg)' },
+        { transform: 'rotateX(10deg) rotateY(-14deg)' },
+      ],
+      FAST,
+    );
     await to(tilt, { transform: 'rotateX(-8deg) rotateY(12deg)' }, DEFAULT);
     await to(tilt, { transform: 'rotateX(0deg) rotateY(0deg)' }, DEFAULT);
   },
@@ -186,7 +326,8 @@ const PLAYS: Record<string, Play> = {
       // An effects spring does not overshoot: the count never passes the number it lands on.
       const spring = createSpring(0, {
         timing: 'spring.slow.effects',
-        onUpdate: (value) => (number.textContent = format.format(Math.round(value))),
+        onUpdate: (value) =>
+          (number.textContent = format.format(Math.round(value))),
         onRest: () => resolve(),
       });
       spring.to(1284);
@@ -200,18 +341,44 @@ const PLAYS: Record<string, Play> = {
     const playhead = mark(preview, 'playhead');
     const ruler = playhead.parentElement!.clientWidth - playhead.offsetWidth;
     await Promise.all([
-      to(playhead, [{ translate: '0 0' }, { translate: `${ruler}px 0` }], LINEAR),
-      ...steps.map((step, index) => to(step, [{ opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1 }], FAST, index * 260)),
+      to(
+        playhead,
+        [{ translate: '0 0' }, { translate: `${ruler}px 0` }],
+        LINEAR,
+      ),
+      ...steps.map((step, index) =>
+        to(
+          step,
+          [
+            { opacity: 0, scale: 0.4 },
+            { opacity: 1, scale: 1 },
+          ],
+          FAST,
+          index * 260,
+        ),
+      ),
     ]);
     await wait(260);
-    await to(playhead, [{ translate: `${ruler}px 0` }, { translate: '0 0' }], DEFAULT);
+    await to(
+      playhead,
+      [{ translate: `${ruler}px 0` }, { translate: '0 0' }],
+      DEFAULT,
+    );
   },
 
   async text(preview) {
     const letters = marks(preview, 'letter');
     await Promise.all(
       letters.map((letter, index) =>
-        to(letter, [{ opacity: 0, translate: '0 0.5em', rotate: '8deg' }, { opacity: 1, translate: '0 0', rotate: '0deg' }], DEFAULT, index * 45),
+        to(
+          letter,
+          [
+            { opacity: 0, translate: '0 0.5em', rotate: '8deg' },
+            { opacity: 1, translate: '0 0', rotate: '0deg' },
+          ],
+          DEFAULT,
+          index * 45,
+        ),
       ),
     );
   },
@@ -220,8 +387,14 @@ const PLAYS: Record<string, Play> = {
     const ring = mark(preview, 'ring');
     const tick = mark(preview, 'tick');
     animateStyle(tick, { strokeDashoffset: 1 }, { atOnce: true });
-    await to(ring, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 'duration.long4', easing: 'easing.standard' });
-    await to(tick, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 'duration.long1', easing: 'easing.standardDecelerate' });
+    await to(ring, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      duration: 'duration.long4',
+      easing: 'easing.standard',
+    });
+    await to(tick, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
+      duration: 'duration.long1',
+      easing: 'easing.standardDecelerate',
+    });
     animateStyle(tick, { strokeDashoffset: null }, { atOnce: true });
   },
 
@@ -229,10 +402,27 @@ const PLAYS: Record<string, Play> = {
     const balls = marks(preview, 'ball');
     const lane = balls[0].parentElement!.clientWidth - balls[0].offsetWidth;
     const springs = { fast: FAST, default: DEFAULT, slow: SLOW } as const;
-    const timing = (ball: HTMLElement) => springs[(ball.dataset.speed ?? 'default') as keyof typeof springs];
-    await Promise.all(balls.map((ball) => to(ball, [{ translate: '0 0' }, { translate: `${lane}px 0` }], timing(ball))));
+    const timing = (ball: HTMLElement) =>
+      springs[(ball.dataset.speed ?? 'default') as keyof typeof springs];
+    await Promise.all(
+      balls.map((ball) =>
+        to(
+          ball,
+          [{ translate: '0 0' }, { translate: `${lane}px 0` }],
+          timing(ball),
+        ),
+      ),
+    );
     await wait(300);
-    await Promise.all(balls.map((ball) => to(ball, [{ translate: `${lane}px 0` }, { translate: '0 0' }], timing(ball))));
+    await Promise.all(
+      balls.map((ball) =>
+        to(
+          ball,
+          [{ translate: `${lane}px 0` }, { translate: '0 0' }],
+          timing(ball),
+        ),
+      ),
+    );
   },
 
   async 'per-breakpoint'(preview) {
@@ -240,8 +430,22 @@ const PLAYS: Record<string, Play> = {
     const desk = mark(preview, 'desk-card');
     // The phone rises its card; the desktop grows it in: one element, one motion per breakpoint.
     await Promise.all([
-      to(phone, [{ opacity: 0, translate: '0 24px' }, { opacity: 1, translate: '0 0' }], DEFAULT),
-      to(desk, [{ opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1 }], DEFAULT),
+      to(
+        phone,
+        [
+          { opacity: 0, translate: '0 24px' },
+          { opacity: 1, translate: '0 0' },
+        ],
+        DEFAULT,
+      ),
+      to(
+        desk,
+        [
+          { opacity: 0, scale: 0.6 },
+          { opacity: 1, scale: 1 },
+        ],
+        DEFAULT,
+      ),
     ]);
   },
 
@@ -250,9 +454,23 @@ const PLAYS: Record<string, Play> = {
     const style = getComputedStyle(swatch);
     const from = style.backgroundColor;
     const tertiary = style.getPropertyValue('--color-tertiary').trim();
-    await to(swatch, [{ backgroundColor: from, borderRadius: '14px', width: '56px' }, { backgroundColor: tertiary, borderRadius: '28px', width: '96px' }], DEFAULT);
+    await to(
+      swatch,
+      [
+        { backgroundColor: from, borderRadius: '14px', width: '56px' },
+        { backgroundColor: tertiary, borderRadius: '28px', width: '96px' },
+      ],
+      DEFAULT,
+    );
     await wait(420);
-    await to(swatch, [{ backgroundColor: tertiary, borderRadius: '28px', width: '96px' }, { backgroundColor: from, borderRadius: '14px', width: '56px' }], DEFAULT);
+    await to(
+      swatch,
+      [
+        { backgroundColor: tertiary, borderRadius: '28px', width: '96px' },
+        { backgroundColor: from, borderRadius: '14px', width: '56px' },
+      ],
+      DEFAULT,
+    );
   },
 
   async accessibility(preview) {
@@ -261,12 +479,18 @@ const PLAYS: Record<string, Play> = {
     const lane = full.parentElement!.clientWidth - full.offsetWidth;
     await Promise.all([
       to(full, [{ translate: '0 0' }, { translate: `${lane}px 0` }], DEFAULT),
-      to(reduced, [{ opacity: 0 }, { opacity: 1 }], { duration: 'duration.medium2', easing: 'easing.standard' }),
+      to(reduced, [{ opacity: 0 }, { opacity: 1 }], {
+        duration: 'duration.medium2',
+        easing: 'easing.standard',
+      }),
     ]);
     await wait(420);
     await Promise.all([
       to(full, [{ translate: `${lane}px 0` }, { translate: '0 0' }], DEFAULT),
-      to(reduced, [{ opacity: 1 }, { opacity: 0 }], { duration: 'duration.medium2', easing: 'easing.standard' }),
+      to(reduced, [{ opacity: 1 }, { opacity: 0 }], {
+        duration: 'duration.medium2',
+        easing: 'easing.standard',
+      }),
     ]);
   },
 };
@@ -281,10 +505,14 @@ function loop(card: HTMLElement, preview: HTMLElement) {
     },
     start() {
       if (turning || reduced()) return;
-      turning = animateStyle(spinner, [{ rotate: '0deg' }, { rotate: '360deg' }], {
-        timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
-        iterations: Infinity,
-      });
+      turning = animateStyle(
+        spinner,
+        [{ rotate: '0deg' }, { rotate: '360deg' }],
+        {
+          timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
+          iterations: Infinity,
+        },
+      );
     },
     /** Brings the loop to rest; resolves once it has come to rest, so the queue of entries counts its last turn. */
     stop(): Promise<void> | undefined {
@@ -292,7 +520,11 @@ function loop(card: HTMLElement, preview: HTMLElement) {
       const angle = Number.parseFloat(getComputedStyle(spinner).rotate) || 0;
       turning.cancel();
       turning = undefined;
-      return animateStyle(spinner, [{ rotate: `${angle}deg` }, { rotate: `${angle > 180 ? 360 : 0}deg` }], { timing: DEFAULT }).finished.then(() => {
+      return animateStyle(
+        spinner,
+        [{ rotate: `${angle}deg` }, { rotate: `${angle > 180 ? 360 : 0}deg` }],
+        { timing: DEFAULT },
+      ).finished.then(() => {
         if (!turning) animateStyle(spinner, { rotate: null }, { atOnce: true });
       });
     },
@@ -313,13 +545,24 @@ function tilt(card: HTMLElement, preview: HTMLElement) {
       const box = card.getBoundingClientRect();
       const x = (event.clientX - box.left) / box.width - 0.5;
       const y = (event.clientY - box.top) / box.height - 0.5;
-      latest = animateStyle(element, { transform: `rotateX(${(-y * 22).toFixed(2)}deg) rotateY(${(x * 28).toFixed(2)}deg)` }, { timing: FAST });
+      latest = animateStyle(
+        element,
+        {
+          transform: `rotateX(${(-y * 22).toFixed(2)}deg) rotateY(${(x * 28).toFixed(2)}deg)`,
+        },
+        { timing: FAST },
+      );
     },
     leave() {
-      const back = animateStyle(element, { transform: 'rotateX(0deg) rotateY(0deg)' }, { timing: DEFAULT });
+      const back = animateStyle(
+        element,
+        { transform: 'rotateX(0deg) rotateY(0deg)' },
+        { timing: DEFAULT },
+      );
       latest = back;
       void back.finished.then(() => {
-        if (latest === back) animateStyle(element, { transform: null }, { atOnce: true });
+        if (latest === back)
+          animateStyle(element, { transform: null }, { atOnce: true });
       });
     },
   };
@@ -333,7 +576,10 @@ function reduced(): boolean {
  * The inline style of every mark at rest, put back once a preview has played, and what its plays kept given back, so nothing
  * it wrote stays (theme colours).
  */
-function restore(preview: HTMLElement, rest: Map<HTMLElement, string | null>): void {
+function restore(
+  preview: HTMLElement,
+  rest: Map<HTMLElement, string | null>,
+): void {
   for (const [element, style] of rest) {
     release(element);
     if (style === null) element.removeAttribute('style');
@@ -360,7 +606,10 @@ export function mountPreviews(root: HTMLElement): () => void {
     const slug = card.dataset.needCard ?? '';
     if (!preview) continue;
     const rest = new Map<HTMLElement, string | null>(
-      [...preview.querySelectorAll<HTMLElement>('[data-p]')].map((element) => [element, element.getAttribute('style')]),
+      [...preview.querySelectorAll<HTMLElement>('[data-p]')].map((element) => [
+        element,
+        element.getAttribute('style'),
+      ]),
     );
     let playing = false;
     const signal = { left: false };
@@ -386,7 +635,9 @@ export function mountPreviews(root: HTMLElement): () => void {
       if (!spinner) return play(false);
       if (reduced() || spinner.turning) return undefined;
       spinner.start();
-      return new Promise<void>((resolve) => window.setTimeout(resolve, LOOP_ON_ENTRY)).then(() => {
+      return new Promise<void>((resolve) =>
+        window.setTimeout(resolve, LOOP_ON_ENTRY),
+      ).then(() => {
         if (!card.matches(':hover, :focus-visible')) return spinner.stop();
       });
     });
@@ -398,7 +649,8 @@ export function mountPreviews(root: HTMLElement): () => void {
       play(true);
     };
     const onMove = (event: PointerEvent) => {
-      if (follow && event.pointerType !== 'touch' && hover.matches) follow.move(event);
+      if (follow && event.pointerType !== 'touch' && hover.matches)
+        follow.move(event);
     };
     const onLeave = () => {
       spinner?.stop();
@@ -436,7 +688,9 @@ export function mountPreviews(root: HTMLElement): () => void {
  * runtime's `visualRanks`, as a stagger orders its items); the queue starts one every ENTRY_STEP, at most ENTRY_AT_ONCE at a
  * time, and drops a card that leaves the view before its turn.
  */
-function playOnEntry(onEntry: Map<HTMLElement, () => Promise<void> | undefined>): () => void {
+function playOnEntry(
+  onEntry: Map<HTMLElement, () => Promise<void> | undefined>,
+): () => void {
   const queue: HTMLElement[] = [];
   const entered: HTMLElement[] = [];
   /** A card plays once per entry: it is armed again when it leaves the view. */
@@ -472,7 +726,10 @@ function playOnEntry(onEntry: Map<HTMLElement, () => Promise<void> | undefined>)
   const admit = () => {
     if (entered.length === 0) return;
     const batch = entered.splice(0);
-    const ranks = visualRanks(batch.map((card) => card.getBoundingClientRect()), 'first');
+    const ranks = visualRanks(
+      batch.map((card) => card.getBoundingClientRect()),
+      'first',
+    );
     batch.sort((a, b) => ranks[batch.indexOf(a)] - ranks[batch.indexOf(b)]);
     queue.push(...batch);
     next = Math.max(next, performance.now() + ENTRY_DELAY);

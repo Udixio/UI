@@ -72,16 +72,16 @@ build below). If your toolchain takes none of them, `npx udixio-theme build
 Everything below sits at the top level of `defineConfig`, alongside the theme's
 own options.
 
-| Option | Default | |
-|---|---|---|
-| `outFile` | — | Where to write the stylesheet. Also added to a sibling `.gitignore`, being a build artifact. |
-| `darkMode` | `'class'` | `'class'` toggles on a selector, `'media'` follows `prefers-color-scheme`. |
-| `darkSelector` | `'.dark'` | The selector that turns dark mode on. |
-| `dynamicSelector` | `'.dynamic'` | Where the live variables land. Elements outside it keep the build-time values. |
-| `subThemes` | `{}` | Named variants, applied with `.theme-{name}`. |
-| `resetColors` | `true` | Emits `--color-*: initial`, dropping Tailwind's own palette. Set `false` to keep `red-500` and friends alongside. |
-| `responsiveBreakPoints` | — | Scales the type ramp per breakpoint. |
-| `ssr` | `false` | Pure CSS variables, no `@theme`/`@plugin` directives, no filesystem. Set for you by `generateThemeCss()`. |
+| Option                  | Default      |                                                                                                                   |
+| ----------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `outFile`               | —            | Where to write the stylesheet. Also added to a sibling `.gitignore`, being a build artifact.                      |
+| `darkMode`              | `'class'`    | `'class'` toggles on a selector, `'media'` follows `prefers-color-scheme`.                                        |
+| `darkSelector`          | `'.dark'`    | The selector that turns dark mode on.                                                                             |
+| `dynamicSelector`       | `'.dynamic'` | Where the live variables land. Elements outside it keep the build-time values.                                    |
+| `subThemes`             | `{}`         | Named variants, applied with `.theme-{name}`.                                                                     |
+| `resetColors`           | `true`       | Emits `--color-*: initial`, dropping Tailwind's own palette. Set `false` to keep `red-500` and friends alongside. |
+| `responsiveBreakPoints` | —            | Scales the type ramp per breakpoint.                                                                              |
+| `ssr`                   | `false`      | Pure CSS variables, no `@theme`/`@plugin` directives, no filesystem. Set for you by `generateThemeCss()`.         |
 
 ### Sub-themes
 

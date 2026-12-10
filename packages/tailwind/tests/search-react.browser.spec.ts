@@ -30,7 +30,9 @@ beforeAll(async () => {
   const generatedTheme = await generateDocTheme();
   const { build } = await compile(`@import "tailwindcss";\n${generatedTheme}`, {
     base: resolve(root, 'apps/doc'),
-    onDependency: () => { /* No dependency tracking is needed for this test. */ },
+    onDependency: () => {
+      /* No dependency tracking is needed for this test. */
+    },
   });
   // Flatten source imports for setContent; package export and import resolution are tested separately.
   const motion = [
@@ -77,7 +79,9 @@ beforeAll(async () => {
 }, 30000);
 
 for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
-  const engine = { chromium, firefox, webkit }[name as 'chromium' | 'firefox' | 'webkit'];
+  const engine = { chromium, firefox, webkit }[
+    name as 'chromium' | 'firefox' | 'webkit'
+  ];
   describe(`React Search in ${name}`, () => {
     it('moves focus and animates its real outline, respects reduced motion and disabled controls', async () => {
       const browser = await engine.launch();
@@ -212,9 +216,9 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         await exerciseReducedFocus();
         await page.keyboard.press('Space');
         expect(await input.inputValue()).toBe('');
-        expect(await input.evaluate((el) => el === document.activeElement)).toBe(
-          true,
-        );
+        expect(
+          await input.evaluate((el) => el === document.activeElement),
+        ).toBe(true);
         expect(await clear.count()).toBe(0);
         expect(
           await page
