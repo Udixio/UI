@@ -562,8 +562,9 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
     </li>
     <li>
       <strong>A component holds the channels it animates itself.</strong> A Udixio component that animates one of its elements
-      holds that <DocLink href={glossaryHref('reserved channel')}>channel</DocLink> there, with <code>reserveMotion()</code>: a Snackbar holds
-      the presence of its panel, a NavigationRail the layout of its rail. A motion on that channel is ignored, and in
+      holds that <DocLink href={glossaryHref('reserved channel')}>channel</DocLink> there, with <code>reserveMotion()</code>: a
+      Snackbar holds the presence, the opacity and the scale of its panel, a NavigationRail the layout of its rail. A motion on
+      that channel is ignored, and in
       development the console names the owner; the other triggers stay free. The list is in
       <DocLink href="/motion/choosing-an-api#element-or-component">Choosing an API</DocLink>.
     </li>
