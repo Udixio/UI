@@ -9,7 +9,11 @@ import {
   motionManifestBase,
 } from './manifest-contract.js';
 import { lengthNumberOf } from './length.js';
-import { isSpringParams, isValidSpringParams } from './spring.js';
+import {
+  isSpringParams,
+  isValidSpringParams,
+  type SpringParams,
+} from './spring.js';
 
 /** A keyframe as a document writes it: a shorthand or a CSS property, a number, or a string; x and y take a length too. */
 export type MotionFrame = Partial<
@@ -22,8 +26,10 @@ export type MotionFrame = Partial<
 /** The spec of a motion document: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
 export type MotionSpecDocument = {
   keyframes: MotionFrame | [MotionFrame, ...MotionFrame[]];
-  timing?: ManifestSpringRef | CurveTiming;
-  timingBy?: Partial<Record<string, ManifestSpringRef | CurveTiming>>;
+  timing?: ManifestSpringRef | CurveTiming | SpringParams;
+  timingBy?: Partial<
+    Record<string, ManifestSpringRef | CurveTiming | SpringParams>
+  >;
   delay?: number;
   iterations?: number;
   alternate?: boolean;
@@ -84,16 +90,18 @@ const pointer = (base: string, key: string) =>
   `${base}/${key.replace(/~/g, '~0').replace(/\//g, '~1')}`;
 
 /**
- * A form of the timing grammar: a spring token, a curve (`{ duration, easing }`), or `none` (a value written at once).
+ * A form of the timing grammar: a spring token, a curve (`{ duration, easing }`), a free spring (`{ stiffness, dampingRatio }`), or
+ * `none` (a value written at once).
  * Each API takes the forms its nature allows (motion-manifest.json, `timing.accepts`).
  */
-export type TimingForm = 'spring' | 'curve' | 'none';
+export type TimingForm = 'spring' | 'curve' | 'free' | 'none';
 
 /**
  * The issues of a timing, for an API that takes `forms`: one grammar for every API. A spring is a token of
  * `domains.springs`; a curve is `{ duration, easing }`, its duration a token of `domains.durations` or milliseconds above 0,
  * its easing a token of `domains.easings` or a CSS easing function, which the browser judges when it plays. A form the API
- * does not take is `unsupported`. Paths are relative to the timing: `''`, `/duration`, `/easing`.
+ * does not take is `unsupported`. A free spring is an object of `stiffness` and `dampingRatio` that `isValidSpringParams` accepts,
+ * so it settles within the bounds of `constraints.freeSpring`. Paths are relative to the timing: `''`, `/duration`, `/easing`, `/stiffness`.
  * @param timing - The timing, as written.
  * @param forms - The forms the API takes.
  * @returns The issues, empty when the timing is valid.
@@ -113,7 +121,10 @@ export function timingIssues(
     else if (timing !== 'none' || !forms.includes('none'))
       domain(timing, '', forms.includes('spring') ? springs : []);
   } else if (!object(timing)) add('', 'type');
-  else if (!forms.includes('curve')) add('', 'unsupported');
+  else if (isSpringParams(timing)) {
+    if (!forms.includes('free')) add('', 'unsupported');
+    else freeSpringIssues(timing, add);
+  } else if (!forms.includes('curve')) add('', 'unsupported');
   else {
     const keys = ['duration', 'easing'];
     fields(timing, '', keys);
@@ -136,6 +147,19 @@ export function timingIssues(
       domain(easing, '/easing', easings);
   }
   return issues;
+}
+
+/** The issues of a free spring: `stiffness` and `dampingRatio` are both required, and no other key is written; the pair is one the model plays. */
+function freeSpringIssues(
+  params: Record<string, unknown> & SpringParams,
+  add: (path: string, code: MotionValidationCode) => void,
+): void {
+  const keys = ['stiffness', 'dampingRatio'];
+  const { fields, required } = checks(add);
+  fields(params, '', keys);
+  required(params, '', keys);
+  if (keys.every((key) => has(params, key)) && !isValidSpringParams(params))
+    add('', 'invalid_value');
 }
 
 /** The checks of a validator that reports its issues through `add`: unknown fields, required fields and domain values. */
@@ -215,16 +239,10 @@ function keyframesIssues(keyframes: unknown, add: Add): void {
     );
 }
 
-/** The issues of a timing of a spec at `path`: a spring token, a curve, or a free spring (`stiffness` and `dampingRatio`). */
+/** The issues of a timing of a spec at `path`: a spring token, a curve, or a free spring, as `timingIssues` reads them. */
 function timingAt(timing: unknown, path: string, add: Add): void {
-  if (object(timing) && isSpringParams(timing)) {
-    for (const key of Object.keys(timing))
-      if (key !== 'stiffness' && key !== 'dampingRatio')
-        add(pointer(path, key), 'unknown_field');
-    if (!isValidSpringParams(timing)) add(path, 'invalid_value');
-  } else
-    for (const issue of timingIssues(timing, ['spring', 'curve']))
-      add(`${path}${issue.path}`, issue.code);
+  for (const issue of timingIssues(timing, ['spring', 'curve', 'free']))
+    add(`${path}${issue.path}`, issue.code);
 }
 
 /** The issues of a spec's own fields: its timing, timingBy, delay, iterations, alternate and reduced form. */

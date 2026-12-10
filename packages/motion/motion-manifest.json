@@ -135,7 +135,21 @@
       "dvw",
       "dvh",
       "ch"
-    ]
+    ],
+    "freeSpring": {
+      "stiffness": {
+        "exclusiveMinimum": 0,
+        "maximum": 100000
+      },
+      "dampingRatio": {
+        "minimum": 0.2,
+        "maximum": 1
+      },
+      "settle": {
+        "withinSeconds": 5,
+        "epsilon": 0.001
+      }
+    }
   },
   "reserved": {
     "names": [
@@ -171,7 +185,9 @@
     {
       "name": "presence",
       "contract": "event",
+      "module": "core",
       "level": 9,
+      "apart": false,
       "options": [
         "enter",
         "exit",
@@ -179,63 +195,89 @@
         "restoreFocus",
         "flow"
       ],
-      "reduced": "fade"
+      "live": [],
+      "reduced": "fade",
+      "readsTiming": true
     },
     {
       "name": "hover",
       "contract": "state",
+      "module": "states",
       "level": 5,
+      "apart": false,
       "options": [
         "hold"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "press",
       "contract": "state",
+      "module": "states",
       "level": 7,
+      "apart": false,
       "options": [
         "hold"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "scroll",
       "contract": "driver",
+      "module": "drivers",
       "level": 3,
+      "apart": false,
       "options": [
         "track",
         "container",
         "range",
         "axis"
       ],
-      "reduced": "none"
+      "live": [],
+      "reduced": "none",
+      "readsTiming": false
     },
     {
       "name": "focus",
       "contract": "state",
+      "module": "states",
       "level": 6,
+      "apart": false,
       "options": [
         "within",
         "hold"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "change",
       "contract": "event",
+      "module": "core",
       "level": 8,
+      "apart": false,
       "options": [
         "watch",
         "interrupt",
         "atEnd"
       ],
-      "reduced": "none"
+      "live": [
+        "watch"
+      ],
+      "reduced": "none",
+      "readsTiming": true
     },
     {
       "name": "in-view",
       "contract": "event",
+      "module": "core",
       "level": 8,
+      "apart": false,
       "options": [
         "once",
         "root",
@@ -245,36 +287,55 @@
         "playWhenVisible",
         "atEnd"
       ],
-      "reduced": "end"
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
     },
     {
       "name": "pointer",
       "contract": "driver",
+      "module": "drivers",
       "level": 3,
+      "apart": false,
       "options": [
         "area",
         "axis"
       ],
-      "reduced": "none"
+      "live": [],
+      "reduced": "none",
+      "readsTiming": false
     },
     {
       "name": "loop",
       "contract": "driver",
+      "module": "drivers",
       "level": 3,
+      "apart": false,
       "options": [
         "paused"
       ],
-      "reduced": "none"
+      "live": [
+        "paused"
+      ],
+      "reduced": "none",
+      "readsTiming": true
     },
     {
       "name": "layout",
       "contract": "event",
+      "module": "core",
+      "level": null,
+      "apart": true,
       "options": [
         "timing",
         "watch",
         "interrupt"
       ],
-      "reduced": "none"
+      "live": [
+        "watch"
+      ],
+      "reduced": "none",
+      "readsTiming": true
     }
   ],
   "claimLevels": {
@@ -397,20 +458,41 @@
           "token": "easings",
           "css": "easing-function"
         }
+      },
+      "free": {
+        "params": [
+          "stiffness",
+          "dampingRatio"
+        ],
+        "stiffness": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "dampingRatio": {
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "settle": {
+          "withinSeconds": 5,
+          "epsilon": 0.001
+        }
       }
     },
     "accepts": {
       "motion": [
         "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "animateStyle": [
         "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "morph": [
         "spring",
-        "curve"
+        "curve",
+        "free"
       ],
       "sequenceStep": [
         "spring",

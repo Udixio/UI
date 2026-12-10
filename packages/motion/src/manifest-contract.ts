@@ -1,7 +1,9 @@
 // The data of the motion manifest, the contract every module reads. It imports no built-in trigger and no spatial property:
 // `manifest.ts` adds those facts, so an entry that reads only the contract loads neither table.
 import { curveData } from './curve-data.generated.js';
+import { springSettleEpsilon } from './spring-data.generated.js';
 import type { CurveTiming, DurationToken, EasingToken } from './tokens.js';
+import { MAX_SETTLE_TIME, MAX_STIFFNESS, MIN_DAMPING_RATIO } from './spring.js';
 
 /** Motion names and shared identities are kebab-case. */
 export const NAME_PATTERN = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -101,6 +103,16 @@ function buildManifestBase() {
         'dvh',
         'ch',
       ],
+      // The free spring (`SpringParams`, spec §3.2): a stiffness above 0 and at most its maximum, a damping from its minimum to 1, and a
+      // settle within the seconds at the epsilon. The bounds are the ones `spring.ts` enforces (`isValidSpringParams`).
+      freeSpring: {
+        stiffness: { exclusiveMinimum: 0, maximum: MAX_STIFFNESS },
+        dampingRatio: { minimum: MIN_DAMPING_RATIO, maximum: 1 },
+        settle: {
+          withinSeconds: MAX_SETTLE_TIME,
+          epsilon: springSettleEpsilon,
+        },
+      },
     },
     reserved: {
       names: [

@@ -1,6 +1,10 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
+import {
+  BUILT_IN_TRIGGERS,
+  CLAIM_LEVELS,
+  type TriggerFacts,
+} from './built-in-triggers.js';
 import { BUILT_IN_FACTS } from './trigger.js';
 import { SPATIAL_PROPERTIES } from './keyframes.js';
 import {
@@ -219,11 +223,17 @@ describe('the timing and the delay of a spec in the validator', () => {
         duration: { token: 'durations', milliseconds: { exclusiveMinimum: 0 } },
         easing: { token: 'easings', css: 'easing-function' },
       },
+      free: {
+        params: ['stiffness', 'dampingRatio'],
+        stiffness: { exclusiveMinimum: 0, maximum: 100000 },
+        dampingRatio: { minimum: 0.2, maximum: 1 },
+        settle: { withinSeconds: 5, epsilon: 0.001 },
+      },
     });
     expect(json.timing.accepts).toEqual({
-      motion: ['spring', 'curve'],
-      animateStyle: ['spring', 'curve'],
-      morph: ['spring', 'curve'],
+      motion: ['spring', 'curve', 'free'],
+      animateStyle: ['spring', 'curve', 'free'],
+      morph: ['spring', 'curve', 'free'],
       sequenceStep: ['spring', 'curve'],
       createSpring: ['spring'],
       gesture: ['spring'],
@@ -305,14 +315,54 @@ describe('the manifest of the new model', () => {
     for (const trigger of json.triggers as {
       name: keyof typeof BUILT_IN_FACTS;
     }[]) {
+      const facts: TriggerFacts = BUILT_IN_FACTS[trigger.name];
       expect(trigger).toEqual({
         name: trigger.name,
-        contract: BUILT_IN_FACTS[trigger.name].contract,
-        level: BUILT_IN_FACTS[trigger.name].level,
-        options: [...BUILT_IN_FACTS[trigger.name].options],
-        reduced: BUILT_IN_FACTS[trigger.name].reduced,
+        contract: facts.contract,
+        module: facts.module,
+        level: facts.apart === true ? null : facts.level,
+        apart: facts.apart === true,
+        options: [...facts.options],
+        live: [...(facts.live ?? [])],
+        reduced: facts.reduced,
+        readsTiming: facts.readsTiming,
       });
     }
+  });
+
+  it('tells a flight apart, and the triggers that read a timing from the drivers that do not', () => {
+    const byName = Object.fromEntries(
+      json.triggers.map((trigger: { name: string }) => [trigger.name, trigger]),
+    );
+    expect(byName.layout).toMatchObject({
+      apart: true,
+      level: null,
+      module: 'core',
+      readsTiming: true,
+    });
+    expect(byName.scroll).toMatchObject({
+      apart: false,
+      contract: 'driver',
+      readsTiming: false,
+    });
+    expect(byName.pointer.readsTiming).toBe(false);
+    expect(byName.loop).toMatchObject({
+      contract: 'driver',
+      readsTiming: true,
+    });
+    expect(byName.change.live).toEqual(['watch']);
+    expect(byName.loop.live).toEqual(['paused']);
+  });
+
+  it('lists the free spring among the timing forms, with the bounds of the model', () => {
+    expect(json.timing.forms.free).toEqual({
+      params: ['stiffness', 'dampingRatio'],
+      stiffness: { exclusiveMinimum: 0, maximum: 100000 },
+      dampingRatio: { minimum: 0.2, maximum: 1 },
+      settle: { withinSeconds: 5, epsilon: 0.001 },
+    });
+    expect(json.timing.accepts.motion).toEqual(['spring', 'curve', 'free']);
+    expect(json.timing.accepts.createSpring).toEqual(['spring']);
   });
 
   it('lists the claim levels', () => {

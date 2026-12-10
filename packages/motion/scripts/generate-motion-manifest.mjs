@@ -94,12 +94,13 @@ async function entries() {
 }
 
 /**
- * The one timing grammar, and the forms each API takes by its nature: a motion spec takes a spring or a curve, the loop's included
- * (the model, §3.2). The other APIs' forms are the forms their validators and types
+ * The one timing grammar, and the forms each API takes by its nature: a motion spec takes a spring, a curve or a free spring, the loop's
+ * included (the model, §3.2). The free spring's bounds are the contract's (`constraints.freeSpring`). The other APIs' forms are the forms their validators and types
  * take (value.ts, gesture.ts, spring-number.ts, animate.ts, morph.ts, sequence.ts), which their unit tests check against this table.
  */
-function timingTable() {
+function timingTable(freeSpring) {
   const both = ['spring', 'curve'];
+  const withFree = [...both, 'free'];
   return {
     forms: {
       spring: { token: 'springs' },
@@ -107,11 +108,12 @@ function timingTable() {
         duration: { token: 'durations', milliseconds: { exclusiveMinimum: 0 } },
         easing: { token: 'easings', css: 'easing-function' },
       },
+      free: { params: ['stiffness', 'dampingRatio'], ...freeSpring },
     },
     accepts: {
-      motion: both,
-      animateStyle: both,
-      morph: both,
+      motion: withFree,
+      animateStyle: withFree,
+      morph: withFree,
       sequenceStep: both,
       createSpring: ['spring'],
       gesture: ['spring'],
@@ -241,7 +243,7 @@ try {
     );
   const output = {
     ...motionManifest,
-    timing: timingTable(),
+    timing: timingTable(motionManifest.constraints.freeSpring),
     presets: presetSpecs,
     tokens: {
       duration: { ...tokens.duration },

@@ -5,6 +5,7 @@ import {
   BUILT_IN_FACTS,
   BUILT_IN_TRIGGERS,
   CLAIM_LEVELS,
+  type TriggerFacts,
 } from './built-in-triggers.js';
 import { freezeDeep, motionManifestBase } from './manifest-contract.js';
 import { SPATIAL_PROPERTIES } from './spatial-properties.js';
@@ -28,11 +29,24 @@ export {
   validateMotionDocument,
 } from './manifest-validation.js';
 
-/** The built-in triggers of the markup, in the order of `BUILT_IN_TRIGGERS`, each with a copy of its facts. */
+/**
+ * The built-in triggers of the markup, in the order of `BUILT_IN_TRIGGERS`, each with a copy of its facts: its contract, the module
+ * that holds it, its level (null for a flight, which is apart), its options, the live ones, its reduced form and whether it reads a timing.
+ */
 function builtInTriggers() {
   return BUILT_IN_TRIGGERS.map((name) => {
-    const { contract, level, options, reduced } = BUILT_IN_FACTS[name];
-    return { name, contract, level, options: [...options], reduced };
+    const facts: TriggerFacts = BUILT_IN_FACTS[name];
+    return {
+      name,
+      contract: facts.contract,
+      module: facts.module,
+      level: facts.apart === true ? null : facts.level,
+      apart: facts.apart === true,
+      options: [...facts.options],
+      live: [...(facts.live ?? [])],
+      reduced: facts.reduced,
+      readsTiming: facts.readsTiming,
+    };
   });
 }
 
