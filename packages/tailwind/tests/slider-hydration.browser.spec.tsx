@@ -191,9 +191,32 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
                 scale === '0' && animations === 0,
             ),
           ).toBe(true);
+          // Under reduce the indicator's hidden state is set at once through animateStyle (87f0ea84): what it keeps is a
+          // held frame, a zero-duration animation that fills forwards, never an inline write (step 4/8 spec §1.3 and §6,
+          // motion model spec §3.5 amended 2026-12-02). A hold of the server's scale moves nothing; any other animation
+          // started at hydration, and any at all without reduce, is initial motion.
+          const holdsServerScale = ([keyframes, options]: [
+            Record<string, unknown>[],
+            KeyframeAnimationOptions,
+          ]) =>
+            options.duration === 0 &&
+            options.fill === 'forwards' &&
+            keyframes.every(
+              (keyframe) =>
+                Object.keys(keyframe).join() === 'scale' &&
+                String(keyframe.scale)
+                  .split(/\s+/)
+                  .every((part) => part === '0'),
+            );
+          const started = await page.evaluate(
+            () => (window as any).startedAnimations,
+          );
           expect(
-            await page.evaluate(() => (window as any).startedAnimations.length),
-          ).toBe(0);
+            started.filter(
+              (args: Parameters<typeof holdsServerScale>[0]) =>
+                reducedMotion !== 'reduce' || !holdsServerScale(args),
+            ),
+          ).toEqual([]);
           await control.focus();
           await page.keyboard.press('ArrowRight');
           await expect
