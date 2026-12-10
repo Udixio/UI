@@ -1,6 +1,12 @@
+import {
+  authorHover,
+  expectHoverPlays,
+  refusalOf,
+  reportsOf,
+} from './testing/author-motion.js';
 import { resolveWaapiTiming } from '@udixio/motion';
 import { compile } from 'tailwindcss';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { navigationRailStyle } from '../styles/navigation-rail.style';
 import {
   createNavigationRailWidthController,
@@ -29,11 +35,19 @@ const BOUNDS = ['minWidth', 'maxWidth'] as const;
 type RailState = Parameters<typeof navigationRailStyle>[0];
 
 function railClasses(isExtended: boolean): string {
-  return navigationRailStyle({ isExtended, alignment: 'top', variant: 'standard', className: undefined } as RailState).navigationRail;
+  return navigationRailStyle({
+    isExtended,
+    alignment: 'top',
+    variant: 'standard',
+    className: undefined,
+  } as RailState).navigationRail;
 }
 
 /** Mounts the rail as the adapters render it: the bounds of its state are inline on first paint. */
-function mountRail(isExtended: boolean, contentWidth = 150): { rail: HTMLElement; content: HTMLElement } {
+function mountRail(
+  isExtended: boolean,
+  contentWidth = 150,
+): { rail: HTMLElement; content: HTMLElement } {
   const rest = getNavigationRailRestStyle(isExtended);
   document.body.innerHTML = `
     <div id="row" style="display: flex; align-items: stretch; height: 400px; width: 800px">
@@ -43,17 +57,25 @@ function mountRail(isExtended: boolean, contentWidth = 150): { rail: HTMLElement
       <main style="flex: 1"></main>
     </div>
   `;
-  return { rail: document.querySelector<HTMLElement>('#rail')!, content: document.querySelector<HTMLElement>('#content')! };
+  return {
+    rail: document.querySelector<HTMLElement>('#rail')!,
+    content: document.querySelector<HTMLElement>('#content')!,
+  };
 }
 
-const nextFrame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+const nextFrame = () =>
+  new Promise<number>((resolve) => requestAnimationFrame(resolve));
 const widthOf = (element: Element) => element.getBoundingClientRect().width;
-const maxWidthOf = (element: Element) => parseFloat(getComputedStyle(element).maxWidth);
-const minWidthOf = (element: Element) => parseFloat(getComputedStyle(element).minWidth);
+const maxWidthOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).maxWidth);
+const minWidthOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).minWidth);
 
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, timing, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  timing: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
 /** The bounds an animation writes, of the two the controller animates. */
 const boundsWrittenBy = (element: Element, animation: Animation) =>
@@ -108,7 +130,13 @@ describe('navigation rail width in the browser', () => {
   beforeAll(async () => {
     const compiler = await compile(THEME);
     const style = document.createElement('style');
-    style.textContent = compiler.build([...new Set([railClasses(false), railClasses(true)].flatMap((value) => value.split(/\s+/)))]);
+    style.textContent = compiler.build([
+      ...new Set(
+        [railClasses(false), railClasses(true)].flatMap((value) =>
+          value.split(/\s+/),
+        ),
+      ),
+    ]);
     document.head.append(style);
   });
 
@@ -145,7 +173,11 @@ describe('navigation rail width in the browser', () => {
     controller = createNavigationRailWidthController({ rail, extended: false });
     const duration = tokenDuration(rail, 'spring.default.spatial');
     // The labels of a rail grow from 0 px in the same frame, so a width measured at the start would miss their growth.
-    content.animate([{ width: '0px' }, { width: '300px' }], { duration, easing: 'linear', fill: 'both' });
+    content.animate([{ width: '0px' }, { width: '300px' }], {
+      duration,
+      easing: 'linear',
+      fill: 'both',
+    });
 
     controller.setExtended(true);
     let finished = false;
@@ -160,9 +192,13 @@ describe('navigation rail width in the browser', () => {
     await nextFrame();
     widths.push(widthOf(rail));
 
-    const steps = widths.slice(1).map((width, index) => Math.abs(width - widths[index]!));
+    const steps = widths
+      .slice(1)
+      .map((width, index) => Math.abs(width - widths[index]!));
     expect(Math.max(...steps)).toBeLessThan(40);
-    expect(widths.filter((width) => width > 100 && width < 210).length).toBeGreaterThanOrEqual(3);
+    expect(
+      widths.filter((width) => width > 100 && width < 210).length,
+    ).toBeGreaterThanOrEqual(3);
     expect(widths[widths.length - 1]).toBeCloseTo(300, 0);
   });
 
@@ -333,5 +369,56 @@ describe('navigation rail width in the browser', () => {
 
     expectKeptBounds(rail);
     expect(widthOf(rail)).toBeCloseTo(96, 0);
+  });
+});
+
+describe('the bounds of the navigation rail are reserved from an author (spec §5.3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function mountRail(): HTMLElement {
+    const rail = document.createElement('div');
+    rail.innerHTML = '<div style="height: 100px">Rail</div>';
+    document.body.append(rail);
+    return rail;
+  }
+
+  it('an author hover that writes min-width, which the rail animates, is refused, and names NavigationRail', async () => {
+    const rail = mountRail();
+    const controller = createNavigationRailWidthController({
+      rail,
+      extended: false,
+    });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(rail, 'author-min-width');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-min-width', 'NavigationRail', 'minWidth'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    attachment.detach();
+    controller.destroy();
+    rail.remove();
+  });
+
+  it('an author hover that writes opacity, which the rail does not animate, plays', async () => {
+    const rail = mountRail();
+    const controller = createNavigationRailWidthController({
+      rail,
+      extended: false,
+    });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(rail, 'author-fade');
+    await expectHoverPlays(rail, attachment, 'opacity');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
+    rail.remove();
   });
 });

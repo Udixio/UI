@@ -1,6 +1,12 @@
+import {
+  authorHover,
+  expectHoverPlays,
+  refusalOf,
+  reportsOf,
+} from './testing/author-motion.js';
 import { resolveWaapiTiming } from '@udixio/motion';
 import { compile } from 'tailwindcss';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sideSheetStyle } from '../styles/side-sheet.style.js';
 import {
   createSideSheetTransitionController,
@@ -31,12 +37,16 @@ function mountSheet() {
   };
 }
 
-const widthOf = (element: Element) => parseFloat(getComputedStyle(element).width);
-const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opacity);
+const widthOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).width);
+const opacityOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).opacity);
 
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, timing, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  timing: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
 /** Resolves once the motions of the given elements have finished and the controller has written their end state. */
 const settle = (...elements: Element[]) =>
@@ -136,7 +146,9 @@ describe('createSideSheetTransitionController in the browser', () => {
     controller.setOpen(true);
     const [reverse] = motionsOf(container);
     const [first] = (reverse!.effect as KeyframeEffect).getKeyframes();
-    expect(Math.abs(parseFloat(String(first!.width)) - shown)).toBeLessThanOrEqual(1);
+    expect(
+      Math.abs(parseFloat(String(first!.width)) - shown),
+    ).toBeLessThanOrEqual(1);
   });
 
   it('applies the end state at once for an instant sync, with no animation', () => {
@@ -192,7 +204,9 @@ describe('createSideSheetTransitionController in the browser', () => {
 
     const [slide] = motionsOf(container);
     expect(slide!.effect!.getComputedTiming().duration).toBe(450);
-    expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe('cubic-bezier(0.2, 0, 0, 1)');
+    expect((slide!.effect as KeyframeEffect).getTiming().easing).toBe(
+      'cubic-bezier(0.2, 0, 0, 1)',
+    );
   });
 
   it('cancels the running width and backdrop motions on destroy', () => {
@@ -493,5 +507,51 @@ describe('a modal side sheet with the classes its author gives it, in the browse
     // The style attribute holds none of the animated properties: the open state is held over the stylesheet.
     expect(overlay.style.getPropertyValue('opacity')).toBe('');
     expect(panel.style.getPropertyValue('width')).toBe('');
+  });
+});
+
+describe('the width of the side sheet is reserved from an author (spec §5.3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function mountPanel(): HTMLElement {
+    const container = document.createElement('div');
+    container.innerHTML =
+      '<div style="width: 300px; height: 100px">Sheet</div>';
+    document.body.append(container);
+    return container;
+  }
+
+  it('an author hover that writes width, which the sheet animates, is refused, and names SideSheet', async () => {
+    const container = mountPanel();
+    const controller = createSideSheetTransitionController({ container });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(container, 'author-width');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-width', 'SideSheet', 'width'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    attachment.detach();
+    controller.destroy();
+    container.remove();
+  });
+
+  it('an author hover that writes opacity, which the sheet does not animate, plays', async () => {
+    const container = mountPanel();
+    const controller = createSideSheetTransitionController({ container });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(container, 'author-fade');
+    await expectHoverPlays(container, attachment, 'opacity');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
+    container.remove();
   });
 });

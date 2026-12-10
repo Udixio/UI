@@ -122,10 +122,11 @@ export function createTooltipTransitionController({
   reducedMotion = () => false,
 }: TooltipTransitionOptions): TooltipTransitionController {
   let current: MotionHandle | undefined;
-  // The tooltip shows and hides its surface by animating its height: it holds the surface's presence and layout.
+  // The tooltip shows and hides its surface by animating its height and its opacity: it holds the surface's presence, its layout,
+  // and those two channels.
   const reservation = reserveMotion(
     element,
-    { presence: true, layout: true },
+    { presence: true, layout: true, channels: ['height', 'opacity'] },
     'Tooltip',
   );
   let destroyed = false;

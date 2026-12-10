@@ -1,6 +1,12 @@
+import {
+  authorHover,
+  expectHoverPlays,
+  refusalOf,
+  reportsOf,
+} from './testing/author-motion.js';
 import { resolveWaapiTiming } from '@udixio/motion';
 import { motionPolicy } from '@udixio/motion/policy';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createSearchResultsTransitionController,
   type SearchResultsTransitionController,
@@ -25,12 +31,16 @@ function mountResults(open: boolean, contentHeight = 144): HTMLElement {
   return document.querySelector<HTMLElement>('#results')!;
 }
 
-const heightOf = (element: Element) => parseFloat(getComputedStyle(element).height);
-const opacityOf = (element: Element) => parseFloat(getComputedStyle(element).opacity);
+const heightOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).height);
+const opacityOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).opacity);
 
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
-const tokenDuration = (element: HTMLElement, timing: Parameters<typeof resolveWaapiTiming>[1]) =>
-  resolveWaapiTiming(element, timing, 'expressive')!.duration;
+const tokenDuration = (
+  element: HTMLElement,
+  timing: Parameters<typeof resolveWaapiTiming>[1],
+) => resolveWaapiTiming(element, timing, 'expressive')!.duration;
 
 /**
  * Reads while the element and its ancestors are rendered, then puts their rendering back: WebKit applies no animation to a box that
@@ -95,7 +105,10 @@ describe('search results transition controller in the browser', () => {
 
   it('applies the closed state at mount: hidden, collapsed and transparent, without a motion', () => {
     const element = mountResults(false);
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     expectKeptOnly(element, ['height', 'opacity']);
     expect(element.style.getPropertyValue('height')).toBe('');
@@ -110,7 +123,10 @@ describe('search results transition controller in the browser', () => {
 
   it('applies the open state at mount at the content height, without a motion', () => {
     const element = mountResults(true);
-    controller = createSearchResultsTransitionController({ element, open: true });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: true,
+    });
 
     expectKeptOnly(element, ['opacity']);
     expectAtRestOnAuto(element, ['']);
@@ -121,23 +137,29 @@ describe('search results transition controller in the browser', () => {
 
   it('opens on the default spatial spring for the height and the default effects spring for the opacity', () => {
     const element = mountResults(false);
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
 
     expect(element.hidden).toBe(false);
-    expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(
-      tokenDuration(element, 'spring.default.spatial'),
-    );
-    expect(animationOf(element, 'opacity').effect!.getComputedTiming().duration).toBe(
-      tokenDuration(element, 'spring.default.effects'),
-    );
+    expect(
+      animationOf(element, 'height').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.default.spatial'));
+    expect(
+      animationOf(element, 'opacity').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.default.effects'));
   });
 
   it('ends an opening at auto height, so the results grow with content added later', async () => {
     const element = mountResults(false);
     const cssAtMount = element.style.cssText;
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     await finishMotions(element);
@@ -154,7 +176,10 @@ describe('search results transition controller in the browser', () => {
 
   it('stays shown until the closing ends, then hides at zero height and zero opacity', async () => {
     const element = mountResults(true);
-    controller = createSearchResultsTransitionController({ element, open: true });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: true,
+    });
 
     controller.setOpen(false);
     expect(element.hidden).toBe(false);
@@ -172,13 +197,16 @@ describe('search results transition controller in the browser', () => {
 
   it('closes its height on the default effects spring, which does not overshoot the zero height', () => {
     const element = mountResults(true);
-    controller = createSearchResultsTransitionController({ element, open: true });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: true,
+    });
 
     controller.setOpen(false);
 
-    expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(
-      tokenDuration(element, 'spring.default.effects'),
-    );
+    expect(
+      animationOf(element, 'height').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.default.effects'));
   });
 
   it('opens and closes with no animation inside a subtree that is not rendered, and ends at the new state', () => {
@@ -190,7 +218,10 @@ describe('search results transition controller in the browser', () => {
       </div>`;
     const element = document.querySelector<HTMLElement>('#results')!;
     const cssAtMount = element.style.cssText;
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     expectKeptOnly(element, ['opacity']);
@@ -220,7 +251,10 @@ describe('search results transition controller in the browser', () => {
         </div>
       </div>`;
     const element = document.querySelector<HTMLElement>('#results')!;
-    controller = createSearchResultsTransitionController({ element, open: true });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: true,
+    });
 
     controller.setOpen(false);
 
@@ -230,7 +264,10 @@ describe('search results transition controller in the browser', () => {
 
   it('starts a closing from the height the surface shows', () => {
     const element = mountResults(true);
-    controller = createSearchResultsTransitionController({ element, open: true });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: true,
+    });
 
     controller.setOpen(false);
     freezeAt(element, 0);
@@ -240,7 +277,10 @@ describe('search results transition controller in the browser', () => {
 
   it('carries an interrupted opening back to closed from the height it shows, without a jump', async () => {
     const element = mountResults(false);
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     // Early in the curve: the expressive spatial spring overshoots its target, so mid-way the surface can be taller than its content.
@@ -262,7 +302,10 @@ describe('search results transition controller in the browser', () => {
   it('does not hide the surface when a reversal cancels a closing', async () => {
     const element = mountResults(true);
     const cssAtMount = element.style.cssText;
-    controller = createSearchResultsTransitionController({ element, open: true });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: true,
+    });
 
     controller.setOpen(false);
     freezeAt(element, 0.5);
@@ -303,7 +346,10 @@ describe('search results transition controller in the browser', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     expect(motionPolicy.reduced).toBe(true);
     const element = mountResults(false);
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
 
@@ -313,24 +359,34 @@ describe('search results transition controller in the browser', () => {
 
   it('takes the timing it is given for the height and keeps the effects spring for the opacity', () => {
     const element = mountResults(false);
-    const timing = { duration: 'duration.medium2', easing: 'easing.standard' } as const;
-    controller = createSearchResultsTransitionController({ element, open: false, timing });
+    const timing = {
+      duration: 'duration.medium2',
+      easing: 'easing.standard',
+    } as const;
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+      timing,
+    });
 
     controller.setOpen(true);
 
-    expect(animationOf(element, 'height').effect!.getComputedTiming().duration).toBe(
-      resolveWaapiTiming(element, timing, 'expressive')!.duration,
-    );
-    expect(animationOf(element, 'opacity').effect!.getComputedTiming().duration).toBe(
-      tokenDuration(element, 'spring.default.effects'),
-    );
+    expect(
+      animationOf(element, 'height').effect!.getComputedTiming().duration,
+    ).toBe(resolveWaapiTiming(element, timing, 'expressive')!.duration);
+    expect(
+      animationOf(element, 'opacity').effect!.getComputedTiming().duration,
+    ).toBe(tokenDuration(element, 'spring.default.effects'));
   });
 
   it('cancels its running change and restores the original inline styles on destroy', () => {
     const element = mountResults(false);
     element.style.height = '7px';
     element.style.opacity = '0.5';
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     freezeAt(element, 0.5);
@@ -345,7 +401,10 @@ describe('search results transition controller in the browser', () => {
 
   it('a state set at once and then animated shows the animated value', () => {
     const element = mountResults(false);
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     freezeAt(element, 0.2);
@@ -383,7 +442,10 @@ describe('search results transition controller in the browser', () => {
   it('after destroy the element keeps no animation the controller made and its inline values are those it had', async () => {
     const element = mountResults(false);
     const styleBefore = element.style.cssText;
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     await finishMotions(element);
@@ -397,7 +459,10 @@ describe('search results transition controller in the browser', () => {
   it('an author inline value on an animated property survives a play and destroy', async () => {
     const element = mountResults(false);
     element.style.opacity = '0.5';
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     controller.setOpen(true);
     await finishMotions(element);
@@ -414,7 +479,10 @@ describe('search results transition controller in the browser', () => {
 
   it('ignores updates after destroy', () => {
     const element = mountResults(false);
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
     controller.destroy();
 
     controller.setOpen(true);
@@ -426,7 +494,10 @@ describe('search results transition controller in the browser', () => {
   it("mounted with the adapters' inline rest, it rests on auto once expanded", async () => {
     document.body.innerHTML = `<div id="results" hidden style="height: 0; opacity: 0"><div id="content" style="height: 144px"></div></div>`;
     const element = document.querySelector<HTMLElement>('#results')!;
-    controller = createSearchResultsTransitionController({ element, open: false });
+    controller = createSearchResultsTransitionController({
+      element,
+      open: false,
+    });
 
     expect(element.style.getPropertyValue('height')).toBe('');
     expectKeptOnly(element, ['height', 'opacity']);
@@ -457,5 +528,56 @@ describe('search results transition controller in the browser', () => {
     expectKeptOnly(element, ['opacity']);
     expectAtRestOnAuto(element, ['']);
     expect(element.style.cssText).toBe('opacity: 0;');
+  });
+});
+
+describe('the channels of the search results are reserved from an author (spec §5.3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function mountResults(): HTMLElement {
+    const results = document.createElement('div');
+    results.innerHTML = '<div style="height: 100px">Results</div>';
+    document.body.append(results);
+    return results;
+  }
+
+  it('an author hover that writes opacity, which the results animate, is refused, and names Search', async () => {
+    const results = mountResults();
+    const controller = createSearchResultsTransitionController({
+      element: results,
+      open: true,
+    });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(results, 'author-fade');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-fade', 'Search', 'opacity'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    attachment.detach();
+    controller.destroy();
+    results.remove();
+  });
+
+  it('an author hover that writes scale, which the results do not animate, plays', async () => {
+    const results = mountResults();
+    const controller = createSearchResultsTransitionController({
+      element: results,
+      open: true,
+    });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(results, 'author-grow');
+    await expectHoverPlays(results, attachment, 'scale');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
+    results.remove();
   });
 });

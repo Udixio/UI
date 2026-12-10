@@ -71,7 +71,7 @@ describe('what each controller reserves on the element it animates', () => {
     const container = element();
     const controller = createSideSheetTransitionController({ container });
     expect(holdsOf(container)).toEqual([
-      { owner: 'SideSheet', channels: [], presence: true, layout: true },
+      { owner: 'SideSheet', channels: ['width'], presence: true, layout: true },
     ]);
     controller.destroy();
     expect(holdsOf(container)).toEqual([]);
@@ -94,7 +94,12 @@ describe('what each controller reserves on the element it animates', () => {
     const surface = element();
     const controller = createTooltipTransitionController({ element: surface });
     expect(holdsOf(surface)).toEqual([
-      { owner: 'Tooltip', channels: [], presence: true, layout: true },
+      {
+        owner: 'Tooltip',
+        channels: ['height', 'opacity'],
+        presence: true,
+        layout: true,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(surface)).toEqual([]);
@@ -105,7 +110,7 @@ describe('what each controller reserves on the element it animates', () => {
     const [first, second] = Array.from(root.children) as HTMLElement[];
     const presence = {
       owner: 'TabPanel',
-      channels: [],
+      channels: ['translate', 'opacity'],
       presence: true,
       layout: false,
     };
@@ -201,10 +206,20 @@ describe('what each controller reserves on the element it animates', () => {
       { owner: 'FabMenu', channels: [], presence: true, layout: false },
     ]);
     expect(holdsOf(action)).toEqual([
-      { owner: 'FabMenu', channels: [], presence: true, layout: false },
+      {
+        owner: 'FabMenu',
+        channels: ['clipPath', 'opacity'],
+        presence: true,
+        layout: false,
+      },
     ]);
     expect(holdsOf(trigger)).toEqual([
-      { owner: 'FabMenu', channels: [], presence: false, layout: true },
+      {
+        owner: 'FabMenu',
+        channels: ['width', 'height', 'borderRadius'],
+        presence: false,
+        layout: true,
+      },
     ]);
     expect(holdsOf(root)).toEqual([]);
     controller.destroy();
@@ -220,7 +235,12 @@ describe('what each controller reserves on the element it animates', () => {
       open: false,
     });
     expect(holdsOf(results)).toEqual([
-      { owner: 'Search', channels: [], presence: true, layout: true },
+      {
+        owner: 'Search',
+        channels: ['height', 'opacity'],
+        presence: true,
+        layout: true,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(results)).toEqual([]);
@@ -233,7 +253,12 @@ describe('what each controller reserves on the element it animates', () => {
       extended: false,
     });
     expect(holdsOf(rail)).toEqual([
-      { owner: 'NavigationRail', channels: [], presence: false, layout: true },
+      {
+        owner: 'NavigationRail',
+        channels: ['minWidth', 'maxWidth'],
+        presence: false,
+        layout: true,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(rail)).toEqual([]);

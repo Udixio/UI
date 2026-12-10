@@ -1,3 +1,9 @@
+import {
+  authorHover,
+  expectHoverPlays,
+  refusalOf,
+  reportsOf,
+} from './testing/author-motion.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { animationOf } from './testing/animated-style.js';
 import {
@@ -320,5 +326,50 @@ describe('createTabPanelsController in the browser', () => {
     expect([a!.hidden, b!.hidden]).toEqual([true, false]);
     expect(a!.getAnimations()).toHaveLength(0);
     expect(b!.getAnimations()).toHaveLength(0);
+  });
+});
+
+describe('the channels a TabPanel animates are reserved from an author (spec §5.3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('an author hover that writes opacity, which the panel animates, is refused, and names TabPanel', async () => {
+    const panel = mountPanels(1)[0]!;
+    const controller = createTabPanelsController({
+      selectedIndex: 0,
+      onChange: () => undefined,
+    });
+    controller.attach(0, panel);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(panel, 'author-fade');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-fade', 'TabPanel', 'opacity'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    expect(panel.getAnimations()).toHaveLength(0);
+    attachment.detach();
+    controller.destroy();
+  });
+
+  it('an author hover that writes scale, which the panel does not animate, plays', async () => {
+    const panel = mountPanels(1)[0]!;
+    const controller = createTabPanelsController({
+      selectedIndex: 0,
+      onChange: () => undefined,
+    });
+    controller.attach(0, panel);
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(panel, 'author-grow');
+    await expectHoverPlays(panel, attachment, 'scale');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
   });
 });

@@ -144,7 +144,8 @@ taking `{ timing }`: a spring token or a `{ duration, easing }` pair from
 `@udixio/motion`. The opacity keeps its effects spring, and the document
 reduced-motion policy applies.
 
-The tooltip holds the presence and the layout of its surface. In React it has
+The tooltip holds the presence and the layout of its surface, and its height and
+opacity. In React it has
 no box to give: `<Motion as={Tooltip}>` binds nothing rather than moving the
 anchor. In Angular and Svelte the tooltip is a directive or an attachment on
 your own element, which a motion moves as usual. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).
@@ -160,7 +161,7 @@ it defaults to `bottom-right` for `variant="rich"` and `bottom` otherwise.
 The four single keywords sit on one side of the target and stay centred on the
 other axis. The four corners name a cell of the 3x3 grid around the target, so
 they sit diagonally outside its box on both axes: `bottom-right` places the
-tooltip below the target's bottom edge *and* past its right edge -- not below
+tooltip below the target's bottom edge _and_ past its right edge -- not below
 it, right-aligned. Both the native and the fallback path resolve them the same
 way.
 

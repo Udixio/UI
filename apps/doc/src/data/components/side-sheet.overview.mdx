@@ -80,8 +80,8 @@ to choose the spring of the width instead of the default spatial spring (a
 spring token, or a `{ duration, easing }` pair of tokens); reduced-motion
 preference applies the end state immediately.
 
-The sheet holds the presence and the layout of its panel: a motion of those
-kinds put on it is ignored, and another kind plays on the panel. A modal sheet
+The sheet holds the presence and the layout of its panel, and its width: a motion
+of those kinds put on it is ignored, and another kind plays on the panel. A modal sheet
 has no box to give in React and Angular (`data-motion-box="none"`): a motion
 on it binds nothing. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).
 
@@ -101,7 +101,7 @@ controller.
 
 ## Migrating to 3.0
 
-| Before                    | 3.0                                       |
-| -------------------------- | ------------------------------------------ |
-| `extended` / `defaultExtended` (missing) | `open` / `defaultOpen`      |
-| `onExtendedChange`          | `onExtendedChange` → `onOpenChange` (React), `openChange` (Angular) |
+| Before                                   | 3.0                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `extended` / `defaultExtended` (missing) | `open` / `defaultOpen`                                              |
+| `onExtendedChange`                       | `onExtendedChange` → `onOpenChange` (React), `openChange` (Angular) |
