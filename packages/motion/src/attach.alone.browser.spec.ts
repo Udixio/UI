@@ -186,4 +186,30 @@ describe('attach alone', () => {
     expect(attachment.binding('change')).toBeDefined();
     expect(el.getAnimations()).toHaveLength(0);
   });
+
+  it('the cannot-animate report of a play follows the development option of its attachment', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const quiet = element();
+    const loud = element();
+    for (const el of [quiet, loud])
+      Object.defineProperty(el, 'animate', { value: undefined });
+    made.push(
+      attach(
+        quiet,
+        { presence: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+        { development: false },
+      ),
+    );
+    expect(warn).not.toHaveBeenCalled();
+    made.push(
+      attach(
+        loud,
+        { presence: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+        { development: true },
+      ),
+    );
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0]?.[0])).toContain('cannot animate');
+  });
+
 });

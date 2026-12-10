@@ -134,7 +134,9 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
     const plan = periodOf(element, reading);
     reportFlashes(element, reading, plan, development);
     driven = runtime.claims.drive(
-      sourceOf(runtime.name, CLAIM_LEVELS.driver, runtime.owner, reading),
+      sourceOf(runtime.name, CLAIM_LEVELS.driver, runtime.owner, reading, {
+        development,
+      }),
       reading.frames,
       null,
       undefined,

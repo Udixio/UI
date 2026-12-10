@@ -223,7 +223,8 @@ const reportedTransform = new WeakSet<MotionElement>();
 
 /**
  * Development: reports once per element a claim of the new model that writes `transform` on an element with a layout. The layout corrects
- * `translate` and `scale`, not `transform` (spec §3.8). Nothing is reported while the layout engine is not loaded.
+ * `translate` and `scale`, not `transform` (spec §3.8). Nothing is reported while the layout engine is not loaded, nor for a claim
+ * whose attachment has its development option off.
  * @param element - The element the claim plays on.
  * @param source - The source of the claim, named in the report.
  */
@@ -231,7 +232,12 @@ export function reportTransform(
   element: MotionElement,
   source: ClaimSource,
 ): void {
-  if (!__MOTION_CHECKS__ || reportedTransform.has(element)) return;
+  if (
+    !__MOTION_CHECKS__ ||
+    source.development === false ||
+    reportedTransform.has(element)
+  )
+    return;
   if (!isHtmlElement(element) || layoutEngine()?.hasLayout(element) !== true)
     return;
   reportedTransform.add(element);
@@ -249,10 +255,15 @@ const reportedNoAnimate = new WeakSet<MotionElement>();
  * Development: reports once per element a play or a driver of the new model on an element without `Element.prototype.animate`: nothing
  * animates there, and the motions played on it are written at their end, at once.
  * @param element - The element the play is on.
+ * @param source - The source of the play: a play of an attachment whose development option is off reports nothing.
  */
-export function reportNoAnimate(element: MotionElement): void {
+export function reportNoAnimate(
+  element: MotionElement,
+  source: ClaimSource,
+): void {
   if (
     !__MOTION_CHECKS__ ||
+    source.development === false ||
     canAnimate(element) ||
     reportedNoAnimate.has(element)
   )

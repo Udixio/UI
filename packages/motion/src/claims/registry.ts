@@ -80,14 +80,14 @@ function registryOf(element: MotionElement): ClaimRegistry {
     },
     play: (source, frames, plan, atEnd, options = {}) => {
       checkTransform(element, source, frames);
-      reportNoAnimate(element);
+      reportNoAnimate(element, source);
       return working(state, () =>
         playOn(state, source, frames, plan, atEnd, options, options.from),
       );
     },
     drive: (source, frames, timeline, range, period) => {
       checkTransform(element, source, frames);
-      reportNoAnimate(element);
+      reportNoAnimate(element, source);
       return working(state, () =>
         driveOn(state, source, frames, timeline, range, period),
       );

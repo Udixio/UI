@@ -154,7 +154,9 @@ export function playEventOnce(
     partsEventsOf(element, name, 'enter', cause !== null, parts.length);
   let started = false;
   let open = parts.length;
-  return playParts(claims, sourceOf(name, facts.level, owner, reading), parts, {
+  return playParts(claims, sourceOf(name, facts.level, owner, reading, {
+    development: runtime.development,
+  }), parts, {
     onStart: () => {
       started = true;
       running(true);

@@ -210,7 +210,9 @@ function onPieces(
     frame === undefined
       ? undefined
       : runtime.claims.hold(
-          sourceOf(runtime.name, motion.level, runtime.owner, motion.reading),
+          sourceOf(runtime.name, motion.level, runtime.owner, motion.reading, {
+            development: runtime.development,
+          }),
           [frame],
           AT_ONCE_PLAN,
           { atOnce: channelsOf([frame]) },

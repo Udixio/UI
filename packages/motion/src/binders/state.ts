@@ -75,7 +75,10 @@ export function bindState(
       level,
       owner,
       reading,
-      level === CLAIM_LEVELS.state ? rank : undefined,
+      {
+        order: level === CLAIM_LEVELS.state ? rank : undefined,
+        development: current.development,
+      },
     );
 
   /** The lease on the reduced policy: kept while the state is attached and while its return runs. */
