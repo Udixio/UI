@@ -49,11 +49,13 @@ export function parseOf(name: string, value: unknown): Parsed {
 }
 
 /** The keys that make a presence's value a motion: a spec's keys, and the fields a spec does not take. `exit` is the presence's own option. */
-const MOTION_MARKS: readonly string[] = [
-  'keyframes',
-  'spec',
-  ...REMOVED_FIELDS.filter((field) => field !== 'exit'),
-];
+function motionMarks(): readonly string[] {
+  return [
+    'keyframes',
+    'spec',
+    ...REMOVED_FIELDS.filter((field) => field !== 'exit'),
+  ];
+}
 
 /**
  * A presence's value: `{ enter, exit }` with its options, unless it is a motion itself. A motion has `keyframes` (a spec), `spec` (a
@@ -65,7 +67,7 @@ function parsePresenceOf(value: unknown): Parsed {
   if (
     typeof value === 'object' &&
     value !== null &&
-    !MOTION_MARKS.some((mark) => mark in value)
+    !motionMarks().some((mark) => mark in value)
   ) {
     const { enter, exit, ...options } = value as {
       enter?: MotionSource;

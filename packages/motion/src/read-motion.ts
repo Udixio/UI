@@ -29,14 +29,9 @@ export interface TimingOverlay {
   readonly timingBy?: Readonly<Record<string, Timing>>;
 }
 
-/** The paths of the fields that a motion spec does not take, as the validator names them. */
-const REMOVED_FIELD_PATHS: readonly string[] = REMOVED_FIELDS.map(
-  (field) => `/spec/${field}`,
-);
-
-/** Whether a path is the path of a removed field. */
+/** Whether a path is the path of a field that a motion spec does not take, as the validator names it. */
 function isRemovedFieldPath(path: string): path is RemovedFieldPath {
-  return REMOVED_FIELD_PATHS.includes(path);
+  return REMOVED_FIELDS.some((field) => path === `/spec/${field}`);
 }
 
 /** A defined motion that the new model cannot play: it has no frames, and `reason` says why. */
