@@ -824,6 +824,29 @@ it('a container the options give to a view scroll warns at the first scroll when
   warn.mockRestore();
 });
 
+it('the remover of a stuck view scroll drops its pending first-scroll check: a scroll after it reports nothing', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const stage = document.createElement('div');
+  Object.assign(stage.style, { overflow: 'hidden', height: '200px' });
+  page.append(stage);
+  const dropped = document.createElement('div');
+  dropped.style.height = '50px';
+  const kept = document.createElement('div');
+  kept.style.height = '50px';
+  stage.append(dropped, kept);
+  const stop = scrollTrigger.watch(dropped, () => undefined, {}, true);
+  const keep = scrollTrigger.watch(kept, () => undefined, {}, true);
+  stop();
+  window.dispatchEvent(new Event('scroll'));
+  // The check of the element that was not stopped is still pending: it reports at this scroll, so the scroll does reach it.
+  expect(warn).toHaveBeenCalledTimes(1);
+  expect(String(warn.mock.calls[0]?.[0])).toContain(
+    'takes <div> as its scroll container',
+  );
+  keep();
+  warn.mockRestore();
+});
+
 it('a view scroll whose container gets room before the page first scrolls reports nothing', async () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   const stage = document.createElement('div');
