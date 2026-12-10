@@ -8,9 +8,11 @@ import {
 } from './menu-motion.js';
 import {
   animationOf,
+  composedMatrixOf,
   freezeAt,
   keptFramesOf,
   motionsOf,
+  propertiesWritten,
   writersOf,
 } from './testing/animated-style.js';
 
@@ -30,11 +32,16 @@ function mount() {
 
 const opacityOf = (element: Element) =>
   parseFloat(getComputedStyle(element).opacity);
-/** The scale of the transform, read from its matrix (1 when it has none). */
-const scaleOf = (element: Element) => {
-  const transform = getComputedStyle(element).transform;
-  return transform === 'none' ? 1 : new DOMMatrixReadOnly(transform).a;
-};
+/** The scale of the element, read from its composed matrix (1 when it has none). */
+const scaleOf = (element: Element) => composedMatrixOf(element).a;
+/** Checks the six numbers of a 2D matrix, to 1e-3. */
+function expectMatrix(matrix: DOMMatrixReadOnly, expected: number[]) {
+  [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].forEach(
+    (value, index) => {
+      expect(value).toBeCloseTo(expected[index], 3);
+    },
+  );
+}
 /** The duration in ms that a motion token plays with in this document (expressive scheme). */
 const tokenDuration = (
   element: HTMLElement,
@@ -49,7 +56,8 @@ async function settle(element: Element) {
 }
 
 /** The transform origin set on the menu, without the `0px` depth Firefox adds when it serializes two values. */
-const originOf = (menu: HTMLElement) => menu.style.transformOrigin.replace(/ 0px$/, '');
+const originOf = (menu: HTMLElement) =>
+  menu.style.transformOrigin.replace(/ 0px$/, '');
 
 describe('createMenuTransitionController in the browser', () => {
   let controller: MenuTransitionController | undefined;
@@ -68,7 +76,7 @@ describe('createMenuTransitionController in the browser', () => {
     expect(motionsOf(menu)).toHaveLength(0);
     expect(keptFramesOf(menu)).toHaveLength(2);
     expect(writersOf(menu, 'opacity')).toHaveLength(1);
-    expect(writersOf(menu, 'transform')).toHaveLength(1);
+    expect(writersOf(menu, 'scale')).toHaveLength(1);
     expect(opacityOf(menu)).toBe(0);
     expect(scaleOf(menu)).toBeCloseTo(0.8);
   });
@@ -88,9 +96,9 @@ describe('createMenuTransitionController in the browser', () => {
     expect(menu.getAnimations()).toHaveLength(0);
     expect(scaleOf(menu)).toBe(1);
     expect(opacityOf(menu)).toBe(1);
-    expect(writersOf(menu, 'transform')).toHaveLength(0);
+    expect(writersOf(menu, 'scale')).toHaveLength(0);
     expect(getComputedStyle(menu).transform).toBe('none');
-    expect(menu.style.transform).toBe('');
+    expect(menu.style.scale).toBe('');
     expect(writersOf(menu, 'opacity')).toHaveLength(0);
     expect(getComputedStyle(menu).opacity).toBe('1');
     expect(menu.style.opacity).toBe('');
@@ -105,7 +113,7 @@ describe('createMenuTransitionController in the browser', () => {
 
     controller.setOpen(true);
 
-    const scale = animationOf(menu, 'transform');
+    const scale = animationOf(menu, 'scale');
     const fade = animationOf(menu, 'opacity');
     expect(Number(scale.effect!.getComputedTiming().duration)).toBe(
       tokenDuration(menu, 'spring.fast.spatial'),
@@ -127,7 +135,7 @@ describe('createMenuTransitionController in the browser', () => {
     await settle(menu);
 
     controller.setOpen(false);
-    const scale = animationOf(menu, 'transform');
+    const scale = animationOf(menu, 'scale');
     const exitDuration = Number(scale.effect!.getComputedTiming().duration);
     expect(exitDuration).toBe(tokenDuration(menu, 'spring.fast.effects'));
     expect(exitDuration).toBeLessThan(
@@ -233,7 +241,7 @@ describe('createMenuTransitionController in the browser', () => {
     expect(motionsOf(menu)).toHaveLength(0);
     expect(keptFramesOf(menu)).toHaveLength(2);
     expect(writersOf(menu, 'opacity')).toHaveLength(1);
-    expect(writersOf(menu, 'transform')).toHaveLength(1);
+    expect(writersOf(menu, 'scale')).toHaveLength(1);
     expect(opacityOf(menu)).toBe(0);
     await Promise.resolve();
     expect(onExited).toHaveBeenCalledOnce();
@@ -391,8 +399,8 @@ describe('createMenuTransitionController in the browser', () => {
     expect(menu.getAnimations()).toHaveLength(0);
     expect(writersOf(menu, 'opacity')).toHaveLength(0);
     expect(menu.style.opacity).toBe('');
-    expect(writersOf(menu, 'transform')).toHaveLength(0);
-    expect(menu.style.transform).toBe('');
+    expect(writersOf(menu, 'scale')).toHaveLength(0);
+    expect(menu.style.scale).toBe('');
     expect(menu.style.transformOrigin).toBe('');
     expect(menu.getAttribute('style')).toBe(authored);
   });
@@ -406,7 +414,7 @@ describe('createMenuTransitionController in the browser', () => {
     await new Promise((resolve) => setTimeout(resolve));
     expect(writersOf(menu, 'opacity')).toHaveLength(1);
     expect(opacityOf(menu)).toBe(1);
-    expect(animationOf(menu, 'transform').playState).not.toBe('finished');
+    expect(animationOf(menu, 'scale').playState).not.toBe('finished');
 
     await settle(menu);
     expect(menu.getAnimations()).toHaveLength(0);
@@ -458,5 +466,47 @@ describe('createMenuTransitionController in the browser', () => {
     expect(keptFramesOf(menu)).toHaveLength(2);
     expect(opacityOf(menu)).toBe(0);
     expect(scaleOf(menu)).toBeCloseTo(0.8);
+  });
+
+  it('animates scale, and the transform of the menu is not animated', () => {
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    controller.setOpen(true);
+    expect(propertiesWritten(motionsOf(menu))).toEqual(['opacity', 'scale']);
+    expect(writersOf(menu, 'transform')).toHaveLength(0);
+  });
+
+  it('draws the menu at 0.8 closed, 1.00891 at 30 % of its motion, 1.00289 at 60 % and 1 open', async () => {
+    const { menu, trigger } = mount();
+    controller = createMenuTransitionController({ menu, anchor: trigger });
+    expectMatrix(composedMatrixOf(menu), [0.8, 0, 0, 0.8, 0, 0]);
+
+    controller.setOpen(true);
+    freezeAt(menu, 0.3);
+    expectMatrix(composedMatrixOf(menu), [1.00891, 0, 0, 1.00891, 0, 0]);
+    expect(opacityOf(menu)).toBeCloseTo(0.764547, 3);
+
+    freezeAt(menu, 0.6);
+    expectMatrix(composedMatrixOf(menu), [1.00289, 0, 0, 1.00289, 0, 0]);
+    expect(opacityOf(menu)).toBeCloseTo(0.974527, 3);
+
+    for (const animation of motionsOf(menu)) animation.play();
+    await settle(menu);
+    expectMatrix(composedMatrixOf(menu), [1, 0, 0, 1, 0, 0]);
+  });
+
+  it('the origin applies to the scale: a menu scaled from its top-left corner keeps that corner in place', () => {
+    const { menu } = mount();
+    controller = createMenuTransitionController({
+      menu,
+      anchor: () => ({ left: 300, top: 160, right: 300, bottom: 160 }),
+    });
+    controller.setOpen(true);
+    freezeAt(menu, 0);
+    expect(originOf(menu)).toBe('0% 0%');
+    const box = menu.getBoundingClientRect();
+    expect(box.left).toBeCloseTo(300, 0);
+    expect(box.top).toBeCloseTo(160, 0);
+    expect(box.width).toBeCloseTo(144, 0);
   });
 });

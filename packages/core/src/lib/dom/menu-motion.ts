@@ -130,8 +130,15 @@ export interface MenuTransitionController {
 
 /** The scale a closed menu shrinks to, and grows from (Material 3, Compose `ClosedScaleTarget`). */
 const CLOSED_SCALE = 0.8;
-const CLOSED_FRAME = { opacity: 0, transform: `scale(${CLOSED_SCALE})` };
-const OPEN_FRAME = { opacity: 1, transform: 'scale(1)' };
+
+/** The opacity and the scale of a menu at one of its two ends. */
+interface MenuFrame {
+  readonly opacity: number;
+  readonly scale: number;
+}
+
+const CLOSED_FRAME: MenuFrame = { opacity: 0, scale: CLOSED_SCALE };
+const OPEN_FRAME: MenuFrame = { opacity: 1, scale: 1 };
 /** A menu is a small surface: it grows on the fast spatial spring (Compose `MotionSchemeKeyTokens.FastSpatial`). */
 const DEFAULT_TIMING: SpringRef = 'spring.fast.spatial';
 /** Its opacity fades on the fast effects spring, without overshoot (Compose `MotionSchemeKeyTokens.FastEffects`). */
@@ -155,14 +162,19 @@ export function createMenuTransitionController({
   let isOpen = false;
   let destroyed = false;
   let current: MotionHandle | undefined;
-  // The menu shows and hides its surface: it holds its presence, and a presence motion bound on it is ignored.
-  const reservation = reserveMotion(menu, { presence: true }, 'Menu');
+  // The menu shows and hides its surface: it holds its presence, and the opacity and the scale its motion animates, so a
+  // motion that writes one of them on it is ignored.
+  const reservation = reserveMotion(
+    menu,
+    { presence: true, channels: ['opacity', 'scale'] },
+    'Menu',
+  );
 
-  /** Sets the opacity and the transform at once: the frame is held over the menu until a change animates it. */
-  const writeFrame = (frame: { opacity: number; transform: string }) => {
+  /** Sets the opacity and the scale at once: the frame is held over the menu until a change animates it. */
+  const writeFrame = (frame: MenuFrame) => {
     animateStyle(
       menu,
-      { opacity: frame.opacity, transform: frame.transform },
+      { opacity: frame.opacity, scale: frame.scale },
       { atOnce: true },
     );
   };
@@ -183,9 +195,9 @@ export function createMenuTransitionController({
     menu.style.transformOrigin = `${origin.x * 100}% ${origin.y * 100}%`;
   };
 
-  /** Gives the opacity and the transform back to the stylesheet, at once: nothing is held over them. */
+  /** Gives the opacity and the scale back to the stylesheet, at once: nothing is held over them. */
   const giveBack = () => {
-    animateStyle(menu, { opacity: null, transform: null }, { atOnce: true });
+    animateStyle(menu, { opacity: null, scale: null }, { atOnce: true });
   };
 
   const stop = () => {
@@ -222,7 +234,7 @@ export function createMenuTransitionController({
       const from = open ? CLOSED_FRAME : OPEN_FRAME;
       const to = open ? OPEN_FRAME : CLOSED_FRAME;
       const scaleTiming = open ? timing : collapseTimingOf(timing);
-      const frames = (property: 'opacity' | 'transform') =>
+      const frames = (property: keyof MenuFrame) =>
         interrupted
           ? [{ [property]: to[property] }]
           : [{ [property]: from[property] }, { [property]: to[property] }];
@@ -231,7 +243,7 @@ export function createMenuTransitionController({
           timing: FADE_TIMING,
           carry: interrupted,
         }),
-        animateStyle(menu, frames('transform'), {
+        animateStyle(menu, frames('scale'), {
           timing: scaleTiming,
           carry: interrupted,
         }),
