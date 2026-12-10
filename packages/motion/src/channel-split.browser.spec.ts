@@ -707,6 +707,53 @@ describe('kept frames and drivers beside a split (spec §4.1 (a))', () => {
       expect(el.getAnimations()).toHaveLength(0);
     },
   );
+
+  it.runIf(HAS_SCROLL_TIMELINE)(
+    'A7 on a scroll timeline over a range that moves with the layout: after the split and after the merge, the progress follows the new range',
+    async () => {
+      const scroller = document.createElement('div');
+      scroller.style.cssText = 'overflow: auto; height: 100px; width: 200px;';
+      const spacer = document.createElement('div');
+      spacer.style.height = '1100px';
+      scroller.append(spacer);
+      root.append(scroller);
+      const el = element();
+      const timeline = new ScrollTimelineOf.ScrollTimeline({
+        source: scroller,
+        axis: 'block',
+      });
+      const claims = claimsOf(el);
+      scroller.scrollTop = 500;
+      await frames(2);
+      const driver = claims.drive(SCROLL, [{ y: 0 }, { y: 100 }], timeline, [
+        '40%',
+        '60%',
+      ]);
+      await frames(2);
+      expect(translatePx(el)[1]).toBeCloseTo(50, 0);
+      // The split renews the driver; then the room grows to 2000 px, and the range runs from 800 px to 1200 px of scroll.
+      const hover = claims.hold(
+        HOVER,
+        [{ x: 8 }],
+        planFor([{ x: 8 }], 'state'),
+      );
+      expect(writesAnAxis(el)).toBe(true);
+      spacer.style.height = '2100px';
+      scroller.scrollTop = 1000;
+      await frames(2);
+      expect(translatePx(el)[1]).toBeCloseTo(50, 0);
+      expect(await hover.handle.finished).toBe('finished');
+      // The merge renews it again; then the room is 1500 px, and the range runs from 600 px to 900 px of scroll.
+      expect(await hover.release().finished).toBe('finished');
+      expect(writesAnAxis(el)).toBe(false);
+      spacer.style.height = '1600px';
+      scroller.scrollTop = 675;
+      await frames(2);
+      expect(translatePx(el)[1]).toBeCloseTo(25, 0);
+      driver.stop();
+      expect(el.getAnimations()).toHaveLength(0);
+    },
+  );
 });
 
 describe('a registry call made from a notification (spec §4.2)', () => {

@@ -91,7 +91,8 @@ function startRunOn(
     // A timeline animation is pending until a frame, and shows nothing before it. Once its timeline is active, one over the whole
     // timeline is bound to it at once, at 0 %, so that it shows the progress of the timeline in the task that made it; before that, the
     // engine binds it. An animation over a range is left to the engine: a start time set from script turns off the alignment of its
-    // start with the range, and it would play from the start of the timeline instead.
+    // start with the range, and it would play from the start of the timeline instead. So a driver over a range made while its timeline
+    // is active shows its element's own style for one frame, until the engine binds it at the next one.
     if (range === undefined && timeline.currentTime !== null)
       animation.startTime = CSS.percent(0);
     run = { animations: [animation], listed, timeline, range };
@@ -218,6 +219,7 @@ function bindAtOnceOn(
   after: readonly Animation[],
 ): void {
   const startTime = before[0]?.startTime ?? null;
+  // A replaced run still pending was never bound: the renewed one stays pending as well, and the engine binds it at the next frame.
   if (startTime === null) return;
   for (const animation of after) {
     animation.startTime = startTime;
