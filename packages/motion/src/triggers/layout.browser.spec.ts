@@ -2472,10 +2472,21 @@ describe('the layout trigger flies an element', () => {
     );
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const motion = {
-      keyframes: [{ transform: 'translateX(0px)' }, { transform: 'translateX(4px)' }],
+      keyframes: [
+        { transform: 'translateX(0px)' },
+        { transform: 'translateX(4px)' },
+      ],
     };
-    const quiet = attach(byId('quiet'), { layout: true, change: { motion, watch: 0 } }, { development: false });
-    const loud = attach(byId('loud'), { layout: true, change: { motion, watch: 0 } }, { development: true });
+    const quiet = attach(
+      byId('quiet'),
+      { layout: true, change: { motion, watch: 0 } },
+      { development: false },
+    );
+    const loud = attach(
+      byId('loud'),
+      { layout: true, change: { motion, watch: 0 } },
+      { development: true },
+    );
     attached.push(quiet, loud);
     quiet.update({ layout: true, change: { motion, watch: 1 } });
     expect(warn).not.toHaveBeenCalled();

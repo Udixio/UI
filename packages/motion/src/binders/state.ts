@@ -70,16 +70,10 @@ export function bindState(
   let phase: MutationObserver | undefined;
   let stop: () => void = () => undefined;
   const claimOf = (reading: MotionReading): ClaimSource =>
-    sourceOf(
-      name,
-      level,
-      owner,
-      reading,
-      {
-        order: level === CLAIM_LEVELS.state ? rank : undefined,
-        development: current.development,
-      },
-    );
+    sourceOf(name, level, owner, reading, {
+      order: level === CLAIM_LEVELS.state ? rank : undefined,
+      development: current.development,
+    });
 
   /** The lease on the reduced policy: kept while the state is attached and while its return runs. */
   const stopWatchingPolicy = once(

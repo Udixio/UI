@@ -211,5 +211,4 @@ describe('attach alone', () => {
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain('cannot animate');
   });
-
 });
