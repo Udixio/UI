@@ -4,7 +4,7 @@
   "entries": {
     "core": 44936,
     "states": 2981,
-    "drivers": 3890,
+    "drivers": 3673,
     "attributes": 3946,
     "axis-split": 5469,
     "core-new": 39941,
@@ -61,8 +61,8 @@
       "RUNTIME_KEY": 30392,
       "resolveCurve": 30375,
       "defineMotion": 30650,
-      "attach": 44582,
-      "connectMotion": 47296
+      "attach": 44583,
+      "connectMotion": 47299
     }
   },
   "plainPage": {
