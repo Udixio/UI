@@ -729,3 +729,52 @@ describe('scroll: the binding has no handle', () => {
     warn.mockRestore();
   });
 });
+
+it('a view scroll whose container cannot scroll on its axis warns once in development, naming the container, and not when its attachment has development off', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const clip = document.createElement('div');
+  clip.className = 'clip-stage';
+  Object.assign(clip.style, { overflow: 'hidden', height: '200px' });
+  page.append(clip);
+  const quiet = subject(clip, 0, 50);
+  const loud = subject(clip, 60, 50);
+  const filled = document.createElement('div');
+  Object.assign(filled.style, { overflow: 'hidden', height: '100px' });
+  page.append(filled);
+  const content = subject(filled, 0, 50);
+  // A clipped box whose content is taller than it: it can scroll, so its scroll reports nothing.
+  const tall = document.createElement('div');
+  tall.style.height = '400px';
+  filled.append(tall);
+  attachments.push(
+    attach(
+      quiet,
+      { scroll: { motion: 'scroll-parallax' } },
+      { development: false },
+    ),
+  );
+  attachments.push(
+    attach(
+      loud,
+      { scroll: { motion: 'scroll-parallax' } },
+      { development: true },
+    ),
+  );
+  // The attachments wait for the drivers entry, which the first scroll loads: the reports come once it is here.
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  expect(warn).toHaveBeenCalledTimes(1);
+  scrollTrigger.watch(loud, () => undefined, {}, true)();
+  expect(warn).toHaveBeenCalledTimes(1);
+  const message = String(warn.mock.calls[0]?.[0]);
+  expect(message).toContain('<div.clip-stage>');
+  expect(message).toContain('overflow: clip');
+  warn.mockClear();
+  attachments.push(
+    attach(
+      content,
+      { scroll: { motion: 'scroll-parallax' } },
+      { development: true },
+    ),
+  );
+  expect(warn).not.toHaveBeenCalled();
+});

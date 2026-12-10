@@ -57,12 +57,14 @@ export interface DriverTrigger<O = unknown> {
   /**
    * Call `set` with the progress, from 0 to 1, as it changes. A driver with no timeline shows nothing until its first call: the element
    * keeps its own style until then (spec §3.7), so a driver that must show a frame from its attach calls `set` in its watch.
+   * @param development - Whether the development reports are made: the `development` option of the attachment. Absent, the build's checks.
    * @returns The function that stops watching.
    */
   watch(
     element: MotionElement,
     set: (progress: number) => void,
     options: O,
+    development?: boolean,
   ): () => void;
 }
 

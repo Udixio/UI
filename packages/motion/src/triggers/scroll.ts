@@ -3,7 +3,9 @@
 // progress on it, over the range the trigger gives; elsewhere the progress is measured, one read per frame on scroll and resize, and again
 // when the size of the subject or of its scroller changes. Each global it uses is the one of the element's own window.
 import type { ScrollOptions } from '../attach.js';
+import { elementLabel } from '../box.js';
 import type { MotionElement } from '../contract.js';
+import { isMotionDevelopment } from '../development.js';
 import {
   scrollPositionOf,
   scrollerOf,
@@ -167,6 +169,43 @@ function progressOf(
   return () => viewProgress(viewGeometry(element, scroller, axis), range);
 }
 
+/** The elements a development report was made for: a view scroll whose container cannot scroll is reported once per element. */
+const reportedStuck = new WeakSet<MotionElement>();
+
+/**
+ * Development: reports once per element a view scroll whose nearest scroll container cannot scroll on its axis, its scroll size being no
+ * larger than its client size. The progress of such a view never moves: a box with `overflow: hidden` is a scroll container with nothing to
+ * scroll, and the browser takes it as the source of the timeline. Nothing is measured in its place: the report says what to write.
+ * @param element - The element the trigger is attached to.
+ * @param options - The options of the trigger.
+ * @param development - Whether the report is made.
+ */
+function reportStuckScroller(
+  element: MotionElement,
+  options: ScrollOptions,
+  development: boolean,
+): void {
+  if (
+    !development ||
+    options.track === 'container' ||
+    options.container !== undefined ||
+    reportedStuck.has(element)
+  )
+    return;
+  const container = scrollerOf(element);
+  if (container === null) return;
+  const axis = options.axis ?? 'block';
+  const room =
+    axis === 'block'
+      ? container.scrollHeight > container.clientHeight
+      : container.scrollWidth > container.clientWidth;
+  if (room) return;
+  reportedStuck.add(element);
+  console.warn(
+    `[@udixio/motion] the scroll of ${elementLabel(element)} takes ${elementLabel(container)} as its scroll container, which cannot scroll on the ${axis} axis: its progress never moves. A box with overflow: hidden is a scroll container: use overflow: clip to round its corners.`,
+  );
+}
+
 /**
  * The scroll trigger: the progress of a scroll over an element's view (`track: 'element'`, the default), or over a container's scroll
  * (`track: 'container'`). The progress runs from 0 to 1 over the range, in the direction of the scroll.
@@ -181,7 +220,8 @@ export const scrollTrigger: DriverTrigger<ScrollOptions> = {
       ? rangeTextOf(options)
       : undefined;
   },
-  watch(element, set, options) {
+  watch(element, set, options, development = isMotionDevelopment()) {
+    reportStuckScroller(element, options, development);
     const view = windowOf(element);
     // The browser runs the progress of a native timeline: there is nothing to measure.
     if (runsNatively(view, options)) return () => undefined;
