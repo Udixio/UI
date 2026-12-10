@@ -947,7 +947,7 @@ test('the publish map gives every entry a development build, with the checks on,
   assert.ok(existsSync(dist + 'development'));
 });
 
-test('the development build keeps the checks on even in production, and a refusal is the same in both builds', async () => {
+test('the development build keeps the checks on even in production, and the issues of a spec are the same in both builds', async () => {
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
@@ -955,13 +955,19 @@ test('the development build keeps the checks on even in production, and a refusa
       new URL('dist/development/index.js', root)
     );
     const standard = await import(new URL('dist/index.js', root));
-    assert.throws(
-      () => development.validateMotionSpec({ verb: 'nope' }),
-      TypeError,
+    assert.deepEqual(
+      development.validateMotionSpec({
+        keyframes: [{ opacity: 1 }],
+        verb: 'nope',
+      }),
+      ['/spec/verb: unknown_field'],
     );
-    assert.throws(
-      () => standard.validateMotionSpec({ verb: 'nope' }),
-      TypeError,
+    assert.deepEqual(
+      standard.validateMotionSpec({
+        keyframes: [{ opacity: 1 }],
+        verb: 'nope',
+      }),
+      ['/spec/verb: unknown_field'],
     );
   } finally {
     if (previous === undefined) delete process.env.NODE_ENV;

@@ -40,18 +40,11 @@ defineMotion('trig-rise', {
 defineMotion('trig-lift', { keyframes: { y: -4 } });
 defineMotion('trig-parallax', { keyframes: { y: -20 } });
 defineMotion('trig-appear', {
-  verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 defineMotion('trig-up', { keyframes: { scale: 1.04 } });
 defineMotion('trig-down', { keyframes: { scale: 0.96 } });
 defineMotion('trig-out', { keyframes: [{ opacity: 1 }, { opacity: 0 }] });
-defineMotion('trig-scrub', {
-  verb: 'scrub',
-  keyframes: [{ y: 100 }, { y: -100 }],
-  range: 'cross',
-});
-
 // One defined trigger of each contract, for the case O3.
 defineTrigger('trig-active', {
   contract: 'state',
@@ -491,37 +484,9 @@ describe('the scanner of the trigger attributes', () => {
   });
 });
 
-describe('connectMotion: a disappear motion stays out of sight (spec §3.7)', () => {
-  const sentence =
-    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
-  defineMotion('trig-gone', {
-    verb: 'disappear',
-    keyframes: [{ opacity: 1 }, { opacity: 0 }],
-  });
-
-  it('data-motion-presence with a disappear motion leaves the element at rest, and is reported once in development', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    connect({ development: true });
-    const el = markup('<p data-motion-presence="trig-gone">x</p>');
-    root.append(el);
-    await nextFrame();
-    await nextFrame();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(getComputedStyle(el).opacity).toBe('1');
-    el.setAttribute('hidden', '');
-    await nextFrame();
-    await nextFrame();
-    expect(el.getAnimations()).toHaveLength(0);
-    expect(
-      warn.mock.calls.filter(([message]) => String(message).includes(sentence)),
-    ).toHaveLength(1);
-  });
-});
-
 describe('the markup of every built-in trigger, and of the target (spec §3.10, §3.11)', () => {
   defineMotion('trig-open', { keyframes: { y: -10 } });
   defineMotion('trig-pulse', {
-    verb: 'emphasize',
     keyframes: [{ scale: 1 }, { scale: 1.04 }],
   });
 

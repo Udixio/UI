@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import {
   attach,
+  isMotionSource,
   setPresentByHidden,
   type Attached,
   type Attachment,
@@ -65,13 +66,7 @@ type PresenceForm = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
 const isPresenceForm = (
   presence: NonNullable<Triggers['presence']>,
 ): presence is PresenceForm =>
-  typeof presence === 'object' &&
-  !(
-    'keyframes' in presence ||
-    'verb' in presence ||
-    'spec' in presence ||
-    'name' in presence
-  );
+  typeof presence === 'object' && !isMotionSource(presence);
 
 /**
  * Whether the element gives a box to its presence, read from the markup alone (a server render reads no style and no reservation):
@@ -100,7 +95,13 @@ const presenceOf = (
   const form: PresenceForm = isPresenceForm(presence)
     ? presence
     : { enter: presence };
-  return { ...form, enterOnAttach: form.enterOnAttach ?? enterOnAttach };
+  return {
+    enter: form.enter,
+    exit: form.exit,
+    restoreFocus: form.restoreFocus,
+    flow: form.flow,
+    enterOnAttach: form.enterOnAttach ?? enterOnAttach,
+  };
 };
 
 /** Whether a value of `play()` is a replay of a trigger, rather than a motion. */

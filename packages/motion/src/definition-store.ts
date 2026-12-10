@@ -3,15 +3,14 @@
 import type { StyleKeyframe } from './keyframes.js';
 import { listenerSet, subscribe } from './listener-list.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
-import type { MotionDocument } from './manifest-validation.js';
 import { isRecord } from './record.js';
 import type { Timing } from './tokens.js';
 
-/** A motion spec with a verb: the old model, as `validateMotionDocument` accepts it. */
-export type LegacySpec = MotionDocument['spec'];
-
-/** A motion of the new model: no verb, and only the options that a trigger reads. */
-export interface VerblessSpec {
+/**
+ * A motion spec, as `defineMotion` and `attach` take it: its keyframes, and the timing and the options of the motion (spec §3.1).
+ * A key that the old model took (`verb`, `repeat`, `range`…) is not a key of the spec: it is refused as an unknown field.
+ */
+export interface MotionSpec {
   /** One keyframe, or a list of them: at least one. A keyframe takes any CSS property, shorthands kept. */
   keyframes: StyleKeyframe | readonly StyleKeyframe[];
   /** A spring of the manifest, a free spring or a curve; without one, each property takes its default timing. */
@@ -26,21 +25,7 @@ export interface VerblessSpec {
   alternate?: boolean;
   /** The reduced form: `fade`, `end`, `start` or `none`, or a keyframe shown at once. */
   reduced?: 'fade' | 'end' | 'start' | 'none' | StyleKeyframe;
-  // A motion without a verb takes none of the options of a spec with a verb: each is typed never, as the legacy branches do.
-  verb?: never;
-  interrupt?: never;
-  stagger?: never;
-  origin?: never;
-  split?: never;
-  exit?: never;
-  shared?: never;
-  repeat?: never;
-  axis?: never;
-  range?: never;
 }
-
-/** A motion spec: with a verb (`LegacySpec`), or without one (`VerblessSpec`). */
-export type MotionSpec = LegacySpec | VerblessSpec;
 
 /** Named, validated motion definition. */
 export interface MotionRef<
@@ -64,16 +49,6 @@ const LISTENERS = /* @__PURE__ */ Symbol.for(
 const ENGINE_LISTENERS = /* @__PURE__ */ Symbol.for(
   'udixio.motion.definition-engine-listeners.preview.1',
 );
-const SPEC_KEYS = /* @__PURE__ */ specKeys();
-
-/** The keys a spec may hold: its required and its optional ones, in the manifest order. */
-function specKeys(): readonly string[] {
-  return [
-    ...motionManifestBase.spec.required,
-    ...motionManifestBase.spec.optional,
-  ];
-}
-
 /** The motion names the manifest reserves. */
 function reservedNames(): readonly string[] {
   return motionManifestBase.reserved.names;
@@ -140,47 +115,12 @@ export function defineShared<N extends string>(name: N): N {
   return name;
 }
 
-function inOrder(
-  source: Record<string, unknown>,
-  keys: readonly string[],
-): Record<string, unknown> {
-  return Object.fromEntries(
-    keys.filter((key) => key in source).map((key) => [key, source[key]]),
-  );
-}
-
-/** Copy a validated spec with keys in manifest order, frozen at every level. A layout has `keyframes: []`. */
-function canonicalSpec(spec: LegacySpec): Readonly<LegacySpec> {
-  const source: Record<string, unknown> = {
-    keyframes: [],
-    ...(spec as unknown as Record<string, unknown>),
-  };
-  const copy = inOrder(source, SPEC_KEYS);
-  copy.keyframes = (source.keyframes as Record<string, unknown>[]).map(
-    (frame) =>
-      Object.freeze(inOrder(frame, motionManifestBase.domains.visualFields)),
-  );
-  if (typeof source.timing === 'object')
-    copy.timing = Object.freeze(
-      inOrder(source.timing as Record<string, unknown>, ['duration', 'easing']),
-    );
-  Object.freeze(copy.keyframes);
-  return Object.freeze(copy) as unknown as Readonly<LegacySpec>;
-}
-
 /** Canonical specs by structure: structurally equal specs share one object, so bindings of one spec form one group. */
 const canonicalSpecs = new Map<string, Readonly<MotionSpec>>();
 
 /** The keys of an object whose value is set: an undefined value is an absent option. */
 export function setKeys(value: Record<string, unknown>): string[] {
   return Object.keys(value).filter((key) => value[key] !== undefined);
-}
-
-/** Whether a spec as written has no verb: a motion of the new model. */
-export function isVerblessInput(
-  spec: unknown,
-): spec is Record<string, unknown> {
-  return isRecord(spec) && spec.verb === undefined;
 }
 
 /** A copy of an object with its keys sorted and frozen; any other value as it is. */
@@ -205,10 +145,8 @@ function timingByCopy(
   );
 }
 
-/** The canonical copy of a spec without a verb: its keyframes as a list, every object with its keys sorted, frozen. */
-function canonicalVerbless(
-  spec: Record<string, unknown>,
-): Readonly<VerblessSpec> {
+/** The canonical copy of a motion spec: its keyframes as a list, every object with its keys sorted, frozen. */
+function canonicalSpec(spec: Record<string, unknown>): Readonly<MotionSpec> {
   const frames = Array.isArray(spec.keyframes)
     ? spec.keyframes
     : [spec.keyframes];
@@ -224,14 +162,12 @@ function canonicalVerbless(
   if (spec.iterations !== undefined) copy.iterations = spec.iterations;
   if (spec.alternate !== undefined) copy.alternate = spec.alternate;
   if (spec.reduced !== undefined) copy.reduced = sortedCopy(spec.reduced);
-  return Object.freeze(copy) as Readonly<VerblessSpec>;
+  return Object.freeze(copy) as Readonly<MotionSpec>;
 }
 
-/** The canonical frozen copy of a spec of either shape, with no validation and no cache. */
+/** The canonical frozen copy of a motion spec, with no validation and no cache: the spec is a record, as the validator has read it. */
 export function canonicalOf(spec: unknown): Readonly<MotionSpec> {
-  return isVerblessInput(spec)
-    ? canonicalVerbless(spec)
-    : canonicalSpec(spec as LegacySpec);
+  return canonicalSpec(spec as Record<string, unknown>);
 }
 
 /** The canonical frozen copy of a spec, shared by every structurally equal spec: no check, the one cache of every path. */
@@ -285,14 +221,6 @@ export function register<N extends string>(
  * @param spec - A spec the validator accepts.
  * @returns The reference of the definition, as `defineMotion` returns it.
  */
-export function registerPreset<N extends string>(
-  name: N,
-  spec: LegacySpec,
-): MotionRef<N, LegacySpec>;
-export function registerPreset<N extends string>(
-  name: N,
-  spec: VerblessSpec,
-): MotionRef<N, VerblessSpec>;
 export function registerPreset<N extends string>(
   name: N,
   spec: MotionSpec,

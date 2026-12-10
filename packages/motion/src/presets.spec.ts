@@ -155,7 +155,7 @@ describe('preset validity', () => {
 
     it(`is registered as defineMotion registers it: ${ref.name}`, () => {
       expect(Object.isFrozen(ref)).toBe(true);
-      expect(validateMotionSpec(ref.spec)).toBe(ref.spec);
+      expect(validateMotionSpec(ref.spec)).toEqual([]);
       expect(defineMotion(ref.name, ref.spec)).toBe(ref);
     });
   }

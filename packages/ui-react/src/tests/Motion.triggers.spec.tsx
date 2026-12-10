@@ -35,15 +35,15 @@ import {
 defineMotion('triggers-lift', { keyframes: { scale: 1.04 } });
 defineMotion('triggers-dip', { keyframes: { scale: 0.96 } });
 defineMotion('triggers-emphasis', {
-  verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }],
 });
 // A presence-shaped motion: its entry ends at rest, so a presence plays it without a jump.
 defineMotion('triggers-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
-defineMotion('triggers-gone', {
+// A disappear motion of the old model, given inline: a motion spec does not take verb, so presence refuses it.
+const GONE = {
   verb: 'disappear',
   keyframes: [{ opacity: 1 }, { opacity: 0 }],
-});
+} as never;
 
 /** The element a `Motion` renders, found by its test id. */
 function byId(container: HTMLElement, id: string): HTMLElement {
@@ -414,19 +414,17 @@ describe('useMotion object form', () => {
   it('a disappear motion given to presence leaves the element unwritten, and is reported once across two renders', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { container, rerender } = render(
-      <Motion as="div" data-testid="card" presence="triggers-gone" />,
+      <Motion as="div" data-testid="card" presence={GONE} />,
     );
     await act(async () => {});
-    rerender(<Motion as="div" data-testid="card" presence="triggers-gone" />);
+    rerender(<Motion as="div" data-testid="card" presence={GONE} />);
     await act(async () => {});
     const card = byId(container, 'card');
     expect(card.style.opacity).toBe('');
     expect(getBinding(card, 'presence')).toBeUndefined();
     expect(
       warn.mock.calls.filter(([message]) =>
-        String(message).includes(
-          'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.',
-        ),
+        String(message).includes('/spec/verb'),
       ),
     ).toHaveLength(1);
     warn.mockRestore();

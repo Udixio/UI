@@ -2,9 +2,13 @@ import { expectTypeOf, it } from 'vitest';
 import { defineMotion, type MotionRef } from './define-motion.js';
 import { animateStyle } from './animate-entry.js';
 import type { MotionFrames, StyleKeyframe } from './keyframes.js';
-import { motionManifest, type MotionDocument } from './manifest.js';
+import {
+  motionManifest,
+  type ManifestVerb,
+  type MotionDocument,
+} from './manifest.js';
 import type { MotionElement, VisualFrame } from './contract.js';
-import type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
+import type { SpringRef, ReducedRender } from './motion-spec.js';
 import type { SequenceStep } from './sequence.js';
 import { defineTrigger } from './trigger.js';
 import { readMotion } from './read-motion.js';
@@ -13,7 +17,7 @@ import { press as mainPress } from './index.js';
 // @ts-expect-error press is exported by the main entry only, not by the states entry (spec §3.6)
 import type { press as statesPress } from './state-entry.js';
 it('derives public domains and visual fields from the manifest', () => {
-  expectTypeOf<Verb>().toEqualTypeOf<
+  expectTypeOf<ManifestVerb>().toEqualTypeOf<
     (typeof motionManifest.domains.verbs)[number]
   >();
   expectTypeOf<SpringRef>().toEqualTypeOf<
@@ -184,19 +188,20 @@ it('types a motion without a verb, and refuses on it the options of the old mode
       keyframes: { x: '100%', backgroundColor: 'red', '--x': 1 },
     });
     defineMotion('lift-verb', {
+      // @ts-expect-error a motion spec takes no verb
       verb: 'appear',
       keyframes: [{ opacity: 0 }, { opacity: 1 }],
     });
     // @ts-expect-error a motion without a verb needs keyframes
     defineMotion('no-keyframes', { timing: 'spring.default.spatial' });
-    // @ts-expect-error a motion without a verb takes no stagger
     defineMotion('verbless-stagger', {
       keyframes: { opacity: 0 },
+      // @ts-expect-error a motion spec takes no stagger
       stagger: 'normal',
     });
-    // @ts-expect-error a motion without a verb takes no instant reduced form
     defineMotion('verbless-instant', {
       keyframes: { opacity: 0 },
+      // @ts-expect-error a motion spec takes no instant reduced form
       reduced: 'instant',
     });
     // A reading of a motion has frames, a list of at least one keyframe; an unread motion has none, its frames are null.
@@ -279,14 +284,14 @@ it('types the complete spec of a motion without a verb, and refuses timingBy on 
       keyframes: { x: 40 },
       timing: { stiffness: 800, dampingRatio: 0.6 },
     });
-    // @ts-expect-error a motion with a verb takes no timingBy
     defineMotion('verb-timing-by', {
+      // @ts-expect-error a motion spec takes no verb
       verb: 'appear',
       keyframes: [{ opacity: 0 }],
       timingBy: { opacity: 'spring.default.effects' },
     });
-    // @ts-expect-error a keyframe easing is a string
     defineMotion('easing-number', {
+      // @ts-expect-error a keyframe easing is a string
       keyframes: { x: 0, easing: 5 },
       timing: { duration: 'duration.medium2', easing: 'easing.standard' },
     });

@@ -7,6 +7,7 @@ import {
   type BuiltInKey,
   type BuiltInTrigger,
 } from './built-in-triggers.js';
+import { defineMotion, type MotionSpec } from './define-motion.js';
 
 it('types the loop: a bare motion, or a motion with paused, and refuses the other options', () => {
   const typed = (): void => {
@@ -119,4 +120,25 @@ it('checks the rows of the built-in triggers against BuiltInKey, in both directi
   >().toEqualTypeOf<BuiltInKey>();
   // Each key is a property of Triggers: the attachment reads the value under it.
   expectTypeOf<Exclude<BuiltInKey, keyof Triggers>>().toEqualTypeOf<never>();
+});
+
+it('a motion spec takes no verb: its keys are the ones the model names, and defineMotion refuses verb as a type error', () => {
+  expectTypeOf<keyof MotionSpec>().toEqualTypeOf<
+    | 'keyframes'
+    | 'timing'
+    | 'timingBy'
+    | 'delay'
+    | 'iterations'
+    | 'alternate'
+    | 'reduced'
+  >();
+  // Type-checked only: a refused spec would throw in development, so the function is never run.
+  const typed = (): void => {
+    defineMotion('typed-verb', {
+      // @ts-expect-error a motion spec takes no verb
+      verb: 'appear',
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    });
+  };
+  void typed;
 });

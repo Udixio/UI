@@ -77,9 +77,13 @@ it('inspect lists an attachment whose hover waits for its states entry, with its
     element: expect.any(String),
     bound: true,
     triggers: ['presence', 'hover'],
+    bindings: expect.any(Array),
     // The exit of the presence has ended within the cooldown: its claim is gone, and only the hover's would be listed.
     claims: [],
   });
+  expect(
+    inspect(card).attachments[0]?.bindings.map((binding) => binding.trigger),
+  ).toEqual(['presence', 'hover']);
 
   // The hover is bound once its states entry has landed: the pointer enters once it is.
   card.dispatchEvent(

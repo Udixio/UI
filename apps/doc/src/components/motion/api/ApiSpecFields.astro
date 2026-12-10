@@ -9,7 +9,7 @@ import { optionDocs } from '@/lib/motionDocs';
 const domains = manifest.domains as unknown as Record<string, readonly string[]>;
 const verbs = manifest.verbs as unknown as Record<string, { keyframes: string; options: string[] }>;
 const spec = manifest.spec as unknown as { required: string[]; optional: string[] };
-// The verbs a motion takes: the old verbs the new model refuses (refusedVerbs, which readMotion reads in read-motion.ts) are left out.
+// The verbs the manifest lists, without those it refuses (refusedVerbs).
 const READABLE_VERBS = domains.verbs!.filter((verb) => !domains.refusedVerbs!.includes(verb));
 
 /** The two required fields, which optionDocs does not hold: they are not options. */

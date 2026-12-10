@@ -9,7 +9,6 @@ import {
   lengthHint,
   lengthIssueOf,
   timingIssues,
-  validateMotionDocument,
   type MotionValidationCode,
 } from './manifest-validation.js';
 import type { ReducedForm } from './reduced-form.js';
@@ -22,15 +21,12 @@ import { isRecord } from './record.js';
 import type { Timing } from './tokens.js';
 import {
   canonicalOf,
-  isVerblessInput,
   register,
   setKeys,
   sharedCanonical,
   assertMotionName,
-  type LegacySpec,
   type MotionRef,
   type MotionSpec,
-  type VerblessSpec,
 } from './definition-store.js';
 
 export {
@@ -42,12 +38,7 @@ export {
   onMotionDefined,
   resolveMotion,
 } from './definition-store.js';
-export type {
-  LegacySpec,
-  MotionRef,
-  MotionSpec,
-  VerblessSpec,
-} from './definition-store.js';
+export type { MotionRef, MotionSpec } from './definition-store.js';
 
 /** What a motion can be given by: a defined name, a definition, or a spec of either shape. */
 export type MotionSource = MotionName | MotionRef | Readonly<MotionSpec>;
@@ -73,11 +64,11 @@ export interface MotionRegistry {
 /** A motion name: one of the registered names, or any string, so that the names that are not registered keep working. */
 export type MotionName = keyof MotionRegistry | (string & {});
 
-/** The keys of a spec without a verb: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
-const VERBLESS_KEYS = /* @__PURE__ */ verblessKeys();
+/** The keys of a motion spec: its keyframes, and its timing, timingBy, delay, iterations, alternate and reduced form. */
+const SPEC_KEYS = /* @__PURE__ */ specKeys();
 
-/** The keys a spec without a verb may hold: its required and its optional ones. */
-function verblessKeys(): readonly string[] {
+/** The keys a motion spec may hold: its required and its optional ones. */
+function specKeys(): readonly string[] {
   return [
     ...motionManifestBase.verbless.required,
     ...motionManifestBase.verbless.optional,
@@ -91,8 +82,8 @@ function easingTokens(): readonly string[] {
 
 /** The params of a free spring. */
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
-/** The reduced forms of a spec without a verb; the old words `instant` and `static` are read by `readMotion` only. */
-function verblessReduced(): readonly string[] {
+/** The reduced forms of a motion spec: the words of `reduced` that the manifest names. */
+function reducedWords(): readonly string[] {
   return motionManifestBase.verbless.reducedValues;
 }
 
@@ -161,19 +152,15 @@ function frameIssues(
     add(path, 'conflict');
 }
 
-/** A problem of a spec without a verb: a code of the manifest, or one of the three codes this model adds. */
-type VerblessIssueCode =
+/** A problem of a motion spec: a code of the manifest, or one of the three codes this model adds. */
+type SpecIssueCode =
   | MotionValidationCode
   | 'unknown-key'
   | 'duplicate-key'
   | 'spring-timing'
   | 'needs-loop';
-/** Records a problem of a spec without a verb at its path. */
-type IssueAdder = (
-  path: string,
-  code: VerblessIssueCode,
-  hint?: string,
-) => void;
+/** Records a problem of a motion spec at its path. */
+type IssueAdder = (path: string, code: SpecIssueCode, hint?: string) => void;
 
 /** Whether a timing is a curve: an object that is not a free spring. Its parts are checked by `timingIssues`. */
 function isCurveInput(value: unknown): boolean {
@@ -236,13 +223,13 @@ function namesWritten(key: string, written: ReadonlySet<string>): boolean {
 }
 
 /**
- * The issues of a spec without a verb, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one
+ * The issues of a motion spec, as `path: code` with paths from `/spec`; empty when it is valid. Its keyframes are one
  * frame or a list of them, and a frame takes any CSS property (`x`, `scale`, `backgroundColor`, `--x`). The offsets of a list go up,
  * in its order.
  * @param spec - The spec, as written.
  * @returns The issues.
  */
-export function validateVerblessSpec(spec: unknown): readonly string[] {
+export function validateMotionSpec(spec: unknown): readonly string[] {
   const issues: string[] = [];
   const add: IssueAdder = (path, code, hint) => {
     issues.push(`${path}: ${code}` + (hint === undefined ? '' : ': ' + hint));
@@ -252,7 +239,7 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
     return issues;
   }
   for (const key of setKeys(spec))
-    if (!VERBLESS_KEYS.includes(key)) add(`/spec/${key}`, 'unknown_field');
+    if (!SPEC_KEYS.includes(key)) add(`/spec/${key}`, 'unknown_field');
   if (spec.keyframes === undefined) add('/spec/keyframes', 'required');
   else if (Array.isArray(spec.keyframes)) {
     if (spec.keyframes.length === 0) add('/spec/keyframes', 'empty');
@@ -328,38 +315,11 @@ export function validateVerblessSpec(spec: unknown): readonly string[] {
   if (spec.alternate !== undefined && typeof spec.alternate !== 'boolean')
     add('/spec/alternate', 'type');
   if (typeof spec.reduced === 'string') {
-    if (!verblessReduced().includes(spec.reduced))
+    if (!reducedWords().includes(spec.reduced))
       add('/spec/reduced', 'invalid_value');
   } else if (spec.reduced !== undefined)
     frameIssues(spec.reduced, '/spec/reduced', add);
   return issues;
-}
-
-/** The issues of a spec with a verb, from the manifest's validator. */
-function legacyIssues(spec: unknown): string[] {
-  const result = validateMotionDocument({
-    version: motionManifestBase.version,
-    spec,
-  });
-  return result.valid
-    ? []
-    : result.errors.map(
-        ({ path, code, hint }) =>
-          `${path}: ${code}` + (hint === undefined ? '' : ': ' + hint),
-      );
-}
-
-/**
- * The issues of a spec of either shape, as `path: code`; empty when it is valid. It returns for any value and never throws: a value
- * that is not a record has the issue `/spec: type`. A definition is refused on these issues, and an inline spec is unread, in every build.
- * @param spec - The spec, as written.
- * @returns The issues.
- */
-export function specIssuesOf(spec: unknown): readonly string[] {
-  if (!isRecord(spec)) return ['/spec: type'];
-  return isVerblessInput(spec)
-    ? [...validateVerblessSpec(spec)]
-    : legacyIssues(spec);
 }
 
 /** The refusal of a spec: a `TypeError` that lists its issues, and names the definition when it has one. */
@@ -377,51 +337,23 @@ function refusalOf(issues: readonly string[], name?: string): TypeError {
  * @param name - The name of the definition the spec is for, if it has one.
  */
 export function checkSpec(spec: unknown, name?: string): void {
-  const issues = specIssuesOf(spec);
+  const issues = validateMotionSpec(spec);
   if (issues.length > 0) throw refusalOf(issues, name);
 }
 
-/**
- * Validate a spec and return its canonical frozen copy, shared by every structurally equal spec; throws `TypeError`.
- * A spec with a verb goes through the manifest's validator, one without a verb through `validateVerblessSpec`.
- * The check runs in every build: a production build refuses what development refuses.
- * @param spec - The spec, as written.
- * @returns The canonical copy.
- */
-export function validateMotionSpec(spec: {
-  verb: unknown;
-  [key: string]: unknown;
-}): Readonly<LegacySpec>;
-export function validateMotionSpec(spec: unknown): Readonly<MotionSpec>;
-export function validateMotionSpec(spec: unknown): Readonly<MotionSpec> {
-  return canonicalChecked(spec);
-}
-
-/** Checks a spec, named or not, and returns its canonical frozen copy: the one path of a definition and of `validateMotionSpec`. */
+/** Checks a spec, named or not, and returns its canonical frozen copy: the one path of a definition. */
 function canonicalChecked(spec: unknown, name?: string): Readonly<MotionSpec> {
   checkSpec(spec, name);
   return sharedCanonical(spec);
 }
 
 /**
- * Define a named motion. Re-defining a name with an identical spec returns the
- * existing reference; a different spec throws. The spec is validated in every build: an invalid one throws, naming the motion, and registers nothing.
+ * Define a named motion. Re-defining a name with an identical spec returns the existing reference; a different spec throws. The spec is
+ * validated in every build: an invalid one throws, naming the motion, and registers nothing.
  * @param name - A kebab-case name, unique on the page.
- * @param spec - The verb, the keyframes and the options of the motion.
+ * @param spec - The keyframes, and the timing and the options of the motion.
  * @returns The reference of the definition, to pass to `attach()` or an adapter.
  */
-export function defineMotion<N extends string>(
-  name: N,
-  spec: LegacySpec,
-): MotionRef<N, LegacySpec>;
-export function defineMotion<N extends string>(
-  name: N,
-  spec: VerblessSpec,
-): MotionRef<N, VerblessSpec>;
-export function defineMotion<N extends string>(
-  name: N,
-  spec: MotionSpec,
-): MotionRef<N>;
 export function defineMotion<N extends string>(
   name: N,
   spec: MotionSpec,
@@ -430,47 +362,14 @@ export function defineMotion<N extends string>(
   return register(name, canonicalChecked(spec, name));
 }
 
-/** Whether a verb is a presence verb, which enters and leaves the page. */
-export function isPresenceVerb(
-  verb: LegacySpec['verb'],
-): verb is 'appear' | 'disappear' {
-  return verb === 'appear' || verb === 'disappear';
-}
-
-/** The kind of a motion: an element holds at most one binding of each kind. */
-export type MotionKind = 'presence' | 'emphasis' | 'layout' | 'view' | 'loop';
-
-/**
- * The kind of a verb: `appear` and `disappear` are presence motions, `emphasize` an emphasis, `layout` a layout,
- * `reveal` and `scrub` view motions (driven by the viewport and the scroll), `loop` a loop.
- */
-export function kindOf(verb: LegacySpec['verb']): MotionKind {
-  if (isPresenceVerb(verb)) return 'presence';
-  if (verb === 'emphasize') return 'emphasis';
-  if (verb === 'reveal' || verb === 'scrub') return 'view';
-  if (verb === 'loop') return 'loop';
-  return 'layout';
-}
-
 /**
  * The content key of a spec: the JSON of its canonical copy, so that equal motions have equal keys, whatever the order of
  * their keys and the form of their keyframes (one frame, or a list of one).
- * @param spec - A spec of either shape.
+ * @param spec - A motion spec.
  * @returns The key.
  */
 export function contentKeyOf(spec: Readonly<MotionSpec>): string {
   return JSON.stringify(canonicalOf(spec));
-}
-
-/**
- * Whether a spec has no verb: a motion of the new model, which `attach` takes and the old entry points refuse.
- * @param spec - A spec of either shape.
- * @returns Whether the spec has no verb.
- */
-export function isVerbless(
-  spec: Readonly<MotionSpec>,
-): spec is Readonly<VerblessSpec> {
-  return spec.verb === undefined;
 }
 
 /** A motion as the new model reads it: its frames, its timing, its delay and its reduced form, with the key of its spec. */
@@ -491,6 +390,6 @@ export interface MotionReading {
   readonly iterations?: number;
   /** Whether each iteration plays back and forth; absent when it does not. */
   readonly alternate?: boolean;
-  /** The reduced form; absent when none is set. The old words of a spec with a verb are read as the new ones. */
+  /** The reduced form; absent when none is set. */
   readonly reduced?: ReducedForm;
 }

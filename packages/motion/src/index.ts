@@ -31,7 +31,7 @@ export type {
   SpringSupport,
   ResolvedSpring,
 } from './tokens.js';
-export type { Verb, SpringRef, ReducedRender } from './motion-spec.js';
+export type { SpringRef, ReducedRender } from './motion-spec.js';
 export {
   defineMotion,
   defineShared,
@@ -39,21 +39,14 @@ export {
   resolveMotion,
   onMotionDefined,
   validateMotionSpec,
-  validateVerblessSpec,
   definedMotions,
-  isPresenceVerb,
-  isVerbless,
-  kindOf,
   contentKeyOf,
 } from './define-motion.js';
 export type {
   MotionSpec,
-  LegacySpec,
-  VerblessSpec,
   MotionSource,
   MotionReading,
   MotionRef,
-  MotionKind,
   MotionName,
   MotionRegistry,
 } from './define-motion.js';
@@ -115,17 +108,9 @@ export {
 } from './compose.js';
 export { resolveWaapiTiming, waapiSupport } from './timing-plan.js';
 export type { Contract, TimingGroup, TimingPlan } from './timing-plan.js';
-export {
-  presencePhaseOf,
-  presenceMarkTaking,
-  writePhase,
-  holdInert,
-} from './presence-state.js';
-export type {
-  InertHold,
-  PresencePhase,
-  PresenceMarkTaking,
-} from './presence-state.js';
+export { presencePhaseOf, writePhase, holdInert } from './presence-state.js';
+export type { InertHold, PresencePhase } from './presence-state.js';
+export { isMotionSource } from './trigger-value.js';
 export { readReducedWord } from './reduced-form.js';
 export type { ReducedForm, ReducedCause, ReducedPlan } from './reduced-form.js';
 export { timeScaleIn } from './motion-style.js';

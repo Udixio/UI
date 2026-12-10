@@ -14,6 +14,7 @@ import { gesture, getGesture } from './gesture-binding.js';
 import {
   loadAttributes,
   loadGestures,
+  loadSequences,
   loadStates,
   loadValues,
 } from './feature-loader.js';
@@ -26,9 +27,10 @@ import {
 import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
+import { defineSequence, sequence } from './sequence.js';
+import { reserveMotion } from './slots.js';
 
 defineMotion('scope-fade', {
-  verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 defineGesture('scope-card', {
@@ -41,12 +43,16 @@ defineValue('scope-count', {
   range: [0, 100],
   timing: 'none',
 });
+defineSequence('scope-steps', {
+  steps: { title: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+});
 
 // The attributes a connection reads, and the value and gesture modules, load on the first use of their kind: these tests run with them loaded.
 beforeAll(async () => {
   await loadAttributes();
   await loadValues();
   await loadGestures();
+  await loadSequences();
 });
 
 let page: HTMLElement;
@@ -118,27 +124,79 @@ it('revert stops a connection rooted inside the reverted root, which binds nothi
   expect(getBinding(target, 'presence')).toBeUndefined();
 });
 
-it('inspect lists the values and the gestures under the root with their kinds and state, and is serialisable', () => {
+it('inspect lists the values and the gestures under the root by name and state, and is serialisable', () => {
   const target = element(section, 'scope-target');
   value(target, 'scope-count');
   gesture(target, 'scope-card');
   const report: MotionInspection = inspect(section);
-  expect(report.bindings).toEqual(
+  expect(report.values).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
         element: expect.stringContaining('#scope-target'),
-        kind: 'value',
-        state: 'bound',
+        name: 'scope-count',
       }),
+    ]),
+  );
+  expect(report.gestures).toEqual(
+    expect.arrayContaining([
       expect.objectContaining({
         element: expect.stringContaining('#scope-target'),
-        kind: 'gesture',
-        state: 'bound',
+        name: 'scope-card',
       }),
     ]),
   );
   expect(report.definitions).toContain('scope-enter');
   expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+});
+
+it('inspect gives one row of each list, with exactly the fields the row names', () => {
+  const target = element(section, 'scope-row');
+  value(target, 'scope-count');
+  gesture(target, 'scope-card');
+  const stage = element(section, 'scope-stage');
+  sequence(stage, 'scope-steps', { settled: true });
+  const release = reserveMotion(target, 'presence', 'scope-owner');
+  const report = inspect(section);
+  expect(report.values).toEqual([
+    { element: expect.stringContaining('#scope-row'), name: 'scope-count' },
+  ]);
+  expect(report.gestures).toEqual([
+    { element: expect.stringContaining('#scope-row'), name: 'scope-card' },
+  ]);
+  expect(report.sequences).toEqual([
+    { element: expect.stringContaining('#scope-stage'), state: 'idle' },
+  ]);
+  expect(report.reservations).toEqual([
+    {
+      element: expect.stringContaining('#scope-row'),
+      reserved: 'presence',
+      owner: 'scope-owner',
+    },
+  ]);
+  release();
+});
+
+it('inspect gives no row a kind or a verb', () => {
+  const card = element(section);
+  const attachment = attach(card, {
+    presence: 'scope-enter',
+    hover: 'scope-lift',
+  });
+  const report = inspect(section);
+  const rows = [
+    ...report.values,
+    ...report.gestures,
+    ...report.sequences,
+    ...report.reservations,
+    ...report.attachments.flatMap((entry) => entry.bindings),
+    ...report.attachments.flatMap((entry) => entry.claims),
+  ];
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    expect(row).not.toHaveProperty('kind');
+    expect(row).not.toHaveProperty('verb');
+  }
+  attachment.detach();
 });
 
 it('inspect reports the document policy under reduced motion, and no policy otherwise', () => {
@@ -217,6 +275,20 @@ describe('the attachments of the engine under the root', () => {
         element: expect.stringContaining('div'),
         bound: true,
         triggers: ['hover', 'press'],
+        bindings: [
+          {
+            trigger: 'hover',
+            contract: 'state',
+            active: true,
+            motion: 'scope-lift',
+          },
+          {
+            trigger: 'press',
+            contract: 'state',
+            active: false,
+            motion: 'scope-dip',
+          },
+        ],
         claims: [
           { channel: 'scaleX', level: 5, source: 'hover', top: true },
           { channel: 'scaleY', level: 5, source: 'hover', top: true },
@@ -224,6 +296,83 @@ describe('the attachments of the engine under the root', () => {
       },
     ]);
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+  });
+
+  it('O3: inspect pins the rows of an inline spec, a press and a layout, and gives each attachment its own claims', async () => {
+    const card = element();
+    attachments.push(attach(card, { hover: { keyframes: { scale: 1.04 } } }));
+    attachments.push(attach(card, { press: 'scope-fade' }));
+    attachments.push(attach(element(), { layout: true }));
+    card.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(
+      true,
+    );
+    card.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        button: 0,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        bubbles: true,
+      }),
+    );
+    expect(await until(() => getBinding(card, 'press')?.active === true)).toBe(
+      true,
+    );
+    expect(
+      await until(
+        () =>
+          inspect(section).attachments[1]?.claims.length === 1 &&
+          inspect(section).attachments[2]?.bindings.length === 1,
+      ),
+    ).toBe(true);
+    expect(inspect(section).attachments).toEqual([
+      {
+        element: expect.stringContaining('div'),
+        bound: true,
+        triggers: ['hover'],
+        bindings: [
+          {
+            trigger: 'hover',
+            contract: 'state',
+            active: true,
+            motion: 'inline',
+          },
+        ],
+        claims: [
+          { channel: 'scaleX', level: 5, source: 'hover', top: true },
+          { channel: 'scaleY', level: 5, source: 'hover', top: true },
+        ],
+      },
+      {
+        element: expect.stringContaining('div'),
+        bound: true,
+        triggers: ['press'],
+        bindings: [
+          {
+            trigger: 'press',
+            contract: 'state',
+            active: true,
+            motion: 'scope-fade',
+          },
+        ],
+        claims: [{ channel: 'opacity', level: 7, source: 'press', top: true }],
+      },
+      {
+        element: expect.stringContaining('div'),
+        bound: true,
+        triggers: ['layout'],
+        bindings: [
+          { trigger: 'layout', contract: 'event', active: false, motion: null },
+        ],
+        claims: [],
+      },
+    ]);
   });
 
   it('O2: revert detaches the triggers: nothing inline, no animation, no mark, and no listener', async () => {

@@ -516,8 +516,7 @@ describe('animateStyle', () => {
     ).toHaveLength(0);
   });
 
-  it('plays a name, a definition and an inline spec alike, plays a name once it is defined, and plays a disappear motion nothing, with one report', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  it('plays a name, a definition and an inline spec alike, and a name once it is defined', async () => {
     const timing = { duration: 40, easing: 'linear' } as const;
     const fade = defineMotion('s5-fade', {
       keyframes: { opacity: 0.5 },
@@ -554,20 +553,6 @@ describe('animateStyle', () => {
     later.getAnimations()[0].finish();
     expect(await waiting.finished).toBe('finished');
     expect(getComputedStyle(later).opacity).toBe('0.25');
-
-    // A disappear motion plays nothing: the element stays at rest, and one report names the motion.
-    defineMotion('s5-gone', {
-      verb: 'disappear',
-      keyframes: [{ opacity: 1 }, { opacity: 0 }],
-    });
-    const gone = mountElement();
-    const left = animateStyle(gone, 's5-gone');
-    expect(gone.getAnimations()).toHaveLength(0);
-    expect(getComputedStyle(gone).opacity).toBe('1');
-    expect(await left.finished).toBe('cancelled');
-    animateStyle(gone, 's5-gone');
-    expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain('s5-gone');
   });
 
   it('plays a name, a definition and an inline spec alike, and a name once it is defined', async () => {

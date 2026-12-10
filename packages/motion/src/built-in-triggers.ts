@@ -2,7 +2,8 @@
 // as well (spec §3.2 to §3.9). A module with no runtime import, so that the engine's reserved names, the scanner's starting names, the
 // options table of the attributes entry and the manifest can all read it.
 
-import type { MotionKind } from './define-motion.js';
+/** The kind of a built-in trigger, which an element holds once for each one: its reservation, and its claim on presence. */
+export type TriggerKind = 'presence' | 'emphasis' | 'layout' | 'view' | 'loop';
 import type { ReducedForm } from './reduced-form.js';
 
 /** The built-in triggers, in the order of the engine's list. The markup reads some of them: `MARKUP_TRIGGERS`. */
@@ -133,7 +134,7 @@ interface TriggerFactsCommon {
   /** The module that holds it: `core`, or an entry loaded on first use. */
   readonly module: 'core' | 'states' | 'drivers';
   /** The kind of motion it takes on the element: a component that reserves the kind refuses the trigger, and a legacy binding of the kind gives way to it. */
-  readonly kind?: MotionKind;
+  readonly kind?: TriggerKind;
   /** Whether the trigger holds the element while it is absent and waits for its motion: the presence does (spec §3.7). */
   readonly holdsAbsent?: true;
   /** Whether its value gives the motion as `enter`, its exit as `exit`, and the options with them, or is a motion itself: the presence does (spec §3.5). */

@@ -195,13 +195,14 @@ defineTrigger('attach-shape', {
 defineMotion('attach-lift', { keyframes: { scale: 1.1 } });
 defineMotion('attach-pulse', { keyframes: [{ opacity: 0.2 }, { opacity: 1 }] });
 defineMotion('attach-slide', { keyframes: [{ scale: 1 }, { scale: 2 }] });
-defineMotion('attach-reflow', { verb: 'layout' });
-defineMotion('attach-draw', { verb: 'emphasize', keyframes: [{ draw: 1 }] });
+defineMotion('attach-draw', { keyframes: [{ draw: 1 }] });
 defineMotion('attach-lift-more', { keyframes: { scale: 1.2 } });
 defineMotion('attach-mixed', {
-  verb: 'emphasize',
   keyframes: [{ opacity: 0.5, draw: 1 }],
 });
+
+/** A motion with nothing to play: an inline spec with no keyframe, which is unread and never thrown. */
+const NOTHING = { keyframes: [] } as never;
 
 let root: HTMLElement;
 const made: Attachment[] = [];
@@ -617,14 +618,14 @@ describe('attach: defined triggers', () => {
     attached(
       attach(
         el,
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: true },
       ),
     );
     attached(
       attach(
         el,
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: true },
       ),
     );
@@ -632,7 +633,7 @@ describe('attach: defined triggers', () => {
     expect(getBinding(el, 'attach-ping')).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain(
-      '"attach-reflow" gives attach-ping nothing to play',
+      'a motion spec gives attach-ping nothing to play',
     );
 
     const drawn = element();
@@ -1145,7 +1146,7 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         element(),
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: false },
       ),
     );
@@ -1153,14 +1154,14 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         element(),
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: true },
       ),
     );
     expect(
       warn.mock.calls.some((call) =>
         String(call[0]).includes(
-          '"attach-reflow" gives attach-ping nothing to play',
+          'a motion spec gives attach-ping nothing to play',
         ),
       ),
     ).toBe(true);
@@ -1270,7 +1271,7 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         layout,
-        { presence: 'attach-reflow', present: false },
+        { presence: NOTHING, present: false },
         { development: true },
       ),
     );
@@ -1421,22 +1422,22 @@ describe('attach: the names of an attachment', () => {
   });
 });
 
-describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
-  // The sentence of spec §3.7, as the report carries it.
-  const sentence =
-    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
+describe('attach: a disappear motion, which carries verb, is refused (spec §3.7)', () => {
+  // The report of a refused field names its path, which the reason of the unread motion carries.
+  const sentence = '/spec/verb';
   const reportsOf = (spy: { mock: { calls: unknown[][] } }) =>
     spy.mock.calls.filter(([message]) => String(message).includes(sentence));
 
-  defineMotion('attach-gone', {
+  // A disappear motion of the old model, given inline: a motion spec does not take verb.
+  const gone = {
     verb: 'disappear',
     keyframes: [{ opacity: 1 }, { opacity: 0 }],
-  });
+  } as never;
 
   it('a disappear motion given to presence leaves the element at rest, and is reported once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
-    attached(attach(el, { presence: 'attach-gone' }, { development: true }));
+    attached(attach(el, { presence: gone }, { development: true }));
     await nextFrame();
     await nextFrame();
     expect(getBinding(el, 'presence')).toBeUndefined();
@@ -1448,14 +1449,40 @@ describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
   it('the exit of a presence refuses it too: nothing is bound, the element stays at rest, and it is reported once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
-    attached(
-      attach(el, { presence: { exit: 'attach-gone' } }, { development: true }),
-    );
+    attached(attach(el, { presence: { exit: gone } }, { development: true }));
     await nextFrame();
     await nextFrame();
     expect(getBinding(el, 'presence')).toBeUndefined();
     expect(el.getAnimations()).toHaveLength(0);
     expect(getComputedStyle(el).opacity).toBe('1');
+    expect(reportsOf(warn)).toHaveLength(1);
+  });
+
+  it('an inline motion that carries verb binds nothing and throws nothing, in development and in production: development reports it once, and a hover on the same element binds', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const appear = {
+      verb: 'appear',
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    } as never;
+    expect(() =>
+      attached(
+        attach(
+          el,
+          { presence: appear, hover: 'attach-lift' },
+          { development: true },
+        ),
+      ),
+    ).not.toThrow();
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    expect(await until(() => getBinding(el, 'hover') !== undefined)).toBe(true);
+    expect(reportsOf(warn)).toHaveLength(1);
+
+    const quiet = element();
+    expect(() =>
+      attached(attach(quiet, { presence: appear }, { development: false })),
+    ).not.toThrow();
+    expect(getBinding(quiet, 'presence')).toBeUndefined();
     expect(reportsOf(warn)).toHaveLength(1);
   });
 });
@@ -1655,38 +1682,17 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 });
 
-/** The error a record's function throws in the tests of a failing listener: the trigger it fails on is reported with it as the cause. */
+/** The error the first observe call of an in-view throws in the tests of a failing listener: the trigger it fails on is reported with it as the cause. */
 const listenerFailure = new Error('the built-in listener failed');
-// No public path makes the engine's refresh of the kinds throw (it writes a claim and destroys a legacy binding of a valid value), so the
-// record given by hand is the seam to reach the containment of a refresh that fails (spec §4.1).
 
 /**
- * A record's function that throws `listenerFailure` on its first call, and returns on the next ones: the engine calls it when a built-in
- * trigger binds, where the throw fails the trigger, and again when the trigger is released.
- * @returns The function, to give to `boundWith`.
- */
-function failsOnce(): (owner: Attachment) => void {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    if (calls === 1) throw listenerFailure;
-  };
-}
-
-/**
- * Binds an attachment through the engine, as `attach` does, with a record given by hand. `refreshKinds` is the record's function: it is
- * given the owner of the attachment, so that it can read the failures the attachment has. The owner forwards its calls to the bound
+ * Binds an attachment through the engine, as `attach` does, with a record given by hand. The owner forwards its calls to the bound
  * attachment, and it is detached after the test.
  * @param el - The element.
  * @param what - The triggers.
- * @param refreshKinds - The record's function, given the owner.
  * @returns The bound attachment.
  */
-function boundWith(
-  el: HTMLElement,
-  what: Attached,
-  refreshKinds: (owner: Attachment) => void,
-): BoundAttachment {
+function boundWith(el: HTMLElement, what: Attached): BoundAttachment {
   let bound: BoundAttachment | undefined;
   const owner: Attachment = {
     update: (next) => bound?.update(next),
@@ -1705,7 +1711,6 @@ function boundWith(
     owner,
     description: what,
     options: { development: true },
-    refreshKinds: () => refreshKinds(owner),
   });
   return bound;
 }
@@ -1775,12 +1780,16 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const el = element();
     let thrown: unknown;
     let bound: BoundAttachment | undefined;
+    vi.spyOn(IntersectionObserver.prototype, 'observe').mockImplementationOnce(
+      () => {
+        throw listenerFailure;
+      },
+    );
     try {
-      bound = boundWith(
-        el,
-        { inView: 'attach-pulse', triggers: { 'attach-ping': 'attach-pulse' } },
-        failsOnce(),
-      );
+      bound = boundWith(el, {
+        inView: 'attach-pulse',
+        triggers: { 'attach-ping': 'attach-pulse' },
+      });
     } catch (failure) {
       thrown = failure;
     }
@@ -1797,15 +1806,16 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const watched = recordObservations();
     const el = element();
-    const bound = boundWith(
-      el,
-      {
-        inView: 'attach-late-view',
-        triggers: { 'attach-ping': 'attach-pulse' },
-      },
-      failsOnce(),
-    );
+    const bound = boundWith(el, {
+      inView: 'attach-late-view',
+      triggers: { 'attach-ping': 'attach-pulse' },
+    });
     expect(bound.binding('in-view')).toBeUndefined();
+    vi.spyOn(IntersectionObserver.prototype, 'observe').mockImplementationOnce(
+      () => {
+        throw listenerFailure;
+      },
+    );
     let thrown: unknown;
     try {
       defineMotion('attach-late-view', { keyframes: { scale: 1.3 } });

@@ -1,71 +1,18 @@
-// The per-kind slots of the elements, and what animates their properties now. A small module that the main entry and the
-// `animate` entry share: a component that animates its own element with `animateStyle` reserves its kind here, where
-// the bindings of `bind.ts` and the attachments read it.
-import { settledHandle } from './compose.js';
-import type { MotionBinding } from './bind.js';
-import type { MotionKind, LegacySpec } from './define-motion.js';
-import { reportIgnored, reportReserved } from './ignored-report.js';
-import { bindings, names } from './kind-bindings.js';
+// The kinds a component reserves on an element, and what animates their properties now. A small module that the main entry and the
+// `animate` entry share: a component that animates its own element with `animateStyle` reserves its kind here, where the attachments
+// read it.
+import type { TriggerKind } from './built-in-triggers.js';
+import { bindings, type Reservation } from './kind-bindings.js';
 
 export { reportNoBox, reportReserved } from './ignored-report.js';
 
-export { bindings, names };
-
-/** The outcome of a presence that has nothing to wait for: already settled, and shared. */
-export const settled = /* @__PURE__ */ Promise.resolve<
-  'finished' | 'cancelled'
->('finished');
-
-/** The name a binding was made from, if it was made from a defined motion. */
-export function nameOf(binding: MotionBinding): string | undefined {
-  return names.get(binding);
-}
+/** The kinds a component can reserve on an element for its own animations: the kinds of the built-in triggers. */
+export type ReservedKind = TriggerKind;
 
 /**
- * Report in development, once per element and reason, a motion left out because the element already has one of its kind: `connectMotion` keeps the first listed name of each kind.
- */
-export function reportSameKind(
-  target: Element,
-  ignored: string,
-  kept: string,
-  kind: MotionKind,
-): void {
-  reportIgnored(
-    target,
-    'second-name-of-kind',
-    `"${ignored}" ignored on an element that already has a ${kind} motion ("${kept}"): an element carries one motion of each kind, the first listed.`,
-  );
-}
-
-/**
- * A binding that does nothing: the slot of a reserved kind (its `owner` set, no verb), or a motion left out (its own verb).
- * `setPresent` resolves `'finished'` at once, `play` returns undefined for a presence and a finished handle otherwise, `pause`
- * and `destroy` do nothing: the element is never touched.
- */
-export function inertBinding(
-  kind: MotionKind,
-  verb: LegacySpec['verb'] | null,
-  owner?: string,
-): MotionBinding {
-  return {
-    handle: null,
-    present: true,
-    verb,
-    kind,
-    ...(owner !== undefined && { owner }),
-    play: () => (kind === 'presence' ? undefined : settledHandle()),
-    pause() {},
-    setPresent: () => settled,
-    destroy() {},
-  };
-}
-
-/**
- * Reserve kinds of an element for a component's own animations: the element holds them as it would hold motions, so that a
- * motion of one of those kinds bound there (by a trigger, an adapter, or on a host declared with no box whose
- * box it is) is ignored, and development names the owner: `"pop" ignored: Snackbar already holds a presence on this element`.
- * A motion of the kind bound before the reservation is destroyed, with the same report. `inspect` shows each reserved kind as a binding whose `owner` is set and whose `verb` is null; its calls do nothing, and
- * neither its `destroy()` nor `revert()` frees it: only the release does.
+ * Reserve kinds of an element for a component's own animations: the element holds them, so that a motion of one of those kinds bound
+ * there (by a trigger, an adapter, or on a host declared with no box whose box it is) is ignored, and development names the owner:
+ * `"pop" ignored: Snackbar already holds a presence on this element`. `inspect` lists each reservation with its owner.
  *
  * A component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a
  * feedback it plays on interaction, `layout` for a size it animates. The other kinds stay free for the author.
@@ -84,41 +31,35 @@ export function inertBinding(
  */
 export function reserveMotion(
   element: Element,
-  kinds: MotionKind | readonly MotionKind[],
+  kinds: ReservedKind | readonly ReservedKind[],
   owner: string,
 ): () => void {
-  const slots = (typeof kinds === 'string' ? [kinds] : kinds).map((kind) => {
-    const held = bindings.get(element)?.get(kind);
-    if (held && held.owner === undefined) {
-      if (__MOTION_CHECKS__)
-        reportReserved(
-          element,
-          nameOf(held) ?? `a ${held.verb} motion`,
-          owner,
-          kind,
-        );
-      held.destroy();
-    }
+  const reserved = (typeof kinds === 'string' ? [kinds] : kinds).map((kind) => {
+    const reservation: Reservation = { kind, owner };
     let slots = bindings.get(element);
     if (!slots) bindings.set(element, (slots = new Map()));
-    const slot = inertBinding(kind, null, owner);
-    slots.set(kind, slot);
-    return slot;
+    slots.set(kind, reservation);
+    return reservation;
   });
   return () => {
-    for (const slot of slots) {
-      const held = bindings.get(element);
-      if (held?.get(slot.kind) !== slot) continue;
-      held.delete(slot.kind);
-      if (held.size === 0) bindings.delete(element);
+    for (const reservation of reserved) {
+      const slots = bindings.get(element);
+      if (slots?.get(reservation.kind) !== reservation) continue;
+      slots.delete(reservation.kind);
+      if (slots.size === 0) bindings.delete(element);
     }
   };
 }
 
+/** The kinds a component holds on an element, each with the component that holds it. `inspect` lists them. */
+export function reservationsOf(element: Element): readonly Reservation[] {
+  return [...(bindings.get(element)?.values() ?? [])];
+}
+
 /** The component that reserves a kind of an element, if one does. */
 export function ownerOf(element: Element): string | undefined {
-  for (const binding of bindings.get(element)?.values() ?? [])
-    if (binding.owner !== undefined) return binding.owner;
+  for (const reservation of bindings.get(element)?.values() ?? [])
+    return reservation.owner;
   return undefined;
 }
 

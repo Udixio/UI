@@ -28,7 +28,6 @@ defineMotion('parity-rise', {
   ],
 });
 defineMotion('parity-pulse', {
-  verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
 });
 

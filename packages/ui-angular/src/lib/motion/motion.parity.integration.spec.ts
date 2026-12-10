@@ -33,11 +33,9 @@ defineMotion('parity-lift', { keyframes: { scale: 1.04 } });
 defineMotion('parity-dip', { keyframes: { scale: 0.96 } });
 defineMotion('parity-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('shake', {
-  verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 1.02 }, { scale: 1 }],
 });
 defineMotion('parity-pulse', {
-  verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
 });
 
@@ -1757,6 +1755,32 @@ describe('Motion has no source, settled, paused or top restoreFocus input', () =
       0,
       reports.length,
       ...reports.filter((report) => !unknown.includes(report)),
+    );
+    fixture.destroy();
+  });
+});
+
+describe('a presence that the core reads as a motion, not as options (spec §3.2)', () => {
+  it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing plays, nothing throws, one report with /spec/repeat', async () => {
+    // `repeat` is a field that a spec does not take: the presence reads as a motion, which the core refuses once, in development.
+    // Read as options, the presence would be forwarded without `repeat`, and no report would come.
+    const fixture = TestBed.createComponent(TriggersHost);
+    fixture.componentInstance.presence.set({ repeat: 2 });
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    await settle();
+
+    // Nothing plays: the presence binds with no motion, and the core reports the refusal once.
+    expect(getBinding(element, 'presence')?.handle ?? null).toBeNull();
+    // The refusal is the report of this test: the afterEach of the file fails on any other.
+    const refusals = reports.filter((report) =>
+      report.includes('/spec/repeat'),
+    );
+    expect(refusals).toHaveLength(1);
+    reports.splice(
+      0,
+      reports.length,
+      ...reports.filter((report) => !refusals.includes(report)),
     );
     fixture.destroy();
   });

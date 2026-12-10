@@ -137,7 +137,7 @@ function buildManifestBase() {
         reveal: ['instant', 'fade'],
       },
     },
-    // The keys of a spec without a verb, and the reduced forms its validator reads (`validateVerblessSpec`, `define-motion.ts`).
+    // The keys of a spec without a verb, and the reduced forms its validator reads (`validateMotionSpec`, `define-motion.ts`).
     verbless: {
       required: ['keyframes'],
       optional: [

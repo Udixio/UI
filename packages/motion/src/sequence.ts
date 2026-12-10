@@ -5,10 +5,12 @@ import type { MotionHandle, VisualFrame } from './contract.js';
 import {
   assertName,
   validateMotionSpec,
-  validateVerblessSpec,
   type MotionReading,
 } from './define-motion.js';
-import type { VerblessSpec } from './definition-store.js';
+import {
+  canonicalOf as canonicalMotionOf,
+  type MotionSpec,
+} from './definition-store.js';
 import { provideSequences } from './feature-loader.js';
 import { channelsOf } from './keyframes.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
@@ -185,8 +187,8 @@ function issuesOf(spec: unknown): Issue[] {
       issues.push({ path: `${base}/stagger`, code: 'invalid_value' });
     if (played.origin !== undefined && !ORIGINS.includes(String(played.origin)))
       issues.push({ path: `${base}/origin`, code: 'invalid_value' });
-    // The step is validated as a motion without a verb: the author writes none, and its `at` belongs to the sequence.
-    for (const issue of validateVerblessSpec(motionFieldsOf(played)))
+    // The step is validated as a motion; its `at` belongs to the sequence, not to the motion.
+    for (const issue of validateMotionSpec(motionFieldsOf(played)))
       issues.push(issueOf(issue, base));
     const at = (step as { at?: unknown }).at;
     if (at !== undefined) {
@@ -201,7 +203,7 @@ function issuesOf(spec: unknown): Issue[] {
 
 /**
  * A step, canonical as a motion is: its fields in a fixed order, its keyframes and timing in the order of a canonical motion
- * spec (`validateMotionSpec`), frozen at every level. Structurally equal steps give equal canonical steps.
+ * spec (`canonicalOf`), frozen at every level. Structurally equal steps give equal canonical steps.
  */
 function canonicalStep(step: SequenceStep): Readonly<SequenceStep> {
   const fields = Object.fromEntries(
@@ -209,9 +211,10 @@ function canonicalStep(step: SequenceStep): Readonly<SequenceStep> {
       ([key, value]) => value !== undefined && key !== 'at',
     ),
   );
-  const motion = validateMotionSpec(
-    motionFieldsOf(fields),
-  ) as unknown as Record<string, unknown>;
+  const motion = canonicalMotionOf(motionFieldsOf(fields)) as unknown as Record<
+    string,
+    unknown
+  >;
   const copy: Record<string, unknown> = {};
   for (const field of STEP_FIELDS) {
     // The motion's keyframes and timing are canonical; the step's own words and its reduced form are kept as written.
@@ -298,20 +301,18 @@ const ORIGINS: readonly string[] = motionManifestBase.domains.origin;
 /** The fields a step takes that are its own, not a motion's: its `at`, and its cascade (`stagger`, `origin`). */
 const OWN_FIELDS: readonly string[] = ['at', 'stagger', 'origin'];
 
-/** A step's fields as a motion without a verb: the fields that are not the step's own, with `instant` read as the word `end`. */
-function motionFieldsOf(
-  fields: Record<string, unknown>,
-): Readonly<VerblessSpec> {
+/** A step's fields as a motion: the fields that are not the step's own, with `instant` read as the word `end`. */
+function motionFieldsOf(fields: Record<string, unknown>): Readonly<MotionSpec> {
   const motion = Object.fromEntries(
     Object.entries(fields).filter(([key]) => !OWN_FIELDS.includes(key)),
   );
   if (motion.reduced !== undefined)
     motion.reduced = readReducedWord(String(motion.reduced)) ?? motion.reduced;
   // The validator reads what the fields hold: a field it refuses is refused there, with its path.
-  return motion as Readonly<VerblessSpec>;
+  return motion as Readonly<MotionSpec>;
 }
 
-/** A step read as a motion without a verb: the step without its `at`, and its reduced form, the appear one when it names none. */
+/** A step read as a motion: the step without its `at`, and its reduced form, the appear one when it names none. */
 function readingOf(name: string, step: Readonly<SequenceStep>): MotionReading {
   const fields = Object.fromEntries(
     Object.entries(step).filter(

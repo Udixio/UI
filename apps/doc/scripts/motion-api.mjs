@@ -302,7 +302,7 @@ function describeSymbol(name, symbol, checker) {
       const resolved = checker.typeToString(checker.getTypeAtLocation(declaration.name), declaration, printFlags);
       typeText = resolved.length <= LONG_TYPE && resolved !== name && !resolved.startsWith(`${name}<`) ? resolved : null;
     }
-    // An alias of another alias (Verb = ManifestVerb) also gives what it stands for, when that is short.
+    // An alias of another alias also gives what it stands for, when that is short.
     let resolved = null;
     if (!object && typeText !== null && !declaration.typeParameters) {
       const expanded = checker.typeToString(
