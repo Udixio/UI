@@ -2,24 +2,24 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 44461,
+    "core": 44516,
     "states": 2981,
     "drivers": 3581,
-    "attributes": 3486,
+    "attributes": 3605,
     "axis-split": 5469,
-    "core-new": 39463,
+    "core-new": 39520,
     "inserted": 467,
     "layout": 14698,
-    "value": 10421,
-    "sequence": 27926,
-    "gesture": 12733,
+    "value": 10766,
+    "sequence": 28013,
+    "gesture": 13090,
     "text": 2554,
     "svg": 20803,
-    "animate": 25433,
-    "presets": 2006,
+    "animate": 25501,
+    "presets": 2104,
     "policy": 870,
     "active": 1159,
-    "manifest": 3784,
+    "manifest": 3955,
     "motion-css": 2280,
     "waapi": 1135,
     "animejs": 14221,
@@ -35,39 +35,39 @@
     "rollup": {
       "bare": 810,
       "RUNTIME_KEY": 828,
-      "resolveCurve": 3652,
-      "defineMotion": 8720,
-      "attach": 41083,
-      "connectMotion": 44468
+      "resolveCurve": 3639,
+      "defineMotion": 8765,
+      "attach": 41195,
+      "connectMotion": 44584
     },
     "rolldown": {
-      "bare": 2178,
-      "RUNTIME_KEY": 2194,
-      "resolveCurve": 5396,
-      "defineMotion": 9084,
-      "attach": 43448,
-      "connectMotion": 46307
+      "bare": 4579,
+      "RUNTIME_KEY": 4596,
+      "resolveCurve": 5467,
+      "defineMotion": 9157,
+      "attach": 43569,
+      "connectMotion": 46435
     },
     "webpack": {
       "bare": 1772,
       "RUNTIME_KEY": 1790,
       "resolveCurve": 5250,
-      "defineMotion": 10262,
-      "attach": 49533,
-      "connectMotion": 52422
+      "defineMotion": 10325,
+      "attach": 49674,
+      "connectMotion": 52590
     },
     "esbuild": {
-      "bare": 29899,
-      "RUNTIME_KEY": 29935,
-      "resolveCurve": 29917,
-      "defineMotion": 30187,
-      "attach": 44034,
-      "connectMotion": 46736
+      "bare": 30038,
+      "RUNTIME_KEY": 30071,
+      "resolveCurve": 30057,
+      "defineMotion": 30322,
+      "attach": 44189,
+      "connectMotion": 46890
     }
   },
   "plainPage": {
     "requests": 116,
-    "bytes": 258972,
-    "gzipBytes": 106916
+    "bytes": 259620,
+    "gzipBytes": 107124
   }
 }
