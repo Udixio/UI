@@ -292,7 +292,8 @@ const scrollRows = [
       <ul>
         <li>
           A stage framed with <code>overflow: hidden</code> is a scroll container, so the progress of a scroll motion inside it never moves: frame
-          the stage with <code>overflow: clip</code>, which clips without making a scroll container.
+          the stage with <code>overflow: clip</code>, which clips without making a scroll container. In a development build, the console names
+          the container once, with its fix.
         </li>
         <li>
           Where the browser has no view timeline, the trigger measures the scroll itself, one read per frame, so the motion still follows
