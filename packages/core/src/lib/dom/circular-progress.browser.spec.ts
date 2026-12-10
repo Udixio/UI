@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createCircularProgressController } from './circular-progress.js';
 import {
+  composedMatrixOf,
   keptFramesOf,
   motionsOf,
   propertiesWritten,
@@ -21,11 +22,26 @@ function mount({ rendered = false } = {}) {
   };
 }
 
-/** The rotation of a computed transform matrix, in degrees. */
-function angleOf(transform: string): number {
-  if (transform === 'none') return 0;
-  const [a, b] = transform.slice('matrix('.length, -1).split(',').map(Number);
-  return (Math.atan2(b, a) * 180) / Math.PI;
+/** The rotation of a computed transform matrix, in degrees: a transform string, or a matrix already composed. */
+function angleOf(transform: string | DOMMatrixReadOnly): number {
+  const matrix =
+    typeof transform === 'string'
+      ? new DOMMatrix(transform === 'none' ? undefined : transform)
+      : transform;
+  return (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI;
+}
+
+/** The rotation of an element's composed matrix: its `rotate` and its `transform` together, in degrees. */
+const composedAngleOf = (element: Element) =>
+  angleOf(composedMatrixOf(element));
+
+/** Checks the six numbers of a 2D matrix, to 1e-3. */
+function expectMatrix(matrix: DOMMatrixReadOnly, expected: number[]) {
+  [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].forEach(
+    (value, index) => {
+      expect(value).toBeCloseTo(expected[index], 3);
+    },
+  );
 }
 
 /**
@@ -72,8 +88,8 @@ describe('createCircularProgressController in the browser', () => {
     const { svg, circle } = mount();
     cleanups.push(createCircularProgressController({ svg, circle }));
     const [rotation] = motionsOf(svg);
-    expectPlay(svg, ['transform']);
-    expectPlay(circle, ['strokeDasharray', 'transform']);
+    expectPlay(svg, ['rotate']);
+    expectPlay(circle, ['rotate', 'strokeDasharray']);
     expect(rotation.effect!.getComputedTiming()).toMatchObject({
       duration: 1500,
       iterations: Infinity,
@@ -101,8 +117,8 @@ describe('createCircularProgressController in the browser', () => {
     ];
     for (const sample of expected) {
       seek(svg, circle, sample.time);
-      const svgAngle = angleOf(getComputedStyle(svg).transform);
-      const circleAngle = angleOf(getComputedStyle(circle).transform);
+      const svgAngle = composedAngleOf(svg);
+      const circleAngle = composedAngleOf(circle);
       const dash = parseFloat(getComputedStyle(circle).strokeDasharray);
       // Angles wrap at 360 degrees.
       expect(
@@ -144,8 +160,8 @@ describe('createCircularProgressController in the browser', () => {
 
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
-    expectPlay(svg, ['transform']);
-    expectPlay(circle, ['strokeDasharray', 'transform']);
+    expectPlay(svg, ['rotate']);
+    expectPlay(circle, ['rotate', 'strokeDasharray']);
   });
 
   it('shows the static frame at once when the reduced-motion option is set', () => {
@@ -170,7 +186,7 @@ describe('createCircularProgressController in the browser', () => {
     const svgStyle = svg.getAttribute('style');
     const circleStyle = circle.getAttribute('style');
     const cleanup = createCircularProgressController({ svg, circle });
-    expectPlay(svg, ['transform']);
+    expectPlay(svg, ['rotate']);
     cleanup();
     expect(svg.getAnimations()).toHaveLength(0);
     expect(circle.getAnimations()).toHaveLength(0);
@@ -186,11 +202,11 @@ describe('createCircularProgressController in the browser', () => {
     cleanups.push(
       createCircularProgressController({ svg, circle, cycle: 1000 }),
     );
-    expectPlay(svg, ['transform']);
+    expectPlay(svg, ['rotate']);
     for (const motion of motionsOf(svg)) {
       expect(motion.effect!.getComputedTiming().duration).toBe(1000);
     }
-    expectPlay(circle, ['strokeDasharray', 'transform']);
+    expectPlay(circle, ['rotate', 'strokeDasharray']);
     for (const motion of motionsOf(circle)) {
       expect(motion.effect!.getComputedTiming().duration).toBe(2000);
     }
@@ -205,7 +221,7 @@ describe('createCircularProgressController in the browser', () => {
     await settle();
     // At 375 ms of the cycle the rotation is at 0 deg and the arc at 0.203, where the static frame shows -90 deg and 0.25.
     seek(svg, circle, 375);
-    expect(Math.abs(angleOf(getComputedStyle(svg).transform))).toBeLessThan(1);
+    expect(Math.abs(composedAngleOf(svg))).toBeLessThan(1);
     expect(Math.abs(dashOf(circle)[0] - 0.203)).toBeLessThan(0.01);
   });
 
@@ -228,7 +244,7 @@ describe('createCircularProgressController in the browser', () => {
     document.documentElement.style.setProperty('--udx-motion', 'none');
     const { svg, circle } = mount();
     cleanups.push(createCircularProgressController({ svg, circle }));
-    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
+    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['rotate']);
     expect(propertiesWritten(keptFramesOf(circle))).toEqual([
       'strokeDasharray',
     ]);
@@ -257,7 +273,7 @@ describe('createCircularProgressController in the browser', () => {
     expect(keptFramesOf(circle)).toHaveLength(1);
     expect(keptFramesOf(svg)).not.toContain(keptSvg);
     expect(keptFramesOf(circle)).not.toContain(keptCircle);
-    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
+    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['rotate']);
     expect(propertiesWritten(keptFramesOf(circle))).toEqual([
       'strokeDasharray',
     ]);
@@ -274,7 +290,7 @@ describe('createCircularProgressController in the browser', () => {
     const svgStyle = svg.style.cssText;
     const circleStyle = circle.style.cssText;
     const cleanup = createCircularProgressController({ svg, circle });
-    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['transform']);
+    expect(propertiesWritten(keptFramesOf(svg))).toEqual(['rotate']);
     expect(propertiesWritten(keptFramesOf(circle))).toEqual([
       'strokeDasharray',
     ]);
@@ -283,5 +299,53 @@ describe('createCircularProgressController in the browser', () => {
     expect(circle.getAnimations()).toHaveLength(0);
     expect(svg.style.cssText).toBe(svgStyle);
     expect(circle.style.cssText).toBe(circleStyle);
+  });
+  it('animates rotate, and the transform of the svg is not animated', () => {
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    expect(propertiesWritten(motionsOf(svg))).toEqual(['rotate']);
+    expect(propertiesWritten(motionsOf(circle))).toEqual([
+      'rotate',
+      'strokeDasharray',
+    ]);
+    expect(svg.style.transform).toBe('rotate(-90deg)');
+  });
+
+  it('turns the svg on rotate from 0 to 360, composed with its static rotate(-90deg)', () => {
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    const [rotation] = motionsOf(svg);
+    expect(
+      rotation
+        .effect!.getKeyframes()
+        .map((frame) => parseFloat(String(frame.rotate))),
+    ).toEqual([0, 360]);
+  });
+
+  it('starts at 12 o clock: at the start of a period the composed rotation of the svg is -90 degrees', () => {
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    seek(svg, circle, 0);
+    expect(composedAngleOf(svg)).toBeCloseTo(-90, 3);
+  });
+
+  it('draws the upright svg at a quarter of a period, and the arc at 1875 ms turned by 46.42 degrees', () => {
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    seek(svg, circle, 375);
+    expectMatrix(composedMatrixOf(svg), [1, 0, 0, 1, 0, 0]);
+    seek(svg, circle, 1875);
+    expectMatrix(
+      composedMatrixOf(circle),
+      [0.688376, 0.725354, -0.725354, 0.688376, 0, 0],
+    );
+  });
+
+  it('under --udx-motion: none the reduced loops hold the static frame: the svg at -90 degrees and the circle unrotated', () => {
+    document.documentElement.style.setProperty('--udx-motion', 'none');
+    const { svg, circle } = mount();
+    cleanups.push(createCircularProgressController({ svg, circle }));
+    expect(composedAngleOf(svg)).toBeCloseTo(-90, 3);
+    expectMatrix(composedMatrixOf(circle), [1, 0, 0, 1, 0, 0]);
   });
 });

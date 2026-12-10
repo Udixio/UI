@@ -29,10 +29,10 @@ export function createCircularProgressController({
   // A null clears the kept frames on those properties for any owner: the elements are private to the indicator, so no other
   // animation holds them.
   const giveBackLoops = () => {
-    animateStyle(svg, { transform: null }, { atOnce: true });
+    animateStyle(svg, { rotate: null }, { atOnce: true });
     animateStyle(
       circle,
-      { strokeDasharray: null, transform: null },
+      { strokeDasharray: null, rotate: null },
       { atOnce: true },
     );
   };
@@ -51,19 +51,17 @@ export function createCircularProgressController({
       owned.style(circle, 'stroke-dasharray', '0.25 1');
     },
     start: (animations) => {
+      // The loop turns the svg on `rotate`, which composes with the static transform (rotate(-90deg)) that the static frame, written
+      // before the loop starts, holds on the svg.
       // The circle turns about its centre.
       owned.style(circle, 'transform-origin', '50% 50%');
       owned.style(circle, 'transform-box', 'fill-box');
       animations.push(
-        animateStyle(
-          svg,
-          [{ transform: 'rotate(-90deg)' }, { transform: 'rotate(270deg)' }],
-          {
-            timing: { duration: cycle, easing: 'linear' },
-            iterations: Infinity,
-            reduced: { transform: 'rotate(-90deg)' },
-          },
-        ),
+        animateStyle(svg, [{ rotate: 0 }, { rotate: 360 }], {
+          timing: { duration: cycle, easing: 'linear' },
+          iterations: Infinity,
+          reduced: { rotate: 0 },
+        }),
       );
       // `turn` makes the circle a full extra turn during the shrink half, so the trailing edge catches up to the leading
       // edge instead of the leading edge retreating. A circle is rotationally symmetric, so this is equivalent to advancing
@@ -78,12 +76,12 @@ export function createCircularProgressController({
           arc.map((frame) => ({
             offset: frame.offset,
             strokeDasharray: `${frame.length} 1`,
-            transform: `rotate(${frame.turn}deg)`,
+            rotate: frame.turn,
           })),
           {
             timing: { duration: cycle * 2, easing: 'linear' },
             iterations: Infinity,
-            reduced: { strokeDasharray: '0.25 1', transform: null },
+            reduced: { strokeDasharray: '0.25 1', rotate: null },
           },
         ),
       );

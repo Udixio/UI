@@ -318,9 +318,12 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           }
         }, MOTION_LOOP_BASELINE.phaseMs);
         const geometry = await page.evaluate(() => {
-          const svgMatrix = new DOMMatrix(
-            getComputedStyle(document.querySelector('#svg')!).transform,
-          );
+          // The svg's rotation is its rotate composed with its static transform: the core's reader of a composed matrix.
+          const svgMatrix = (
+            window as any
+          ).ProgressControllers.composedMatrixOf(
+            document.querySelector('#svg')!,
+          ) as DOMMatrix;
           const circle = document.querySelector('#circle') as SVGCircleElement;
           const style = getComputedStyle(circle);
           return {
