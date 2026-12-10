@@ -110,13 +110,17 @@ beforeAll(async () => {
       `<html><head><style>${build(classes)}\n${motion}</style></head><body>${host}<script>
       // Keep native WAAPI running, but stretch indicator animations so a slow
       // browser/CI roundtrip cannot finish the 100ms tween before interruption.
+      // A zero-duration hold (what animateStyle keeps for a state set at once)
+      // is not a tween and stays a hold.
       const nativeAnimate = Element.prototype.animate;
       Element.prototype.animate = function(keyframes, options) {
-        if (this.parentElement?.parentElement?.parentElement?.getAttribute('role') === 'slider' && options && typeof options === 'object') {
+        if (this.parentElement?.parentElement?.parentElement?.getAttribute('role') === 'slider' && options && typeof options === 'object' && options.duration > 0) {
           options = { ...options, duration: 10000 };
         }
         return nativeAnimate.call(this, keyframes, options);
       };
+      // The motions of an element: its running or paused animations, not the held frames it keeps.
+      window.motionsOf = el => el.getAnimations().filter(a => a.playState === 'running' || a.playState === 'paused');
       window.policyObservers = new Set();
       window.policyMediaListeners = [];
       const mediaAdd = MediaQueryList.prototype.addEventListener;
@@ -180,35 +184,35 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           await disabled.dispatchEvent('keydown', { key: 'ArrowRight' });
           expect(await disabled.getAttribute('aria-valuenow')).toBe('50');
           const indicator = enabled.locator(':scope > div:nth-of-type(2) > div > div');
-          await expect.poll(() => indicator.evaluate(el => (el as HTMLElement).style.scale)).toBe('1');
+          await expect.poll(() => indicator.evaluate(el => getComputedStyle(el).scale)).toBe('1');
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           await expect.poll(() => enabled.getAttribute('data-udx-slider-motion-reduce')).toBe(null);
           await enabled.blur();
-          await expect.poll(() => indicator.evaluate(el => el.getAnimations().length)).toBeGreaterThan(0);
-          await indicator.evaluate(el => { (window as any).closingAnimation = el.getAnimations()[0]; });
+          await expect.poll(() => indicator.evaluate(el => (window as any).motionsOf(el).length)).toBeGreaterThan(0);
+          await indicator.evaluate(el => { (window as any).closingAnimation = (window as any).motionsOf(el)[0]; });
           expect(await page.evaluate(() => (window as any).closingAnimation.effect.getTiming().duration)).toBe(10000);
           expect(await page.evaluate(() => (window as any).closingAnimation.effect.getKeyframes().at(-1).scale)).toBe('0');
           await enabled.focus();
           await page.keyboard.press('ArrowRight');
           await expect.poll(() => indicator.evaluate(el => {
             const previous = (window as any).closingAnimation as Animation;
-            const current = el.getAnimations()[0];
+            const current = (window as any).motionsOf(el)[0];
             return previous.playState === 'idle' && !!current && current !== previous &&
               (current.effect as KeyframeEffect).getKeyframes().at(-1)?.scale === '1';
           })).toBe(true);
-          expect(await indicator.evaluate(el => (el.getAnimations()[0].effect as KeyframeEffect).getTiming().duration)).toBe(10000);
+          expect(await indicator.evaluate(el => ((window as any).motionsOf(el)[0].effect as KeyframeEffect).getTiming().duration)).toBe(10000);
           await page.emulateMedia({ reducedMotion: 'reduce' });
           await expect.poll(() => enabled.getAttribute('data-udx-slider-motion-reduce')).toBe('');
-          await expect.poll(() => indicator.evaluate(el => (el as HTMLElement).style.scale)).toBe('1');
-          expect(await indicator.evaluate(el => el.getAnimations().length)).toBe(0);
+          await expect.poll(() => indicator.evaluate(el => getComputedStyle(el).scale)).toBe('1');
+          expect(await indicator.evaluate(el => (window as any).motionsOf(el).length)).toBe(0);
           expect(await page.evaluate(() => (window as any).changes)).toEqual([30, 100, 0, 10]);
           await expect.poll(() => page.evaluate(() => (window as any).policyObservers.size)).toBe(1);
           await expect.poll(() => page.evaluate(() => (window as any).policyMediaListeners.length)).toBe(1);
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           await expect.poll(() => enabled.getAttribute('data-udx-slider-motion-reduce')).toBe(null);
           await enabled.blur();
-          await expect.poll(() => indicator.evaluate(el => el.getAnimations().length)).toBeGreaterThan(0);
-          await indicator.evaluate(el => { (window as any).unmountAnimation = el.getAnimations()[0]; });
+          await expect.poll(() => indicator.evaluate(el => (window as any).motionsOf(el).length)).toBeGreaterThan(0);
+          await indicator.evaluate(el => { (window as any).unmountAnimation = (window as any).motionsOf(el)[0]; });
           expect(await page.evaluate(() => (window as any).unmountAnimation.effect.getTiming().duration)).toBe(10000);
           await enabled.evaluate(el => { (window as any).detachedSlider = el; });
           await page.waitForFunction(() => typeof (window as any).removeEnabled === 'function');
