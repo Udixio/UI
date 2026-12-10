@@ -61,10 +61,21 @@ describe('a Udixio component holds the channels it animates (step B)', () => {
     expect(reported(error, '"reserved-lift" ignored')).toHaveLength(0);
   });
 
-  // Carried to Task 30: the Snackbar reserves its scale with its own motion there (spec §5.4), and only then is a hover that grows it refused.
-  it.todo(
-    'Snackbar: a hover that grows it is refused, since the Snackbar animates scale (Task 30)',
-  );
+  it('Snackbar: a hover that grows it is refused, since the Snackbar reserves its opacity and its scale', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(Fixture);
+    flushSync();
+    await vi.waitFor(() =>
+      expect(reported(error, '"grow" ignored: Snackbar animates')).toHaveLength(
+        1,
+      ),
+    );
+    expect(
+      getBinding(byTestId(container, 'snackbar-grow'), 'hover'),
+    ).toBeUndefined();
+  });
 
   it('SideSheet: a presence on its panel is refused whole, and development names SideSheet', async () => {
     const error = vi

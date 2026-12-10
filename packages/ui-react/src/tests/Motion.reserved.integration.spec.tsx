@@ -80,10 +80,22 @@ describe('a component holds the channels it animates (step B)', () => {
     expect(reported(error, '"reserved-lift" ignored')).toHaveLength(0);
   });
 
-  // Carried to Task 30: the Snackbar reserves its scale with its own motion there (spec §5.4), and only then is a hover that grows it refused.
-  it.todo(
-    'Snackbar: a hover that grows it is refused, since the Snackbar animates scale (Task 30)',
-  );
+  it('Snackbar: a hover that grows it is refused, since the Snackbar reserves its opacity and its scale', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      <Motion as={Snackbar} hover="grow" message="Saved" />,
+    );
+    await act(async () => {});
+    const host = container.firstElementChild as HTMLElement;
+    await vi.waitFor(() =>
+      expect(reported(error, '"grow" ignored: Snackbar animates')).toHaveLength(
+        1,
+      ),
+    );
+    expect(getBinding(host, 'hover')).toBeUndefined();
+  });
 
   it('SideSheet (standard): a presence on it is refused whole, and development names SideSheet', async () => {
     const error = vi
