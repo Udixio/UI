@@ -635,6 +635,9 @@ export async function generateMotionApi() {
     if (item.need && !hasPage(item.need)) {
       throw new Error(`motion-api: the attribute ${item.name} links to the need "${item.need}", which has no page`);
     }
+    for (const id of item.equivalent) {
+      if (!symbols.has(id)) throw new Error(`motion-api: the attribute ${item.name} links to ${id}, which no entry exports`);
+    }
   }
 
   const gaps = [...symbols.entries()].flatMap(([id, symbol]) => gapsOf(id, symbol));

@@ -34,6 +34,18 @@ test('every export of every @udixio/motion entry has a symbol, a group and an an
   }
 });
 
+test('every JavaScript equivalent of an HTML attribute is an entry of the reference', async () => {
+  const document = JSON.parse((await generateMotionApi()).json);
+  for (const item of document.html.items) {
+    for (const id of item.equivalent) {
+      assert.ok(
+        document.symbols[id],
+        `the attribute ${item.name} links to ${id}, which has no entry`,
+      );
+    }
+  }
+});
+
 test('the main entry lists what src/index.ts exports', async () => {
   const document = JSON.parse(await readFile(outputPath, 'utf8'));
   const main = document.entries.find(

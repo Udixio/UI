@@ -474,20 +474,22 @@ for (const name of browsers) {
       );
       // A link of the index opens its entry and lands on it.
       await page
-        .locator('nav[aria-label="API index"] a[href="#api-motion"]')
+        .locator('nav[aria-label="API index"] a[href="#api-defineMotion"]')
         .click();
-      await page.waitForFunction(() => location.hash === '#api-motion');
+      await page.waitForFunction(() => location.hash === '#api-defineMotion');
       assert.equal(
-        await page.locator('#api-motion').evaluate((element) => element.open),
+        await page
+          .locator('#api-defineMotion')
+          .evaluate((element) => element.open),
         true,
-        'its link did not open #api-motion',
+        'its link did not open #api-defineMotion',
       );
       const top = await page
-        .locator('#api-motion')
+        .locator('#api-defineMotion')
         .evaluate((element) => element.getBoundingClientRect().top);
       assert.ok(
         top >= -1 && top < 300,
-        `#api-motion is at ${top} px after its link`,
+        `#api-defineMotion is at ${top} px after its link`,
       );
       // The filter keeps the entries whose name or summary holds the words, says how many, and has an empty state.
       const filter = page.getByLabel('Filter the reference');

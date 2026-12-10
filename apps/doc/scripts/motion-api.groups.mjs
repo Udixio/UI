@@ -812,7 +812,7 @@ export const HTML_GROUP = {
       value: 'motion names, separated by spaces',
       description:
         'Binds the named motions: at most one per kind (a presence, an emphasis, a layout, a reveal or scrub, a loop). A second name of a kind the element already has is ignored. A name of a sequence binds that sequence.',
-      equivalent: ['api-motion', 'api-connectMotion'],
+      equivalent: ['api-attach', 'api-connectMotion'],
       need: 'getting-started',
     },
     {
