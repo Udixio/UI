@@ -2,6 +2,7 @@ import { press } from '@udixio/motion';
 import {
   animateStyle,
   cssTiming,
+  reserveMotion,
   type CurveTiming,
   type MotionHandle,
   type SpringRef,
@@ -26,8 +27,14 @@ export interface StateLayerController {
 /** The custom property that sizes a ripple; it is registered as a percentage, so that it interpolates. */
 const RIPPLE_RADIUS = '--udixio-ripple-radius';
 /** The ripple grows over 500 ms, and fades over 300 ms, on the standard decelerate curve. */
-const RIPPLE_ENTER: CurveTiming = { duration: 'duration.long2', easing: 'easing.standardDecelerate' };
-const RIPPLE_EXIT: CurveTiming = { duration: 'duration.medium2', easing: 'easing.standardDecelerate' };
+const RIPPLE_ENTER: CurveTiming = {
+  duration: 'duration.long2',
+  easing: 'easing.standardDecelerate',
+};
+const RIPPLE_EXIT: CurveTiming = {
+  duration: 'duration.medium2',
+  easing: 'easing.standardDecelerate',
+};
 
 /** The documents whose ripple property is registered: registering it twice throws. */
 const registeredDocuments = new WeakSet<Document>();
@@ -39,13 +46,21 @@ function registerRippleRadius(document: Document): void {
   const css = document.defaultView?.CSS;
   if (typeof css?.registerProperty !== 'function') return;
   try {
-    css.registerProperty({ name: RIPPLE_RADIUS, syntax: '<percentage>', inherits: false, initialValue: '0%' });
+    css.registerProperty({
+      name: RIPPLE_RADIUS,
+      syntax: '<percentage>',
+      inherits: false,
+      initialValue: '0%',
+    });
   } catch {
     // The property is already registered in this document: the ripple still animates it.
   }
 }
 
-function getRippleOrigin(event: PointerEvent | KeyboardEvent, layer: HTMLElement) {
+function getRippleOrigin(
+  event: PointerEvent | KeyboardEvent,
+  layer: HTMLElement,
+) {
   const rect = layer.getBoundingClientRect();
 
   if (event.type === 'keydown' || rect.width === 0 || rect.height === 0) {
@@ -117,7 +132,11 @@ export function findStateLayerTrigger(
 export function getStateLayerTransitionStyle(
   motion?: ComponentMotion,
 ):
-  | { transitionProperty: string; transitionDuration: string; transitionTimingFunction: string }
+  | {
+      transitionProperty: string;
+      transitionDuration: string;
+      transitionTimingFunction: string;
+    }
   | undefined {
   if (motion?.timing === undefined) {
     return undefined;
@@ -157,6 +176,13 @@ export function createStateLayerController({
   const releaseRadius = (): void => {
     animateStyle(trigger, { borderRadius: null }, { atOnce: true });
   };
+  // The trigger is the element an author reaches (the component that holds the layer): the radius is what this controller animates
+  // on it, so the radius is reserved. The layer and the ripples are inside the trigger, and no author reaches them.
+  const reservation = reserveMotion(
+    trigger,
+    { channels: ['borderRadius'] },
+    'StateLayer',
+  );
 
   const applyShape = (
     borderRadius: string,
@@ -273,6 +299,7 @@ export function createStateLayerController({
       ripples.forEach((ripple) => ripple.remove());
       ripples.clear();
       releaseRadius();
+      reservation.release();
       layer.style.borderRadius = initialLayerBorderRadius;
     },
   };
