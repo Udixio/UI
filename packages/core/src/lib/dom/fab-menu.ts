@@ -77,12 +77,17 @@ export function createFabMenuController({
   /** The wipe and fade of each action while they run, keyed by action. */
   const actionMotions = new Map<HTMLElement, MotionHandle>();
   /**
-   * The menu shows and hides its panel and wipes each action in and out: it holds their presence. It morphs the size of its
-   * trigger: it holds its layout. Each action is reserved when it is first seen.
+   * The menu shows and hides its panel and wipes each action in and out: it holds their presence. It morphs the size and the radius
+   * of its trigger: it holds its layout and those channels. Each action is reserved when it is first seen, with the clip and the
+   * opacity it wipes and fades.
    */
   const reservations = [
     reserveMotion(panel, { presence: true }, 'FabMenu'),
-    reserveMotion(trigger, { layout: true }, 'FabMenu'),
+    reserveMotion(
+      trigger,
+      { layout: true, channels: ['width', 'height', 'borderRadius'] },
+      'FabMenu',
+    ),
   ];
   let animationGeneration = 0;
   let destroyed = false;
@@ -106,7 +111,13 @@ export function createFabMenuController({
   const rememberActionStyles = (actions: HTMLElement[]) => {
     for (const action of actions) {
       if (!initialActionOverflows.has(action)) {
-        reservations.push(reserveMotion(action, { presence: true }, 'FabMenu'));
+        reservations.push(
+          reserveMotion(
+            action,
+            { presence: true, channels: ['clipPath', 'opacity'] },
+            'FabMenu',
+          ),
+        );
         initialActionOverflows.set(action, action.style.overflow);
       }
     }

@@ -123,9 +123,10 @@ the selected color family; closing reverses these transitions.
 The choreography uses the framework-independent controller in `@udixio/core/dom`,
 built on `@udixio/motion`, so React, Angular, and Svelte share the same timing,
 interruption, cleanup, and reduced-motion behavior. No `motion/react` adapter is required.
-FabMenu holds the presence of its panel and actions and the layout of its
-trigger, so a motion of those kinds cannot replace them; a motion you put on
-the FabMenu itself moves its root.
+FabMenu holds the presence of its panel and actions, the layout of its trigger,
+and the clip, opacity, size and radius its own motion animates, so a motion of
+those cannot replace them; a motion you put on the FabMenu itself moves its
+root.
 
 ## Accessibility and interaction
 
@@ -139,9 +140,9 @@ appropriate for the product language.
 
 ## Migrating to 3.0
 
-| Before                                  | 3.0                                              |
-| --------------------------------------- | ------------------------------------------------ |
-| `<FabMenu><Button>…</Button></FabMenu>` | `<FabMenu actions={[…]} />`                      |
-| child callbacks                         | `onActionSelect(action, index)` / `actionSelect` |
+| Before                                  | 3.0                                                      |
+| --------------------------------------- | -------------------------------------------------------- |
+| `<FabMenu><Button>…</Button></FabMenu>` | `<FabMenu actions={[…]} />`                              |
+| child callbacks                         | `onActionSelect(action, index)` / `actionSelect`         |
 | React-only `motion/react` choreography  | shared `@udixio/motion` controller, focus, and dismissal |
-| explicit close child                    | `closeIcon` and `closeLabel`                     |
+| explicit close child                    | `closeIcon` and `closeLabel`                             |

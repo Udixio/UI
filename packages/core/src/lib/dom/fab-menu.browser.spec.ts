@@ -1,7 +1,13 @@
+import {
+  authorHover,
+  expectHoverPlays,
+  refusalOf,
+  reportsOf,
+} from './testing/author-motion.js';
 import { resolveWaapiTiming } from '@udixio/motion';
 import { animateStyle } from '@udixio/motion/animate';
 import { userEvent } from '@vitest/browser/context';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFabMenuController, type FabMenuController } from './fab-menu.js';
 import {
   animationOf,
@@ -654,7 +660,9 @@ describe('createFabMenuController in the browser', () => {
       trigger.textContent = 'Create';
       mounted.trigger.append(trigger);
       trigger.addEventListener('click', () => {
-        mounted.menu.dataset['open'] = String(mounted.menu.dataset['open'] !== 'true');
+        mounted.menu.dataset['open'] = String(
+          mounted.menu.dataset['open'] !== 'true',
+        );
       });
       const outside = document.createElement('button');
       outside.textContent = 'Outside';
@@ -666,7 +674,8 @@ describe('createFabMenuController in the browser', () => {
     }
 
     it('leaves focus and the scroll where they are when the menu opens from code', async () => {
-      const { menu, trigger, closed, open, panel, outside } = mountScrolledMenu();
+      const { menu, trigger, closed, open, panel, outside } =
+        mountScrolledMenu();
       controller = createFabMenuController({
         root: menu,
         trigger,
@@ -704,7 +713,10 @@ describe('createFabMenuController in the browser', () => {
       button.scrollIntoView({ block: 'end' });
       // Playwright may scroll the button a little further into view before it clicks: the scroll is read at the click.
       let scrolled = Number.NaN;
-      button.addEventListener('click', () => (scrolled = window.scrollY), { capture: true, once: true });
+      button.addEventListener('click', () => (scrolled = window.scrollY), {
+        capture: true,
+        once: true,
+      });
 
       await userEvent.click(button);
       await new Promise((resolve) => setTimeout(resolve, 50));
@@ -762,5 +774,89 @@ describe('createFabMenuController in the browser', () => {
 
     expect(keptFramesOf(trigger)).toHaveLength(1);
     expect(writersOf(trigger, 'borderRadius')).toHaveLength(1);
+  });
+});
+
+describe('the channels of the FabMenu action and trigger are reserved from an author (spec §5.3)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** A closed menu of one action, as the adapters render it. */
+  function mountClosedMenu() {
+    document.body.innerHTML = `
+      <div id="menu" data-open="false">
+        <button id="fab-trigger" type="button">+</button>
+        <div id="fab-panel" hidden>
+          <div id="fab-action" data-fab-menu-action><button type="button">A</button></div>
+        </div>
+      </div>`;
+    const root = document.querySelector<HTMLElement>('#menu')!;
+    const trigger = document.querySelector<HTMLElement>('#fab-trigger')!;
+    const panel = document.querySelector<HTMLElement>('#fab-panel')!;
+    const action = document.querySelector<HTMLElement>('#fab-action')!;
+    const controller = createFabMenuController({
+      root,
+      trigger,
+      panel,
+      onDismiss: () => undefined,
+    });
+    return { trigger, action, controller };
+  }
+
+  it('an author hover that writes opacity on an action, which the action fades, is refused, and names FabMenu', async () => {
+    const { action, controller } = mountClosedMenu();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(action, 'author-fade');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-fade', 'FabMenu', 'opacity'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    attachment.detach();
+    controller.destroy();
+  });
+
+  it('an author hover that writes scale on an action, which the action does not animate, plays', async () => {
+    const { action, controller } = mountClosedMenu();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(action, 'author-grow');
+    await expectHoverPlays(action, attachment, 'scale');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
+  });
+
+  it('an author hover that writes width on the trigger, which the menu morphs, is refused, and names FabMenu', async () => {
+    const { trigger, controller } = mountClosedMenu();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(trigger, 'author-width');
+    await vi.waitFor(() =>
+      expect(reportsOf(error)).toEqual([
+        refusalOf('author-width', 'FabMenu', 'width'),
+      ]),
+    );
+    expect(attachment.binding('hover')).toBeUndefined();
+    attachment.detach();
+    controller.destroy();
+  });
+
+  it('an author hover that writes y on the trigger, which the menu does not morph, plays', async () => {
+    const { trigger, controller } = mountClosedMenu();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const attachment = authorHover(trigger, 'author-lift');
+    await expectHoverPlays(trigger, attachment, 'translate');
+    expect(error).not.toHaveBeenCalled();
+    attachment.detach();
+    controller.destroy();
   });
 });
