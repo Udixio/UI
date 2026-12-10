@@ -11,6 +11,7 @@ import type { ReducedRender, SpringRef } from './index.js';
 import { contentKeyOf, defineMotion } from './define-motion.js';
 import { REMOVED_FIELDS } from './motion-spec.js';
 import { readMotion } from './read-motion.js';
+import { readReducedWord } from './reduced-form.js';
 // Registers the presets by name: the readings below find `rise` and `parallax` through them.
 import './presets.js';
 
@@ -244,5 +245,10 @@ describe('readMotion: an overlay that changes a defined spec is validated with i
       frames: expect.any(Array),
       timing: curve,
     });
+  });
+
+  it('reads the old words of reduced as the new ones', () => {
+    expect(readReducedWord('instant')).toBe('end');
+    expect(readReducedWord('static')).toBe('none');
   });
 });
