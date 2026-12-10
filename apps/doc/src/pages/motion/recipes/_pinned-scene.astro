@@ -22,42 +22,59 @@ import MotionRecipePinnedSceneSvelte from '@/examples/svelte/motion-recipe-pinne
   <ForFramework>
     <p slot="html">
       Each piece has <code>data-motion-scroll="rise"</code>, with <code>data-motion-scroll-track="container"</code> and
-      <code>data-motion-scroll-container="html"</code>. A script measures the frame, sets each piece's range, and calls
-      <code>connectMotion()</code>.
+      <code>data-motion-scroll-container="html"</code>. A script measures the frame and the stage, sets each piece's range, and calls
+      <code>connectMotion()</code>. It measures again when the frame or the stage changes size, and connects the motions again.
     </p>
     <p slot="react">
       Each piece is a <code>&lt;Motion&gt;</code> with <code>scroll</code>, its <code>container</code> set to the document, and a
-      pixel range measured from the frame. The ranges are computed once the frame is on the page.
+      pixel range measured from the frame and the stage. The ranges are computed again when the frame or the stage changes size.
     </p>
     <p slot="angular">
       Each piece has <code>[udxScroll]</code>, with the document as its container and a pixel range measured from the frame. The
-      frame is measured in <code>ngAfterViewInit</code>, so the pieces are bound once it is known.
+      frame and the stage are measured in <code>ngAfterViewInit</code>, and again when either changes size.
     </p>
     <p slot="svelte">
       Each piece has a <code>motion()</code> attachment with <code>scroll</code>, the document as its container and a pixel range measured
-      from the frame. The pieces are rendered once <code>$effect</code> has measured the frame.
+      from the frame. <code>$effect</code> measures the frame and the stage, and measures them again when either changes size.
     </p>
   </ForFramework>
-  <MotionUsage name="motion-recipe-pinned-scene" layout="split" previewHeight={[1800, 2400]}>
-    <HtmlExample slot="html" name="motion-recipe-pinned-scene" />
-    <MotionRecipePinnedSceneReact slot="react" client:visible />
-    <MotionRecipePinnedSceneAngular slot="angular" client:visible />
-    <MotionRecipePinnedSceneSvelte slot="svelte" client:visible />
-  </MotionUsage>
+  <div data-markdown-ignore>
+    <MotionUsage name="motion-recipe-pinned-scene" layout="split" previewHeight={[1800, 2400]}>
+      <HtmlExample slot="html" name="motion-recipe-pinned-scene" />
+      <MotionRecipePinnedSceneReact slot="react" client:visible />
+      <MotionRecipePinnedSceneAngular slot="angular" client:visible />
+      <MotionRecipePinnedSceneSvelte slot="svelte" client:visible />
+    </MotionUsage>
+  </div>
 
   <h2 id="how-the-stage-is-pinned">How the stage is pinned</h2>
   <ul>
-    <li>The frame is taller than the screen: the stage is <code>position: sticky</code> at its top, so it stays in view while the frame scrolls past.</li>
-    <li>The stage clips with <code>overflow: clip</code>, not <code>hidden</code>: a stage framed with <code>hidden</code> is a scroll container, and its progress never moves.</li>
     <li>
-      Each piece's range is a pixel range from the top of the document, so the frame's place on the page is added to it: the example
-      measures the frame and adds its offset to each piece. A piece's range is 360 px long, and begins 240 px after the piece before it.
+      The frame is taller than the screen: the stage is <code>position: sticky</code> at its top, so it stays in view while the frame scrolls past.
+      The pin lasts the frame's height less the stage's, its travel, and each piece takes a third of it.
+    </li>
+    <li>
+      The stage clips with <code>overflow: clip</code>: the pieces rise into their place from below it, and clip keeps them inside the
+      stage's edge without making the stage a scroll container.
+    </li>
+    <li>
+      The pieces follow the document, not their own view: the stage is sticky, so it does not move within its own view, and a track on
+      the element would not follow the scroll. The container is the document, and the ranges are its offsets.
+    </li>
+    <li>
+      Each piece's range is a pixel range from the top of the document, so the example measures the frame and adds its offset to each
+      piece. A pixel range is a fixed number: when the layout changes (a resize, or the text above the frame wrapping differently), the example
+      measures the frame and the stage again and sets the ranges again.
     </li>
   </ul>
 
   <h2 id="why-it-is-accessible">Why it is accessible</h2>
   <ul>
     <li>The pieces are text in the reading order: the stage is not a carousel, and nothing needs a key or a click to see the next piece.</li>
+    <li>
+      In the React, Angular and Svelte readings the pieces are added once the frame is measured in the browser, so they are not in the
+      server-rendered page. The HTML reading has them in its markup.
+    </li>
     <li>Under reduced motion, the scroll motions stay still and the pieces read in their resting place, as the scroll page describes.</li>
   </ul>
 

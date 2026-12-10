@@ -13,7 +13,7 @@
     <Button size="small" variant="outlined" label="Hide all" onclick={() => (shown = false)} />
   </div>
   <ul data-motion-scope class="flex w-full flex-col gap-2">
-    <!-- The items are present together: stagger: 'normal' cascades them in visual order, in and out. -->
+    <!-- The items are present together: stagger: 'normal' staggers them in visual order, in and out. -->
     {#each TITLES as title (title)}
       <li
         data-item

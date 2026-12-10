@@ -16289,7 +16289,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The cascade of the element among the elements that start with it: `stagger=\"normal\"`, or with its `origin`."
+          "description": "The stagger of the element among the elements that start with it: `stagger=\"normal\"`, or with its `origin`."
         },
         {
           "name": "split",

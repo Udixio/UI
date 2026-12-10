@@ -183,7 +183,7 @@ const scrollRows = [
   <h2 id="variants">Variants</h2>
   <h3 id="define-your-own-scrub">Define your own scroll motion</h3>
   <p>
-    Define a motion with its keyframes, and no verb. Then attach it by its name to the scroll trigger, as you would a preset. Its
+    Define a motion with its keyframes alone. Then attach it by its name to the scroll trigger, as you would a preset. Its
     <code>range</code> chooses the part of the view its keyframes span: <code>entry</code> (the element entering the viewport),
     <code>cover</code> (the default: its crossing of the viewport), <code>exit</code> (leaving it), or <code>contain</code> (its
     containment in the viewport). In React: <code>{"scroll={{ motion: 'drift-in', range: 'entry' }}"}</code>.
@@ -291,9 +291,9 @@ const scrollRows = [
     <Fact label="Limits">
       <ul>
         <li>
-          A stage framed with <code>overflow: hidden</code> is a scroll container, so the progress of a scroll motion inside it never moves: frame
-          the stage with <code>overflow: clip</code>, which clips without making a scroll container. In a development build, the console names
-          the container once, with its fix.
+          On an element track, the nearest scroll container is the source of the timeline: a stage framed with <code>overflow: hidden</code> is
+          one, so the progress of a scroll motion on an element inside it never moves. Frame the stage with <code>overflow: clip</code>, which
+          clips without making a scroll container. In a development build, the console names the container once, with its fix.
         </li>
         <li>
           Where the browser has no view timeline, the trigger measures the scroll itself, one read per frame, so the motion still follows

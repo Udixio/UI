@@ -19,7 +19,7 @@ export function MotionStaggerReact() {
         />
       </div>
       <ul data-motion-scope className="flex w-full flex-col gap-2">
-        {/* The items are present together: stagger="normal" cascades them in visual order, in and out. */}
+        {/* The items are present together: stagger="normal" staggers them in visual order, in and out. */}
         {TITLES.map((title) => (
           <Motion
             key={title}
