@@ -564,11 +564,11 @@ for (const name of browsers) {
         const panel = part.locator('[role="status"]');
         assert.equal(await panel.count(), 1, `${framework}: one snackbar`);
 
-        // The press, another kind, plays on the panel.
+        // The lift, another kind, plays on the panel.
         let pulse = [];
         for (
           let attempt = 0;
-          attempt < 20 && !pulse.includes('scale');
+          attempt < 20 && !pulse.includes('translate');
           attempt++
         ) {
           await part
@@ -576,11 +576,11 @@ for (const name of browsers) {
             .click();
           await page.waitForTimeout(40);
           pulse = (await animations(await panel.elementHandle())).own;
-          if (!pulse.includes('scale')) await page.waitForTimeout(300);
+          if (!pulse.includes('translate')) await page.waitForTimeout(300);
         }
         assert.ok(
-          pulse.includes('scale'),
-          `${framework}: the press plays on the snackbar (${pulse})`,
+          pulse.includes('translate'),
+          `${framework}: the lift plays on the snackbar (${pulse})`,
         );
 
         // Dismissed, the Snackbar plays its own fade and scale, and its host still carries no presence mark.

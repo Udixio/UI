@@ -15,6 +15,7 @@ import {
   TextField,
 } from '@udixio/ui-angular';
 import '@udixio/motion/presets';
+import '../../components/motion/step5-motions';
 
 @Component({
   selector: 'docs-motion-fixture-components-angular',
@@ -122,7 +123,7 @@ import '@udixio/motion/presets';
         </div>
         <udx-snackbar
           udxPresence="fade"
-          udxChange="dip"
+          udxChange="step5-lift"
           [udxChangeWatch]="pulses()"
           [open]="notified()"
           (openChange)="notified.set($event)"
