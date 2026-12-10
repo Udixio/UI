@@ -86,7 +86,7 @@ interface Slot {
     { readonly trigger: TriggerBinding; readonly binding: Binding } | undefined;
   /** Whether the engine's binder binds the trigger: it then reads the presence runtime too (see `runtimeFor`). */
   binder: boolean;
-  /** Whether the trigger failed to start: it is not bound, it holds no name and no kind, and it is not tried again until its value changes or it is given again after its removal (spec §4.1). */
+  /** Whether the trigger failed to start: it is not bound, it holds no name, and it is not tried again until its value changes or it is given again after its removal (spec §4.1). */
   failed: boolean;
   /** Binds the trigger when it can, as a definition it waits for lands: a failure is reported, and the other slots still bind. */
   readonly attempt: () => void;
@@ -288,30 +288,19 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
           owner,
         );
     } catch (error) {
-      // A trigger whose binder or watch throws as it starts is not bound: it holds no name and no kind, and it is not tried again until its
+      // A trigger whose binder or watch throws as it starts is not bound: it holds no name, and it is not tried again until its
       // value changes or it is given again after its removal (spec §4.1).
       failSlot(slot, error);
       return;
     }
-    // The started trigger is recorded before its kind is refreshed: a refresh that throws releases it, below.
     slot.last = trigger;
     slot.bound = { trigger, binding: bindingOf(slot) };
     // The bind pays the exit a presence owed while it waited (`exitOnBind`): a later bind of the same slot owes none.
     if (slot.name === 'presence') leftShown = false;
-    // A driver that binds nothing (inactive: an unattached loop) holds no name and takes no kind, so that another attachment can bind it.
+    // A driver that binds nothing (inactive: an unattached loop) holds no name, so that another attachment can bind it.
     if (trigger.binding.contract !== 'driver' || trigger.binding.active) {
       // The name is held once its trigger is bound: a binder that throws leaves it free for the next attachment.
       holdersOf(element).set(slot.name, owner);
-      if (builtInFactsOf(slot.name) !== undefined) {
-        try {
-          record.refreshKinds();
-        } catch (error) {
-          // A refresh that throws leaves the trigger unbound, as a binder does: it is stopped, and its name and its kind are given back.
-          // Its failure is reported once, and the other slots still bind (spec §4.1).
-          failSlot(slot, error);
-          return;
-        }
-      }
     }
     // A `setPresent` call made while the presence waited applies now: its promise resolves with the result of that call.
     const arrival = slot.arrival;
@@ -469,13 +458,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     arrival?.('cancelled');
   }
 
-  /** Refreshes the kinds of the attachment once a built-in trigger of it no longer holds its name or takes its kind: the kind is given back. */
-  function releasedBuiltIn(slot: Slot): void {
-    if (builtInFactsOf(slot.name) === undefined) return;
-    record.refreshKinds();
-  }
-
-  /** Stops a slot's trigger at once: its claims end, its name is freed, and the kind it takes is given back, bound or still waiting. */
+  /** Stops a slot's trigger at once: its claims end, its name is freed, bound or still waiting. */
   function detachSlot(slot: Slot): void {
     settleArrival(slot);
     stopWaiting(slot);
@@ -485,13 +468,11 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       runContained(slot, () => bound.trigger.detach());
       freeName(slot.name);
     }
-    releasedBuiltIn(slot);
   }
 
   /**
-   * Fails a slot whose binder threw as it started, whose record's kind refresh threw once it was bound, or whose attempt threw when its
-   * definition landed: it is stopped, and it keeps no name and no kind until its value changes or it is given again (spec §4.1). The
-   * failure is recorded before the release is told, so that the kind is not taken again, and it is reported once.
+   * Fails a slot whose binder threw as it started, or whose attempt threw when its definition landed: it is stopped, and it keeps no name
+   * until its value changes or it is given again (spec §4.1). The failure is recorded before the release is told, and it is reported once.
    */
   function failSlot(slot: Slot, error: unknown): void {
     slot.failed = true;
@@ -507,7 +488,6 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (bound === undefined) return;
     slot.bound = undefined;
     freeName(slot.name);
-    releasedBuiltIn(slot);
     runContained(slot, () => bound.trigger.release());
     const handle = bound.trigger.binding.handle;
     if (handle === null || !isMotionHandle(handle)) return;
@@ -547,7 +527,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
         } catch (error) {
           // A slot whose attempt fails when its definition lands, for a reason that is not a trigger's (its motion cannot be read), is
           // contained here, so that the other waiting slots are still retried: the failure is reported as its trigger's. A trigger bound
-          // before it is released, since a failed trigger holds no name, no listener and no kind (spec §4.1).
+          // before it is released, since a failed trigger holds no name and no listener (spec §4.1).
           failSlot(slot, error);
         }
         syncHold();

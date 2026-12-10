@@ -4,12 +4,9 @@ import type { ClaimRegistry } from './claims.js';
 import { cancelledHandle } from './compose.js';
 import type { LoopHandle, MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
-import { takenKinds } from './kind-bindings.js';
 import { isMotionDevelopment } from './development.js';
 import { bindAttachment } from './attachment.js';
 import { builtInValueOf, motionOfTrigger } from './attachment-description.js';
-import { failedNamesOf } from './attachment-failures.js';
-import { hasBuiltInDefinition } from './trigger-definitions.js';
 import {
   driversModule,
   loadDrivers,
@@ -25,7 +22,6 @@ import {
   APP_STATE_PREFIX,
   BUILT_IN_TRIGGERS,
   builtInFactsOf,
-  type TriggerKind,
 } from './built-in-triggers.js';
 import type { SplitBy } from './text.js';
 import type { Timing } from './tokens.js';
@@ -328,14 +324,12 @@ export interface TriggerBinding {
   detach(): void;
 }
 
-/** What the facade gives the engine to bind an attachment: its element, the attachment that owns its claims, what it was given, and how its kinds are refreshed. */
+/** What the facade gives the engine to bind an attachment: its element, the attachment that owns its claims, what it was given, and its options. */
 export interface AttachmentRecord {
   readonly element: MotionElement;
   readonly owner: Attachment;
   readonly description: Attached;
   readonly options: AttachOptions;
-  /** Takes the attachment's kinds again from its description: the engine calls it when one of its built-in triggers binds, is released or fails. */
-  readonly refreshKinds: () => void;
 }
 
 /** An attachment the engine has bound: the facade forwards its calls to it. */
@@ -401,9 +395,7 @@ export function attach(
       made.bound?.update(description);
       const before = made.description;
       made.description = description;
-      // The kinds follow the description, less the triggers that failed: a trigger that is given again is tried, and takes its kind here.
       const development = made.options.development ?? isMotionDevelopment();
-      claimKinds(element, owner, description);
       // An entry is asked for when an update adds a trigger that needs it: an update that keeps the trigger asks for nothing.
       const asked = modulesOf(before);
       for (const name of modulesOf(description))
@@ -426,14 +418,11 @@ export function attach(
       removeAttachment(element, owner);
       made.bound?.detach();
       made.bound = undefined;
-      releaseKinds(element, owner);
     },
   };
   madeOf.set(owner, made);
   byElement.set(element, [...(byElement.get(element) ?? []), owner]);
-  // The kinds the triggers take are claimed before they bind: a kind is held while its trigger waits for its motion (spec §5.1).
   const development = options.development ?? isMotionDevelopment();
-  claimKinds(element, owner, given);
   for (const name of modulesOf(given)) awaitEntry(name, development);
   if (given.split !== undefined) awaitText(development);
   try {
@@ -442,13 +431,11 @@ export function attach(
       owner,
       description: given,
       options,
-      refreshKinds: () => refreshKindsOf(element, owner),
     });
   } catch (error) {
     // A throw leaves no attachment: the owner, which a trigger may still hold, does nothing from now on.
     made.detached = true;
     removeAttachment(element, owner);
-    releaseKinds(element, owner);
     throw error;
   }
   return owner;
@@ -549,56 +536,6 @@ function removeAttachment(element: Element, owner: Attachment): void {
   if (list === undefined) return;
   const index = list.indexOf(owner);
   if (index >= 0) list.splice(index, 1);
-}
-
-/**
- * Gives back the kinds an attachment takes on an element, and returns the record of the kinds the element holds, for the caller to write in.
- * @param element - The element.
- * @param owner - The attachment whose kinds are given back.
- * @returns The record of the kinds of the element: each kind with the attachment that holds it.
- */
-function releaseKinds(
-  element: Element,
-  owner: Attachment,
-): Map<TriggerKind, object> {
-  const kinds = takenKinds.get(element) ?? new Map<TriggerKind, object>();
-  takenKinds.set(element, kinds);
-  for (const [kind, holder] of kinds) if (holder === owner) kinds.delete(kind);
-  return kinds;
-}
-
-/**
- * Claims, for an attachment, the kinds of the built-in triggers its description gives on its element (spec §5.1). A trigger takes its
- * kind while it is not failed: a waiting trigger holds its kind from attach, and a failed one takes none until it is given again. The
- * first attachment that takes a kind keeps it.
- * @param element - The element.
- * @param owner - The attachment.
- * @param what - Its description, which gives the triggers.
- */
-function claimKinds(element: Element, owner: Attachment, what: Attached): void {
-  const kinds = releaseKinds(element, owner);
-  const failed = failedNamesOf(element, owner);
-  for (const name of BUILT_IN_TRIGGERS) {
-    if (failed.includes(name)) continue;
-    if (builtInValueOf(what, name) === undefined || !hasBuiltInDefinition(name))
-      continue;
-    const kind = builtInFactsOf(name)?.kind;
-    // A kind that another attachment keeps stays with it.
-    if (kind === undefined || kinds.has(kind)) continue;
-    kinds.set(kind, owner);
-  }
-}
-
-/**
- * Takes the kinds of an attachment again from its description, less the triggers that failed: called when one of its built-in triggers
- * binds, is released or fails, so that each kind is held by the trigger that holds it (spec §5.1). A detached attachment takes none.
- * @param element - The element.
- * @param owner - The attachment whose trigger bound, was released or failed.
- */
-function refreshKindsOf(element: MotionElement, owner: Attachment): void {
-  const made = madeOf.get(owner);
-  if (made === undefined || made.detached) return;
-  claimKinds(element, owner, made.description);
 }
 
 /** The entries that bind triggers, by name: a trigger of one of them binds once the entry has evaluated. */

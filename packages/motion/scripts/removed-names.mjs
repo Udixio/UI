@@ -70,4 +70,6 @@ export const REMOVED_NAMES = Object.freeze([
   'isPresenceVerb',
   'isVerbless',
   'validateVerblessSpec',
+  'presenceMarkTaking',
+  'PresenceMarkTaking',
 ]);

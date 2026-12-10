@@ -131,8 +131,6 @@
         "PlayedAnimations",
         "PlayedClaim",
         "PointerOptions",
-        "presenceMarkTaking",
-        "PresenceMarkTaking",
         "PresenceOptions",
         "PresencePhase",
         "presencePhaseOf",
@@ -705,8 +703,6 @@
             "api-MOTION_BOX",
             "api-MotionBoxDeclaration",
             "api-reserveMotion",
-            "api-presenceMarkTaking",
-            "api-PresenceMarkTaking",
             "api-MotionSource",
             "api-MotionElement",
             "api-setPresentByHidden",
@@ -9557,82 +9553,6 @@
       "examples": [],
       "group": "triggers",
       "need": "/motion/scrub",
-      "tier": "advanced"
-    },
-    "api-presenceMarkTaking": {
-      "id": "api-presenceMarkTaking",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "presenceMarkTaking",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "function",
-      "signatures": [
-        "presenceMarkTaking(host: MotionElement, sources: readonly MotionSource[], options?: { readonly boxless?: boolean }): PresenceMarkTaking"
-      ],
-      "params": [
-        {
-          "name": "host",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element the list is bound to: the element that carries the phase."
-        },
-        {
-          "name": "sources",
-          "type": "readonly MotionSource[]",
-          "optional": false,
-          "default": null,
-          "description": "The motions of the list, in order."
-        },
-        {
-          "name": "options",
-          "type": "{ readonly boxless?: boolean }",
-          "optional": true,
-          "default": "{}",
-          "description": "The `boxless` option of the binding.",
-          "fields": [
-            {
-              "name": "boxless",
-              "type": "boolean",
-              "optional": true,
-              "readonly": true,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "PresenceMarkTaking",
-        "description": "What the list does with the rest phase."
-      },
-      "description": "Whether a list of motions bound on `host` waits for its rest phase, which a server render marks on it (`data-motion-phase=\"rest\"`).\n\n- `'none'`: the host has no box to give (`data-motion-box=\"none\"`), a component reserves the presence on the host's box\n  (`reserveMotion`), a trigger of an attachment takes the kind (spec §5.1), or every name of the list is defined.\n- `'waiting'`: a name of the list is not defined yet: ask again once it is defined.\n\nThe box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are\nmade in the browser: on the server neither is known, so the answer there is the markup's alone.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
-      "tier": "advanced"
-    },
-    "api-PresenceMarkTaking": {
-      "id": "api-PresenceMarkTaking",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "PresenceMarkTaking",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "type",
-      "signatures": [
-        "type PresenceMarkTaking = 'none' | 'waiting'"
-      ],
-      "type": "'none' | 'waiting'",
-      "description": "What a list of motions bound on an element does with the rest phase that a server render marks on it (`data-motion-phase=\"rest\"`).",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
       "tier": "advanced"
     },
     "api-PresenceOptions": {

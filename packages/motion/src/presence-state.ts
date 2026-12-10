@@ -1,12 +1,4 @@
-import { declaredBox } from './box.js';
-import type { MotionElement } from './contract.js';
-import {
-  resolveMotion,
-  type MotionRef,
-  type MotionSource,
-} from './define-motion.js';
 import { moveFocusTo } from './focus.js';
-import { bindings, takenKinds } from './kind-bindings.js';
 
 /** The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence. */
 export type PresencePhase = 'enter' | 'rest' | 'exit';
@@ -137,47 +129,4 @@ export function holdAbsent(
       writePhase(element, null);
     },
   };
-}
-
-/** What a list of motions bound on an element does with the rest phase that a server render marks on it (`data-motion-phase="rest"`). */
-export type PresenceMarkTaking = 'none' | 'waiting';
-
-function isRef(source: MotionSource): source is MotionRef {
-  return typeof source === 'object' && 'name' in source && 'spec' in source;
-}
-
-/**
- * Whether a list of motions bound on `host` waits for its rest phase, which a server render marks on it (`data-motion-phase="rest"`).
- *
- * - `'none'`: the host has no box to give (`data-motion-box="none"`), a component reserves the presence on the host's box
- *   (`reserveMotion`), a trigger of an attachment takes the kind (spec §5.1), or every name of the list is defined.
- * - `'waiting'`: a name of the list is not defined yet: ask again once it is defined.
- *
- * The box is read from the markup (`declaredBox`), so the answer reads on a server render too. A reservation and a trigger's kind are
- * made in the browser: on the server neither is known, so the answer there is the markup's alone.
- * @param host - The element the list is bound to: the element that carries the phase.
- * @param sources - The motions of the list, in order.
- * @param options - The `boxless` option of the binding.
- * @returns What the list does with the rest phase.
- */
-export function presenceMarkTaking(
-  host: MotionElement,
-  sources: readonly MotionSource[],
-  options: { readonly boxless?: boolean } = {},
-): PresenceMarkTaking {
-  const box = declaredBox(host, options.boxless);
-  if (box.getAttribute('data-motion-box') === 'none') return 'none';
-  if (bindings.get(box)?.get('presence')?.owner !== undefined) return 'none';
-  if (takenKinds.get(host)?.has('presence')) return 'none';
-  let waiting = false;
-  for (const source of sources) {
-    const spec =
-      typeof source === 'string'
-        ? resolveMotion(source)?.spec
-        : isRef(source)
-          ? source.spec
-          : source;
-    if (spec === undefined) waiting = true;
-  }
-  return waiting ? 'waiting' : 'none';
 }

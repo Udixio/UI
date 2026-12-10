@@ -468,9 +468,9 @@ for (const name of browsers) {
         'defineMotion is not an essential',
       );
       assert.equal(
-        await page.locator('#advanced ~ div #api-presenceMarkTaking').count(),
+        await page.locator('#advanced ~ div #api-setPresentByHidden').count(),
         1,
-        'presenceMarkTaking is not advanced',
+        'setPresentByHidden is not advanced',
       );
       // A link of the index opens its entry and lands on it.
       await page
@@ -515,10 +515,10 @@ for (const name of browsers) {
       await page.getByText('Nothing matches “zzzq”').waitFor();
       // An anchor to an entry the filter hides clears the filter and opens the entry.
       await page.evaluate(() => {
-        location.hash = '#api-presenceMarkTaking';
+        location.hash = '#api-setPresentByHidden';
       });
       await page.waitForFunction(
-        () => document.getElementById('api-presenceMarkTaking')?.open === true,
+        () => document.getElementById('api-setPresentByHidden')?.open === true,
       );
       // The filter clears on the render after the entry opens.
       await page.waitForFunction(
@@ -546,7 +546,7 @@ for (const name of browsers) {
         .waitForFunction(
           () => {
             const top = document
-              .getElementById('api-presenceMarkTaking')
+              .getElementById('api-setPresentByHidden')
               .getBoundingClientRect().top;
             return top >= -1 && top < 300;
           },
@@ -555,11 +555,11 @@ for (const name of browsers) {
         )
         .catch(() => {});
       const anchored = await page
-        .locator('#api-presenceMarkTaking')
+        .locator('#api-setPresentByHidden')
         .evaluate((element) => element.getBoundingClientRect().top);
       assert.ok(
         anchored >= -1 && anchored < 300,
-        `#api-presenceMarkTaking is at ${anchored} px after its anchor`,
+        `#api-setPresentByHidden is at ${anchored} px after its anchor`,
       );
       const documentWidth = await page.evaluate(
         () => document.documentElement.scrollWidth,

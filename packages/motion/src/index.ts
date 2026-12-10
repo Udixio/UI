@@ -108,17 +108,8 @@ export {
 } from './compose.js';
 export { resolveWaapiTiming, waapiSupport } from './timing-plan.js';
 export type { Contract, TimingGroup, TimingPlan } from './timing-plan.js';
-export {
-  presencePhaseOf,
-  presenceMarkTaking,
-  writePhase,
-  holdInert,
-} from './presence-state.js';
-export type {
-  InertHold,
-  PresencePhase,
-  PresenceMarkTaking,
-} from './presence-state.js';
+export { presencePhaseOf, writePhase, holdInert } from './presence-state.js';
+export type { InertHold, PresencePhase } from './presence-state.js';
 export { readReducedWord } from './reduced-form.js';
 export type { ReducedForm, ReducedCause, ReducedPlan } from './reduced-form.js';
 export { timeScaleIn } from './motion-style.js';

@@ -1682,38 +1682,17 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
   });
 });
 
-/** The error a record's function throws in the tests of a failing listener: the trigger it fails on is reported with it as the cause. */
+/** The error the first observe call of an in-view throws in the tests of a failing listener: the trigger it fails on is reported with it as the cause. */
 const listenerFailure = new Error('the built-in listener failed');
-// No public path makes the engine's refresh of the kinds throw (it writes a claim and destroys a legacy binding of a valid value), so the
-// record given by hand is the seam to reach the containment of a refresh that fails (spec §4.1).
 
 /**
- * A record's function that throws `listenerFailure` on its first call, and returns on the next ones: the engine calls it when a built-in
- * trigger binds, where the throw fails the trigger, and again when the trigger is released.
- * @returns The function, to give to `boundWith`.
- */
-function failsOnce(): (owner: Attachment) => void {
-  let calls = 0;
-  return () => {
-    calls += 1;
-    if (calls === 1) throw listenerFailure;
-  };
-}
-
-/**
- * Binds an attachment through the engine, as `attach` does, with a record given by hand. `refreshKinds` is the record's function: it is
- * given the owner of the attachment, so that it can read the failures the attachment has. The owner forwards its calls to the bound
+ * Binds an attachment through the engine, as `attach` does, with a record given by hand. The owner forwards its calls to the bound
  * attachment, and it is detached after the test.
  * @param el - The element.
  * @param what - The triggers.
- * @param refreshKinds - The record's function, given the owner.
  * @returns The bound attachment.
  */
-function boundWith(
-  el: HTMLElement,
-  what: Attached,
-  refreshKinds: (owner: Attachment) => void,
-): BoundAttachment {
+function boundWith(el: HTMLElement, what: Attached): BoundAttachment {
   let bound: BoundAttachment | undefined;
   const owner: Attachment = {
     update: (next) => bound?.update(next),
@@ -1732,7 +1711,6 @@ function boundWith(
     owner,
     description: what,
     options: { development: true },
-    refreshKinds: () => refreshKinds(owner),
   });
   return bound;
 }
@@ -1802,12 +1780,16 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const el = element();
     let thrown: unknown;
     let bound: BoundAttachment | undefined;
+    vi.spyOn(IntersectionObserver.prototype, 'observe').mockImplementationOnce(
+      () => {
+        throw listenerFailure;
+      },
+    );
     try {
-      bound = boundWith(
-        el,
-        { inView: 'attach-pulse', triggers: { 'attach-ping': 'attach-pulse' } },
-        failsOnce(),
-      );
+      bound = boundWith(el, {
+        inView: 'attach-pulse',
+        triggers: { 'attach-ping': 'attach-pulse' },
+      });
     } catch (failure) {
       thrown = failure;
     }
@@ -1824,15 +1806,16 @@ describe('a built-in listener that fails: the trigger it was told of is released
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const watched = recordObservations();
     const el = element();
-    const bound = boundWith(
-      el,
-      {
-        inView: 'attach-late-view',
-        triggers: { 'attach-ping': 'attach-pulse' },
-      },
-      failsOnce(),
-    );
+    const bound = boundWith(el, {
+      inView: 'attach-late-view',
+      triggers: { 'attach-ping': 'attach-pulse' },
+    });
     expect(bound.binding('in-view')).toBeUndefined();
+    vi.spyOn(IntersectionObserver.prototype, 'observe').mockImplementationOnce(
+      () => {
+        throw listenerFailure;
+      },
+    );
     let thrown: unknown;
     try {
       defineMotion('attach-late-view', { keyframes: { scale: 1.3 } });
