@@ -1,6 +1,6 @@
 # define-motion.spec.ts (step 5c, Task 14)
 
-Old file: `packages/motion/src/define-motion.spec.ts` · base `9b3f699f` (feat/anime) · carried 54 · carried by a task not yet written 4 · removed with 32 · finding 0 · total 90 · grep count at the base: 90 (the rows equal the grep count).
+Old file: `packages/motion/src/define-motion.spec.ts` · base `9b3f699f` (feat/anime) · carried 54 · carried by a task not yet written 4 · removed with 33 · finding 0 · total 91 · grep count at the base: 90 (the rows equal it; row 91 is a test the branch added after the base).
 
 The verb-era validation (the `layout`, `split`, `stagger`, `exit`, `shared`, `reveal`, `scrub` and `loop` motions of §5.2 row 4) goes; the validation of a spec without a verb stays in this file. Four `it.each` lines (910, 969, 976, 984) count once each.
 
@@ -98,3 +98,4 @@ Outcomes: **carried** (a test of the new model asserts the same behaviour: file 
 | 88  | takes draw and along in a keyframe, as the trace preset does                                                                            | carried            | define-motion.spec.ts › takes draw and along in a keyframe, as the trace preset does                                                                            |
 | 89  | returns the issues of a spec of either shape, and none for a valid one                                                                  | carried            | define-motion.spec.ts › returns the issues of a spec of either shape, and none for a valid one                                                                  |
 | 90  | never throws: a value that is not a spec has the issue /spec: type                                                                      | carried            | define-motion.spec.ts › never throws: a value that is not a spec has the issue /spec: type                                                                      |
+| 91  | keeps a stagger on a spec with a verb, and refuses an interrupt it does not support (added on the branch after the base)                | removed with       | §5.2 row 4 (the verb, or the per-verb option, of the spec)                                                                                                      |

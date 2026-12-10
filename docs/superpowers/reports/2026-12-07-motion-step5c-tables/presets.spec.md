@@ -4,6 +4,8 @@ Old file: `packages/motion/src/presets.spec.ts` · base `9b3f699f` (feat/anime) 
 
 The ten presets of the model's §2.5 are Task 22's; the removed presets are §5.2 row 9.
 
+The four pins of §2.5 that commit 20069432 deleted (rise, parallax, breathe, blink) are restored in presets.spec.ts with their values, and the loop timing constant with them (Task 27 review round). The branch added them after the base, so they have no row.
+
 Outcomes: **carried** (a test of the new model asserts the same behaviour: file › title; "(written by Task 14)" marks a test this task wrote), **carried by Task N** (the task of this plan that writes it), **removed with** (the row of spec §5.2 it goes with, or of the plan's decisions).
 
 | #   | Old test                                                                                            | Outcome            | New test (file › title), or the row it goes with                                                                                    |
