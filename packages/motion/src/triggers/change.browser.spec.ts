@@ -19,7 +19,6 @@ defineMotion('change-blip', {
   timing: { duration: 40, easing: 'linear' },
 });
 defineMotion('change-pulse', {
-  verb: 'emphasize',
   keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }],
   timing: { duration: 400, easing: 'linear' },
 });

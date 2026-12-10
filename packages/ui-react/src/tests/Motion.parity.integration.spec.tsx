@@ -34,7 +34,6 @@ defineMotion('parity-lift', { keyframes: { scale: 1.04 } });
 defineMotion('parity-dip', { keyframes: { scale: 0.96 } });
 defineMotion('parity-rise', { keyframes: [{ opacity: 0 }, { opacity: 1 }] });
 defineMotion('parity-pulse', {
-  verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
 });
 

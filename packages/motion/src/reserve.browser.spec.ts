@@ -15,18 +15,15 @@ import { inspect, revert } from './scope-entry.js';
 
 // The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
 const fade = defineMotion('fade', {
-  verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 const press = defineMotion('press', {
-  verb: 'emphasize',
   keyframes: [{ scale: 1 }, { scale: 0.96 }, { scale: 1 }],
 });
 
 defineMotion('reserve-fade', fade.spec);
 /** An emphasis that animates the opacity: another kind than the presence a component holds, on the same property. */
 defineMotion('reserve-pulse', {
-  verb: 'emphasize',
   keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }],
   timing: { duration: 400, easing: 'linear' },
 });
@@ -77,7 +74,7 @@ const messages = (spy: { mock: { calls: unknown[][] } }): string[] =>
 
 /** The reservation of a kind that `inspect` lists on an element, if there is one. */
 const slotOf = (element: Element, kind: string) =>
-  inspect(element).bindings.find((each) => each.kind === kind);
+  inspect(element).reservations.find((each) => each.reserved === kind);
 
 describe('reserveMotion', () => {
   it('shows the reserved kind in inspect: its owner, its kind, and no verb', () => {
@@ -85,21 +82,24 @@ describe('reserveMotion', () => {
     const slot = slotOf(panel, 'presence');
     expect(slot).toBeDefined();
     expect(slot?.owner).toBe('Snackbar');
-    expect(slot?.kind).toBe('presence');
-    expect(slot?.verb).toBeNull();
+    expect(slot?.reserved).toBe('presence');
+    expect(slot).not.toHaveProperty('verb');
     expect(slotOf(panel, 'emphasis')).toBeUndefined();
   });
 
   it('reserves several kinds in one call, and one release frees them all', () => {
     const release = reserve(panel, ['presence', 'layout'], 'SideSheet');
     expect(
-      inspect(panel).bindings.map((each) => [each.kind, each.owner]),
+      inspect(panel).reservations.map((each) => [each.reserved, each.owner]),
     ).toEqual([
       ['presence', 'SideSheet'],
       ['layout', 'SideSheet'],
     ]);
     release();
-    expect(inspect(panel).bindings).toEqual([]);
+    expect({
+      bindings: inspect(panel).attachments.flatMap((entry) => entry.bindings),
+      reservations: inspect(panel).reservations,
+    }).toEqual({ bindings: [], reservations: [] });
   });
 
   it('ignores a trigger of the reserved kind: nothing is written, and development names the owner once', () => {
@@ -237,15 +237,8 @@ describe('reserveMotion', () => {
     reserve(panel, 'presence', 'Snackbar');
     attachTo(panel, { change: { motion: 'reserve-pulse', watch: 0 } });
     const report = inspect(root);
-    expect(report.bindings).toEqual([
-      {
-        element: expect.any(String),
-        kind: 'presence',
-        name: null,
-        verb: null,
-        owner: 'Snackbar',
-        state: 'reserved',
-      },
+    expect(report.reservations).toEqual([
+      { element: expect.any(String), reserved: 'presence', owner: 'Snackbar' },
     ]);
     expect(report.attachments).toHaveLength(1);
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
@@ -287,7 +280,10 @@ describe('data-motion-box="none"', () => {
     expect(attachment.binding('presence')).toBeUndefined();
     expect(host.hasAttribute('inert')).toBe(false);
     expect(panel.style.opacity).toBe('');
-    expect(inspect(root).bindings).toEqual([]);
+    expect({
+      bindings: inspect(root).attachments.flatMap((entry) => entry.bindings),
+      reservations: inspect(root).reservations,
+    }).toEqual({ bindings: [], reservations: [] });
     expect(messages(error)).toEqual([
       expect.stringContaining(
         '"reserve-fade" ignored: <span> has no box to give (data-motion-box="none")',
@@ -310,7 +306,10 @@ describe('data-motion-box="none"', () => {
       change: { motion: 'reserve-pulse', watch: 0 },
     });
     expect(attachment.binding('change')).toBeUndefined();
-    expect(inspect(root).bindings).toEqual([]);
+    expect({
+      bindings: inspect(root).attachments.flatMap((entry) => entry.bindings),
+      reservations: inspect(root).reservations,
+    }).toEqual({ bindings: [], reservations: [] });
   });
 
   it('the HTML scanner binds nothing on it, and production says nothing', async () => {
@@ -326,7 +325,10 @@ describe('data-motion-box="none"', () => {
     try {
       await vi.waitFor(() => expect(attachmentsOf(host)).toHaveLength(1));
       expect(attachmentsOf(host)[0]?.binding('presence')).toBeUndefined();
-      expect(inspect(root).bindings).toEqual([]);
+      expect({
+        bindings: inspect(root).attachments.flatMap((entry) => entry.bindings),
+        reservations: inspect(root).reservations,
+      }).toEqual({ bindings: [], reservations: [] });
       expect(error).not.toHaveBeenCalled();
     } finally {
       disconnect();

@@ -4,7 +4,7 @@
  * Its destroy releases it.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { attach, defineMotion, type MotionKind } from '@udixio/motion';
+import { attach, defineMotion } from '@udixio/motion';
 import { inspect } from '@udixio/motion/scope';
 import { createMenuTransitionController } from './menu-motion.js';
 import { createSideSheetTransitionController } from './side-sheet.js';
@@ -33,26 +33,22 @@ afterEach(() => {
 
 let reservedIds = 0;
 
+/** The kinds a component reserves on an element. */
+type ReservedKind = 'presence' | 'layout' | 'emphasis';
+
 /** The owner of each kind a component reserves on an element, as the scope inspection reports them. */
-function owners(el: HTMLElement): Partial<Record<MotionKind, string>> {
+function owners(el: HTMLElement): Partial<Record<ReservedKind, string>> {
   if (!el.id) el.id = `reserved-${++reservedIds}`;
   const path = `${el.localName}#${el.id}`;
-  const held: Partial<Record<MotionKind, string>> = {};
-  for (const binding of inspect(el).bindings) {
-    if (binding.element !== path || binding.owner === undefined) continue;
-    if (
-      binding.kind === 'value' ||
-      binding.kind === 'gesture' ||
-      binding.kind === 'sequence'
-    )
-      continue;
-    held[binding.kind] = binding.owner;
+  const held: Partial<Record<ReservedKind, string>> = {};
+  for (const reservation of inspect(el).reservations) {
+    if (reservation.element !== path) continue;
+    held[reservation.reserved] = reservation.owner;
   }
   return held;
 }
 
 defineMotion('reserved-appear', {
-  verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 

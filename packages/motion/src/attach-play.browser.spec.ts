@@ -54,7 +54,8 @@ defineTrigger('play-ping', {
 });
 
 defineMotion('play-away', { keyframes: { x: 100 } });
-defineMotion('play-reflow', { verb: 'layout' });
+// A motion with nothing to play: an inline spec with no keyframe, which is unread and never thrown.
+const NOTHING_TO_PLAY = { keyframes: [] } as never;
 defineMotion('play-easing', {
   keyframes: [{ opacity: 0 }, { easing: 'easing.standard' }],
   timing: { duration: 'duration.medium4', easing: 'easing.standard' },
@@ -373,8 +374,8 @@ describe('attach: the manual play', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
     const attachment = attached(attach(el, {}));
-    attachment.play('play-reflow');
-    attachment.play('play-reflow');
+    attachment.play(NOTHING_TO_PLAY);
+    attachment.play(NOTHING_TO_PLAY);
     attachment.play('play-easing');
     expect(el.getAnimations()).toHaveLength(0);
     expect(el.style.translate).toBe('');

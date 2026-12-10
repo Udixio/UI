@@ -28,7 +28,6 @@ import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
 
 defineMotion('scope-fade', {
-  verb: 'appear',
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
 });
 defineGesture('scope-card', {
@@ -118,27 +117,54 @@ it('revert stops a connection rooted inside the reverted root, which binds nothi
   expect(getBinding(target, 'presence')).toBeUndefined();
 });
 
-it('inspect lists the values and the gestures under the root with their kinds and state, and is serialisable', () => {
+it('inspect lists the values and the gestures under the root by name and state, and is serialisable', () => {
   const target = element(section, 'scope-target');
   value(target, 'scope-count');
   gesture(target, 'scope-card');
   const report: MotionInspection = inspect(section);
-  expect(report.bindings).toEqual(
+  expect(report.values).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
         element: expect.stringContaining('#scope-target'),
-        kind: 'value',
+        name: 'scope-count',
         state: 'bound',
       }),
+    ]),
+  );
+  expect(report.gestures).toEqual(
+    expect.arrayContaining([
       expect.objectContaining({
         element: expect.stringContaining('#scope-target'),
-        kind: 'gesture',
+        name: 'scope-card',
         state: 'bound',
       }),
     ]),
   );
   expect(report.definitions).toContain('scope-enter');
   expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+});
+
+it('inspect gives no row a kind or a verb', () => {
+  const card = element(section);
+  const attachment = attach(card, {
+    presence: 'scope-enter',
+    hover: 'scope-lift',
+  });
+  const report = inspect(section);
+  const rows = [
+    ...report.values,
+    ...report.gestures,
+    ...report.sequences,
+    ...report.reservations,
+    ...report.attachments.flatMap((entry) => entry.bindings),
+    ...report.attachments.flatMap((entry) => entry.claims),
+  ];
+  expect(rows.length).toBeGreaterThan(0);
+  for (const row of rows) {
+    expect(row).not.toHaveProperty('kind');
+    expect(row).not.toHaveProperty('verb');
+  }
+  attachment.detach();
 });
 
 it('inspect reports the document policy under reduced motion, and no policy otherwise', () => {
@@ -217,6 +243,10 @@ describe('the attachments of the engine under the root', () => {
         element: expect.stringContaining('div'),
         bound: true,
         triggers: ['hover', 'press'],
+        bindings: [
+          expect.objectContaining({ trigger: 'hover', motion: 'scope-lift' }),
+          expect.objectContaining({ trigger: 'press', motion: 'scope-dip' }),
+        ],
         claims: [
           { channel: 'scaleX', level: 5, source: 'hover', top: true },
           { channel: 'scaleY', level: 5, source: 'hover', top: true },

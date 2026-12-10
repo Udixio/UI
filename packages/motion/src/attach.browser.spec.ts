@@ -195,13 +195,14 @@ defineTrigger('attach-shape', {
 defineMotion('attach-lift', { keyframes: { scale: 1.1 } });
 defineMotion('attach-pulse', { keyframes: [{ opacity: 0.2 }, { opacity: 1 }] });
 defineMotion('attach-slide', { keyframes: [{ scale: 1 }, { scale: 2 }] });
-defineMotion('attach-reflow', { verb: 'layout' });
-defineMotion('attach-draw', { verb: 'emphasize', keyframes: [{ draw: 1 }] });
+defineMotion('attach-draw', { keyframes: [{ draw: 1 }] });
 defineMotion('attach-lift-more', { keyframes: { scale: 1.2 } });
 defineMotion('attach-mixed', {
-  verb: 'emphasize',
   keyframes: [{ opacity: 0.5, draw: 1 }],
 });
+
+/** A motion with nothing to play: an inline spec with no keyframe, which is unread and never thrown. */
+const NOTHING = { keyframes: [] } as never;
 
 let root: HTMLElement;
 const made: Attachment[] = [];
@@ -617,14 +618,14 @@ describe('attach: defined triggers', () => {
     attached(
       attach(
         el,
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: true },
       ),
     );
     attached(
       attach(
         el,
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: true },
       ),
     );
@@ -632,7 +633,7 @@ describe('attach: defined triggers', () => {
     expect(getBinding(el, 'attach-ping')).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0]?.[0])).toContain(
-      '"attach-reflow" gives attach-ping nothing to play',
+      'a motion spec gives attach-ping nothing to play',
     );
 
     const drawn = element();
@@ -1145,7 +1146,7 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         element(),
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: false },
       ),
     );
@@ -1153,14 +1154,14 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         element(),
-        { triggers: { 'attach-ping': 'attach-reflow' } },
+        { triggers: { 'attach-ping': NOTHING } },
         { development: true },
       ),
     );
     expect(
       warn.mock.calls.some((call) =>
         String(call[0]).includes(
-          '"attach-reflow" gives attach-ping nothing to play',
+          'a motion spec gives attach-ping nothing to play',
         ),
       ),
     ).toBe(true);
@@ -1270,7 +1271,7 @@ describe('attach: update, names and the reserved words', () => {
     attached(
       attach(
         layout,
-        { presence: 'attach-reflow', present: false },
+        { presence: NOTHING, present: false },
         { development: true },
       ),
     );
@@ -1421,22 +1422,22 @@ describe('attach: the names of an attachment', () => {
   });
 });
 
-describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
-  // The sentence of spec §3.7, as the report carries it.
-  const sentence =
-    'a disappear motion is the old writing; define its keyframes without a verb and give them to presence as { exit }.';
+describe('attach: a disappear motion, which carries verb, is refused (spec §3.7)', () => {
+  // The report of a refused field names its path, which the reason of the unread motion carries.
+  const sentence = '/spec/verb';
   const reportsOf = (spy: { mock: { calls: unknown[][] } }) =>
     spy.mock.calls.filter(([message]) => String(message).includes(sentence));
 
-  defineMotion('attach-gone', {
+  // A disappear motion of the old model, given inline: a motion spec does not take verb.
+  const gone = {
     verb: 'disappear',
     keyframes: [{ opacity: 1 }, { opacity: 0 }],
-  });
+  } as never;
 
   it('a disappear motion given to presence leaves the element at rest, and is reported once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
-    attached(attach(el, { presence: 'attach-gone' }, { development: true }));
+    attached(attach(el, { presence: gone }, { development: true }));
     await nextFrame();
     await nextFrame();
     expect(getBinding(el, 'presence')).toBeUndefined();
@@ -1448,14 +1449,40 @@ describe('attach: a disappear motion stays out of sight (spec §3.7)', () => {
   it('the exit of a presence refuses it too: nothing is bound, the element stays at rest, and it is reported once', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();
-    attached(
-      attach(el, { presence: { exit: 'attach-gone' } }, { development: true }),
-    );
+    attached(attach(el, { presence: { exit: gone } }, { development: true }));
     await nextFrame();
     await nextFrame();
     expect(getBinding(el, 'presence')).toBeUndefined();
     expect(el.getAnimations()).toHaveLength(0);
     expect(getComputedStyle(el).opacity).toBe('1');
+    expect(reportsOf(warn)).toHaveLength(1);
+  });
+
+  it('an inline motion that carries verb binds nothing and throws nothing, in development and in production: development reports it once, and a hover on the same element binds', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const el = element();
+    const appear = {
+      verb: 'appear',
+      keyframes: [{ opacity: 0 }, { opacity: 1 }],
+    } as never;
+    expect(() =>
+      attached(
+        attach(
+          el,
+          { presence: appear, hover: 'attach-lift' },
+          { development: true },
+        ),
+      ),
+    ).not.toThrow();
+    expect(getBinding(el, 'presence')).toBeUndefined();
+    expect(await until(() => getBinding(el, 'hover') !== undefined)).toBe(true);
+    expect(reportsOf(warn)).toHaveLength(1);
+
+    const quiet = element();
+    expect(() =>
+      attached(attach(quiet, { presence: appear }, { development: false })),
+    ).not.toThrow();
+    expect(getBinding(quiet, 'presence')).toBeUndefined();
     expect(reportsOf(warn)).toHaveLength(1);
   });
 });
