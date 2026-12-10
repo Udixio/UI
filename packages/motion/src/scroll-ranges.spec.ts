@@ -73,6 +73,12 @@ describe('parseViewRange', () => {
     ]);
   });
 
+  it('names the pair form when a pair is written as one string', () => {
+    expect(() =>
+      parseViewRange('entry 0%, cover 50%' as ViewRangeName),
+    ).toThrow("['entry 0%', 'cover 50%']");
+  });
+
   it('refuses cross, enter and scroll, bare or in an offset, and an offset without its percentage', () => {
     expect(() => parseViewRange('cross' as ViewRangeName)).toThrow(TypeError);
     expect(() => parseViewRange('enter' as ViewRangeName)).toThrow(TypeError);
@@ -100,6 +106,12 @@ describe('parseScrollRange', () => {
       { percent: 10 },
       { px: 400 },
     ]);
+  });
+
+  it('names the pair form when a pair is written as one string', () => {
+    expect(() => parseScrollRange('0%, 400px' as 'scroll')).toThrow(
+      "['0%', '400px']",
+    );
   });
 
   it('refuses a view name, bare or in an offset', () => {
