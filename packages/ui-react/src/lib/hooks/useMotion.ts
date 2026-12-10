@@ -9,10 +9,12 @@ import {
 } from 'react';
 import {
   attach,
+  deferredHandle,
+  isMotionSource,
+  setPresentByHidden,
   type Attached,
   type Attachment,
   type Binding,
-  deferredHandle,
   type Live,
   type ManualPlayOptions,
   type MotionElement,
@@ -21,7 +23,6 @@ import {
   type MotionSource,
   type MotionStartEvent,
   type PresenceTaker,
-  setPresentByHidden,
   type Target,
   type TriggerReplay,
   type Triggers,
@@ -92,19 +93,13 @@ const isTriggerReplay = (
 
 const subscribe = () => () => {};
 
-/** The options form of a presence: an object with its own keys, not a motion (a spec, or a definition, has none of them). */
+/** The options form of a presence: an object that the core does not read as a motion (`isMotionSource`). */
 type PresenceObject = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
 
 const isPresenceObject = (
   presence: NonNullable<Triggers['presence']>,
 ): presence is PresenceObject =>
-  typeof presence === 'object' &&
-  !(
-    'keyframes' in presence ||
-    'verb' in presence ||
-    'spec' in presence ||
-    'name' in presence
-  );
+  typeof presence === 'object' && !isMotionSource(presence);
 
 /**
  * The value of `state` as the app states read it: a name, a list of names, or null. Any other value names none.

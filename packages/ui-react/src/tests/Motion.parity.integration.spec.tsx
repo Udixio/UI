@@ -1333,3 +1333,29 @@ describe('hydrated content under StrictMode plays no entry', () => {
     }
   });
 });
+
+/** The reports of the core that name a path: the spies of console that `beforeEach` sets, on warnings and errors. */
+const reportsContaining = (path: string): unknown[][] =>
+  [console.warn, console.error]
+    .flatMap((spy) => vi.mocked(spy).mock.calls)
+    .filter((args) => String(args[0]).includes(path));
+
+describe('a presence that the core reads as a motion, not as options (spec §3.2)', () => {
+  it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing binds, nothing throws, one report with /spec/repeat', async () => {
+    // `repeat` is a field that a spec does not take: the presence reads as a motion, which the core refuses once, in development.
+    const refused = { repeat: 2 } as unknown as MotionProps<'div'>['presence'];
+    const { container, unmount } = render(
+      <Motion as="div" data-testid="el" presence={refused} />,
+    );
+    try {
+      await act(async () => {});
+      const element = byTestId(container, 'el');
+
+      // Nothing plays: the presence binds with no motion, and the core reports the refusal once.
+      expect(getBinding(element, 'presence')?.handle ?? null).toBeNull();
+      expect(reportsContaining('/spec/repeat')).toHaveLength(1);
+    } finally {
+      unmount();
+    }
+  });
+});

@@ -1,6 +1,12 @@
 // The description that `motion(what, live)` gives the core: the triggers of the first argument, with the values that its getter reads
 // merged under the trigger each belongs to. The core compares a description by content, so a new object of equal content changes nothing.
-import type { Attached, MotionSource, Target, Triggers } from '@udixio/motion';
+import {
+  isMotionSource,
+  type Attached,
+  type MotionSource,
+  type Target,
+  type Triggers,
+} from '@udixio/motion';
 import type { MotionLive } from './motion.types';
 
 /** The keys of the triggers: a description with one of them set attaches the element, and one with none attaches nothing. */
@@ -19,10 +25,6 @@ const TRIGGER_KEYS = [
   'triggers',
 ] as const;
 
-/** Whether a value is a motion (a spec or a definition) rather than the options of a trigger. */
-const isMotionObject = (value: object): boolean =>
-  'keyframes' in value || 'verb' in value || 'spec' in value;
-
 /** The object form of a presence: its `enter` and `exit`, with the presence options. */
 type PresenceObject = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
 
@@ -32,7 +34,7 @@ type ChangeObject = Exclude<NonNullable<Triggers['change']>, MotionSource>;
 const isPresenceObject = (
   presence: NonNullable<Triggers['presence']>,
 ): presence is PresenceObject =>
-  typeof presence === 'object' && !isMotionObject(presence);
+  typeof presence === 'object' && !isMotionSource(presence);
 
 const isChangeObject = (
   change: NonNullable<Triggers['change']>,

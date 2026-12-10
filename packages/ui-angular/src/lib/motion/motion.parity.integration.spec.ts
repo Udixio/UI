@@ -1759,3 +1759,28 @@ describe('Motion has no source, settled, paused or top restoreFocus input', () =
     fixture.destroy();
   });
 });
+
+describe('a presence that the core reads as a motion, not as options (spec §3.2)', () => {
+  it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing binds, nothing throws, one report with /spec/repeat', async () => {
+    // `repeat` is a field that a spec does not take: the presence reads as a motion, which the core refuses once, in development.
+    const fixture = TestBed.createComponent(TriggersHost);
+    fixture.componentInstance.presence.set({ repeat: 2 });
+    renderNow(fixture);
+    const element = elementOf(fixture);
+    await settle();
+
+    // Nothing plays: the presence binds with no motion, and the core reports the refusal once.
+    expect(getBinding(element, 'presence')?.handle ?? null).toBeNull();
+    // The refusal is the report of this test: the afterEach of the file fails on any other.
+    const refusals = reports.filter((report) =>
+      report.includes('/spec/repeat'),
+    );
+    expect(refusals).toHaveLength(1);
+    reports.splice(
+      0,
+      reports.length,
+      ...reports.filter((report) => !refusals.includes(report)),
+    );
+    fixture.destroy();
+  });
+});

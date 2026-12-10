@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 import {
   attach,
+  isMotionSource,
   setPresentByHidden,
   type Attached,
   type Attachment,
@@ -65,13 +66,7 @@ type PresenceForm = Exclude<NonNullable<Triggers['presence']>, MotionSource>;
 const isPresenceForm = (
   presence: NonNullable<Triggers['presence']>,
 ): presence is PresenceForm =>
-  typeof presence === 'object' &&
-  !(
-    'keyframes' in presence ||
-    'verb' in presence ||
-    'spec' in presence ||
-    'name' in presence
-  );
+  typeof presence === 'object' && !isMotionSource(presence);
 
 /**
  * Whether the element gives a box to its presence, read from the markup alone (a server render reads no style and no reservation):
