@@ -34,12 +34,7 @@ export function bindChange(first: TriggerRuntime): TriggerBinding {
    * nothing (spec §4.6).
    */
   function play(): MotionHandle {
-    const reading = playedMotion(
-      current.element,
-      current.name,
-      current.motion,
-      current.development,
-    );
+    const reading = playedMotion(current, current.name, current.motion);
     if (reading === undefined || reading === 'none') return cancelledHandle();
     const event: EventPlay = {
       from: current.option('interrupt') === 'carry' ? 'current' : 'first',

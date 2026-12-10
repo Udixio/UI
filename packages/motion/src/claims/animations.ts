@@ -9,7 +9,6 @@ import {
 import type { SettledVelocities } from './types.js';
 import type { ClaimRecord, Visible, RegistryState } from './state.js';
 import { channelsOfProperty } from './stacks.js';
-import { unlistOn } from './reports.js';
 
 /** Whether a transition of a claim's own start is over: it counts out, and `reached` records that it played to its end. */
 export function startDone(
@@ -35,7 +34,6 @@ export function settleClaim(claim: ClaimRecord): void {
 /** Cancels a visible and stops listing it: the visible that replaces it shows the property from now on. */
 export function cancelVisible(state: RegistryState, visible: Visible): void {
   visible.cancel();
-  unlistOn(state.element, visible.listed);
 }
 
 /** Whether the transition of a visible has played to its end, as its animations say. */
@@ -164,13 +162,12 @@ function isRunning(animation: Animation): boolean {
   return animation.playState === 'running' || animation.playState === 'paused';
 }
 
-/** Cancels the animations of a driver and forgets their listings: a driver that has stopped has no animation. */
+/** Cancels the animations of a driver: a driver that has stopped has no animation. */
 export function stopRunOn(state: RegistryState, claim: ClaimRecord): void {
   const run = claim.run;
   if (run === undefined) return;
   claim.run = undefined;
   for (const animation of run.animations) animation.cancel();
-  for (const listed of run.listed) unlistOn(state.element, listed);
 }
 
 /**

@@ -9,7 +9,6 @@ import {
   type StyleKeyframe,
 } from '../keyframes.js';
 import { canAnimate, playPlan } from '../player.js';
-import type { RunningStyle } from '../slots.js';
 import { planTiming, type Repeat, type TimingPlan } from '../timing-plan.js';
 import type { ClaimSource, DrivenClaim } from './types.js';
 import {
@@ -22,7 +21,7 @@ import {
 } from './state.js';
 import { channelSetOf, topOn } from './stacks.js';
 import { holdKeyframeOn, baseAt, driverBase, shapeOf } from './frames.js';
-import { listOn, unlistOn, reportOutside } from './reports.js';
+import { reportOutside } from './reports.js';
 import { changeAtOnce } from './at-once.js';
 import { startDone, settleClaim } from './animations.js';
 import { heldVisible, releaseOn } from './lifecycle.js';
@@ -48,10 +47,9 @@ function startRunOn(
   frames: MotionFrames,
   timeline: AnimationTimeline | null,
   range: readonly [start: string, end: string] | undefined,
-  listed: readonly RunningStyle[],
 ): DriverRun {
   const { element } = state;
-  if (!canAnimate(element)) return { animations: [], listed, timeline, range };
+  if (!canAnimate(element)) return { animations: [], timeline, range };
   const channels = channelSetOf(claim);
   const base = driverBase(state, claim);
   const shape = shapeOf(state, claim);
@@ -66,11 +64,10 @@ function startRunOn(
     );
     if (played.animations.length === 0) {
       played.handle.cancel();
-      return { animations: [], listed, timeline: null, range: undefined };
+      return { animations: [], timeline: null, range: undefined };
     }
     run = {
       animations: played.animations,
-      listed,
       timeline: null,
       range: undefined,
     };
@@ -81,7 +78,7 @@ function startRunOn(
       state.split,
     );
     if (!keyframes.some(writesProperty))
-      return { animations: [], listed, timeline, range };
+      return { animations: [], timeline, range };
     const animation = element.animate(keyframes, {
       easing: 'linear',
       fill: 'both',
@@ -91,7 +88,7 @@ function startRunOn(
     // A timeline animation is pending until a frame, and shows nothing before it. Once its timeline is active, it is bound to it at
     // once, at 0 %, so that it shows the progress of the timeline in the task that made it; before that, the engine binds it.
     if (timeline.currentTime !== null) animation.startTime = CSS.percent(0);
-    run = { animations: [animation], listed, timeline, range };
+    run = { animations: [animation], timeline, range };
   } else {
     const played = playPlan(element, frames, channels, claim.plan, {
       base,
@@ -101,12 +98,11 @@ function startRunOn(
     });
     if (played.animations.length === 0) {
       played.handle.cancel();
-      return { animations: [], listed, timeline, range };
+      return { animations: [], timeline, range };
     }
     for (const animation of played.animations) animation.pause();
     run = {
       animations: played.animations,
-      listed,
       seekMs: played.handle.duration,
       timeline,
       range,
@@ -167,7 +163,6 @@ export function renewRunOn(
     claim.frames,
     previous.timeline,
     previous.range,
-    previous.listed,
   );
   if (run.seekMs !== undefined || claim.period !== undefined)
     carryPhaseOn(previous.animations, run.animations);
@@ -243,7 +238,6 @@ function liftAboveDriver(
     if (owner.atEnd !== undefined && visible.transition !== undefined) continue;
     state.visible.delete(property);
     visible.cancel();
-    unlistOn(state.element, visible.listed);
     if (startDone(owner, visible, true)) settleClaim(owner);
     lifted.push({ owner, property });
   }
@@ -284,10 +278,7 @@ function driveClaimOn(
   claim.runs = true;
   if (period !== undefined) claim.period = period;
   state.claims.push(claim);
-  const listed = [...claim.properties.keys()]
-    .map((property) => listOn(state.element, property, claim.source.name))
-    .filter((entry): entry is RunningStyle => entry !== undefined);
-  claim.run = startRunOn(state, claim, read, timeline, range, listed);
+  claim.run = startRunOn(state, claim, read, timeline, range);
   for (const property of claim.properties.keys())
     holdAgainAbove(state, property, claim);
   for (const { owner, property } of lifted)

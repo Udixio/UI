@@ -154,7 +154,8 @@ export {
 export { readMotion } from './read-motion.js';
 export { setStateTween, stateTween } from './player.js';
 export { hasNoBox, motionBox, MOTION_BOX } from './box.js';
-export { reserveMotion } from './slots.js';
+export { reserveMotion } from './reservations.js';
+export type { MotionReservation, ReservedParts } from './reservations.js';
 export type { MotionBoxDeclaration } from './box.js';
 export type { ValueBinding } from './value-binding.js';
 export { watchView, viewedBox } from './viewport.js';

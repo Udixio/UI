@@ -15,9 +15,9 @@ import { playManualOnTarget, releaseCut } from './target.js';
 import { isMotionDevelopment } from './development.js';
 import { boxFor, elementLabel, hasNoBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
-import { bindings } from './kind-bindings.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
 import { reportNoBox, reportReserved } from './ignored-report.js';
+import { asksOf, refusalOf } from './reservation-check.js';
 import { reportTriggerFailure } from './trigger-failure.js';
 import {
   containCall,
@@ -50,7 +50,12 @@ import type {
 } from './attach.js';
 import { bindDefined } from './binders/defined.js';
 import { addWaiting, isWaiting, stopWaiting } from './attachment-waiting.js';
-import { listView, unlistView, type AttachedView } from './attached-views.js';
+import {
+  listView,
+  unlistView,
+  watchReservations,
+  type AttachedView,
+} from './attached-views.js';
 import { syncAppStates, type AppStatesBinding } from './binders/app-states.js';
 import { reportUnread, reportOnce, onReducedChange } from './binders/shared.js';
 
@@ -107,6 +112,7 @@ interface Sources {
 export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   const { element, owner } = record;
   const development = record.options.development ?? isMotionDevelopment();
+  watchReservations();
   let box = boxFor(element, record.options.boxless, development);
   // A box marked none has no box to give (its surface is elsewhere): nothing attaches to it, and development says so once.
   if (box.getAttribute('data-motion-box') === 'none') {
@@ -249,12 +255,15 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     const read = readSources(slot);
     if (read === 'waiting') return waitFor(slot);
     if (read === 'unread') return;
-    // A kind a component reserves on the box the triggers act on refuses the trigger that animates it, with today's report (spec §3.3).
-    const kind = builtInFactsOf(slot.name)?.kind;
-    const reservedBy =
-      kind === undefined ? undefined : bindings.get(box)?.get(kind)?.owner;
-    if (kind !== undefined && reservedBy !== undefined) {
-      if (development) reportReserved(box, slot.name, reservedBy, kind);
+    // A reservation of the box refuses a trigger whose motion writes a channel it holds, or that takes its presence or layout: the
+    // trigger is not bound, whole, and development says why once (spec §5.3).
+    const refusal = refusalOf(
+      box,
+      asksOf(builtInFactsOf(slot.name)?.reserves, [read.reading, read.exit]),
+      record.options.reservation,
+    );
+    if (refusal !== undefined) {
+      if (development) reportReserved(box, slot.name, labelOf(slot), refusal);
       return;
     }
     const holder = holders.get(element)?.get(slot.name);
@@ -365,6 +374,17 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       return;
     }
     stopWaiting(slot);
+    // A motion changed to one that a reservation of the box refuses is refused whole, as a trigger that binds is: it is detached.
+    const refusal = refusalOf(
+      box,
+      asksOf(builtInFactsOf(slot.name)?.reserves, [read.reading, read.exit]),
+      record.options.reservation,
+    );
+    if (refusal !== undefined) {
+      detachSlot(slot);
+      if (development) reportReserved(box, slot.name, labelOf(slot), refusal);
+      return;
+    }
     slot.reading = read.reading;
     slot.exitReading = read.exit;
     refresh(slot);
@@ -428,6 +448,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       reducedCause: () => reducedCauseOf(element),
       onReducedChange,
       development,
+      reservation: record.options.reservation,
     };
   }
 
@@ -818,7 +839,29 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     play,
     detach,
   };
+  /**
+   * Detaches each bound trigger that a reservation made since it bound refuses, and reports it once. The trigger binds again at the update
+   * that follows the release of the reservation, as a trigger refused at its bind does (spec §5.3).
+   */
+  function recheckReserved(): void {
+    if (detached || !live) return;
+    for (const slot of [...slots.values()]) {
+      if (slot.bound === undefined) continue;
+      const refusal = refusalOf(
+        box,
+        asksOf(builtInFactsOf(slot.name)?.reserves, [
+          slot.reading,
+          slot.exitReading,
+        ]),
+        record.options.reservation,
+      );
+      if (refusal === undefined) continue;
+      detachSlot(slot);
+      if (development) reportReserved(box, slot.name, labelOf(slot), refusal);
+    }
+  }
   const view: AttachedView = {
+    recheck: recheckReserved,
     get triggers() {
       return [...slots.values()]
         .filter((slot) => !slot.failed)
@@ -856,6 +899,12 @@ function inertAttachment(): BoundAttachment {
     play: () => cancelledHandle(),
     detach() {},
   };
+}
+
+/** The name a slot's motion is given in a report: its name, or `a motion spec` for a spec written in the call; a trigger with no motion (a layout) is named by its own name. */
+function labelOf(slot: Slot): string {
+  if (slot.motion === undefined) return slot.name;
+  return nameOf(slot.motion) ?? 'a motion spec';
 }
 
 /** The options of a slot: the object a trigger reads, updated in place, so that a function option is read as it is now. */

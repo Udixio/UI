@@ -86,12 +86,7 @@ export function bindInView(first: TriggerRuntime): TriggerBinding {
    * @returns The motion, `'none'`, or undefined when the trigger has no motion.
    */
   function playedNow(): MotionReading | 'none' | undefined {
-    return playedMotion(
-      current.element,
-      first.name,
-      current.motion,
-      current.development,
-    );
+    return playedMotion(current, first.name, current.motion);
   }
 
   /**

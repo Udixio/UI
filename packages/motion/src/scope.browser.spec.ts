@@ -28,7 +28,7 @@ import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
 import { defineSequence, sequence } from './sequence.js';
-import { reserveMotion } from './slots.js';
+import { reserveMotion } from './reservations.js';
 
 defineMotion('scope-fade', {
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
@@ -155,7 +155,7 @@ it('inspect gives one row of each list, with exactly the fields the row names', 
   gesture(target, 'scope-card');
   const stage = element(section, 'scope-stage');
   sequence(stage, 'scope-steps', { settled: true });
-  const release = reserveMotion(target, 'presence', 'scope-owner');
+  const hold = reserveMotion(target, { presence: true }, 'scope-owner');
   const report = inspect(section);
   expect(report.values).toEqual([
     { element: expect.stringContaining('#scope-row'), name: 'scope-count' },
@@ -169,11 +169,13 @@ it('inspect gives one row of each list, with exactly the fields the row names', 
   expect(report.reservations).toEqual([
     {
       element: expect.stringContaining('#scope-row'),
-      reserved: 'presence',
       owner: 'scope-owner',
+      channels: [],
+      presence: true,
+      layout: false,
     },
   ]);
-  release();
+  hold.release();
 });
 
 it('inspect gives no row a kind or a verb', () => {

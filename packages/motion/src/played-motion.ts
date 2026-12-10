@@ -3,10 +3,11 @@
 // binders call `playedMotion` where they take the motion they play, hold or drive; no other code reads these variables.
 import { expectAxes } from './claims.js';
 import { timesAxesApart } from './axis-split-request.js';
-import type { MotionElement } from './contract.js';
+import type { TriggerRuntime } from './attach.js';
 import type { MotionReading } from './define-motion.js';
-import { reportIgnored } from './ignored-report.js';
+import { reportIgnored, reportReserved } from './ignored-report.js';
 import { channelsOf } from './keyframes.js';
+import { asksOf, refusalOf } from './reservation-check.js';
 import { readNamedMotion } from './read-motion.js';
 
 /** The words of the per-trigger variables of the built-in triggers: the two phases of the presence, then each trigger's name. */
@@ -44,12 +45,12 @@ export function motionVariableOf(word: string): string {
  * @returns The motion to play, `'none'` to play nothing, or undefined when the trigger has no bound motion.
  */
 export function playedMotion(
-  element: MotionElement,
+  runtime: TriggerRuntime,
   word: string,
   bound: MotionReading | undefined,
-  development: boolean,
 ): MotionReading | 'none' | undefined {
   if (bound === undefined) return undefined;
+  const { element, development } = runtime;
   const name = motionVariableOf(word);
   const value = (element.ownerDocument.defaultView ?? window)
     .getComputedStyle(element)
@@ -66,6 +67,16 @@ export function playedMotion(
         `${name} "${value}" names no motion that plays: the motion of the trigger is played instead.`,
         value,
       );
+    return bound;
+  }
+  // A motion that a reservation of the box refuses is not played: the bound motion plays (spec §5.3).
+  const refusal = refusalOf(
+    runtime.box,
+    asksOf(undefined, [read]),
+    runtime.reservation,
+  );
+  if (refusal !== undefined) {
+    if (development) reportReserved(runtime.box, word, value, refusal);
     return bound;
   }
   expectAxes(element, channelsOf(read.frames), timesAxesApart(read.timingBy));

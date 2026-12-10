@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
-import { reserveMotion } from '../slots.js';
+import { reserveMotion } from '../reservations.js';
 
 // Each motion ends at rest, so that `release` leaves nothing behind. The slow one is paused and sought (x is 0.2 * t up to 500ms, then
 // 100 - 0.2 * (t - 500)); the quick one is awaited to its end.
@@ -212,11 +212,11 @@ describe('under reduced motion', () => {
   });
 });
 
-describe('the kind emphasis, which change takes', () => {
-  it('is refused on an element whose emphasis a component reserves, and reported', () => {
+describe('the channels that change writes', () => {
+  it('is refused on an element whose translate a component reserves, and reported', () => {
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();
-    reserveMotion(el, 'emphasis', 'Snackbar');
+    reserveMotion(el, { channels: ['translate'] }, 'Snackbar');
     const attachment = attached(
       attach(el, { change: { motion: 'change-slide', watch: 0 } }),
     );

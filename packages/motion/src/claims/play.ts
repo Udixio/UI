@@ -10,7 +10,6 @@ import type { ClaimSource, ClaimListeners, PlayedClaim } from './types.js';
 import { type AtEnd, type RegistryState, recordOf } from './state.js';
 import { stackOn, topOn } from './stacks.js';
 import { replaceVisible, endEvent } from './lifecycle.js';
-import { checkCoveredOn } from './reports.js';
 import { startOn, handleOf } from './start.js';
 import { expectClaim, reconsiderSplits, splitForClaim } from './split-port.js';
 
@@ -49,10 +48,7 @@ export function playOn(
   state.claims.push(claim);
   let top = false;
   for (const property of [...claim.properties.keys()]) {
-    if (topOn(state, property) !== claim) {
-      checkCoveredOn(state.element, property, claim);
-      continue;
-    }
+    if (topOn(state, property) !== claim) continue;
     top = true;
     const shown =
       state.visible.has(property) ||

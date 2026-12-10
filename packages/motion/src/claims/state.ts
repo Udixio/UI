@@ -13,7 +13,6 @@ import {
   type MotionFrames,
 } from '../keyframes.js';
 import type { PlayedAnimations } from '../player.js';
-import type { RunningStyle } from '../slots.js';
 import type { TimingPlan } from '../timing-plan.js';
 import type {
   ClaimSource,
@@ -81,7 +80,6 @@ export type Stop = 'release' | 'end' | 'cancel';
 /** A driver's animations, the listings of its properties, and its length when it is sought by its progress. */
 export interface DriverRun {
   readonly animations: readonly Animation[];
-  readonly listed: readonly RunningStyle[];
   /** The length a paused driver is sought on, in ms; none on a timeline, which drives it. */
   readonly seekMs?: number;
   /** The timeline the animations play on, or null for a driver that is sought. */
@@ -146,8 +144,6 @@ export interface Visible {
   start: boolean;
   /** The transition, while it plays; none for a hold. */
   readonly transition: PlayedAnimations | undefined;
-  /** Its development listing, if any. */
-  readonly listed: RunningStyle | undefined;
   /** Removes what shows the value. */
   readonly cancel: () => void;
 }

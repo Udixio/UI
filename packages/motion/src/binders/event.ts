@@ -22,12 +22,7 @@ export function bindEvent(
   const stop = trigger.watch(
     first.element,
     () => {
-      const reading = playedMotion(
-        current.element,
-        name,
-        current.motion,
-        current.development,
-      );
+      const reading = playedMotion(current, name, current.motion);
       if (reading === undefined || reading === 'none') return;
       handle = playEventOnce(
         current,

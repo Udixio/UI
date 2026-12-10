@@ -1,19 +1,17 @@
-import type { TriggerKind } from './built-in-triggers.js';
-// The development reports of a motion that an element leaves out. Shared by the old bindings (slots.ts) and the attachments of the engine
-// (attachment.ts), so that both report it the same way: once per element and reason, on console.error.
+// The development reports of a motion that an element leaves out. Shared by the attachments of the engine (attachment.ts) and by the
+// manual reading of a motion a CSS variable names (played-motion.ts), so that both report it the same way: once per element and reason,
+// on console.error.
+import type { Refusal } from './reservations.js';
 
 /**
  * Why a motion is left out: a development report is made once per element and reason, whatever the message says.
  * - `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.
- * - `reserved-kind`: a kind a component reserves on the element for its own animations.
+ * - `reserved`: a reservation of the element refuses the motion (`reserveMotion`, spec §5.3).
  * - `no-box`: an element with no box to give (`data-motion-box="none"`).
  * - `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.
  */
 export type IgnoredReason =
-  | 'second-name-of-kind'
-  | 'reserved-kind'
-  | 'no-box'
-  | 'variable-names-no-motion';
+  'second-name-of-kind' | 'reserved' | 'no-box' | 'variable-names-no-motion';
 
 /** The reports made on each element: a reason is reported once on an element, whatever reports it later, and a reason with a detail once per detail. */
 const reported = new WeakMap<Element, Set<string>>();
@@ -60,27 +58,29 @@ export function reportNoBox(
   );
 }
 
-/** A kind with its article, as a message says it: "a presence", "an emphasis". */
-const withArticle = (kind: TriggerKind): string =>
-  `${kind.startsWith('e') ? 'an' : 'a'} ${kind}`;
-
 /**
- * Reports in development, once per element and reason, a motion left out because a component holds its kind there (`reserveMotion`, or an
- * attachment that meets the reservation).
- * @param target - The element the motion is left out on.
- * @param ignored - The name of the motion left out.
- * @param owner - The component that holds the kind, as development names it.
- * @param kind - The kind it holds.
+ * Reports in development, once per element and trigger, a motion that a reservation of its element refuses (spec §5.3): the owner, and
+ * what it holds (`animates scale`, the presence, the layout).
+ * @param target - The element the motion is left out on: the box the trigger acts on.
+ * @param trigger - The trigger that would play it, which keys the report.
+ * @param ignored - The name of the motion left out, as the message names it.
+ * @param refusal - The reservation that refuses it.
  */
 export function reportReserved(
   target: Element,
+  trigger: string,
   ignored: string,
-  owner: string,
-  kind: TriggerKind,
+  refusal: Refusal,
 ): void {
+  const { owner, what } = refusal;
+  const holds =
+    what === 'presence' || what === 'layout'
+      ? `already holds the ${what} of this element`
+      : `animates ${what} on this element`;
   reportIgnored(
     target,
-    'reserved-kind',
-    `"${ignored}" ignored: ${owner} already holds ${withArticle(kind)} on this element, for its own animation: an element carries one motion of each kind.`,
+    'reserved',
+    `"${ignored}" ignored: ${owner} ${holds}`,
+    trigger,
   );
 }
