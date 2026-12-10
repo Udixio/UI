@@ -35,7 +35,7 @@ export function asksOf(
  * The first reservation of the box that refuses one of the asks, and the word it refuses it for.
  * @param box - The element the trigger acts on.
  * @param asks - What the trigger asks, in the order they are checked.
- * @param own - The reservation the attachment was made with, if it was made with one: it never refuses its holder.
+ * @param own - The reservation the attachment was made with, if it was made with one: the reservations of its owner never refuse it, and another owner's do.
  * @returns The refusal, or undefined when every ask is free on the box.
  */
 export function refusalOf(
