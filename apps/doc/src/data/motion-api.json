@@ -463,9 +463,6 @@
         "MotionInspection",
         "MotionInspectionAttachment",
         "MotionInspectionBinding",
-        "MotionInspectionNamed",
-        "MotionInspectionReservation",
-        "MotionInspectionSequence",
         "revert"
       ]
     },
@@ -1195,10 +1192,7 @@
             "api-revert",
             "api-MotionInspection",
             "api-MotionInspectionBinding",
-            "api-MotionInspectionAttachment",
-            "api-MotionInspectionNamed",
-            "api-MotionInspectionReservation",
-            "api-MotionInspectionSequence"
+            "api-MotionInspectionAttachment"
           ]
         },
         {
@@ -7683,7 +7677,7 @@
         },
         {
           "name": "values",
-          "type": "readonly MotionInspectionNamed[]",
+          "type": "readonly { element: string; name: string }[]",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -7691,7 +7685,7 @@
         },
         {
           "name": "gestures",
-          "type": "readonly MotionInspectionNamed[]",
+          "type": "readonly { element: string; name: string }[]",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -7699,7 +7693,7 @@
         },
         {
           "name": "sequences",
-          "type": "readonly MotionInspectionSequence[]",
+          "type": "readonly { element: string; state: 'playing' | 'idle' }[]",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -7707,7 +7701,7 @@
         },
         {
           "name": "reservations",
-          "type": "readonly MotionInspectionReservation[]",
+          "type": "readonly { element: string; reserved: ReservedKind; owner: string }[]",
           "optional": false,
           "readonly": true,
           "default": null,
@@ -7837,141 +7831,6 @@
         }
       ],
       "description": "The binding of one trigger of an attachment: its contract, whether it is active, and the motion it plays.",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": "/motion/inspect",
-      "tier": "advanced"
-    },
-    "api-MotionInspectionNamed": {
-      "id": "api-MotionInspectionNamed",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/scope"
-      ],
-      "name": "MotionInspectionNamed",
-      "source": "packages/motion/src/scope-entry.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface MotionInspectionNamed"
-      ],
-      "members": [
-        {
-          "name": "element",
-          "type": "string",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The element, as a short CSS path."
-        },
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The name it is bound from."
-        },
-        {
-          "name": "state",
-          "type": "'bound'",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Always `bound`: a value or a gesture is listed while it is bound."
-        }
-      ],
-      "description": "A value or a gesture bound on an element, by its name.",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": "/motion/inspect",
-      "tier": "advanced"
-    },
-    "api-MotionInspectionReservation": {
-      "id": "api-MotionInspectionReservation",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/scope"
-      ],
-      "name": "MotionInspectionReservation",
-      "source": "packages/motion/src/scope-entry.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface MotionInspectionReservation"
-      ],
-      "members": [
-        {
-          "name": "element",
-          "type": "string",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The element, as a short CSS path."
-        },
-        {
-          "name": "reserved",
-          "type": "ReservedKind",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The kind that is held: `presence`, `layout` or `emphasis`."
-        },
-        {
-          "name": "owner",
-          "type": "string",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The component that holds it, as development names it."
-        }
-      ],
-      "description": "A kind a component reserves on an element (`reserveMotion`), with the component that holds it.",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": "/motion/inspect",
-      "tier": "advanced"
-    },
-    "api-MotionInspectionSequence": {
-      "id": "api-MotionInspectionSequence",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/scope"
-      ],
-      "name": "MotionInspectionSequence",
-      "source": "packages/motion/src/scope-entry.ts",
-      "kind": "interface",
-      "signatures": [
-        "interface MotionInspectionSequence"
-      ],
-      "members": [
-        {
-          "name": "element",
-          "type": "string",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "The element, as a short CSS path."
-        },
-        {
-          "name": "name",
-          "type": "null",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Always null: a sequence has no name."
-        },
-        {
-          "name": "state",
-          "type": "'playing' | 'idle'",
-          "optional": false,
-          "readonly": true,
-          "default": null,
-          "description": "Whether the sequence is playing."
-        }
-      ],
-      "description": "A sequence on an element: whether it is playing.",
       "tags": {},
       "examples": [],
       "group": "tooling",

@@ -14,6 +14,7 @@ import { gesture, getGesture } from './gesture-binding.js';
 import {
   loadAttributes,
   loadGestures,
+  loadSequences,
   loadStates,
   loadValues,
 } from './feature-loader.js';
@@ -26,6 +27,8 @@ import {
 import { getValue, value } from './value-binding.js';
 import { defineValue } from './value.js';
 import { inspect, revert, type MotionInspection } from './scope-entry.js';
+import { defineSequence, sequence } from './sequence.js';
+import { reserveMotion } from './slots.js';
 
 defineMotion('scope-fade', {
   keyframes: [{ opacity: 0 }, { opacity: 1 }],
@@ -40,12 +43,16 @@ defineValue('scope-count', {
   range: [0, 100],
   timing: 'none',
 });
+defineSequence('scope-steps', {
+  steps: { title: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+});
 
 // The attributes a connection reads, and the value and gesture modules, load on the first use of their kind: these tests run with them loaded.
 beforeAll(async () => {
   await loadAttributes();
   await loadValues();
   await loadGestures();
+  await loadSequences();
 });
 
 let page: HTMLElement;
@@ -127,7 +134,6 @@ it('inspect lists the values and the gestures under the root by name and state, 
       expect.objectContaining({
         element: expect.stringContaining('#scope-target'),
         name: 'scope-count',
-        state: 'bound',
       }),
     ]),
   );
@@ -136,12 +142,38 @@ it('inspect lists the values and the gestures under the root by name and state, 
       expect.objectContaining({
         element: expect.stringContaining('#scope-target'),
         name: 'scope-card',
-        state: 'bound',
       }),
     ]),
   );
   expect(report.definitions).toContain('scope-enter');
   expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+});
+
+it('inspect gives one row of each list, with exactly the fields the row names', () => {
+  const target = element(section, 'scope-row');
+  value(target, 'scope-count');
+  gesture(target, 'scope-card');
+  const stage = element(section, 'scope-stage');
+  sequence(stage, 'scope-steps', { settled: true });
+  const release = reserveMotion(target, 'presence', 'scope-owner');
+  const report = inspect(section);
+  expect(report.values).toEqual([
+    { element: expect.stringContaining('#scope-row'), name: 'scope-count' },
+  ]);
+  expect(report.gestures).toEqual([
+    { element: expect.stringContaining('#scope-row'), name: 'scope-card' },
+  ]);
+  expect(report.sequences).toEqual([
+    { element: expect.stringContaining('#scope-stage'), state: 'idle' },
+  ]);
+  expect(report.reservations).toEqual([
+    {
+      element: expect.stringContaining('#scope-row'),
+      reserved: 'presence',
+      owner: 'scope-owner',
+    },
+  ]);
+  release();
 });
 
 it('inspect gives no row a kind or a verb', () => {

@@ -585,9 +585,6 @@ export const GROUPS = [
           MotionInspection: 'inspect',
           MotionInspectionBinding: 'inspect',
           MotionInspectionAttachment: 'inspect',
-          MotionInspectionNamed: 'inspect',
-          MotionInspectionReservation: 'inspect',
-          MotionInspectionSequence: 'inspect',
         },
       },
       {

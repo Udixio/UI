@@ -22,8 +22,8 @@ const section = document.getElementById('gallery')!;
 const report = inspect(section);
 // The policy says whether the page reduces motion, and where that setting comes from.
 console.log(report.policy);
-// Each binding shows its element, what plays there and what is held.
-console.table(report.bindings);`;
+// Each binding: its trigger, its contract, whether it is active, and the motion it plays.
+console.table(report.attachments.flatMap((entry) => entry.bindings));`;
 
 const revertSection = `import { revert } from '@udixio/motion/scope';
 

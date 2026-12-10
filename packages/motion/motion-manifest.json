@@ -1460,9 +1460,6 @@
         "MotionInspection",
         "MotionInspectionAttachment",
         "MotionInspectionBinding",
-        "MotionInspectionNamed",
-        "MotionInspectionReservation",
-        "MotionInspectionSequence",
         "inspect",
         "revert"
       ]

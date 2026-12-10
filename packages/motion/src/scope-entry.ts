@@ -29,13 +29,17 @@ export interface MotionInspection {
   /** Each attachment under the root, the root included: made, bound or not. */
   readonly attachments: readonly MotionInspectionAttachment[];
   /** The values bound under the root, by name. */
-  readonly values: readonly MotionInspectionNamed[];
+  readonly values: readonly { element: string; name: string }[];
   /** The gestures bound under the root, by name. */
-  readonly gestures: readonly MotionInspectionNamed[];
+  readonly gestures: readonly { element: string; name: string }[];
   /** The sequences under the root: playing or idle. */
-  readonly sequences: readonly MotionInspectionSequence[];
+  readonly sequences: readonly { element: string; state: 'playing' | 'idle' }[];
   /** The kinds a component reserves under the root (`reserveMotion`), each with the component that holds it. */
-  readonly reservations: readonly MotionInspectionReservation[];
+  readonly reservations: readonly {
+    element: string;
+    reserved: ReservedKind;
+    owner: string;
+  }[];
   /** The names of the defined motions, in definition order. */
   readonly definitions: readonly string[];
 }
@@ -64,36 +68,6 @@ export interface MotionInspectionBinding {
   readonly active: boolean;
   /** The motion the trigger plays: its name, or `inline` for a spec written in the call; null for a trigger that plays none. */
   readonly motion: string | null;
-}
-
-/** A value or a gesture bound on an element, by its name. */
-export interface MotionInspectionNamed {
-  /** The element, as a short CSS path. */
-  readonly element: string;
-  /** The name it is bound from. */
-  readonly name: string;
-  /** Always `bound`: a value or a gesture is listed while it is bound. */
-  readonly state: 'bound';
-}
-
-/** A sequence on an element: whether it is playing. */
-export interface MotionInspectionSequence {
-  /** The element, as a short CSS path. */
-  readonly element: string;
-  /** Always null: a sequence has no name. */
-  readonly name: null;
-  /** Whether the sequence is playing. */
-  readonly state: 'playing' | 'idle';
-}
-
-/** A kind a component reserves on an element (`reserveMotion`), with the component that holds it. */
-export interface MotionInspectionReservation {
-  /** The element, as a short CSS path. */
-  readonly element: string;
-  /** The kind that is held: `presence`, `layout` or `emphasis`. */
-  readonly reserved: ReservedKind;
-  /** The component that holds it, as development names it. */
-  readonly owner: string;
 }
 
 /** Whether a handle is still within its motion: its time has not reached its end. */
@@ -208,10 +182,10 @@ export function inspect(
   root: Element = document.documentElement,
 ): MotionInspection {
   const attachments: MotionInspectionAttachment[] = [];
-  const values: MotionInspectionNamed[] = [];
-  const gestures: MotionInspectionNamed[] = [];
-  const sequences: MotionInspectionSequence[] = [];
-  const reservations: MotionInspectionReservation[] = [];
+  const values: MotionInspection['values'][number][] = [];
+  const gestures: MotionInspection['gestures'][number][] = [];
+  const sequences: MotionInspection['sequences'][number][] = [];
+  const reservations: MotionInspection['reservations'][number][] = [];
   for (const el of elementsUnder(root)) {
     const element = pathOf(el);
     for (const attachment of attachmentsOf(el))
@@ -223,14 +197,13 @@ export function inspect(
         owner: reservation.owner,
       });
     for (const binding of valuesModule()?.valuesOf(el) ?? [])
-      values.push({ element, name: binding.name, state: 'bound' });
+      values.push({ element, name: binding.name });
     const gesture = gesturesModule()?.getGesture(el);
-    if (gesture) gestures.push({ element, name: gesture.name, state: 'bound' });
+    if (gesture) gestures.push({ element, name: gesture.name });
     const sequence = sequencesModule()?.getSequence(el);
     if (sequence)
       sequences.push({
         element,
-        name: null,
         state: playing(sequence.handle) ? 'playing' : 'idle',
       });
   }
