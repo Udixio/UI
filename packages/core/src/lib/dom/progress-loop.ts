@@ -1,11 +1,19 @@
 /** A keyframe of an indeterminate loop: its offset along the cycle (0 to 1) and the value of each property at it. */
-export type LoopKeyframe<Key extends string> = { offset: number } & Record<Key, number>;
+export type LoopKeyframe<Key extends string> = { offset: number } & Record<
+  Key,
+  number
+>;
 
 /** The easeInOut that the loops have always used: the CSS cubic-bezier(0.42, 0, 0.58, 1). */
 const easeInOut = cubicBezier(0.42, 0, 0.58, 1);
 
 /** The easing of a cubic-bezier curve from (0, 0) to (1, 1), as a function of the progress. */
-function cubicBezier(x1: number, y1: number, x2: number, y2: number): (progress: number) => number {
+function cubicBezier(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): (progress: number) => number {
   const coordinate = (p1: number, p2: number) => (t: number) =>
     3 * (1 - t) * (1 - t) * t * p1 + 3 * (1 - t) * t * t * p2 + t * t * t;
   const x = coordinate(x1, x2);
@@ -36,9 +44,11 @@ export function easedLoopKeyframes<Key extends string>(
 ): LoopKeyframe<Key>[] {
   const keys = Object.keys(values) as Key[];
   for (const key of keys) {
-    if (values[key].length !== offsets.length) throw new RangeError(`The values of ${key} do not match the offsets`);
+    if (values[key].length !== offsets.length)
+      throw new RangeError(`The values of ${key} do not match the offsets`);
   }
-  if (!Number.isInteger(samples) || samples < 1) throw new RangeError('Invalid sample count');
+  if (!Number.isInteger(samples) || samples < 1)
+    throw new RangeError('Invalid sample count');
   const frames: LoopKeyframe<Key>[] = [];
   for (let segment = 0; segment < offsets.length - 1; segment++) {
     const span = offsets[segment + 1] - offsets[segment];

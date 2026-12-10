@@ -83,7 +83,10 @@ export function createLinearIndeterminateController({
       animations.push(
         animateStyle(
           gapTrack,
-          gap.map((frame) => ({ offset: frame.offset, width: `${frame.width}%` })),
+          gap.map((frame) => ({
+            offset: frame.offset,
+            width: `${frame.width}%`,
+          })),
           {
             timing: { duration: cycle, easing: 'linear' },
             iterations: Infinity,
@@ -95,7 +98,10 @@ export function createLinearIndeterminateController({
       animations.push(
         animateStyle(
           trailingBar,
-          trailing.map((frame) => ({ offset: frame.offset, width: `${frame.width}%` })),
+          trailing.map((frame) => ({
+            offset: frame.offset,
+            width: `${frame.width}%`,
+          })),
           {
             timing: { duration: cycle, easing: 'linear' },
             iterations: Infinity,

@@ -36,7 +36,12 @@ export function createIndeterminatePolicyController(options: {
     if (mode === reduced) return;
     let stopError: unknown;
     let stopFailed = false;
-    try { stop(); } catch (error) { stopFailed = true; stopError = error; }
+    try {
+      stop();
+    } catch (error) {
+      stopFailed = true;
+      stopError = error;
+    }
     options.staticFrame();
     mode = reduced ? true : undefined;
     if (stopFailed) throw stopError;
@@ -47,9 +52,22 @@ export function createIndeterminatePolicyController(options: {
       } catch (error) {
         let rollbackError: unknown;
         let rollbackFailed = false;
-        try { stop(); } catch (failure) { rollbackFailed = true; rollbackError = failure; }
-        try { options.staticFrame(); } finally { mode = undefined; }
-        if (rollbackFailed) throw new AggregateError([error, rollbackError], 'Failed to start and stop progress animations');
+        try {
+          stop();
+        } catch (failure) {
+          rollbackFailed = true;
+          rollbackError = failure;
+        }
+        try {
+          options.staticFrame();
+        } finally {
+          mode = undefined;
+        }
+        if (rollbackFailed)
+          throw new AggregateError(
+            [error, rollbackError],
+            'Failed to start and stop progress animations',
+          );
         throw error;
       }
     }
@@ -75,7 +93,10 @@ export function createIndeterminatePolicyController(options: {
         }
       }
     } catch (cleanupError) {
-      throw new AggregateError([error, cleanupError], 'Failed to start progress animations and clean up');
+      throw new AggregateError(
+        [error, cleanupError],
+        'Failed to start progress animations and clean up',
+      );
     }
     throw error;
   }

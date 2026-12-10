@@ -47,8 +47,10 @@ function expectPlay(element: Element, properties: string[]) {
 /** Lets the policy observer run after a change of the document attribute. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-const px = (element: HTMLElement, property: 'width' | 'marginLeft' | 'marginRight') =>
-  parseFloat(getComputedStyle(element)[property]);
+const px = (
+  element: HTMLElement,
+  property: 'width' | 'marginLeft' | 'marginRight',
+) => parseFloat(getComputedStyle(element)[property]);
 
 /** The loops of the leading bar, the gap and the trailing bar, and the properties each one writes. */
 const LEADING = ['marginLeft', 'marginRight', 'width'];
@@ -70,7 +72,13 @@ describe('createLinearIndeterminateController in the browser', () => {
 
   it('runs three 1500 ms linear-eased motions, one per bar, forever', () => {
     const { leading, gap, trailing } = mount();
-    cleanups.push(createLinearIndeterminateController({ leadingBar: leading, gapTrack: gap, trailingBar: trailing }));
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
     expectPlay(leading, LEADING);
     expectPlay(gap, GAP);
     expectPlay(trailing, TRAILING);
@@ -89,29 +97,85 @@ describe('createLinearIndeterminateController in the browser', () => {
     // Reference: the widths rendered by the controller before it moved to animateStyle (Chromium, 2026-11-16), in px of a
     // 300 px track. The leading bar's margins jump at the middle of the cycle, so they are sampled after it.
     const { leading, gap, trailing } = mount();
-    cleanups.push(createLinearIndeterminateController({ leadingBar: leading, gapTrack: gap, trailingBar: trailing }));
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
     const expected = [
-      { time: 0, leading: 0, leftMargin: 0, gap: 0, trailing: 60, trailingLeftMargin: 6 },
-      { time: 375, leading: 0, leftMargin: 0, gap: 60, trailing: 120, trailingLeftMargin: 6 },
-      { time: 750, leading: 0, leftMargin: 6, gap: 120, trailing: 180, trailingLeftMargin: 6 },
-      { time: 1125, leading: 30, leftMargin: 6, gap: 210, trailing: 120, trailingLeftMargin: 6 },
+      {
+        time: 0,
+        leading: 0,
+        leftMargin: 0,
+        gap: 0,
+        trailing: 60,
+        trailingLeftMargin: 6,
+      },
+      {
+        time: 375,
+        leading: 0,
+        leftMargin: 0,
+        gap: 60,
+        trailing: 120,
+        trailingLeftMargin: 6,
+      },
+      {
+        time: 750,
+        leading: 0,
+        leftMargin: 6,
+        gap: 120,
+        trailing: 180,
+        trailingLeftMargin: 6,
+      },
+      {
+        time: 1125,
+        leading: 30,
+        leftMargin: 6,
+        gap: 210,
+        trailing: 120,
+        trailingLeftMargin: 6,
+      },
     ];
     for (const sample of expected) {
       seek([leading, gap, trailing], sample.time);
-      expect(Math.abs(px(leading, 'width') - sample.leading), `leading at ${sample.time} ms`).toBeLessThan(1);
-      expect(Math.abs(px(leading, 'marginLeft') - sample.leftMargin), `leading margin at ${sample.time} ms`).toBeLessThan(1);
-      expect(Math.abs(px(gap, 'width') - sample.gap), `gap at ${sample.time} ms`).toBeLessThan(1);
-      expect(Math.abs(px(trailing, 'width') - sample.trailing), `trailing at ${sample.time} ms`).toBeLessThan(1);
-      expect(Math.abs(px(trailing, 'marginLeft') - sample.trailingLeftMargin), `trailing margin at ${sample.time} ms`).toBeLessThan(1);
+      expect(
+        Math.abs(px(leading, 'width') - sample.leading),
+        `leading at ${sample.time} ms`,
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(px(leading, 'marginLeft') - sample.leftMargin),
+        `leading margin at ${sample.time} ms`,
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(px(gap, 'width') - sample.gap),
+        `gap at ${sample.time} ms`,
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(px(trailing, 'width') - sample.trailing),
+        `trailing at ${sample.time} ms`,
+      ).toBeLessThan(1);
+      expect(
+        Math.abs(px(trailing, 'marginLeft') - sample.trailingLeftMargin),
+        `trailing margin at ${sample.time} ms`,
+      ).toBeLessThan(1);
     }
   });
 
   it('shows the static frame under the reduced policy, and restarts when the policy lifts', async () => {
     const { leading, gap, trailing } = mount();
-    cleanups.push(createLinearIndeterminateController({ leadingBar: leading, gapTrack: gap, trailingBar: trailing }));
+    cleanups.push(
+      createLinearIndeterminateController({
+        leadingBar: leading,
+        gapTrack: gap,
+        trailingBar: trailing,
+      }),
+    );
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
-    for (const element of [leading, gap, trailing]) expect(element.getAnimations()).toHaveLength(0);
+    for (const element of [leading, gap, trailing])
+      expect(element.getAnimations()).toHaveLength(0);
     expect(leading.style.width).toBe('20%');
     expect(leading.style.marginLeft).toBe('0px');
     expect(gap.style.width).toBe('20%');
@@ -275,7 +339,8 @@ describe('createLinearIndeterminateController in the browser', () => {
     });
     expectPlay(leading, LEADING);
     cleanup();
-    for (const element of [leading, gap, trailing]) expect(element.getAnimations()).toHaveLength(0);
+    for (const element of [leading, gap, trailing])
+      expect(element.getAnimations()).toHaveLength(0);
     // The author's value on an animated property survives the play and the destroy.
     expect(leading.style.width).toBe('42%');
     // The value the element had before the controller (the adapters' rest), given back by the restore.
