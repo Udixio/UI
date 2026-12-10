@@ -111,7 +111,7 @@ function ChangeFigure({ figure }: { figure: 'A2' | 'A7' }) {
   );
 }
 
-/** A3: three cards that leave as one cascade, and a switch that removes them. */
+/** A3: three cards that leave as one stagger, and a switch that removes them. */
 function A3() {
   const [shown, setShown] = useState(true);
   return (

@@ -104,341 +104,1187 @@
       "file": "apps/doc/src/lib/motion-glossary.ts",
       "id": "settled",
       "reason": "D21: the sequence examples keep Svelte settled until 6/8"
+    },
+    {
+      "file": "apps/doc/src/components/FrameworkTabs.tsx",
+      "id": "old-api",
+      "reason": "Astro's navigate of the view transitions router, not the removed connectAstroTransitions"
+    },
+    {
+      "file": "apps/doc/src/components/motion/ElementTrace.tsx",
+      "id": "settled",
+      "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
+    },
+    {
+      "file": "apps/doc/src/components/motion/traceGeometry.ts",
+      "id": "settled",
+      "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
+    },
+    {
+      "file": "apps/doc/src/components/preview/CarouselScene.tsx",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/components/theme/ColorPicker.tsx",
+      "id": "settled",
+      "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
+    },
+    {
+      "file": "apps/doc/src/data/api/carousel-item.json",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/api/carousel.json",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/api/switch.json",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/components/switch.overview.mdx",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/pages/theme/sub-themes.mdx",
+      "id": "old-preset",
+      "reason": "the CSS cascade of the theme, not the removed preset cascade"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/carousel-gallery.ts",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/carousel-navigation.ts",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/react/carousel-gallery.tsx",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/carousel-gallery.svelte",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/carousel-navigation.svelte",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/_sequences.astro",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its settled option in 5c (spec 5.2 Sequences), rewritten in step 6/8"
+    },
+    {
+      "file": "docs/motion/research/E1-internal-inventory.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/E1-internal-inventory.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/E1-internal-inventory.md",
+      "id": "spec-field",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/E3-docs-inventory.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R1-native-support.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R1-native-support.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R10-choix/00-cadre.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R10-choix/M3-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R10-choix/M5-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R10-choix/registre.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R10-choix/registre.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M1-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M1-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M2-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M2-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M3-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M3-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M3-choix.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M3-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M4-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M4-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M4-choix.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M4-choix.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M4-choix.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/M5-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/registre.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/registre.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/registre.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/registre.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/registre.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R11-surface/registre.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/00-cadre.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M1-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M1-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M1-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M1-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M1-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M2-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M2-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M2-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M2-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M3-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M3-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M3-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M3-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M3-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M4-annotations.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M4-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M4-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M4-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M4-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M4-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M5-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M5-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M5-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M5-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/M5-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/registre.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/registre.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/registre.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M1-notes.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M1-top10.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M1-top10.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M2-notes.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M2-top10.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M3-notes.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M3-notes.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M3-top10.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M4-notes.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M4-top10.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M5-notes.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M5-notes.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R12-vocabulaire/votes/M5-top10.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M1-annotations.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M1-annotations.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M1-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M1-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M2-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M3-annotations.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M3-annotations.md",
+      "id": "verb",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M3-choix.md",
+      "id": "old-mark",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M4-annotations.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M4-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M4-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M5-annotations.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M5-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M5-choix.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M5-choix.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M5-choix.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/M5-choix.md",
+      "id": "verb",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/registre.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/registre.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/registre.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/registre.md",
+      "id": "old-mark",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/registre.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/registre.md",
+      "id": "verb",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/votes/M2-vote.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/votes/M3-vote.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/votes/M4-vote.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R13-etats-layout/votes/M5-vote.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/00-cadre.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M1-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M1-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M1-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M2-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M2-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M2-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M3-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M3-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M4-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M4-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M5-annotations.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M5-annotations.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M5-choix.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/M5-choix.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/registre.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/registre.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/votes/M1-vote.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/votes/M2-vote.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R14-reste/votes/M5-vote.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/01-audit.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/01-audit.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/01-audit.md",
+      "id": "old-mark",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/01-audit.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M1.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M1.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M2.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M2.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M3.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M3.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M4.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M5.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R15-coherence/votes/M5.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/00-cadre.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/06-synthese.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/07-decision-proposee.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/08-modele-proposition.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/13-css-provider-plan.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/14-linear-css-plan.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/17-spring-resolver.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/18-curve-tokens.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/19-timing-routing.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/22-f2-search.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/24-switch-policy-plan.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/26-slider-policy-plan.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/banc.html",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/M2-gestures.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/M3-runtime.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/M4-frameworks.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R18-calibrage/M5-api.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R2-syntaxes.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R2-syntaxes.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R3-scroll-timeline-semantics.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R4-fallback-fidelity.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/00-contexte.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/00-contexte.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P1-tour1.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P1-tour1.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P1-tour2.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P2-tour1.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P2-tour1.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P2-tour1.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P2-tour2.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P2-tour2.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P3-consensus.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P3-consensus.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/P3-consensus.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/R8-synthese.md",
+      "id": "motion-string",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/R8-synthese.md",
+      "id": "old-css",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R8-api-debat/R8-synthese.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/01-personae.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J1-etape1-these.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J1-etape2-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J1-etape2-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J1-etape3-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J1-etape4-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J1-etape4-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape1-these.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape1-these.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape2-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape2-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape3-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape3-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape4-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape4-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape4-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-etape4-solution.md",
+      "id": "verb",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-finale-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-finale-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-finale-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J2-finale-solution.md",
+      "id": "verb",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J3-etape2-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape2-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape2-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape3-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape3-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape4-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape4-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-etape4-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-finale-solution.md",
+      "id": "data-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-finale-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J4-finale-solution.md",
+      "id": "udx-motion",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J5-etape1-these.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J5-etape2-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/J5-etape3-solution.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour1-J1.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour1-J2.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour1-J3.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour1-J4.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour1-J5.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour2-J1.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour2-J5.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour3-J1.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour3-J3.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour3-J4.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/R9-tournoi/votes/tour3-J5.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/S1-spike-rapport.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/S1-spike-rapport.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/S2-spike-rapport.md",
+      "id": "old-api",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
+    },
+    {
+      "file": "docs/motion/research/S2-spike-rapport.md",
+      "id": "old-preset",
+      "reason": "the research record of the rounds, kept as it was written (a record of the choices made, not a use of the old names)"
     }
   ],
-  "pending": {
-    "apps/doc/src/components/FrameworkTabs.tsx": ["old-api"],
-    "apps/doc/src/components/motion/ElementTrace.tsx": ["settled"],
-    "apps/doc/src/components/motion/step5-figures.ts": ["old-preset"],
-    "apps/doc/src/components/motion/traceGeometry.ts": ["settled"],
-    "apps/doc/src/components/preview/CarouselScene.tsx": ["old-preset"],
-    "apps/doc/src/components/theme/ColorPicker.tsx": ["settled"],
-    "apps/doc/src/data/api/carousel-item.json": ["old-preset"],
-    "apps/doc/src/data/api/carousel.json": ["old-preset"],
-    "apps/doc/src/data/api/switch.json": ["old-preset"],
-    "apps/doc/src/data/components/navigation-rail.overview.mdx": ["old-preset"],
-    "apps/doc/src/data/components/switch.overview.mdx": ["old-preset"],
-    "apps/doc/src/data/pages/theme/sub-themes.mdx": ["old-preset"],
-    "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],
-    "apps/doc/src/examples/angular/carousel-navigation.ts": ["old-preset"],
-    "apps/doc/src/examples/html/motion-stagger.html": ["old-preset"],
-    "apps/doc/src/examples/react/carousel-gallery.tsx": ["old-preset"],
-    "apps/doc/src/examples/react/motion-fixture-step5-adapters.tsx": [
-      "old-preset"
-    ],
-    "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
-    "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
-    "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
-    "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
-    "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
-    "docs/motion/research/E1-internal-inventory.md": [
-      "old-api",
-      "old-preset",
-      "spec-field"
-    ],
-    "docs/motion/research/E3-docs-inventory.md": ["old-preset"],
-    "docs/motion/research/R1-native-support.md": ["old-api", "old-preset"],
-    "docs/motion/research/R10-choix/00-cadre.md": ["old-api"],
-    "docs/motion/research/R10-choix/M3-choix.md": ["old-api"],
-    "docs/motion/research/R10-choix/M5-choix.md": ["data-motion"],
-    "docs/motion/research/R10-choix/registre.md": ["data-motion", "old-api"],
-    "docs/motion/research/R11-surface/M1-annotations.md": ["old-preset"],
-    "docs/motion/research/R11-surface/M1-choix.md": ["old-api"],
-    "docs/motion/research/R11-surface/M2-annotations.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R11-surface/M3-annotations.md": ["old-api"],
-    "docs/motion/research/R11-surface/M3-choix.md": [
-      "old-api",
-      "old-css",
-      "old-preset"
-    ],
-    "docs/motion/research/R11-surface/M4-annotations.md": ["old-preset"],
-    "docs/motion/research/R11-surface/M4-choix.md": [
-      "data-motion",
-      "motion-string",
-      "old-css",
-      "udx-motion"
-    ],
-    "docs/motion/research/R11-surface/M5-annotations.md": ["old-preset"],
-    "docs/motion/research/R11-surface/registre.md": [
-      "data-motion",
-      "motion-string",
-      "old-api",
-      "old-css",
-      "old-preset",
-      "udx-motion"
-    ],
-    "docs/motion/research/R12-vocabulaire/00-cadre.md": ["old-preset"],
-    "docs/motion/research/R12-vocabulaire/M1-annotations.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M1-choix.md": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M2-annotations.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M2-choix.md": [
-      "data-motion",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M3-annotations.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M3-choix.md": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M4-annotations.md": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M4-choix.md": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M5-annotations.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/M5-choix.md": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/registre.md": [
-      "data-motion",
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/votes/M1-notes.md": ["old-api"],
-    "docs/motion/research/R12-vocabulaire/votes/M1-top10.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/votes/M2-notes.md": ["old-api"],
-    "docs/motion/research/R12-vocabulaire/votes/M2-top10.md": ["old-api"],
-    "docs/motion/research/R12-vocabulaire/votes/M3-notes.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/votes/M3-top10.md": ["old-api"],
-    "docs/motion/research/R12-vocabulaire/votes/M4-notes.md": ["old-api"],
-    "docs/motion/research/R12-vocabulaire/votes/M4-top10.md": ["old-api"],
-    "docs/motion/research/R12-vocabulaire/votes/M5-notes.md": [
-      "old-api",
-      "old-preset"
-    ],
-    "docs/motion/research/R12-vocabulaire/votes/M5-top10.md": ["old-api"],
-    "docs/motion/research/R13-etats-layout/M1-annotations.md": [
-      "data-motion",
-      "old-api"
-    ],
-    "docs/motion/research/R13-etats-layout/M1-choix.md": [
-      "data-motion",
-      "old-api"
-    ],
-    "docs/motion/research/R13-etats-layout/M2-choix.md": ["data-motion"],
-    "docs/motion/research/R13-etats-layout/M3-annotations.md": [
-      "data-motion",
-      "verb"
-    ],
-    "docs/motion/research/R13-etats-layout/M3-choix.md": ["old-mark"],
-    "docs/motion/research/R13-etats-layout/M4-annotations.md": ["data-motion"],
-    "docs/motion/research/R13-etats-layout/M4-choix.md": [
-      "data-motion",
-      "old-api"
-    ],
-    "docs/motion/research/R13-etats-layout/M5-annotations.md": ["data-motion"],
-    "docs/motion/research/R13-etats-layout/M5-choix.md": [
-      "data-motion",
-      "motion-string",
-      "old-api",
-      "udx-motion",
-      "verb"
-    ],
-    "docs/motion/research/R13-etats-layout/registre.md": [
-      "data-motion",
-      "motion-string",
-      "old-api",
-      "old-mark",
-      "udx-motion",
-      "verb"
-    ],
-    "docs/motion/research/R13-etats-layout/votes/M2-vote.md": ["old-api"],
-    "docs/motion/research/R13-etats-layout/votes/M3-vote.md": ["old-api"],
-    "docs/motion/research/R13-etats-layout/votes/M4-vote.md": ["data-motion"],
-    "docs/motion/research/R13-etats-layout/votes/M5-vote.md": ["old-api"],
-    "docs/motion/research/R14-reste/00-cadre.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M1-annotations.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M1-choix.md": ["data-motion", "old-preset"],
-    "docs/motion/research/R14-reste/M2-annotations.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M2-choix.md": ["data-motion", "old-preset"],
-    "docs/motion/research/R14-reste/M3-annotations.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M3-choix.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M4-annotations.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M4-choix.md": ["old-preset"],
-    "docs/motion/research/R14-reste/M5-annotations.md": [
-      "data-motion",
-      "old-preset"
-    ],
-    "docs/motion/research/R14-reste/M5-choix.md": ["data-motion", "old-preset"],
-    "docs/motion/research/R14-reste/registre.md": ["data-motion", "old-preset"],
-    "docs/motion/research/R14-reste/votes/M1-vote.md": ["old-preset"],
-    "docs/motion/research/R14-reste/votes/M2-vote.md": ["old-preset"],
-    "docs/motion/research/R14-reste/votes/M5-vote.md": ["old-preset"],
-    "docs/motion/research/R15-coherence/01-audit.md": [
-      "data-motion",
-      "old-api",
-      "old-mark",
-      "old-preset"
-    ],
-    "docs/motion/research/R15-coherence/votes/M1.md": ["old-api", "old-preset"],
-    "docs/motion/research/R15-coherence/votes/M2.md": ["old-api", "old-preset"],
-    "docs/motion/research/R15-coherence/votes/M3.md": [
-      "data-motion",
-      "old-preset"
-    ],
-    "docs/motion/research/R15-coherence/votes/M4.md": ["old-preset"],
-    "docs/motion/research/R15-coherence/votes/M5.md": ["old-api", "old-preset"],
-    "docs/motion/research/R18-calibrage/00-cadre.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/06-synthese.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/07-decision-proposee.md": [
-      "old-preset"
-    ],
-    "docs/motion/research/R18-calibrage/08-modele-proposition.md": [
-      "old-preset"
-    ],
-    "docs/motion/research/R18-calibrage/13-css-provider-plan.md": [
-      "old-preset"
-    ],
-    "docs/motion/research/R18-calibrage/14-linear-css-plan.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/17-spring-resolver.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/18-curve-tokens.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/19-timing-routing.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/22-f2-search.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/24-switch-policy-plan.md": [
-      "old-preset"
-    ],
-    "docs/motion/research/R18-calibrage/26-slider-policy-plan.md": [
-      "old-preset"
-    ],
-    "docs/motion/research/R18-calibrage/banc.html": ["old-preset"],
-    "docs/motion/research/R18-calibrage/M2-gestures.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/M3-runtime.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/M4-frameworks.md": ["old-preset"],
-    "docs/motion/research/R18-calibrage/M5-api.md": ["old-preset"],
-    "docs/motion/research/R2-syntaxes.md": ["old-css", "old-preset"],
-    "docs/motion/research/R3-scroll-timeline-semantics.md": ["old-api"],
-    "docs/motion/research/R4-fallback-fidelity.md": ["old-preset"],
-    "docs/motion/research/R8-api-debat/00-contexte.md": [
-      "motion-string",
-      "udx-motion"
-    ],
-    "docs/motion/research/R8-api-debat/P1-tour1.md": [
-      "old-preset",
-      "udx-motion"
-    ],
-    "docs/motion/research/R8-api-debat/P1-tour2.md": ["old-css"],
-    "docs/motion/research/R8-api-debat/P2-tour1.md": [
-      "motion-string",
-      "old-preset",
-      "udx-motion"
-    ],
-    "docs/motion/research/R8-api-debat/P2-tour2.md": [
-      "motion-string",
-      "udx-motion"
-    ],
-    "docs/motion/research/R8-api-debat/P3-consensus.md": [
-      "motion-string",
-      "old-css",
-      "udx-motion"
-    ],
-    "docs/motion/research/R8-api-debat/R8-synthese.md": [
-      "motion-string",
-      "old-css",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/01-personae.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/J1-etape1-these.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/J1-etape2-solution.md": [
-      "data-motion",
-      "old-preset"
-    ],
-    "docs/motion/research/R9-tournoi/J1-etape3-solution.md": ["data-motion"],
-    "docs/motion/research/R9-tournoi/J1-etape4-solution.md": [
-      "data-motion",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/J2-etape1-these.md": [
-      "data-motion",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/J2-etape2-solution.md": [
-      "data-motion",
-      "old-preset"
-    ],
-    "docs/motion/research/R9-tournoi/J2-etape3-solution.md": [
-      "data-motion",
-      "old-preset"
-    ],
-    "docs/motion/research/R9-tournoi/J2-etape4-solution.md": [
-      "data-motion",
-      "old-preset",
-      "udx-motion",
-      "verb"
-    ],
-    "docs/motion/research/R9-tournoi/J2-finale-solution.md": [
-      "data-motion",
-      "old-preset",
-      "udx-motion",
-      "verb"
-    ],
-    "docs/motion/research/R9-tournoi/J3-etape2-solution.md": ["data-motion"],
-    "docs/motion/research/R9-tournoi/J4-etape2-solution.md": [
-      "data-motion",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/J4-etape3-solution.md": [
-      "data-motion",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/J4-etape4-solution.md": [
-      "data-motion",
-      "old-preset",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/J4-finale-solution.md": [
-      "data-motion",
-      "old-preset",
-      "udx-motion"
-    ],
-    "docs/motion/research/R9-tournoi/J5-etape1-these.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/J5-etape2-solution.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/J5-etape3-solution.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour1-J1.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour1-J2.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour1-J3.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour1-J4.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour1-J5.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour2-J1.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour2-J5.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour3-J1.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour3-J3.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour3-J4.md": ["old-preset"],
-    "docs/motion/research/R9-tournoi/votes/tour3-J5.md": ["old-preset"],
-    "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
-    "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
-    "packages/ui-svelte/README.md": ["old-preset"]
-  }
+  "pending": {}
 }

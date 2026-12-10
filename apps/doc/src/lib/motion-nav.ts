@@ -132,7 +132,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'Define, attach, trigger, play: the parts of the library, its six verbs, what an element can carry, and the words the rest of the documentation uses.',
+      'Define, attach, trigger, play: the parts of the library, its triggers, what an element can carry, and the words the rest of the documentation uses.',
     related: ['choosing-an-api', 'getting-started'],
   },
   {
@@ -143,7 +143,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'When two parts of the library answer the same need, which one to take: a motion or any CSS property, an element or a component, a preset or your own motion, a loop, a scroll effect, a cascade.',
+      'When two parts of the library answer the same need, which one to take: a motion or any CSS property, an element or a component, a preset or your own motion, a loop, a scroll effect, a stagger.',
     related: ['how-it-works'],
   },
   {
@@ -265,7 +265,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     tabs: ['guide'],
     hints: ['defineMotion · stagger'],
     summary:
-      'Items added together cascade in visual order; a leaving item lets its neighbours close the gap.',
+      'Items added together stagger in visual order; a leaving item lets its neighbours close the gap.',
     related: ['presence', 'layout', 'shared-elements'],
     scene: 'inbox',
   },

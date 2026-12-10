@@ -103,7 +103,7 @@ test('every permanent entry still holds its id and has a reason', () => {
   assert.deepEqual(problems, []);
 });
 
-test('pending is empty', { todo: 'emptied by group K' }, () => {
+test('pending is empty', () => {
   assert.deepEqual(ALLOWED.pending, {});
 });
 

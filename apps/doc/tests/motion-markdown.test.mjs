@@ -20,13 +20,13 @@ const PAGE = `<!doctype html>
 <pre class="astro-code" data-language="tsx"><code><span class="line">defineMotion('spin', { keyframes: [{ rotate: 0 }, { rotate: 360 }] })</span></code></pre>
 </section>
 <section data-view="code" data-framework="angular" hidden>
-<pre class="astro-code" data-language="ts"><code><span class="line">udxMotion('spin')</span></code></pre>
+<pre class="astro-code" data-language="ts"><code><span class="line">udxLoop='spin'</span></code></pre>
 </section>
 <section data-view="code" data-framework="svelte" hidden>
-<pre class="astro-code" data-language="svelte"><code><span class="line">&lt;div use:motion={'spin'}&gt;</span></code></pre>
+<pre class="astro-code" data-language="svelte"><code><span class="line">&lt;div {@attach motion({ loop: 'spin' })}&gt;</span></code></pre>
 </section>
 <section data-view="code" data-framework="html" hidden>
-<pre class="astro-code" data-language="html"><code><span class="line">&lt;div data-motion="spin"&gt;</span></code></pre>
+<pre class="astro-code" data-language="html"><code><span class="line">&lt;div data-motion-loop="spin"&gt;</span></code></pre>
 </section>
 <section data-view="preview"><button type="button">Play</button></section>
 <p>A motion <span class="block">pauses</span><span class="block">on hover</span></p>
@@ -59,19 +59,19 @@ const EXPECTED = [
   '**Angular**',
   '',
   '```ts',
-  "udxMotion('spin')",
+  "udxLoop='spin'",
   '```',
   '',
   '**Svelte**',
   '',
   '```svelte',
-  "<div use:motion={'spin'}>",
+  "<div {@attach motion({ loop: 'spin' })}>",
   '```',
   '',
   '**HTML**',
   '',
   '```html',
-  '<div data-motion="spin">',
+  '<div data-motion-loop="spin">',
   '```',
   '',
   'A motion\\',

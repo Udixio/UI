@@ -65,7 +65,7 @@ updates the element in place.
 </Card>
 
 {#if saved}
-  <p {@attach motion({ presence: 'slide' })} transition:presence>Saved</p>
+  <p {@attach motion({ presence: 'rise' })} transition:presence>Saved</p>
 {/if}
 ```
 
