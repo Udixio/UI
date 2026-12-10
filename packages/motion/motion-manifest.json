@@ -1,27 +1,6 @@
 {
-  "version": 1,
+  "version": 2,
   "domains": {
-    "verbs": [
-      "appear",
-      "disappear",
-      "emphasize",
-      "reveal",
-      "scrub",
-      "loop",
-      "layout"
-    ],
-    "supportedVerbs": [
-      "appear",
-      "disappear",
-      "emphasize",
-      "reveal",
-      "scrub",
-      "loop",
-      "layout"
-    ],
-    "refusedVerbs": [
-      "disappear"
-    ],
     "springs": [
       "spring.fast.spatial",
       "spring.fast.effects",
@@ -54,13 +33,6 @@
       "easing.standardAccelerate",
       "easing.standardDecelerate"
     ],
-    "reduced": [
-      "fade",
-      "instant",
-      "static",
-      "neutral",
-      "frozen"
-    ],
     "interrupt": [
       "carry",
       "restart"
@@ -80,59 +52,21 @@
       "words",
       "lines"
     ],
-    "exit": [
-      "in-place",
-      "out-of-flow"
-    ],
-    "repeat": [
-      "once",
-      "always"
-    ],
     "axis": [
       "block",
       "inline"
-    ],
-    "range": [
-      "enter",
-      "cross",
-      "exit",
-      "contain"
-    ],
-    "visualFields": [
-      "opacity",
-      "x",
-      "y",
-      "scale",
-      "scaleX",
-      "scaleY",
-      "rotate",
-      "draw",
-      "along"
-    ],
-    "deferredVisualFields": [
-      "color",
-      "backgroundColor",
-      "clipPath",
-      "blur"
-    ],
-    "lengthUnits": [
-      "px",
-      "%",
-      "em",
-      "rem",
-      "vw",
-      "vh",
-      "vmin",
-      "vmax",
-      "svw",
-      "svh",
-      "lvw",
-      "lvh",
-      "dvw",
-      "dvh",
-      "ch"
     ]
   },
+  "shorthands": [
+    "x",
+    "y",
+    "scale",
+    "scaleX",
+    "scaleY",
+    "rotate",
+    "draw",
+    "along"
+  ],
   "envelope": {
     "required": [
       "version",
@@ -140,87 +74,6 @@
     ]
   },
   "spec": {
-    "required": [
-      "verb",
-      "keyframes"
-    ],
-    "optional": [
-      "timing",
-      "reduced",
-      "interrupt",
-      "stagger",
-      "origin",
-      "split",
-      "exit",
-      "shared",
-      "repeat",
-      "axis",
-      "range"
-    ],
-    "deferred": [
-      "direction",
-      "distance"
-    ],
-    "interruptVerbs": [
-      "emphasize",
-      "layout"
-    ],
-    "staggerVerbs": [
-      "appear",
-      "disappear",
-      "reveal"
-    ],
-    "splitVerbs": [
-      "appear",
-      "disappear",
-      "reveal"
-    ],
-    "exitVerbs": [
-      "appear",
-      "disappear"
-    ],
-    "keyframelessVerbs": [
-      "layout"
-    ],
-    "sharedVerbs": [
-      "layout"
-    ],
-    "repeatVerbs": [
-      "reveal"
-    ],
-    "axisVerbs": [
-      "reveal",
-      "scrub"
-    ],
-    "rangeVerbs": [
-      "scrub"
-    ],
-    "untimedVerbs": [
-      "scrub"
-    ],
-    "curveTimingVerbs": [
-      "loop"
-    ],
-    "reducedValues": {
-      "appear": [
-        "fade",
-        "instant"
-      ],
-      "disappear": [
-        "fade",
-        "instant"
-      ],
-      "emphasize": [
-        "static",
-        "fade"
-      ],
-      "reveal": [
-        "instant",
-        "fade"
-      ]
-    }
-  },
-  "verbless": {
     "required": [
       "keyframes"
     ],
@@ -231,6 +84,10 @@
       "iterations",
       "alternate",
       "reduced"
+    ],
+    "deferred": [
+      "direction",
+      "distance"
     ],
     "reducedValues": [
       "fade",
@@ -261,67 +118,24 @@
     "lengthVisualFields": [
       "x",
       "y"
+    ],
+    "lengthUnits": [
+      "px",
+      "%",
+      "em",
+      "rem",
+      "vw",
+      "vh",
+      "vmin",
+      "vmax",
+      "svw",
+      "svh",
+      "lvw",
+      "lvh",
+      "dvw",
+      "dvh",
+      "ch"
     ]
-  },
-  "defaults": {
-    "appear": {
-      "trigger": "load",
-      "interrupt": "carry",
-      "reduced": "fade",
-      "timing": [
-        "spring.default.spatial",
-        "spring.default.effects"
-      ]
-    },
-    "disappear": {
-      "trigger": "unmount",
-      "interrupt": "carry",
-      "reduced": "fade",
-      "timing": [
-        "spring.default.effects"
-      ]
-    },
-    "emphasize": {
-      "trigger": "state",
-      "interrupt": "restart",
-      "reduced": "static",
-      "timing": [
-        "spring.fast.spatial"
-      ]
-    },
-    "reveal": {
-      "trigger": "view",
-      "interrupt": "restart",
-      "reduced": "instant",
-      "timing": [
-        "spring.default.spatial",
-        "spring.default.effects"
-      ]
-    },
-    "scrub": {
-      "trigger": "scroll",
-      "interrupt": "carry",
-      "reduced": "neutral",
-      "timing": []
-    },
-    "loop": {
-      "trigger": "load",
-      "interrupt": "restart",
-      "reduced": "frozen",
-      "timing": [],
-      "curve": {
-        "duration": "duration.extraLong4",
-        "easing": "easing.linear"
-      }
-    },
-    "layout": {
-      "trigger": "state",
-      "interrupt": "carry",
-      "reduced": "instant",
-      "timing": [
-        "spring.default.spatial"
-      ]
-    }
   },
   "reserved": {
     "names": [
@@ -567,78 +381,6 @@
       "initialValue": "1"
     }
   ],
-  "verbs": {
-    "appear": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "stagger",
-        "origin",
-        "split",
-        "exit"
-      ]
-    },
-    "disappear": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "stagger",
-        "origin",
-        "split",
-        "exit"
-      ]
-    },
-    "emphasize": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "interrupt"
-      ]
-    },
-    "reveal": {
-      "keyframes": "required",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "reduced",
-        "stagger",
-        "origin",
-        "split",
-        "repeat",
-        "axis"
-      ]
-    },
-    "scrub": {
-      "keyframes": "required",
-      "timing": "none",
-      "options": [
-        "axis",
-        "range"
-      ]
-    },
-    "loop": {
-      "keyframes": "required",
-      "timing": "curve",
-      "options": [
-        "timing"
-      ]
-    },
-    "layout": {
-      "keyframes": "none",
-      "timing": "spring-or-curve",
-      "options": [
-        "timing",
-        "interrupt",
-        "shared"
-      ]
-    }
-  },
   "timing": {
     "forms": {
       "spring": {
@@ -658,27 +400,7 @@
       }
     },
     "accepts": {
-      "appear": [
-        "spring",
-        "curve"
-      ],
-      "disappear": [
-        "spring",
-        "curve"
-      ],
-      "emphasize": [
-        "spring",
-        "curve"
-      ],
-      "reveal": [
-        "spring",
-        "curve"
-      ],
-      "scrub": [],
-      "loop": [
-        "curve"
-      ],
-      "layout": [
+      "motion": [
         "spring",
         "curve"
       ],
@@ -1398,9 +1120,8 @@
         "ManifestDurationToken",
         "ManifestEasingToken",
         "ManifestReduced",
+        "ManifestShorthand",
         "ManifestSpringRef",
-        "ManifestVerb",
-        "ManifestVisualField",
         "MotionDocument",
         "MotionValidationCode",
         "MotionValidationError",

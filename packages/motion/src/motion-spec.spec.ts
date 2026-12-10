@@ -25,7 +25,7 @@ test('public motion vocabulary matches the specified domains', () => {
     | 'spring.slow.effects'
   >();
   expectTypeOf<ReducedRender>().toEqualTypeOf<
-    'fade' | 'instant' | 'static' | 'neutral' | 'frozen'
+    'fade' | 'end' | 'start' | 'none'
   >();
 });
 

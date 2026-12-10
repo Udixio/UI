@@ -16,7 +16,6 @@ import { channelsOf } from './keyframes.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import type { MotionValidationCode } from './manifest-validation.js';
 import { playManual, sourceOf } from './manual-play.js';
-import type { ReducedRender } from './motion-spec.js';
 import { timeScaleIn } from './motion-style.js';
 import { readMotion } from './read-motion.js';
 import { readReducedWord } from './reduced-form.js';
@@ -50,7 +49,7 @@ export interface SequenceStep {
   /** A spring token or a curve (`{ duration, easing }`); without it, the springs of an appear motion. */
   timing?: Timing;
   /** What the step shows under reduced motion, as for an appear motion: `fade` or `instant`. */
-  reduced?: Extract<ReducedRender, 'fade' | 'instant'>;
+  reduced?: 'fade' | 'instant';
   /** The cascade of the step's elements, in visual order. */
   stagger?: StaggerOptions['stagger'];
   /** Where the cascade starts: `first`, `last` or `center`. */
@@ -286,13 +285,11 @@ export function getSequence(root: Element): SequenceBinding | undefined {
   return bindings.get(root);
 }
 
-/** The reduced form of a step that names none: the one an appear motion takes, as the manifest gives it. */
-const APPEAR_REDUCED = motionManifestBase.defaults.appear.reduced;
+/** The reduced form of a step that names none: the one of the presence trigger, which a step plays as an entry. */
+const APPEAR_REDUCED = BUILT_IN_FACTS.presence.reduced;
 
-/** The reduced words a step takes, those of an appear motion. */
-const APPEAR_RENDERS: readonly string[] = (
-  motionManifestBase.spec.reducedValues as Record<string, readonly string[]>
-).appear;
+/** The reduced words a step takes: the renders of an entry, `instant` being the word for the end state. */
+const APPEAR_RENDERS: readonly string[] = ['fade', 'instant'];
 
 /** The cascade's tokens and origins, as the manifest names them. */
 const STAGGER_TOKENS: readonly string[] = motionManifestBase.domains.stagger;

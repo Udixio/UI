@@ -15,8 +15,7 @@ export {
   type ManifestEasingToken,
   type ManifestReduced,
   type ManifestSpringRef,
-  type ManifestVerb,
-  type ManifestVisualField,
+  type ManifestShorthand,
   NAME_PATTERN,
 } from './manifest-contract.js';
 export {

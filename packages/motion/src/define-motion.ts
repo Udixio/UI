@@ -70,8 +70,8 @@ const SPEC_KEYS = /* @__PURE__ */ specKeys();
 /** The keys a motion spec may hold: its required and its optional ones. */
 function specKeys(): readonly string[] {
   return [
-    ...motionManifestBase.verbless.required,
-    ...motionManifestBase.verbless.optional,
+    ...motionManifestBase.spec.required,
+    ...motionManifestBase.spec.optional,
   ];
 }
 
@@ -84,7 +84,7 @@ function easingTokens(): readonly string[] {
 const SPRING_PARAM_KEYS: readonly string[] = ['dampingRatio', 'stiffness'];
 /** The reduced forms of a motion spec: the words of `reduced` that the manifest names. */
 function reducedWords(): readonly string[] {
-  return motionManifestBase.verbless.reducedValues;
+  return motionManifestBase.spec.reducedValues;
 }
 
 /** The frame fields that are fractions, from 0 to 1, as the manifest checks them (`constraints.fractionVisualFields`). */
