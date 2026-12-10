@@ -54,7 +54,12 @@ export interface AnimateStyleOptions {
    * shows another value. True by default for a single keyframe, false for a list.
    */
   carry?: boolean;
-  /** What reduced motion shows: the end, the start, a fade, nothing, or a given frame; the start for an infinite play, the end otherwise. */
+  /**
+   * What reduced motion shows: the end, the start, a fade, nothing, or a given frame; the start for an infinite play, the end otherwise.
+   * A `fade` of a play that repeats (`iterations` above 1, or `Infinity`) repeats the opacity keyframes of the motion on its own timing,
+   * with the same iterations and alternation, and sets the other properties at once to the frame the play ends on. A motion that names
+   * no opacity fades once, as a play that runs once does; under `--udx-motion: none` or a scale of 0 a fade is the end, with no fade.
+   */
   reduced?: ReducedForm;
   /** What the play leaves at its end: a held animation, or nothing; 'keep' by default. */
   atEnd?: 'release' | 'keep';

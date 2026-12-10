@@ -3,7 +3,9 @@ import type { Contract } from './timing-plan.js';
 
 /**
  * A reduced form (the model, §3.1.4): `fade` animates the opacity and sets the rest, `end` and `start` show the last or
- * the first keyframe at once, `none` writes nothing, and a keyframe is shown at once.
+ * the first keyframe at once, `none` writes nothing, and a keyframe is shown at once. A `fade` of a play that repeats (more
+ * than one iteration, or `Infinity`) repeats the opacity keyframes on the motion's own timing, and sets the rest to the frame
+ * the play ends on (amended 2026-12-11); a motion that names no opacity keeps the one fade it has.
  */
 export type ReducedForm = 'fade' | 'end' | 'start' | 'none' | StyleKeyframe;
 
@@ -52,6 +54,48 @@ export function namesOpacity(frames: readonly StyleKeyframe[]): boolean {
   return frames.some(hasOpacity);
 }
 
+/**
+ * Whether a play repeats: more than one iteration, `Infinity` included, forward or back and forth. A play that runs once does not.
+ * @param repeat - The repeat of the play. Only its iterations count: an alternation alone does not make a play repeat.
+ * @returns Whether the play repeats.
+ */
+export function repeatsOf(
+  repeat: { iterations?: number; alternate?: boolean } | undefined,
+): boolean {
+  return (repeat?.iterations ?? 1) > 1;
+}
+
+/**
+ * Whether the fade of a motion repeats (amended 2026-12-11, §3.1.4): the play repeats, and its frames name an opacity. Only such a
+ * fade repeats its opacity on the motion's timing; the fade of a motion that names none is the one fade it had.
+ * @param frames - The keyframes of the motion.
+ * @param repeat - The repeat of the play.
+ * @returns Whether the fade repeats.
+ */
+export function fadeRepeats(
+  frames: readonly StyleKeyframe[],
+  repeat: { iterations?: number; alternate?: boolean } | undefined,
+): boolean {
+  return repeatsOf(repeat) && namesOpacity(frames);
+}
+
+/**
+ * The opacity keyframes of a motion, as written: each keyframe that names an opacity, with its offset and its easing, which a
+ * curve timing reads. A repeating fade plays them; a one-shot fade keeps the opacity alone (`opacityOf`).
+ * @param frames - The keyframes of the motion.
+ * @returns The opacity keyframes, in order.
+ */
+export function opacityKeysOf(
+  frames: readonly StyleKeyframe[],
+): StyleKeyframe[] {
+  return frames.filter(hasOpacity).map((frame) => {
+    const keys: StyleKeyframe = { opacity: frame.opacity };
+    if (frame.offset !== undefined) keys.offset = frame.offset;
+    if (frame.easing !== undefined) keys.easing = frame.easing;
+    return keys;
+  });
+}
+
 /** The frame without its opacity and its offset, or null when nothing else is left. */
 function restOf(frame: StyleKeyframe): StyleKeyframe | null {
   const entries = Object.entries(frame).filter(
@@ -91,6 +135,8 @@ function endSetOf(
  * An event's fade is the opacity the motion names, or, when it names none, the fade the form adds: on an enter, one keyframe at
  * `offset: 0` (from 0 to the element's own opacity, its end left out); on an exit, one keyframe at `offset: 1` (from the element's
  * opacity to 0). On a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.
+ * On an enter, a fade whose play repeats (`fadeRepeats`) sets the rest to the frame the play ends on, as `end` does; the others set the
+ * last keyframe's rest. The fade of a repeating play is planned by its caller, on the motion's own timing (amended 2026-12-11).
  */
 export function reducedPlan(
   frames: readonly StyleKeyframe[],
@@ -123,8 +169,13 @@ export function reducedPlan(
       fade: opacityOf(frames) ?? [{ opacity: 0, offset: 1 }],
       set: null,
     };
+  // A fade that repeats sets the rest to the frame its play ends on, as `end` does; a one-shot fade sets the last keyframe's.
   return {
     fade: opacityOf(frames) ?? [{ opacity: 0, offset: 0 }],
-    set: restOf(last),
+    set: restOf(
+      fadeRepeats(frames, request.repeat)
+        ? endFrameOf(frames, request.repeat ?? {})
+        : last,
+    ),
   };
 }

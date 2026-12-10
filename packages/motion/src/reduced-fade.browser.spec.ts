@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import './index.js';
+import { animateStyle } from './animate.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { defineTrigger } from './trigger.js';
@@ -172,5 +173,129 @@ describe('a reduced fade with the policy off', () => {
     el.dispatchEvent(new Event('ping'));
     expect(overTime(el)).toEqual([]);
     expect(getComputedStyle(el).opacity).toBe('1');
+  });
+});
+
+describe('a reduced fade that repeats, under the reduced policy', () => {
+  // The motion of the spec: the opacity dims and comes back while x moves 100 px. Reduced, only the opacity moves, on the
+  // motion's own timing, and x is set at once to the frame the play ends on (the end, §3.1.4).
+  const motion = [
+    { opacity: 1, x: 0 },
+    { opacity: 0.4, x: 100 },
+  ];
+  const timing = { duration: 300, easing: 'linear' } as const;
+
+  /** The properties the keyframes of an animation write, the timing keys left out. */
+  function writtenBy(animation: Animation): string[] {
+    const keys = (animation.effect as KeyframeEffect)
+      .getKeyframes()
+      .flatMap((frame) => Object.keys(frame));
+    return [...new Set(keys)]
+      .filter(
+        (key) =>
+          !['offset', 'easing', 'composite', 'computedOffset'].includes(key),
+      )
+      .sort();
+  }
+
+  /** The animations of the element that run now: a loop, or a fade over time. */
+  function running(el: Element): Animation[] {
+    return el
+      .getAnimations()
+      .filter((animation) => animation.playState === 'running');
+  }
+
+  it('repeats the opacity on the motion timing as one loop, and sets x at once', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const handle = animateStyle(el, motion, {
+      timing,
+      iterations: Infinity,
+      reduced: 'fade',
+    });
+    const [loop] = running(el);
+    expect(loop, 'one loop runs').toBeDefined();
+    expect(writtenBy(loop)).toEqual(['opacity']);
+    expect(loop.effect?.getComputedTiming()).toMatchObject({
+      duration: 300,
+      iterations: Infinity,
+      easing: 'linear',
+    });
+    expect(getComputedStyle(el).translate).toBe('100px');
+    handle.cancel();
+  });
+
+  it('the handle of the loop pauses, plays and cancels as any play does', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const handle = animateStyle(el, motion, {
+      timing,
+      iterations: Infinity,
+      reduced: 'fade',
+    });
+    handle.pause();
+    expect(running(el)).toEqual([]);
+    expect(
+      el.getAnimations().map((animation) => animation.playState),
+    ).toContain('paused');
+    handle.play();
+    expect(running(el)).toHaveLength(1);
+    handle.cancel();
+    expect(await handle.finished).toBe('cancelled');
+    // The loop is gone and the opacity is the element's own again; x keeps the frame the play set at once (`keep`, as a reduced end does).
+    expect(
+      el
+        .getAnimations()
+        .filter((animation) => writtenBy(animation).includes('opacity')),
+    ).toEqual([]);
+    expect(getComputedStyle(el).opacity).toBe('1');
+  });
+
+  it('a one-shot fade is unchanged: it plays once, on the effects spring, not on the motion timing', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    const handle = animateStyle(el, motion, { timing, reduced: 'fade' });
+    const [fade] = overTime(el);
+    expect(overTime(el)).toHaveLength(1);
+    expect(fade.duration).not.toBe(300);
+    const [animation] = running(el);
+    expect(animation.effect?.getComputedTiming().iterations).toBe(1);
+    expect(writtenBy(animation)).toEqual(['opacity']);
+    expect(await handle.finished).toBe('finished');
+    expect(getComputedStyle(el).translate).toBe('100px');
+  });
+
+  it('under --udx-motion: none it plays no animation over time, and shows its end frame at once', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    el.style.setProperty('--udx-motion', 'none');
+    animateStyle(el, motion, { timing, iterations: Infinity, reduced: 'fade' });
+    expect(overTime(el)).toEqual([]);
+    expect(getComputedStyle(el).opacity).toBe('0.4');
+  });
+
+  it('with a scale of 0 and the policy off it plays no animation over time, and shows its end frame at once', () => {
+    const el = element();
+    el.style.setProperty('--udx-motion-scale', '0');
+    animateStyle(el, motion, { timing, iterations: Infinity, reduced: 'fade' });
+    expect(overTime(el)).toEqual([]);
+    expect(getComputedStyle(el).opacity).toBe('0.4');
+  });
+
+  it('a motion that names no opacity keeps the one fade it had, which plays once', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    animateStyle(el, [{ y: 24 }, { y: 0 }], {
+      timing,
+      iterations: Infinity,
+      reduced: 'fade',
+    });
+    const fades = overTime(el);
+    expect(fades).toHaveLength(1);
+    expect(
+      running(el).map(
+        (animation) => animation.effect?.getComputedTiming().iterations,
+      ),
+    ).toEqual([1]);
   });
 });

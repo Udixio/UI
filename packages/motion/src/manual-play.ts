@@ -30,7 +30,9 @@ import {
   type UnreadMotion,
 } from './read-motion.js';
 import {
+  fadeRepeats,
   namesOpacity,
+  opacityKeysOf,
   reducedPlan,
   type ReducedCause,
   type ReducedForm,
@@ -82,9 +84,34 @@ export function fadePlanOf(frames: readonly StyleKeyframe[]): TimingPlan {
 }
 
 /**
+ * The plan of a reduced fade that repeats (amended 2026-12-11, §3.1.4): its opacity keyframes repeat on the motion's own timing, with
+ * the iterations and the alternation of the motion, as written. The fade is not scaled and has no delay, as every reduced fade has none
+ * (ruling R1), so the motion scale never reaches it.
+ * @param reading - The motion that is played.
+ * @param frames - Its opacity keyframes, as `opacityKeysOf` gives them.
+ * @returns The plan.
+ */
+export function repeatedFadePlanOf(
+  reading: MotionReading,
+  frames: readonly StyleKeyframe[],
+): TimingPlan {
+  return planTiming(frames, {
+    contract: 'event',
+    ...(reading.timing !== undefined && { timing: reading.timing }),
+    timingBy: reading.timingBy,
+    iterations: reading.iterations,
+    alternate: reading.alternate,
+    delay: 0,
+    scale: 1,
+  });
+}
+
+/**
  * The parts of a reduced play, in order (spec §3.8): the fade of the opacity on the effects spring, then the frame that is set at once.
  * A fade the motion does not name is one the form adds: it is released, except on the exit of a presence, which holds it. Only an opacity
  * the motion names is kept as written. A form that sets nothing is one part with no frames, which starts and ends in the call that makes it.
+ * A fade that repeats runs the opacity of the motion on its own timing, for its iterations, instead of the effects spring (amended
+ * 2026-12-11, §3.1.4).
  * @param reading - The motion that is played; its reduced form is `fallback` when it has none.
  * @param cause - Why the motion is reduced.
  * @param atEnd - How the play ends, for the parts that keep what they show.
@@ -99,24 +126,29 @@ export function reducedPartsOf(
   phase: MotionPhase = 'enter',
   fallback: ReducedForm = 'end',
 ): PlayPart[] {
+  const repeat = {
+    iterations: reading.iterations,
+    alternate: reading.alternate,
+  };
   const { fade, set } = reducedPlan(
     reading.frames,
     reading.reduced ?? fallback,
-    {
-      contract: 'event',
-      phase,
-      cause,
-      repeat: { iterations: reading.iterations, alternate: reading.alternate },
-    },
+    { contract: 'event', phase, cause, repeat },
   );
   const parts: PlayPart[] = [];
-  if (fade !== null)
+  if (fade !== null) {
+    // A fade that repeats keeps the easing of its opacity keyframes, which a curve timing reads; a one-shot fade keeps the opacity alone.
+    const repeating = fadeRepeats(reading.frames, repeat);
+    const frames = repeating ? opacityKeysOf(reading.frames) : fade;
     parts.push({
-      frames: readKeyframes(fade),
-      plan: fadePlanOf(fade),
+      frames: readKeyframes(frames),
+      plan: repeating
+        ? repeatedFadePlanOf(reading, frames)
+        : fadePlanOf(frames),
       atEnd:
         namesOpacity(reading.frames) || phase === 'exit' ? atEnd : 'release',
     });
+  }
   if (set !== null)
     parts.push({ frames: readKeyframes(set), plan: AT_ONCE_PLAN, atEnd });
   return parts.length > 0 ? parts : [{ frames: [], plan: AT_ONCE_PLAN, atEnd }];
