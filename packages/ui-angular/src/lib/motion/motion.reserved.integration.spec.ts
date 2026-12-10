@@ -1,13 +1,13 @@
 /**
- * Steps B and E (review 5, Q3). B: a component that animates its own element holds that kind there (`reserveMotion`, in its shared
- * controller), so a trigger of that kind on it is ignored, and development names the component. E: a host whose component shows its
- * surface in a portal or the top layer is marked `data-motion-box="none"`: nothing binds, and development points to the component's
- * own motion prop.
+ * Steps B and E (review 5, Q3). B: a Udixio component reserves the channels and the presence it holds on its element (`reserveMotion`,
+ * in its shared controller): a motion that writes a reserved channel, or takes a reserved presence, is refused, and development names the
+ * component. E: a host whose component shows its surface in a portal or the top layer is marked `data-motion-box="none"`: nothing binds,
+ * and development points to the component's own motion prop.
  */
 import '@udixio/motion/presets';
 import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { attach, getBinding } from '@udixio/motion';
+import { attach, defineMotion, getBinding } from '@udixio/motion';
 import { AnchorPositioner } from '../anchor-positioner/anchor-positioner';
 import { ContextMenu } from '../context-menu/context-menu';
 import { MenuItem } from '../menu/menu-item';
@@ -15,12 +15,14 @@ import { SideSheet } from '../side-sheet/side-sheet';
 import { Snackbar } from '../snackbar/snackbar';
 import { Motion } from './motion';
 
+defineMotion('reserved-lift', { keyframes: [{ y: 0 }, { y: -4 }] });
+
 @Component({
   standalone: true,
   imports: [Snackbar, Motion],
   template: `<udx-snackbar
-    udxPresence="fade"
-    udxPress="press"
+    udxPresence="rise"
+    udxHover="reserved-lift"
     message="Saved"
   />`,
 })
@@ -72,29 +74,49 @@ const reported = (spy: jest.SpyInstance, text: string): string[] =>
     .map(([message]) => String(message))
     .filter((message) => message.includes(text));
 
-describe('a Udixio component holds the kinds it animates (step B)', () => {
+describe('a Udixio component holds the channels it animates (step B)', () => {
   let error: jest.SpyInstance;
   beforeEach(() => {
     error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => error.mockRestore());
 
-  // Carried by Task 28 (N1): a presence on a Snackbar is refused whole. Today the attachment binds it on the host, whose panel the Snackbar holds.
-  it.skip('udx-snackbar: a presence on it is refused whole, and development names Snackbar', () => {
+  it('udx-snackbar: a presence on it is refused whole, the host carries none, and development names Snackbar', () => {
     const fixture = TestBed.createComponent(SnackbarHost);
     fixture.detectChanges();
     const host = fixture.nativeElement.querySelector(
       'udx-snackbar',
     ) as HTMLElement;
+    const panel = host.querySelector('[role="status"]') as HTMLElement;
     expect(getBinding(host, 'presence')).toBeUndefined();
+    expect(getBinding(panel, 'presence')).toBeUndefined();
     expect(
-      reported(error, '"presence" ignored: Snackbar already holds a presence'),
+      reported(
+        error,
+        '"rise" ignored: Snackbar already holds the presence of this element',
+      ),
     ).toHaveLength(1);
     fixture.destroy();
   });
 
-  // Carried by Task 28 (N1), as the Snackbar above.
-  it.skip('udx-side-sheet (standard): a presence on it is refused whole, and development names SideSheet', () => {
+  it('udx-snackbar: a hover that writes a channel it does not reserve plays on it', async () => {
+    const fixture = TestBed.createComponent(SnackbarHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host = fixture.nativeElement.querySelector(
+      'udx-snackbar',
+    ) as HTMLElement;
+    expect(getBinding(host, 'hover')).toBeDefined();
+    expect(reported(error, '"reserved-lift" ignored')).toHaveLength(0);
+    fixture.destroy();
+  });
+
+  // Carried to Task 30: the Snackbar reserves its scale with its own motion there (spec §5.4), and only then is a hover that grows it refused.
+  it.todo(
+    'udx-snackbar: a hover that grows it is refused, since the Snackbar animates scale (Task 30)',
+  );
+
+  it('udx-side-sheet (standard): a presence on it is refused whole, and development names SideSheet', () => {
     const fixture = TestBed.createComponent(SideSheetHost);
     fixture.detectChanges();
     const host = fixture.nativeElement.querySelector(
@@ -103,7 +125,13 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
     expect(host.getAttribute('data-motion-box')).toBe('child');
     expect(getBinding(host, 'presence')).toBeUndefined();
     expect(
-      reported(error, '"presence" ignored: SideSheet already holds a presence'),
+      getBinding(host.firstElementChild as HTMLElement, 'presence'),
+    ).toBeUndefined();
+    expect(
+      reported(
+        error,
+        '"fade" ignored: SideSheet already holds the presence of this element',
+      ),
     ).toHaveLength(1);
     fixture.destroy();
   });
@@ -133,7 +161,7 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
     expect(
       reported(
         error,
-        '"presence" ignored: Menu already holds a presence on this element',
+        '"fade" ignored: Menu already holds the presence of this element',
       ),
     ).toHaveLength(1);
     attachment.detach();
