@@ -77,14 +77,19 @@ describe('what each controller reserves on the element it animates', () => {
     expect(holdsOf(container)).toEqual([]);
   });
 
-  it('Snackbar: the presence of its panel', () => {
+  it('Snackbar: the presence, the opacity and the scale of its panel', () => {
     const panel = element();
     const controller = createSnackbarTransitionController({
       panel,
       open: true,
     });
     expect(holdsOf(panel)).toEqual([
-      { owner: 'Snackbar', channels: [], presence: true, layout: false },
+      {
+        owner: 'Snackbar',
+        channels: ['opacity', 'scale'],
+        presence: true,
+        layout: false,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(panel)).toEqual([]);
@@ -245,12 +250,16 @@ it('a motion of a reserved presence bound on the component is ignored, and devel
   const controller = createSnackbarTransitionController({ panel, open: true });
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   const attachment = attach(panel, { presence: 'reserved-appear' });
-  expect(panel.hasAttribute('data-motion-phase')).toBe(false);
+  expect(attachment.binding('presence')).toBeUndefined();
+  expect(panel.getAnimations()).toHaveLength(0);
   expect(getComputedStyle(panel).opacity).toBe('1');
   expect(panel.style.opacity).toBe('');
-  expect(String(error.mock.calls[0]?.[0])).toContain(
-    'Snackbar already holds the presence of this element',
+  const reports = error.mock.calls.filter(([message]) =>
+    String(message).includes(
+      'Snackbar already holds the presence of this element',
+    ),
   );
+  expect(reports).toHaveLength(1);
   attachment.detach();
   controller.destroy();
 });
