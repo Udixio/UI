@@ -69,18 +69,22 @@ const isPresenceForm = (
   typeof presence === 'object' && !isMotionSource(presence);
 
 /**
- * Whether the element gives a box to its presence, read from the markup alone (a server render reads no style and no reservation):
- * neither the element nor the box it declares is `data-motion-box="none"`. The box of a `child` is its marked child, else its first.
+ * Whether the element gives a box to its presence, read from the markup alone (a server render reads no style and no reservation).
+ * It walks the box as the engine's `declaredBox` does: an element declared `child` gives its box to its marked child, else to its first
+ * child, and a child declared `child` gives it on in turn. The box found gives none when it is marked `none`.
  */
 const givesBox = (element: Element): boolean => {
-  const declared = element.getAttribute('data-motion-box');
-  if (declared === 'none') return false;
-  if (declared !== 'child') return true;
-  const box =
-    Array.from(element.children).find((child) =>
-      child.hasAttribute('data-motion-box'),
-    ) ?? element.firstElementChild;
-  return box?.getAttribute('data-motion-box') !== 'none';
+  let box = element;
+  while (box.getAttribute('data-motion-box') === 'child') {
+    const children = Array.from(box.children);
+    const next =
+      children.find((child) => child.hasAttribute('data-motion-box')) ??
+      children[0];
+    // A `child` with no child is its own box.
+    if (next === undefined) return true;
+    box = next;
+  }
+  return box.getAttribute('data-motion-box') !== 'none';
 };
 
 /**

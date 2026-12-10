@@ -1,15 +1,22 @@
 /**
- * Steps B and E (review 5, Q3). B: a component that animates its own element holds that kind there (`reserveMotion`, in its
- * shared controller), so a motion of that kind on it is ignored, and development names the component. E: a component whose
- * surface is in a portal or the top layer declares it has no box to give (`X[MOTION_BOX] = 'none'`): `<Motion as={X}>`
- * renders its wrapper with `data-motion-box="none"`, nothing binds, and development points to the component's motion prop.
+ * Steps B and E (review 5, Q3). B: a component that animates its own element reserves the channels and the presence it holds there
+ * (`reserveMotion`, in its shared controller): a motion that writes a reserved channel, or that takes a reserved presence, is refused,
+ * and development names the component. E: a component whose surface is in a portal or the top layer declares it has no box to give
+ * (`X[MOTION_BOX] = 'none'`): `<Motion as={X}>` renders its wrapper with `data-motion-box="none"`, nothing binds, and development
+ * points to the component's motion prop.
  */
 import '@udixio/motion/presets';
 import { act } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { attachmentsOf, getBinding, MOTION_BOX } from '@udixio/motion';
+import {
+  attach,
+  attachmentsOf,
+  defineMotion,
+  getBinding,
+  MOTION_BOX,
+} from '@udixio/motion';
 import {
   AnchorPositioner,
   Button,
@@ -17,8 +24,11 @@ import {
   MenuItem,
   Motion,
   SideSheet,
+  Snackbar,
   Tooltip,
 } from '../lib/index.js';
+
+defineMotion('reserved-lift', { keyframes: [{ y: 0 }, { y: -4 }] });
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -33,24 +43,102 @@ const reported = (
     .map(([message]) => String(message))
     .filter((message) => message.includes(text));
 
-describe('a component holds the kinds it animates (step B)', () => {
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
+/** The panel a rendered Snackbar roots: the element its own controller reserves, and the box a trigger binds to. */
+const snackbarPanel = (container: HTMLElement): HTMLElement =>
+  container.querySelector<HTMLElement>('[role="status"]') as HTMLElement;
+
+describe('a component holds the channels it animates (step B)', () => {
+  it('Snackbar: a presence on it is refused whole, the wrapper carries none, and development names Snackbar once', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      <Motion as={Snackbar} presence="rise" message="Saved" />,
+    );
+    await act(async () => {});
+    const host = container.firstElementChild as HTMLElement;
+    expect(getBinding(host, 'presence')).toBeUndefined();
+    expect(getBinding(snackbarPanel(container), 'presence')).toBeUndefined();
+    expect(
+      reported(
+        error,
+        '"rise" ignored: Snackbar already holds the presence of this element',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('Snackbar: a hover that writes a channel it does not reserve plays on it', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      <Motion as={Snackbar} hover="reserved-lift" message="Saved" />,
+    );
+    await act(async () => {});
+    const host = container.firstElementChild as HTMLElement;
+    await vi.waitFor(() => expect(getBinding(host, 'hover')).toBeDefined());
+    expect(reported(error, '"reserved-lift" ignored')).toHaveLength(0);
+  });
+
+  // Carried to Task 30: the Snackbar reserves its scale with its own motion there (spec §5.4), and only then is a hover that grows it refused.
   it.todo(
-    'Snackbar: a presence on it is ignored, the wrapper carries no presence, and development names Snackbar once',
+    'Snackbar: a hover that grows it is refused, since the Snackbar animates scale (Task 30)',
   );
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
-  it.todo('Snackbar: another kind still binds, an emphasis on its panel');
+  it('SideSheet (standard): a presence on it is refused whole, and development names SideSheet', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      <Motion as={SideSheet} presence="fade" title="Filters">
+        Body
+      </Motion>,
+    );
+    await act(async () => {});
+    const host = container.firstElementChild as HTMLElement;
+    expect(host.getAttribute('data-motion-box')).toBe('child');
+    expect(
+      getBinding(host.firstElementChild as HTMLElement, 'presence'),
+    ).toBeUndefined();
+    expect(
+      reported(
+        error,
+        '"fade" ignored: SideSheet already holds the presence of this element',
+      ),
+    ).toHaveLength(1);
+  });
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
-  it.todo(
-    'SideSheet (standard): a presence on its panel is ignored, and development names SideSheet',
-  );
-
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
-  it.todo(
-    'Menu: the surface of an open ContextMenu holds its presence, and a presence bound on it is ignored',
-  );
+  it('Menu: the surface of an open ContextMenu holds its presence, and a presence bound on it is ignored', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      <ContextMenu
+        accessibleLabel="Document actions"
+        trigger={<button type="button">Document</button>}
+      >
+        <MenuItem label="Rename" />
+      </ContextMenu>,
+    );
+    fireEvent.contextMenu(container.querySelector('button') as HTMLElement, {
+      clientX: 10,
+      clientY: 10,
+    });
+    const menu = await vi.waitFor(() => {
+      const surface = document.querySelector<HTMLElement>('[role="menu"]');
+      expect(surface).not.toBeNull();
+      return surface as HTMLElement;
+    });
+    const attachment = attach(menu, { presence: 'fade', present: false });
+    expect(getBinding(menu, 'presence')).toBeUndefined();
+    expect(
+      reported(
+        error,
+        '"fade" ignored: Menu already holds the presence of this element',
+      ),
+    ).toHaveLength(1);
+    attachment.detach();
+  });
 });
 
 describe('a component with no box to give (step E)', () => {
@@ -67,10 +155,34 @@ describe('a component with no box to give (step E)', () => {
     ).toBe('none');
   });
 
-  // Pending Task 28: the reservation of a component is checked for a trigger that attaches to its wrapper.
-  it.todo(
-    'Tooltip: the wrapper is marked none, its anchor does not move, and development points to the motion prop',
-  );
+  it('Tooltip: the wrapper is marked none, its anchor does not move, and development points to the motion prop', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { container } = render(
+      <Motion
+        as={Tooltip}
+        presence="fade"
+        present={false}
+        text="Copy to clipboard"
+      >
+        <Button label="Copy" />
+      </Motion>,
+    );
+    await act(async () => {});
+    const host = container.firstElementChild as HTMLElement;
+    const anchor = container.querySelector('button') as HTMLElement;
+    expect(host.getAttribute('data-motion-box')).toBe('none');
+    expect(getBinding(anchor, 'presence')).toBeUndefined();
+    expect(anchor.style.opacity).toBe('');
+    expect(anchor.style.transform).toBe('');
+    const messages = reported(
+      error,
+      'has no box to give (data-motion-box="none")',
+    );
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('motion prop');
+  });
 
   it('a component with no box to give is never hidden by present: its anchor stays shown', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

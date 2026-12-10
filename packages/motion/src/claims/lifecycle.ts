@@ -14,7 +14,6 @@ import {
   type CarriedValues,
   type PlayedAnimations,
 } from '../player.js';
-import type { RunningStyle } from '../slots.js';
 import type { ClaimListeners } from './types.js';
 import { handBackOn, returnAnimates } from './hand-back.js';
 import {
@@ -47,16 +46,7 @@ import {
   settleStale,
   shapeOf,
 } from './frames.js';
-import {
-  sourceName,
-  listOn,
-  unlistOn,
-  endsAwayFromRest,
-  reportAway,
-  reportOutside,
-  isManualPlay,
-  isSource,
-} from './reports.js';
+import { endsAwayFromRest, reportAway, reportOutside } from './reports.js';
 import { changesAtOnce, changeAtOnce } from './at-once.js';
 import {
   startDone,
@@ -80,7 +70,6 @@ function holdVisible(
   owner: ClaimRecord | undefined,
   property: string,
   keyframe: Keyframe,
-  listed: RunningStyle | undefined,
 ): Visible {
   owner?.shown.add(property);
   // The callback runs on a later cancel event, never inside holdKeyframe: visible is declared once the hold exists.
@@ -91,7 +80,6 @@ function holdVisible(
     owner,
     start: false,
     transition: undefined,
-    listed,
     cancel: hold.cancel,
   };
   return visible;
@@ -104,15 +92,7 @@ export function heldVisible(
   property: string,
   keyframe: Keyframe,
 ): Visible {
-  return holdVisible(
-    state,
-    owner,
-    property,
-    keyframe,
-    isSource(owner)
-      ? listOn(state.element, property, sourceName(owner), isManualPlay(owner))
-      : undefined,
-  );
+  return holdVisible(state, owner, property, keyframe);
 }
 
 /**
@@ -132,9 +112,6 @@ export function transitionVisible(
     owner,
     start: start && animated,
     transition: animated ? played : undefined,
-    listed: isSource(owner)
-      ? listOn(state.element, property, sourceName(owner), isManualPlay(owner))
-      : undefined,
     // Once: a state tween's `replace` cancels the transition it replaces before the registry does.
     cancel: () => {
       if (cancelled) return;
@@ -206,7 +183,6 @@ export function onTransitionEnd(
     owner,
     property,
     holdKeyframeOn(state, owner, property, baseAt(state, owner, property)),
-    visible.listed,
   );
   visible.cancel();
   state.visible.set(property, hold);
@@ -221,7 +197,6 @@ function stopVisible(state: RegistryState, visible: Visible): void {
   const { owner } = visible;
   const reached = endedOn(visible);
   visible.cancel();
-  unlistOn(state.element, visible.listed);
   if (owner === undefined || !startDone(owner, visible, reached)) return;
   if (owner.atEnd !== undefined) endEvent(state, owner);
   settleClaim(owner);
@@ -335,7 +310,6 @@ function endEventOn(state: RegistryState, claim: ClaimRecord): void {
     const visible = state.visible.get(property);
     if (visible !== undefined) {
       visible.cancel();
-      unlistOn(state.element, visible.listed);
       state.visible.delete(property);
     }
     settleStale(state, property);
@@ -597,7 +571,6 @@ function lostVisibleOn(
 ): void {
   state.visible.delete(property);
   visible.cancel();
-  unlistOn(state.element, visible.listed);
   const { owner } = visible;
   if (owner === undefined) {
     settleStale(state, property);

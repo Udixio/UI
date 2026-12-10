@@ -79,14 +79,20 @@ export function measureMenuBox(menu: HTMLElement): MenuAnchorBox & {
   const scaleY = rect.height / height;
   // A point at `o` px from the box's start, scaled by `s` about the origin, lands at `start + o * (1 - s)`.
   const [originX = 0, originY = 0] = (
-    menu.ownerDocument.defaultView?.getComputedStyle(menu).transformOrigin ??
-    ''
+    menu.ownerDocument.defaultView?.getComputedStyle(menu).transformOrigin ?? ''
   )
     .split(' ')
     .map((value) => Number.parseFloat(value) || 0);
   const left = rect.left - originX * (1 - scaleX);
   const top = rect.top - originY * (1 - scaleY);
-  return { left, top, right: left + width, bottom: top + height, width, height };
+  return {
+    left,
+    top,
+    right: left + width,
+    bottom: top + height,
+    width,
+    height,
+  };
 }
 
 export interface MenuTransitionOptions {
@@ -150,7 +156,7 @@ export function createMenuTransitionController({
   let destroyed = false;
   let current: MotionHandle | undefined;
   // The menu shows and hides its surface: it holds its presence, and a presence motion bound on it is ignored.
-  const release = reserveMotion(menu, 'presence', 'Menu');
+  const reservation = reserveMotion(menu, { presence: true }, 'Menu');
 
   /** Sets the opacity and the transform at once: the frame is held over the menu until a change animates it. */
   const writeFrame = (frame: { opacity: number; transform: string }) => {
@@ -246,7 +252,7 @@ export function createMenuTransitionController({
       destroyed = true;
       stop();
       giveBack();
-      release();
+      reservation.release();
       menu.style.transformOrigin = '';
       menu.style.pointerEvents = '';
     },

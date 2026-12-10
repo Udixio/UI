@@ -17,6 +17,7 @@ import {
 } from './feature-loader.js';
 import { reportLoadFailure } from './load-report.js';
 import type { ReducedCause } from './reduced-form.js';
+import type { MotionReservation } from './reservations.js';
 import {
   APP_STATE_FACTS,
   APP_STATE_PREFIX,
@@ -198,6 +199,11 @@ export interface AttachOptions {
   development?: boolean;
   /** Whether the element has no box: its claims go to its box (`motionBox`). */
   boxless?: boolean;
+  /**
+   * The reservation the attachment is made with: it is the component's own, so the reservation never refuses it (spec §5.3). Any other
+   * reservation of the box refuses the triggers that write what it holds.
+   */
+  reservation?: MotionReservation;
 }
 
 /**
@@ -288,6 +294,8 @@ export interface TriggerRuntime {
   onReducedChange(listener: () => void): () => void;
   /** Whether the development checks are on for this attachment. */
   readonly development: boolean;
+  /** The reservation the attachment was made with, which refuses none of its own triggers (`AttachOptions.reservation`). */
+  readonly reservation?: MotionReservation;
 }
 
 /** What the presence trigger reads of its attachment, beyond what every trigger reads: whether it is present, and whether it enters or leaves with its exit on attach. */

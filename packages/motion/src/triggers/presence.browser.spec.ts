@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { reserveMotion } from '../slots.js';
+import { reserveMotion } from '../reservations.js';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import '../index.js';
@@ -591,17 +591,17 @@ describe('presence: the entry and the exit', () => {
     expect(getBinding(el, 'pres-ping')).toBeDefined();
   });
 
-  it('a reserved presence kind refuses the presence trigger, with the report that names its owner', () => {
+  it('a reserved presence refuses the presence trigger, with the report that names its owner', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();
-    const release = reserveMotion(el, 'presence', 'Toast');
+    const hold = reserveMotion(el, { presence: true }, 'Toast');
     attached(attach(el, { presence: 'pres-rise' }));
     expect(getBinding(el, 'presence')).toBeUndefined();
     expect(el.dataset.motionPhase).toBeUndefined();
-    expect(messagesWith(error, 'Toast already holds a presence')).toHaveLength(
-      1,
-    );
-    release();
+    expect(
+      messagesWith(error, 'Toast already holds the presence of this element'),
+    ).toHaveLength(1);
+    hold.release();
   });
 
   it('a presence whose motion changes while shown plays no entry, and its next exit uses the new motion', async () => {
@@ -1190,18 +1190,18 @@ describe('presence: the hidden attribute, and a host with no box (spec §3.5, §
     expect(host.dataset.motionPhase).toBe('rest');
   });
 
-  it('a reserved presence kind refuses the presence trigger, and binds it at the next update once the reservation is released', () => {
+  it('a reserved presence refuses the presence trigger, and binds it at the next update once the reservation is released', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     const el = element();
-    const release = reserveMotion(el, 'presence', 'Toast');
+    const hold = reserveMotion(el, { presence: true }, 'Toast');
     const att = attached(attach(el, { presence: 'pres-rise' }));
     expect(getBinding(el, 'presence')).toBeUndefined();
-    release();
+    hold.release();
     att.update({ presence: 'pres-rise' });
     expect(getBinding(el, 'presence')).toBeDefined();
-    expect(messagesWith(error, 'Toast already holds a presence')).toHaveLength(
-      1,
-    );
+    expect(
+      messagesWith(error, 'Toast already holds the presence of this element'),
+    ).toHaveLength(1);
   });
 });
 

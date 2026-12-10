@@ -2,33 +2,33 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v24.21.0",
   "entries": {
-    "core": 44585,
+    "core": 44828,
     "states": 2981,
-    "drivers": 3892,
-    "attributes": 3605,
+    "drivers": 3891,
+    "attributes": 3606,
     "axis-split": 5469,
-    "core-new": 39584,
+    "core-new": 39767,
     "inserted": 467,
     "layout": 14698,
     "value": 10766,
-    "sequence": 28031,
+    "sequence": 27767,
     "gesture": 13090,
     "text": 2554,
     "svg": 20803,
-    "animate": 25501,
+    "animate": 25387,
     "presets": 2104,
     "policy": 870,
     "active": 1159,
-    "manifest": 3955,
+    "manifest": 3945,
     "motion-css": 2280,
     "waapi": 1135,
     "animejs": 14221,
     "testing": 1542,
-    "scope": 1041
+    "scope": 1029
   },
   "adapters": {
     "react": 3821,
-    "angular": 2952,
+    "angular": 2956,
     "svelte": 1852
   },
   "treeShaking": {
@@ -37,37 +37,37 @@
       "RUNTIME_KEY": 828,
       "resolveCurve": 3639,
       "defineMotion": 8765,
-      "attach": 41282,
-      "connectMotion": 44676
+      "attach": 41142,
+      "connectMotion": 44543
     },
     "rolldown": {
       "bare": 4579,
       "RUNTIME_KEY": 4596,
       "resolveCurve": 5467,
       "defineMotion": 9157,
-      "attach": 43662,
-      "connectMotion": 46543
+      "attach": 43477,
+      "connectMotion": 46358
     },
     "webpack": {
-      "bare": 1772,
+      "bare": 1770,
       "RUNTIME_KEY": 1790,
       "resolveCurve": 5250,
       "defineMotion": 10325,
-      "attach": 49773,
-      "connectMotion": 52679
+      "attach": 49843,
+      "connectMotion": 52790
     },
     "esbuild": {
-      "bare": 30051,
-      "RUNTIME_KEY": 30086,
-      "resolveCurve": 30073,
-      "defineMotion": 30346,
-      "attach": 44290,
-      "connectMotion": 46989
+      "bare": 29562,
+      "RUNTIME_KEY": 29597,
+      "resolveCurve": 29581,
+      "defineMotion": 29850,
+      "attach": 44206,
+      "connectMotion": 46927
     }
   },
   "plainPage": {
     "requests": 116,
-    "bytes": 260089,
-    "gzipBytes": 107249
+    "bytes": 259762,
+    "gzipBytes": 107139
   }
 }

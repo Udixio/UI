@@ -17,7 +17,7 @@ import {
   sequencesModule,
   valuesModule,
 } from './feature-loader.js';
-import { reservationsOf, type ReservedKind } from './slots.js';
+import { reservationsOf } from './reservations.js';
 
 /** A plain report of the motions under a root, for development. */
 export interface MotionInspection {
@@ -34,11 +34,13 @@ export interface MotionInspection {
   readonly gestures: readonly { element: string; name: string }[];
   /** The sequences under the root: playing or idle. */
   readonly sequences: readonly { element: string; state: 'playing' | 'idle' }[];
-  /** The kinds a component reserves under the root (`reserveMotion`), each with the component that holds it. */
+  /** The reservations under the root (`reserveMotion`): what each component holds on each element, with its owner. */
   readonly reservations: readonly {
     element: string;
-    reserved: ReservedKind;
     owner: string;
+    channels: readonly string[];
+    presence: boolean;
+    layout: boolean;
   }[];
   /** The names of the defined motions, in definition order. */
   readonly definitions: readonly string[];
@@ -113,8 +115,8 @@ function policyOf(): MotionInspection['policy'] {
 
 /**
  * Detach every attachment under `root` and its descendants, and destroy their values, gestures and sequences. Each element is left in
- * its stylesheet state: its inline values, its phase mark (`data-motion-phase`) and `inert` are released. A kind a component reserves
- * (`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a
+ * its stylesheet state: its inline values, its phase mark (`data-motion-phase`) and `inert` are released. A reservation
+ * (`reserveMotion`) stays held: only its component releases it. The connections of the page that cover `root` stop observing it; a
  * connection made afterwards binds it again.
  * @param root - The subtree whose motions are destroyed, the root included.
  */
@@ -190,12 +192,8 @@ export function inspect(
     const element = pathOf(el);
     for (const attachment of attachmentsOf(el))
       attachments.push(attachmentReport(el, element, attachment));
-    for (const reservation of reservationsOf(el))
-      reservations.push({
-        element,
-        reserved: reservation.kind,
-        owner: reservation.owner,
-      });
+    for (const holds of reservationsOf(el))
+      reservations.push({ element, ...holds });
     for (const binding of valuesModule()?.valuesOf(el) ?? [])
       values.push({ element, name: binding.name });
     const gesture = gesturesModule()?.getGesture(el);

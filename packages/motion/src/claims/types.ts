@@ -20,8 +20,6 @@ export interface ClaimSource {
   readonly owner?: object;
   /** The name of the motion the claim plays, when it is defined by name: the development report names it. */
   readonly motion?: string;
-  /** Set on a manual play, the play of `animateStyle`: the two-sources report names it as the component's own motion. */
-  readonly manual?: true;
   /** Whether the development reports of the claim are made: the `development` option of its attachment. Absent, they follow the build's checks. */
   readonly development?: boolean;
 }

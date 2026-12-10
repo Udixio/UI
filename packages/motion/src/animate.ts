@@ -28,7 +28,7 @@ import {
   type UnreadMotion,
 } from './read-motion.js';
 import type { ReducedForm } from './reduced-form.js';
-import { ownerOf } from './slots.js';
+import { ownerOf } from './reservations.js';
 import { AT_ONCE_PLAN, type TimingPlan } from './timing-plan.js';
 import type { Timing } from './tokens.js';
 
@@ -173,7 +173,6 @@ function playRead(
   const source: ClaimSource = {
     level: CLAIM_LEVELS.event,
     name: ownerOf(element) ?? 'animateStyle',
-    manual: true,
     ...(reading.name !== undefined && { motion: reading.name }),
   };
   // `events` dispatches motion-start and motion-end with the trigger `manual`, reduced or not (spec §5.1).

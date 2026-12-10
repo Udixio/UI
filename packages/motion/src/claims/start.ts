@@ -11,7 +11,6 @@ import {
 import type { TimingPlan } from '../timing-plan.js';
 import { compareClaims } from './order.js';
 import { endReachedOn } from './reached.js';
-import { unlistOn } from './reports.js';
 import {
   type ClaimRecord,
   type Visible,
@@ -212,8 +211,7 @@ function seekOn(
 
 /**
  * Gives a transition that a reversal turns a visible of its own, on the same animations: their handle is made again, as they are now,
- * and the new visible takes the place of the old one, which is neither cancelled, since its animations are the new one's, nor listed
- * twice. The end of the old handle may still be queued, when it was counted before the reversal: that visible is no longer the
+ * and the new visible takes the place of the old one, which is neither cancelled, since its animations are the new one's. The end of the old handle may still be queued, when it was counted before the reversal: that visible is no longer the
  * property's, so the end does nothing. A transition that had ended is counted again; one still counted keeps its count.
  * @param state - The registry of the element.
  * @param claim - The claim.
@@ -232,7 +230,6 @@ function replayOn(
     played.animations,
     timingOfHandle(played.handle),
   );
-  unlistOn(state.element, visible.listed);
   swapStarts(claim, [played.handle], next.handle);
   if (!visible.start) claim.pending += 1;
   state.visible.set(

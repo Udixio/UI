@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
-import { reserveMotion } from '../slots.js';
+import { reserveMotion } from '../reservations.js';
 
 // The `in-view` trigger (spec §3.6): an element out of view waits in the first keyframe of its motion, held by a claim of its own.
 // Entering the view plays the motion, once or at each entry, and nothing is written in the `style` attribute.
@@ -362,10 +362,14 @@ it('two elements with the same options share one observer, and two with another 
   expect(made).toBe(2);
 });
 
-it('inView takes the kind view: a component that reserves it keeps its element, while an element nobody reserves is held', async () => {
+it('inView takes the channels it writes: a component that reserves them keeps its element, while an element nobody reserves is held', async () => {
   const reserved = item();
   const free = item();
-  const release = reserveMotion(reserved, 'view', 'Carousel');
+  const hold = reserveMotion(
+    reserved,
+    { channels: ['opacity', 'y'] },
+    'Carousel',
+  );
   attached(attach(reserved, { inView: 'iv-rise' }));
   attached(attach(free, { inView: 'iv-rise' }));
   await frames(4);
@@ -374,7 +378,7 @@ it('inView takes the kind view: a component that reserves it keeps its element, 
   // The same trigger on the element nobody reserves is bound and holds its first keyframe: without the binder, this fails too.
   expect(getBinding(free, 'in-view')).toBeDefined();
   expect(getComputedStyle(free).opacity).toBe('0');
-  release();
+  hold.release();
 });
 
 it("play({ trigger: 'in-view' }) replays the motion from its first keyframe, in place of the hold", async () => {

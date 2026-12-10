@@ -123,7 +123,11 @@ export function createTooltipTransitionController({
 }: TooltipTransitionOptions): TooltipTransitionController {
   let current: MotionHandle | undefined;
   // The tooltip shows and hides its surface by animating its height: it holds the surface's presence and layout.
-  const release = reserveMotion(element, ['presence', 'layout'], 'Tooltip');
+  const reservation = reserveMotion(
+    element,
+    { presence: true, layout: true },
+    'Tooltip',
+  );
   let destroyed = false;
 
   /** The open surface shows its natural height, and overflow stays visible: `auto` keeps nothing, so the kept height goes. */
@@ -156,7 +160,11 @@ export function createTooltipTransitionController({
       // Both motions start from the height and opacity the surface shows (a
       // running one is carried), so an interrupted change does not jump.
       const resize = animateStyle(element, { height }, { timing });
-      const fade = animateStyle(element, { opacity: open ? 1 : 0 }, { timing: OPACITY_TIMING });
+      const fade = animateStyle(
+        element,
+        { opacity: open ? 1 : 0 },
+        { timing: OPACITY_TIMING },
+      );
       const handle = composeHandles([resize, fade]);
       current = handle;
       void handle.finished.then((result) => {
@@ -172,7 +180,7 @@ export function createTooltipTransitionController({
       current = undefined;
       // A kept frame outlives the handle of its change: the height and the opacity are given back whether or not a change is tracked.
       animateStyle(element, { height: null, opacity: null }, { atOnce: true });
-      release();
+      reservation.release();
     },
   };
 }
@@ -434,7 +442,8 @@ export function createTooltipTriggerController({
       const wasOpen = isOpen();
       state = next;
       if (next !== 'hidden') suppressedByPeer = false;
-      if (isOpen() && !wasOpen) claimTooltipVisibility(ownerDocument, tooltipId);
+      if (isOpen() && !wasOpen)
+        claimTooltipVisibility(ownerDocument, tooltipId);
       syncAria();
     },
     setSurfaceHovered(hovered) {

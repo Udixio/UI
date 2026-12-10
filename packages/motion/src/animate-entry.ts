@@ -2,8 +2,9 @@
 // stagger steps of a cascade. `animateStyle` plays through the registry of the claims, so the entry loads the registry and the
 // player with the reader; the other exports are the shared runtime, springs, tokens and stagger.
 export { animateStyle } from './animate.js';
-// A component that animates its own element reserves the kind it holds there, so that a motion of that kind is not bound on it.
-export { reserveMotion } from './slots.js';
+// A component that animates its own element reserves what it holds there: a motion that writes it is not bound on the element (spec §5.3).
+export { reserveMotion } from './reservations.js';
+export type { MotionReservation, ReservedParts } from './reservations.js';
 export type { AnimateStyleOptions, StyleKeyframe } from './animate.js';
 export { composeHandles } from './compose.js';
 export { staggerCap, staggerDelay, staggerStep } from './stagger.js';

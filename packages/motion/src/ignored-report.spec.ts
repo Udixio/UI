@@ -35,8 +35,8 @@ describe('reportIgnored', () => {
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
-    reportIgnored({} as Element, 'reserved-kind', 'same reason.');
-    reportIgnored({} as Element, 'reserved-kind', 'same reason.');
+    reportIgnored({} as Element, 'reserved', 'same reason.');
+    reportIgnored({} as Element, 'reserved', 'same reason.');
     expect(error).toHaveBeenCalledTimes(2);
   });
 });

@@ -112,6 +112,7 @@
         "MotionRef",
         "MotionRegistry",
         "MotionRequest",
+        "MotionReservation",
         "MotionRuntime",
         "MotionScheme",
         "MotionSource",
@@ -151,6 +152,7 @@
         "releaseHiddenHold",
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
+        "ReservedParts",
         "reserveMotion",
         "resolveCurve",
         "ResolvedCurve",
@@ -443,6 +445,8 @@
         "CurveTiming",
         "MotionElement",
         "MotionHandle",
+        "MotionReservation",
+        "ReservedParts",
         "reserveMotion",
         "SpringNumber",
         "SpringNumberOptions",
@@ -701,6 +705,8 @@
             "api-MOTION_BOX",
             "api-MotionBoxDeclaration",
             "api-reserveMotion",
+            "api-MotionReservation",
+            "api-ReservedParts",
             "api-MotionSource",
             "api-MotionElement",
             "api-setPresentByHidden",
@@ -2382,6 +2388,14 @@
           "readonly": true,
           "default": null,
           "description": "The identity its claims carry (`ClaimView.owner`)."
+        },
+        {
+          "name": "recheck",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Detaches the bound triggers that a reservation made since they bound refuses, and reports them."
         }
       ],
       "description": "An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims.",
@@ -2552,6 +2566,14 @@
           "readonly": false,
           "default": null,
           "description": "Whether the element has no box: its claims go to its box (`motionBox`)."
+        },
+        {
+          "name": "reservation",
+          "type": "MotionReservation",
+          "optional": true,
+          "readonly": false,
+          "default": null,
+          "description": "The reservation the attachment is made with: it is the component's own, so the reservation never refuses it (spec §5.3). Any other\nreservation of the box refuses the triggers that write what it holds."
         }
       ],
       "description": "The options of an attachment.",
@@ -3636,14 +3658,6 @@
           "readonly": true,
           "default": null,
           "description": "The name of the motion the claim plays, when it is defined by name: the development report names it."
-        },
-        {
-          "name": "manual",
-          "type": "true",
-          "optional": true,
-          "readonly": true,
-          "default": null,
-          "description": "Set on a manual play, the play of `animateStyle`: the two-sources report names it as the component's own motion."
         },
         {
           "name": "development",
@@ -6001,10 +6015,10 @@
       "source": "packages/motion/src/ignored-report.ts",
       "kind": "type",
       "signatures": [
-        "type IgnoredReason = 'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'variable-names-no-motion'"
+        "type IgnoredReason = 'second-name-of-kind' | 'reserved' | 'no-box' | 'variable-names-no-motion'"
       ],
-      "type": "'second-name-of-kind' | 'reserved-kind' | 'no-box' | 'variable-names-no-motion'",
-      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `reserved-kind`: a kind a component reserves on the element for its own animations.\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
+      "type": "'second-name-of-kind' | 'reserved' | 'no-box' | 'variable-names-no-motion'",
+      "description": "Why a motion is left out: a development report is made once per element and reason, whatever the message says.\n- `second-name-of-kind`: a second name of a kind in a list; the first listed is bound.\n- `reserved`: a reservation of the element refuses the motion (`reserveMotion`, spec §5.3).\n- `no-box`: an element with no box to give (`data-motion-box=\"none\"`).\n- `variable-names-no-motion`: a `--udx-motion-<trigger>` variable that names no motion which plays; reported once per value.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -7686,11 +7700,11 @@
         },
         {
           "name": "reservations",
-          "type": "readonly { element: string; reserved: ReservedKind; owner: string; }[]",
+          "type": "readonly { element: string; owner: string; channels: readonly string[]; presence: boolean; layout: boolean; }[]",
           "optional": false,
           "readonly": true,
           "default": null,
-          "description": "The kinds a component reserves under the root (`reserveMotion`), each with the component that holds it."
+          "description": "The reservations under the root (`reserveMotion`): what each component holds on each element, with its owner."
         },
         {
           "name": "definitions",
@@ -8307,6 +8321,44 @@
       "examples": [],
       "group": "play",
       "need": null,
+      "tier": "advanced"
+    },
+    "api-MotionReservation": {
+      "id": "api-MotionReservation",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion",
+        "@udixio/motion/animate"
+      ],
+      "name": "MotionReservation",
+      "source": "packages/motion/src/reservations.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface MotionReservation"
+      ],
+      "members": [
+        {
+          "name": "owner",
+          "type": "string",
+          "optional": false,
+          "readonly": true,
+          "default": null,
+          "description": "The component, as development names it (`Snackbar`)."
+        },
+        {
+          "name": "release",
+          "type": "() => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Frees what this reservation holds; another reservation of the element keeps what it holds. Calling it again does nothing."
+        }
+      ],
+      "description": "A reservation: the component that holds it, and the release that frees what it holds.",
+      "tags": {},
+      "examples": [],
+      "group": "attach",
+      "need": "/motion/how-it-works",
       "tier": "advanced"
     },
     "api-MotionRuntime": {
@@ -10368,6 +10420,52 @@
       "need": null,
       "tier": "advanced"
     },
+    "api-ReservedParts": {
+      "id": "api-ReservedParts",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion",
+        "@udixio/motion/animate"
+      ],
+      "name": "ReservedParts",
+      "source": "packages/motion/src/reservations.ts",
+      "kind": "interface",
+      "signatures": [
+        "interface ReservedParts"
+      ],
+      "members": [
+        {
+          "name": "channels",
+          "type": "readonly string[]",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The channels or shorthands the component animates, as a motion writes them: `scale` is `scaleX` and `scaleY`."
+        },
+        {
+          "name": "presence",
+          "type": "boolean",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the component shows and hides the element with a presence of its own."
+        },
+        {
+          "name": "layout",
+          "type": "boolean",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "Whether the component animates the layout of the element."
+        }
+      ],
+      "description": "What a component reserves on an element: the channels it animates, its presence and its layout.",
+      "tags": {},
+      "examples": [],
+      "group": "attach",
+      "need": "/motion/how-it-works",
+      "tier": "advanced"
+    },
     "api-reserveMotion": {
       "id": "api-reserveMotion",
       "package": "@udixio/motion",
@@ -10376,10 +10474,10 @@
         "@udixio/motion/animate"
       ],
       "name": "reserveMotion",
-      "source": "packages/motion/src/slots.ts",
+      "source": "packages/motion/src/reservations.ts",
       "kind": "function",
       "signatures": [
-        "reserveMotion(element: Element, kinds: ReservedKind | readonly ReservedKind[], owner: string): () => void"
+        "reserveMotion(element: Element, parts: ReservedParts, owner: string): MotionReservation"
       ],
       "params": [
         {
@@ -10387,14 +10485,14 @@
           "type": "Element",
           "optional": false,
           "default": null,
-          "description": "The element the component animates, the one a motion bound on the component would move."
+          "description": "The element the component animates: the one a motion bound on the component would move."
         },
         {
-          "name": "kinds",
-          "type": "ReservedKind | readonly ReservedKind[]",
+          "name": "parts",
+          "type": "ReservedParts",
           "optional": false,
           "default": null,
-          "description": "The kind, or the kinds, the component holds there."
+          "description": "What it reserves: its channels, its presence, its layout."
         },
         {
           "name": "owner",
@@ -10405,13 +10503,13 @@
         }
       ],
       "returns": {
-        "type": "() => void",
-        "description": "The release: it frees each kind still held by this reservation. A later reservation of a kind replaces this one."
+        "type": "MotionReservation",
+        "description": "The reservation. Its `release()` frees what it holds, and an attachment made with it (`AttachOptions.reservation`) is the\ncomponent's own."
       },
-      "description": "Reserve kinds of an element for a component's own animations: the element holds them, so that a motion of one of those kinds bound\nthere (by a trigger, an adapter, or on a host declared with no box whose box it is) is ignored, and development names the owner:\n`\"pop\" ignored: Snackbar already holds a presence on this element`. `inspect` lists each reservation with its owner.\n\nA component reserves what it animates itself on the element: `presence` for an element it shows and hides, `emphasis` for a\nfeedback it plays on interaction, `layout` for a size it animates. The other kinds stay free for the author.",
+      "description": "Reserves what a component animates on an element, for its own animations: a motion that writes a reserved channel, or that takes a\nreserved presence or layout, is refused on the element, and development names the owner. A manual play is never refused.",
       "tags": {},
       "examples": [
-        "// A third-party component that fades its own panel in and out.\nconst release = reserveMotion(panel, 'presence', 'Toast');\n// … when the component is destroyed:\nrelease();"
+        "// A third-party component that fades its own panel in and out, and scales it.\nconst reservation = reserveMotion(panel, { presence: true, channels: ['scale'] }, 'Toast');\n// … when the component is destroyed:\nreservation.release();"
       ],
       "group": "attach",
       "need": "/motion/how-it-works",
@@ -10934,7 +11032,7 @@
         "type": "void",
         "description": ""
       },
-      "description": "Detach every attachment under `root` and its descendants, and destroy their values, gestures and sequences. Each element is left in\nits stylesheet state: its inline values, its phase mark (`data-motion-phase`) and `inert` are released. A kind a component reserves\n(`reserveMotion`) stays held: only the component releases it. The connections of the page that cover `root` stop observing it; a\nconnection made afterwards binds it again.",
+      "description": "Detach every attachment under `root` and its descendants, and destroy their values, gestures and sequences. Each element is left in\nits stylesheet state: its inline values, its phase mark (`data-motion-phase`) and `inert` are released. A reservation\n(`reserveMotion`) stays held: only its component releases it. The connections of the page that cover `root` stop observing it; a\nconnection made afterwards binds it again.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -14579,6 +14677,14 @@
           "readonly": true,
           "default": null,
           "description": "Whether the development checks are on for this attachment."
+        },
+        {
+          "name": "reservation",
+          "type": "MotionReservation",
+          "optional": true,
+          "readonly": true,
+          "default": null,
+          "description": "The reservation the attachment was made with, which refuses none of its own triggers (`AttachOptions.reservation`)."
         }
       ],
       "description": "What a trigger reads of its attachment: the element, its box, its motion, its options, and the claims it makes.",

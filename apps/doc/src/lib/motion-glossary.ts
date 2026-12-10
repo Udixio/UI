@@ -296,7 +296,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
       'holds a channel',
     ],
     definition:
-      'A channel that a component holds on an element it animates itself, through `reserveMotion()`: a Snackbar holds the presence of its panel. A motion of that channel bound there is ignored, and development names the owner; a motion of another channel still plays. `getBinding()` and `inspect()` show the slot, with the component as its `owner`.',
+      'A channel that a component holds on an element it animates itself, through `reserveMotion()`: a Snackbar holds the presence of its panel. A motion of that channel bound there is ignored, and development names the owner; a motion of another channel still plays. `inspect().reservations` lists each reservation, with the component as its `owner`.',
     see: { label: 'How it works', href: '/motion/how-it-works#stacking' },
   },
   {

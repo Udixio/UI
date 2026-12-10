@@ -75,6 +75,13 @@ export const REMOVED_NAMES = Object.freeze([
   'MotionInspectionNamed',
   'MotionInspectionSequence',
   'MotionInspectionReservation',
+  // Task 28 (spec §5.3): the reservation by kind, and the two-sources report, which went with it.
+  'ReservedKind',
+  'TriggerKind',
+  'RunningStyle',
+  'checkSources',
+  'listRunning',
+  'unlistRunning',
   'ManifestVerb',
   'ManifestVisualField',
 ]);

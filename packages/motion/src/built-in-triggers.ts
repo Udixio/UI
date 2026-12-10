@@ -2,8 +2,8 @@
 // as well (spec §3.2 to §3.9). A module with no runtime import, so that the engine's reserved names, the scanner's starting names, the
 // options table of the attributes entry and the manifest can all read it.
 
-/** The kind of a built-in trigger, which an element holds once for each one: its reservation, and its claim on presence. */
-export type TriggerKind = 'presence' | 'emphasis' | 'layout' | 'view' | 'loop';
+/** The part of an element that a trigger takes as a whole, and that a reservation of the element can hold: the presence, or the layout (spec §5.3). */
+export type Reserves = 'presence' | 'layout';
 import type { ReducedForm } from './reduced-form.js';
 
 /** The built-in triggers, in the order of the engine's list. The markup reads some of them: `MARKUP_TRIGGERS`. */
@@ -135,8 +135,8 @@ interface TriggerFactsCommon {
   readonly module: 'core' | 'states' | 'drivers';
   /** Whether the trigger reads the timing of its motion: a scroll or a pointer driver takes none; the time driver `loop` reads one (spec §3.2). */
   readonly readsTiming: boolean;
-  /** The kind of motion it takes on the element: a component that reserves the kind refuses the trigger, and a legacy binding of the kind gives way to it. */
-  readonly kind?: TriggerKind;
+  /** The part of the element it takes as a whole, beside the channels its motions write: a reservation of that part refuses the trigger (spec §5.3). */
+  readonly reserves?: Reserves;
   /** Whether the trigger holds the element while it is absent and waits for its motion: the presence does (spec §3.7). */
   readonly holdsAbsent?: true;
   /** Whether its value gives the motion as `enter`, its exit as `exit`, and the options with them, or is a motion itself: the presence does (spec §3.5). */
@@ -172,7 +172,7 @@ function triggerFacts() {
       options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus', 'flow'],
       reduced: 'fade',
       module: 'core',
-      kind: 'presence',
+      reserves: 'presence',
       holdsAbsent: true,
       enterAndExit: true,
       keepsBinding: true,
@@ -212,7 +212,6 @@ function triggerFacts() {
       options: ['track', 'container', 'range', 'axis'],
       reduced: 'none',
       module: 'drivers',
-      kind: 'view',
     },
     change: {
       key: 'change',
@@ -223,7 +222,6 @@ function triggerFacts() {
       live: ['watch'],
       reduced: 'none',
       module: 'core',
-      kind: 'emphasis',
     },
     'in-view': {
       key: 'inView',
@@ -241,7 +239,6 @@ function triggerFacts() {
       ],
       reduced: 'end',
       module: 'core',
-      kind: 'view',
     },
     pointer: {
       key: 'pointer',
@@ -261,7 +258,6 @@ function triggerFacts() {
       live: ['paused'],
       reduced: 'none',
       module: 'drivers',
-      kind: 'loop',
     },
     layout: {
       key: 'layout',
@@ -274,7 +270,7 @@ function triggerFacts() {
       live: ['watch'],
       reduced: 'none',
       module: 'core',
-      kind: 'layout',
+      reserves: 'layout',
     },
   } as const satisfies Readonly<
     Record<BuiltInTrigger, TriggerFacts & { readonly key: BuiltInKey }>

@@ -1,13 +1,13 @@
 /**
- * Steps B and E (review 5, Q3). B: a component that animates its own element holds that kind there (`reserveMotion`, in its shared
- * controller), so a trigger of that kind on it is ignored, and development names the component. E: a host whose component shows its
- * surface in a portal or the top layer is marked `data-motion-box="none"`: nothing binds, and development points to the component's
- * own motion prop.
+ * Steps B and E (review 5, Q3). B: a Udixio component reserves the channels and the presence it holds on its element (`reserveMotion`,
+ * in its shared controller): a motion that writes a reserved channel, or takes a reserved presence, is refused, and development names the
+ * component. E: a host whose component shows its surface in a portal or the top layer is marked `data-motion-box="none"`: nothing binds,
+ * and development points to the component's own motion prop.
  */
 import '@udixio/motion/presets';
 import { Component, PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { attach, getBinding } from '@udixio/motion';
+import { attach, defineMotion, getBinding } from '@udixio/motion';
 import { AnchorPositioner } from '../anchor-positioner/anchor-positioner';
 import { ContextMenu } from '../context-menu/context-menu';
 import { MenuItem } from '../menu/menu-item';
@@ -15,12 +15,14 @@ import { SideSheet } from '../side-sheet/side-sheet';
 import { Snackbar } from '../snackbar/snackbar';
 import { Motion } from './motion';
 
+defineMotion('reserved-lift', { keyframes: [{ y: 0 }, { y: -4 }] });
+
 @Component({
   standalone: true,
   imports: [Snackbar, Motion],
   template: `<udx-snackbar
-    udxPresence="fade"
-    udxPress="press"
+    udxPresence="rise"
+    udxHover="reserved-lift"
     message="Saved"
   />`,
 })
@@ -72,29 +74,49 @@ const reported = (spy: jest.SpyInstance, text: string): string[] =>
     .map(([message]) => String(message))
     .filter((message) => message.includes(text));
 
-describe('a Udixio component holds the kinds it animates (step B)', () => {
+describe('a Udixio component holds the channels it animates (step B)', () => {
   let error: jest.SpyInstance;
   beforeEach(() => {
     error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   });
   afterEach(() => error.mockRestore());
 
-  // Carried by Task 28 (N1): a presence on a Snackbar is refused whole. Today the attachment binds it on the host, whose panel the Snackbar holds.
-  it.skip('udx-snackbar: a presence on it is refused whole, and development names Snackbar', () => {
+  it('udx-snackbar: a presence on it is refused whole, the host carries none, and development names Snackbar', () => {
     const fixture = TestBed.createComponent(SnackbarHost);
     fixture.detectChanges();
     const host = fixture.nativeElement.querySelector(
       'udx-snackbar',
     ) as HTMLElement;
+    const panel = host.querySelector('[role="status"]') as HTMLElement;
     expect(getBinding(host, 'presence')).toBeUndefined();
+    expect(getBinding(panel, 'presence')).toBeUndefined();
     expect(
-      reported(error, '"presence" ignored: Snackbar already holds a presence'),
+      reported(
+        error,
+        '"rise" ignored: Snackbar already holds the presence of this element',
+      ),
     ).toHaveLength(1);
     fixture.destroy();
   });
 
-  // Carried by Task 28 (N1), as the Snackbar above.
-  it.skip('udx-side-sheet (standard): a presence on it is refused whole, and development names SideSheet', () => {
+  it('udx-snackbar: a hover that writes a channel it does not reserve plays on it', async () => {
+    const fixture = TestBed.createComponent(SnackbarHost);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const host = fixture.nativeElement.querySelector(
+      'udx-snackbar',
+    ) as HTMLElement;
+    expect(getBinding(host, 'hover')).toBeDefined();
+    expect(reported(error, '"reserved-lift" ignored')).toHaveLength(0);
+    fixture.destroy();
+  });
+
+  // Carried to Task 30: the Snackbar reserves its scale with its own motion there (spec §5.4), and only then is a hover that grows it refused.
+  it.todo(
+    'udx-snackbar: a hover that grows it is refused, since the Snackbar animates scale (Task 30)',
+  );
+
+  it('udx-side-sheet (standard): a presence on it is refused whole, and development names SideSheet', () => {
     const fixture = TestBed.createComponent(SideSheetHost);
     fixture.detectChanges();
     const host = fixture.nativeElement.querySelector(
@@ -103,7 +125,13 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
     expect(host.getAttribute('data-motion-box')).toBe('child');
     expect(getBinding(host, 'presence')).toBeUndefined();
     expect(
-      reported(error, '"presence" ignored: SideSheet already holds a presence'),
+      getBinding(host.firstElementChild as HTMLElement, 'presence'),
+    ).toBeUndefined();
+    expect(
+      reported(
+        error,
+        '"fade" ignored: SideSheet already holds the presence of this element',
+      ),
     ).toHaveLength(1);
     fixture.destroy();
   });
@@ -133,7 +161,7 @@ describe('a Udixio component holds the kinds it animates (step B)', () => {
     expect(
       reported(
         error,
-        '"presence" ignored: Menu already holds a presence on this element',
+        '"fade" ignored: Menu already holds the presence of this element',
       ),
     ).toHaveLength(1);
     attachment.detach();
@@ -236,5 +264,87 @@ describe('the presence mark, as the server writes it', () => {
     // Its box is a host binding (`data-motion-box`), applied after the directive's ngOnInit.
     expect(written).not.toContain(root.querySelector('[data-testid="modal"]'));
     fixture.destroy();
+  });
+});
+
+// The box forms a host takes, as its markup writes them. The server marks a form at rest exactly when the engine binds its presence on a
+// box, and refuses it when the box the engine walks to is marked none.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div data-form="plain" udxPresence="fade"><span>Plain</span></div>
+    <div data-form="none" data-motion-box="none" udxPresence="fade">
+      <span>None</span>
+    </div>
+    <div data-form="child-marked" data-motion-box="child" udxPresence="fade">
+      <span data-motion-box>Marked</span>
+    </div>
+    <div
+      data-form="child-marked-none"
+      data-motion-box="child"
+      udxPresence="fade"
+    >
+      <span data-motion-box="none">Marked none</span>
+    </div>
+    <div data-form="child-first" data-motion-box="child" udxPresence="fade">
+      <span>First</span><span>Second</span>
+    </div>
+    <div
+      data-form="child-empty"
+      data-motion-box="child"
+      udxPresence="fade"
+    ></div>
+    <div
+      data-form="child-nested-none"
+      data-motion-box="child"
+      udxPresence="fade"
+    >
+      <span data-motion-box="child"
+        ><b data-motion-box="none">Nested none</b></span
+      >
+    </div>
+  `,
+})
+class BoxFormsHost {}
+
+describe('the server mark of a box form agrees with the engine (step E)', () => {
+  it('each form is marked at rest on the server exactly when the engine binds its presence on a box', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+    });
+    const fixture = TestBed.createComponent(BoxFormsHost);
+    fixture.detectChanges();
+    const error = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const verdicts = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+          '[data-form]',
+        ),
+      ).map((host) => {
+        // The server's mark is read before the engine attaches, which writes its own state to the element.
+        const marked = host.getAttribute('data-motion-phase') === 'rest';
+        const before = error.mock.calls.length;
+        attach(host, { presence: 'fade' }).detach();
+        const refused = error.mock.calls
+          .slice(before)
+          .some(([message]) => String(message).includes('has no box to give'));
+        return { form: host.dataset['form'], marked, refused };
+      });
+      expect(verdicts).toEqual([
+        { form: 'plain', marked: true, refused: false },
+        { form: 'none', marked: false, refused: true },
+        { form: 'child-marked', marked: true, refused: false },
+        { form: 'child-marked-none', marked: false, refused: true },
+        { form: 'child-first', marked: true, refused: false },
+        { form: 'child-empty', marked: true, refused: false },
+        { form: 'child-nested-none', marked: false, refused: true },
+      ]);
+    } finally {
+      error.mockRestore();
+      fixture.destroy();
+    }
   });
 });

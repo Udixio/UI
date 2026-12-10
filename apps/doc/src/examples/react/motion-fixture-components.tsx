@@ -154,7 +154,7 @@ export function MotionFixtureComponentsReact() {
         <p className="text-body-small text-on-surface-variant">
           Development:{' '}
           <code>
-            "fade" ignored: Snackbar already holds a presence on this element
+            "fade" ignored: Snackbar already holds the presence of this element
           </code>
           .
         </p>

@@ -62,7 +62,7 @@ export function bindDriver(
    * (spec §4.6).
    */
   const playedNow = (): MotionReading | undefined => {
-    const reading = playedMotion(first.element, name, bound, first.development);
+    const reading = playedMotion(first, name, bound);
     return reading === 'none' ? undefined : reading;
   };
   /**

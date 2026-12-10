@@ -96,12 +96,7 @@ export function bindState(
    * a variable that says `none`, or no motion.
    */
   const activeMotion = (): MotionReading | undefined => {
-    const reading = playedMotion(
-      first.element,
-      name,
-      current.motion,
-      current.development,
-    );
+    const reading = playedMotion(current, name, current.motion);
     return reading === 'none' ? undefined : reading;
   };
   /** Remembers a state set while the element leaves: the mark is watched, and the state claims once it no longer says `exit`, whoever wrote it. */

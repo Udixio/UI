@@ -110,7 +110,6 @@ function splitWith(x: Animation[], y: Animation[]): RegistryState {
     owner,
     start: true,
     transition: { animations } as unknown as PlayedAnimations,
-    listed: undefined,
     cancel: () => undefined,
   });
   return {

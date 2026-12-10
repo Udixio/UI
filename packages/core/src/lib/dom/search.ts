@@ -100,7 +100,11 @@ export function createSearchResultsTransitionController({
   let currentOpen = open;
   let destroyed = false;
   // The results are shown and hidden by animating their height: the search holds their presence and layout.
-  const release = reserveMotion(element, ['presence', 'layout'], 'Search');
+  const reservation = reserveMotion(
+    element,
+    { presence: true, layout: true },
+    'Search',
+  );
 
   const applyInstantState = (nextOpen: boolean): void => {
     element.hidden = !nextOpen;
@@ -152,7 +156,10 @@ export function createSearchResultsTransitionController({
             { height: nextOpen ? '0px' : 'auto' },
             { height: nextOpen ? 'auto' : '0px' },
           ],
-          { timing: nextOpen ? timing : CLOSE_HEIGHT_TIMING, carry: interrupted },
+          {
+            timing: nextOpen ? timing : CLOSE_HEIGHT_TIMING,
+            carry: interrupted,
+          },
         ),
         animateStyle(
           element,
@@ -165,7 +172,8 @@ export function createSearchResultsTransitionController({
         if (motion === handle) motion = undefined;
         // A reversal that cancelled this change, or a destroyed controller,
         // must not hide the surface.
-        if (result !== 'finished' || destroyed || currentOpen !== nextOpen) return;
+        if (result !== 'finished' || destroyed || currentOpen !== nextOpen)
+          return;
         element.hidden = !nextOpen;
       });
     },
@@ -176,7 +184,7 @@ export function createSearchResultsTransitionController({
       animateStyle(element, { height: null, opacity: null }, { atOnce: true });
       motion?.cancel();
       motion = undefined;
-      release();
+      reservation.release();
       element.hidden = initialState.hidden;
       element.style.height = initialState.height;
       element.style.opacity = initialState.opacity;

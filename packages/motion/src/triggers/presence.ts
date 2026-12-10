@@ -108,7 +108,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
           ? undefined
           : backwardsReadingOf(current.motion);
     else if (current.exit !== 'none') bound = current.exit;
-    const exit = playedMotion(element, 'exit', bound, current.development);
+    const exit = playedMotion(current, 'exit', bound);
     return exit === 'none' ? undefined : exit;
   }
 
@@ -200,12 +200,7 @@ export function presenceTrigger(runtime: TriggerRuntime): TriggerBinding {
     abandonLeaving();
     flow.restore();
     const previous = handle;
-    const entry = playedMotion(
-      element,
-      'enter',
-      current.motion,
-      current.development,
-    );
+    const entry = playedMotion(current, 'enter', current.motion);
     handle = null;
     if (entry === undefined || entry === 'none') {
       writePhase(element, 'rest');

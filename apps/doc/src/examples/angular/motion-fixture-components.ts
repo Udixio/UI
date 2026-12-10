@@ -131,7 +131,7 @@ import '@udixio/motion/presets';
         <p class="text-body-small text-on-surface-variant">
           Development:
           <code
-            >"fade" ignored: Snackbar already holds a presence on this
+            >"fade" ignored: Snackbar already holds the presence of this
             element</code
           >.
         </p>

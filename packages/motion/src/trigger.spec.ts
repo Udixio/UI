@@ -118,7 +118,7 @@ describe('the built-in triggers', () => {
         options: ['enter', 'exit', 'enterOnAttach', 'restoreFocus', 'flow'],
         reduced: 'fade',
         module: 'core',
-        kind: 'presence',
+        reserves: 'presence',
         holdsAbsent: true,
         enterAndExit: true,
         keepsBinding: true,
@@ -158,7 +158,6 @@ describe('the built-in triggers', () => {
         options: ['track', 'container', 'range', 'axis'],
         reduced: 'none',
         module: 'drivers',
-        kind: 'view',
       },
       change: {
         key: 'change',
@@ -169,7 +168,6 @@ describe('the built-in triggers', () => {
         live: ['watch'],
         reduced: 'none',
         module: 'core',
-        kind: 'emphasis',
       },
       'in-view': {
         key: 'inView',
@@ -187,7 +185,6 @@ describe('the built-in triggers', () => {
         ],
         reduced: 'end',
         module: 'core',
-        kind: 'view',
       },
       pointer: {
         key: 'pointer',
@@ -207,7 +204,6 @@ describe('the built-in triggers', () => {
         live: ['paused'],
         reduced: 'none',
         module: 'drivers',
-        kind: 'loop',
       },
       layout: {
         key: 'layout',
@@ -218,7 +214,7 @@ describe('the built-in triggers', () => {
         live: ['watch'],
         reduced: 'none',
         module: 'core',
-        kind: 'layout',
+        reserves: 'layout',
       },
       manual: {
         contract: 'event',

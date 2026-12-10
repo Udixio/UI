@@ -9,7 +9,7 @@ import {
 import { defineMotion } from '../define-motion.js';
 import { driversModule } from '../feature-loader.js';
 import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
-import { reserveMotion } from '../slots.js';
+import { reserveMotion } from '../reservations.js';
 import { scrollTrigger } from './scroll.js';
 
 // The scroll trigger (spec §3.2): the native scroll-driven timelines where the browser has them, the measure where it does not. The
@@ -525,9 +525,9 @@ it('detach leaves nothing on the element at any position, and an element removed
   expect(removed.getAnimations()).toHaveLength(0);
 });
 
-it('a reserved view kind refuses scroll: nothing is animated, and development names the component that holds the kind', async () => {
+it('a reserved translate refuses scroll: nothing is animated, and development names the component that holds it', async () => {
   const el = subject(stage(4000), 1000, 200);
-  const release = reserveMotion(el, 'view', 'Reveal');
+  const hold = reserveMotion(el, { channels: ['translate'] }, 'Reveal');
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
   attachments.push(
     attach(el, { scroll: { motion: 'scroll-parallax', range: 'cover' } }),
@@ -536,12 +536,12 @@ it('a reserved view kind refuses scroll: nothing is animated, and development na
   await frames(3);
   expect(error).toHaveBeenCalledWith(
     expect.stringContaining(
-      '"scroll" ignored: Reveal already holds a view on this element',
+      '"scroll-parallax" ignored: Reveal animates translate on this element',
     ),
   );
   expect(el.getAnimations()).toHaveLength(0);
   expect(el.style.translate).toBe('');
-  release();
+  hold.release();
   error.mockRestore();
 });
 

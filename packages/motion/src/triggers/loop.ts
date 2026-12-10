@@ -129,7 +129,7 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
    */
   function start(): void {
     if (driven !== undefined || runtime.reducedCause() !== null) return;
-    const reading = playedMotion(element, runtime.name, bound, development);
+    const reading = playedMotion(runtime, runtime.name, bound);
     if (reading === undefined || reading === 'none') return;
     const plan = periodOf(element, reading);
     reportFlashes(element, reading, plan, development);

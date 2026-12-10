@@ -145,7 +145,11 @@ export function createSideSheetTransitionController({
   let containerMotion: MotionHandle | undefined;
   let overlayMotion: MotionHandle | undefined;
   // The sheet shows and hides its panel by animating its width: it holds the panel's presence and layout.
-  const release = reserveMotion(container, ['presence', 'layout'], 'SideSheet');
+  const reservation = reserveMotion(
+    container,
+    { presence: true, layout: true },
+    'SideSheet',
+  );
   let destroyed = false;
 
   /** Ends the running motions; the end state is then set at once by the caller. */
@@ -215,7 +219,7 @@ export function createSideSheetTransitionController({
       // A kept frame is an animation this controller made: it is given back whether or not a motion runs.
       animateStyle(container, { width: null }, { atOnce: true });
       if (overlay) animateStyle(overlay, { opacity: null }, { atOnce: true });
-      release();
+      reservation.release();
     },
   };
 }

@@ -81,7 +81,7 @@ export function createSnackbarTransitionController({
   let isOpen = open;
   let destroyed = false;
   // The snackbar shows and hides its panel: it holds its presence, and a presence motion bound on it is ignored.
-  const release = reserveMotion(panel, 'presence', 'Snackbar');
+  const reservation = reserveMotion(panel, { presence: true }, 'Snackbar');
 
   /** Sets the fade and the scale at once: they are held over the stylesheet's rest, never written inline. */
   const setAtOnce = (nextOpen: boolean) => {
@@ -121,7 +121,11 @@ export function createSnackbarTransitionController({
       if (nextOpen) panel.style.height = 'auto';
 
       const change = composeHandles([
-        animateStyle(panel, { opacity: nextOpen ? 1 : 0 }, { timing: FADE_TIMING }),
+        animateStyle(
+          panel,
+          { opacity: nextOpen ? 1 : 0 },
+          { timing: FADE_TIMING },
+        ),
         animateStyle(
           panel,
           { transform: nextOpen ? OPEN_TRANSFORM : CLOSED_TRANSFORM },
@@ -143,7 +147,7 @@ export function createSnackbarTransitionController({
       stopMotion();
       // A kept frame is an animation this controller made: it is given back whether or not a motion runs.
       animateStyle(panel, { opacity: null, transform: null }, { atOnce: true });
-      release();
+      reservation.release();
       panel.style.height = '';
       panel.style.transformOrigin = '';
     },

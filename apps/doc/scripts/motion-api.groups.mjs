@@ -94,6 +94,8 @@ export const GROUPS = [
           MOTION_BOX: 'choosing-an-api',
           MotionBoxDeclaration: 'choosing-an-api',
           reserveMotion: 'how-it-works',
+          MotionReservation: 'how-it-works',
+          ReservedParts: 'how-it-works',
           MotionSource: 'presence',
           MotionElement: 'presence',
           setPresentByHidden: 'presence',

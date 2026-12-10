@@ -966,6 +966,10 @@ the hosts of `udx-anchor-positioner`, `udx-context-menu` and a modal `udx-side-s
 the author's own element). In Svelte, the attachment reaches the component's root: a ContextMenu's root carries it, while a
 SideSheet and an AnchorPositioner take the attachment on their own surface, which is their box even in a portal.
 
+### Reserving channels
+
+A component that animates its own element holds the channels it animates there with `reserveMotion(element, { channels?, presence?, layout? }, owner)`, and releases them with `release()` when it is destroyed. `channels` names the channels as the component writes them (`opacity`, `scale`, `translate`, `width`, `height`): a reserved `scale` covers `scaleX` and `scaleY`, a reserved `translate` covers `x` and `y`. `presence` and `layout` hold those triggers on the element. A motion that writes a reserved channel, or that takes a reserved presence or layout, is refused, and the other triggers stay free: development names the word and the owner, as `"<word>" ignored: <owner> animates <channel> on this element` or `"<word>" ignored: <owner> already holds the presence of this element`. `inspect().reservations` lists each reservation with its owner, its channels, its presence and its layout.
+
 ## Reduced motion, and motion that moves by itself
 
 ### Turning motion off, or reducing it
