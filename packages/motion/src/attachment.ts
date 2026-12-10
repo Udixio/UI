@@ -587,7 +587,10 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       let seen: Record<string, unknown> | undefined;
       if (slot !== undefined) {
         // What the replaced binding read last: a slot that never bound passes on what its predecessor read.
-        seen = slot.bound === undefined ? slot.seen : { ...slot.options };
+        seen =
+          slot.bound === undefined
+            ? (slot.seen ?? { ...slot.options })
+            : { ...slot.options };
         slots.delete(name);
         forgetFailure(element, name, owner);
         releaseSlot(slot);

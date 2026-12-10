@@ -762,8 +762,13 @@ it('a view scroll whose container cannot scroll on its axis warns once in develo
   );
   // The attachments wait for the drivers entry, which the first scroll loads: the reports come once it is here.
   expect(await until(() => driversModule() !== undefined)).toBe(true);
+  // The check is read at the page's first scroll: the report comes with it, and only once however many scrolls follow.
+  expect(warn).not.toHaveBeenCalled();
+  window.dispatchEvent(new Event('scroll'));
+  window.dispatchEvent(new Event('scroll'));
   expect(warn).toHaveBeenCalledTimes(1);
   scrollTrigger.watch(loud, () => undefined, {}, true)();
+  window.dispatchEvent(new Event('scroll'));
   expect(warn).toHaveBeenCalledTimes(1);
   const message = String(warn.mock.calls[0]?.[0]);
   expect(message).toContain('<div.clip-stage>');
@@ -777,4 +782,69 @@ it('a view scroll whose container cannot scroll on its axis warns once in develo
     ),
   );
   expect(warn).not.toHaveBeenCalled();
+  window.dispatchEvent(new Event('scroll'));
+  expect(warn).not.toHaveBeenCalled();
+});
+
+it('a container the options give to a view scroll warns at the first scroll when it cannot scroll, as given, and the document is not reported', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const stage = document.createElement('div');
+  stage.className = 'given-stage';
+  Object.assign(stage.style, { overflow: 'hidden', height: '200px' });
+  page.append(stage);
+  const given = document.createElement('div');
+  given.style.height = '50px';
+  stage.append(given);
+  const onDocument = document.createElement('div');
+  onDocument.style.height = '50px';
+  page.append(onDocument);
+  attachments.push(
+    attach(
+      given,
+      { scroll: { motion: 'scroll-parallax', container: stage } },
+      { development: true },
+    ),
+    attach(
+      onDocument,
+      {
+        scroll: {
+          motion: 'scroll-parallax',
+          container: document.documentElement,
+        },
+      },
+      { development: true },
+    ),
+  );
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  window.dispatchEvent(new Event('scroll'));
+  expect(warn).toHaveBeenCalledTimes(1);
+  const message = String(warn.mock.calls[0]?.[0]);
+  expect(message).toContain('is given <div.given-stage> as its container');
+  expect(message).not.toContain('overflow: clip');
+  warn.mockRestore();
+});
+
+it('a view scroll whose container gets room before the page first scrolls reports nothing', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  const stage = document.createElement('div');
+  Object.assign(stage.style, { overflow: 'hidden', height: '200px' });
+  page.append(stage);
+  const el = document.createElement('div');
+  el.style.height = '50px';
+  stage.append(el);
+  attachments.push(
+    attach(
+      el,
+      { scroll: { motion: 'scroll-parallax' } },
+      { development: true },
+    ),
+  );
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  // Content that arrives after the attach, as a lazy list does: the container can scroll now.
+  const late = document.createElement('div');
+  late.style.height = '400px';
+  stage.append(late);
+  window.dispatchEvent(new Event('scroll'));
+  expect(warn).not.toHaveBeenCalled();
+  warn.mockRestore();
 });

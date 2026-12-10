@@ -173,38 +173,73 @@ function progressOf(
 const reportedStuck = new WeakSet<MotionElement>();
 
 /**
- * Development: reports once per element a view scroll whose nearest scroll container cannot scroll on its axis, its scroll size being no
- * larger than its client size. The progress of such a view never moves: a box with `overflow: hidden` is a scroll container with nothing to
- * scroll, and the browser takes it as the source of the timeline. Nothing is measured in its place: the report says what to write.
+ * Whether a scroll container has room to scroll on an axis: its content is larger than its box there.
+ * @param scroller - The scroll container.
+ * @param axis - The axis.
+ * @returns Whether it can scroll on the axis.
+ */
+function hasRoom(scroller: Element, axis: ScrollAxis): boolean {
+  return axis === 'block'
+    ? scroller.scrollHeight > scroller.clientHeight
+    : scroller.scrollWidth > scroller.clientWidth;
+}
+
+/**
+ * The report of a stuck scroller. The nearest container is named with its fix; a container the options give is named as given.
+ * @param element - The element the trigger is attached to.
+ * @param options - The options of the trigger.
+ * @param scroller - The container that cannot scroll.
+ * @param axis - The axis it cannot scroll on.
+ * @returns The message.
+ */
+function stuckMessage(
+  element: MotionElement,
+  options: ScrollOptions,
+  scroller: Element,
+  axis: ScrollAxis,
+): string {
+  const subject = `the scroll of ${elementLabel(element)}`;
+  const stuck = `which cannot scroll on the ${axis} axis: its progress never moves.`;
+  return options.container === undefined
+    ? `[@udixio/motion] ${subject} takes ${elementLabel(scroller)} as its scroll container, ${stuck} A box with overflow: hidden is a scroll container: use overflow: clip to round its corners.`
+    : `[@udixio/motion] ${subject} is given ${elementLabel(scroller)} as its container, ${stuck}`;
+}
+
+/**
+ * Development: reports once per element a view scroll whose scroll container cannot scroll on its axis, the nearest one or the one the
+ * options give. The document's own scroller is not reported. The container is read at the attach, and again at the page's first scroll:
+ * content that arrives later may give it room, and then nothing is reported. Nothing is measured in its place: the report says what to
+ * write.
  * @param element - The element the trigger is attached to.
  * @param options - The options of the trigger.
  * @param development - Whether the report is made.
+ * @returns A function that drops the check if it is still pending.
  */
 function reportStuckScroller(
   element: MotionElement,
   options: ScrollOptions,
   development: boolean,
-): void {
+): () => void {
+  const nothing = (): void => undefined;
   if (
     !__MOTION_CHECKS__ ||
     !development ||
     options.track === 'container' ||
-    options.container !== undefined ||
     reportedStuck.has(element)
   )
-    return;
-  const container = scrollerOf(element);
-  if (container === null) return;
+    return nothing;
+  const scroller = scrollerFor(element, options);
+  if (scroller === null || isDocumentScroller(scroller)) return nothing;
   const axis = options.axis ?? 'block';
-  const room =
-    axis === 'block'
-      ? container.scrollHeight > container.clientHeight
-      : container.scrollWidth > container.clientWidth;
-  if (room) return;
-  reportedStuck.add(element);
-  console.warn(
-    `[@udixio/motion] the scroll of ${elementLabel(element)} takes ${elementLabel(container)} as its scroll container, which cannot scroll on the ${axis} axis: its progress never moves. A box with overflow: hidden is a scroll container: use overflow: clip to round its corners.`,
-  );
+  if (hasRoom(scroller, axis)) return nothing;
+  const onFirstScroll = (): void => {
+    if (reportedStuck.has(element) || hasRoom(scroller, axis)) return;
+    reportedStuck.add(element);
+    console.warn(stuckMessage(element, options, scroller, axis));
+  };
+  const view = windowOf(element);
+  view.addEventListener('scroll', onFirstScroll, { once: true, passive: true });
+  return () => view.removeEventListener('scroll', onFirstScroll);
 }
 
 /**
@@ -222,10 +257,10 @@ export const scrollTrigger: DriverTrigger<ScrollOptions> = {
       : undefined;
   },
   watch(element, set, options, development = isMotionDevelopment()) {
-    reportStuckScroller(element, options, development);
     const view = windowOf(element);
+    const dropReport = reportStuckScroller(element, options, development);
     // The browser runs the progress of a native timeline: there is nothing to measure.
-    if (runsNatively(view, options)) return () => undefined;
+    if (runsNatively(view, options)) return dropReport;
     const scroller =
       options.track === 'container'
         ? containerFor(element, options)
@@ -252,6 +287,7 @@ export const scrollTrigger: DriverTrigger<ScrollOptions> = {
     target.addEventListener('scroll', schedule, { passive: true });
     view.addEventListener('resize', schedule);
     return () => {
+      dropReport();
       sizes.disconnect();
       target.removeEventListener('scroll', schedule);
       view.removeEventListener('resize', schedule);
