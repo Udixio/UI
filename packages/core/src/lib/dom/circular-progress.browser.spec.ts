@@ -316,8 +316,8 @@ describe('createCircularProgressController in the browser', () => {
     cleanups.push(createCircularProgressController({ svg, circle }));
     const [rotation] = motionsOf(svg);
     expect(
-      rotation
-        .effect!.getKeyframes()
+      (rotation.effect as KeyframeEffect)
+        .getKeyframes()
         .map((frame) => parseFloat(String(frame.rotate))),
     ).toEqual([0, 360]);
   });
