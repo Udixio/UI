@@ -163,6 +163,27 @@ export async function finishMotions(element: Element): Promise<void> {
 }
 
 /**
+ * The matrix an element is drawn with: its `rotate` and `scale` composed before its `transform`, in the order CSS Transforms 2
+ * gives. It reads the components' values as the step 5c readings do (`apps/doc/tests/components-readings.mjs`). Translate is left
+ * out: none of the controllers under test moves its element with it.
+ * @param element - The element.
+ * @returns The composed matrix.
+ */
+export function composedMatrixOf(element: Element): DOMMatrix {
+  const style = getComputedStyle(element);
+  const turn = style.rotate === 'none' ? 0 : parseFloat(style.rotate);
+  const [sx = 1, sy = sx] =
+    style.scale === 'none' ? [] : style.scale.split(' ').map(Number);
+  const transform = new DOMMatrix(
+    style.transform === 'none' ? undefined : style.transform,
+  );
+  return new DOMMatrix()
+    .rotate(0, 0, turn)
+    .multiply(new DOMMatrix().scale(sx, sy))
+    .multiply(transform);
+}
+
+/**
  * The property names the keyframes of some animations write, sorted and without repeats. The names are camelCase, as
  * `getKeyframes()` gives them (`borderBottomRightRadius`); a custom property keeps its name. The timing keys
  * (`offset`, `easing`, `composite`, `computedOffset`) are not properties and are left out.

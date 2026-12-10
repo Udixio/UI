@@ -52,11 +52,16 @@ defineMotion('reserved-appear', {
 });
 
 describe('what each controller reserves on the element it animates', () => {
-  it('Menu: the presence of its surface, which it shows and hides with a fade and a scale', () => {
+  it('Menu: the presence of its surface, and the opacity and the scale its motion animates', () => {
     const menu = element();
     const controller = createMenuTransitionController({ menu });
     expect(holdsOf(menu)).toEqual([
-      { owner: 'Menu', channels: [], presence: true, layout: false },
+      {
+        owner: 'Menu',
+        channels: ['opacity', 'scale'],
+        presence: true,
+        layout: false,
+      },
     ]);
     controller.destroy();
     expect(holdsOf(menu)).toEqual([]);
