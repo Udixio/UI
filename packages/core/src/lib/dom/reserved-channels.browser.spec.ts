@@ -196,10 +196,20 @@ describe('what each controller reserves on the element it animates', () => {
       { owner: 'FabMenu', channels: [], presence: true, layout: false },
     ]);
     expect(holdsOf(action)).toEqual([
-      { owner: 'FabMenu', channels: [], presence: true, layout: false },
+      {
+        owner: 'FabMenu',
+        channels: ['clipPath', 'opacity'],
+        presence: true,
+        layout: false,
+      },
     ]);
     expect(holdsOf(trigger)).toEqual([
-      { owner: 'FabMenu', channels: [], presence: false, layout: true },
+      {
+        owner: 'FabMenu',
+        channels: ['width', 'height', 'borderRadius'],
+        presence: false,
+        layout: true,
+      },
     ]);
     expect(holdsOf(root)).toEqual([]);
     controller.destroy();
