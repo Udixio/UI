@@ -242,9 +242,8 @@
         "ManifestDurationToken",
         "ManifestEasingToken",
         "ManifestReduced",
+        "ManifestShorthand",
         "ManifestSpringRef",
-        "ManifestVerb",
-        "ManifestVisualField",
         "MotionDocument",
         "motionManifest",
         "MotionValidationCode",
@@ -1207,13 +1206,12 @@
             "api-MotionValidationResult",
             "api-MotionValidationError",
             "api-MotionValidationCode",
-            "api-ManifestVerb",
             "api-ManifestSpringRef",
             "api-ManifestDurationToken",
             "api-ManifestEasingToken",
             "api-ManifestCurveTiming",
             "api-ManifestReduced",
-            "api-ManifestVisualField"
+            "api-ManifestShorthand"
           ]
         },
         {
@@ -7055,10 +7053,31 @@
       "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
-        "type ManifestReduced = Domain<'reduced'>"
+        "type ManifestReduced = (typeof motionManifestBase.spec.reducedValues)[number]"
       ],
-      "type": "Domain<'reduced'>",
-      "resolved": "\"fade\" | \"instant\" | \"static\" | \"neutral\" | \"frozen\"",
+      "type": "(typeof motionManifestBase.spec.reducedValues)[number]",
+      "resolved": "\"fade\" | \"end\" | \"start\" | \"none\"",
+      "description": "",
+      "tags": {},
+      "examples": [],
+      "group": "tooling",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ManifestShorthand": {
+      "id": "api-ManifestShorthand",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/manifest"
+      ],
+      "name": "ManifestShorthand",
+      "source": "packages/motion/src/manifest-contract.ts",
+      "kind": "type",
+      "signatures": [
+        "type ManifestShorthand = (typeof motionManifestBase.shorthands)[number]"
+      ],
+      "type": "(typeof motionManifestBase.shorthands)[number]",
+      "resolved": "\"x\" | \"y\" | \"scale\" | \"scaleX\" | \"scaleY\" | \"rotate\" | \"draw\" | \"along\"",
       "description": "",
       "tags": {},
       "examples": [],
@@ -7080,48 +7099,6 @@
       ],
       "type": "Domain<'springs'>",
       "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\"",
-      "description": "",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-ManifestVerb": {
-      "id": "api-ManifestVerb",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/manifest"
-      ],
-      "name": "ManifestVerb",
-      "source": "packages/motion/src/manifest-contract.ts",
-      "kind": "type",
-      "signatures": [
-        "type ManifestVerb = Domain<'verbs'>"
-      ],
-      "type": "Domain<'verbs'>",
-      "resolved": "\"loop\" | \"layout\" | \"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\"",
-      "description": "",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-ManifestVisualField": {
-      "id": "api-ManifestVisualField",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/manifest"
-      ],
-      "name": "ManifestVisualField",
-      "source": "packages/motion/src/manifest-contract.ts",
-      "kind": "type",
-      "signatures": [
-        "type ManifestVisualField = Domain<'visualFields'>"
-      ],
-      "type": "Domain<'visualFields'>",
-      "resolved": "\"opacity\" | \"x\" | \"y\" | \"scale\" | \"scaleX\" | \"scaleY\" | \"rotate\" | \"draw\" | \"along\"",
       "description": "",
       "tags": {},
       "examples": [],
@@ -7424,14 +7401,14 @@
         },
         {
           "name": "spec",
-          "type": null,
+          "type": "MotionSpecDocument",
           "optional": false,
           "readonly": false,
           "default": null,
           "description": ""
         }
       ],
-      "description": "",
+      "description": "A motion document, as the contract writes it.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -8725,9 +8702,9 @@
       "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
-        "type MotionValidationCode = 'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict' | 'unsupported_version'"
+        "type MotionValidationCode = 'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict'"
       ],
-      "type": "'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict' | 'unsupported_version'",
+      "type": "'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict'",
       "description": "",
       "tags": {},
       "examples": [],
@@ -10232,7 +10209,7 @@
         "type ReducedRender = ManifestReduced"
       ],
       "type": "ManifestReduced",
-      "resolved": "\"fade\" | \"instant\" | \"static\" | \"neutral\" | \"frozen\"",
+      "resolved": "\"fade\" | \"end\" | \"start\" | \"none\"",
       "description": "Visual result used when reduced motion is requested.",
       "tags": {},
       "examples": [],
@@ -11872,7 +11849,7 @@
         },
         {
           "name": "reduced",
-          "type": "Extract<ReducedRender, 'fade' | 'instant'>",
+          "type": "'fade' | 'instant'",
           "optional": true,
           "readonly": false,
           "default": null,
@@ -15578,9 +15555,9 @@
       "source": "packages/motion/src/contract.ts",
       "kind": "type",
       "signatures": [
-        "type VisualFrame = Partial<Record<Exclude<ManifestVisualField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>"
+        "type VisualFrame = Partial<Record<Exclude<NumericField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>"
       ],
-      "type": "Partial<Record<Exclude<ManifestVisualField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>",
+      "type": "Partial<Record<Exclude<NumericField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>",
       "description": "The visual values of a frame: a number for each field, and for x and y a length too, a number (px) or a string such as '-50%'.",
       "tags": {},
       "examples": [],
