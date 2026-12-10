@@ -170,7 +170,7 @@ export function canonicalOf(spec: unknown): Readonly<MotionSpec> {
   return canonicalSpec(spec as Record<string, unknown>);
 }
 
-/** The canonical frozen copy of a spec/** The canonical frozen copy of a spec, shared by every structurally equal spec: no check, the one cache of every path. */
+/** The canonical frozen copy of a spec, shared by every structurally equal spec: no check, the one cache of every path. */
 export function sharedCanonical(spec: unknown): Readonly<MotionSpec> {
   const canonical = canonicalOf(spec);
   const key = JSON.stringify(canonical);
