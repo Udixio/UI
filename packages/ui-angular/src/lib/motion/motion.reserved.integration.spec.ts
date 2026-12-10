@@ -96,7 +96,9 @@ describe('a Udixio component holds the channels it animates (step B)', () => {
     ) as HTMLElement;
     const panel = host.querySelector('[role="status"]') as HTMLElement;
     expect(getBinding(host, 'presence')).toBeUndefined();
-    expect(getBinding(panel, 'presence')).toBeUndefined();
+    // No motion plays on the panel and nothing is written on its opacity: its presence is the Snackbar's own, at rest.
+    expect(getBinding(panel, 'presence')?.handle).toBeNull();
+    expect(panel.style.opacity).toBe('');
     expect(
       reported(
         error,

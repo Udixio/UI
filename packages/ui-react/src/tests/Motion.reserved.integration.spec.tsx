@@ -58,7 +58,10 @@ describe('a component holds the channels it animates (step B)', () => {
     await act(async () => {});
     const host = container.firstElementChild as HTMLElement;
     expect(getBinding(host, 'presence')).toBeUndefined();
-    expect(getBinding(snackbarPanel(container), 'presence')).toBeUndefined();
+    const panel = snackbarPanel(container);
+    // No motion plays on the panel and nothing is written on its opacity: its presence is the Snackbar's own, at rest.
+    expect(getBinding(panel, 'presence')?.handle).toBeNull();
+    expect(panel.style.opacity).toBe('');
     expect(
       reported(
         error,

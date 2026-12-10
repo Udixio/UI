@@ -42,9 +42,10 @@ describe('a Udixio component holds the channels it animates (step B)', () => {
         ),
       ).toHaveLength(1),
     );
-    expect(
-      getBinding(byTestId(container, 'snackbar'), 'presence'),
-    ).toBeUndefined();
+    const panel = byTestId(container, 'snackbar');
+    // No motion plays on the panel and nothing is written on its opacity: its presence is the Snackbar's own, at rest.
+    expect(getBinding(panel, 'presence')?.handle).toBeNull();
+    expect(panel.style.opacity).toBe('');
   });
 
   it('Snackbar: a hover that writes a channel it does not reserve plays on it', async () => {
