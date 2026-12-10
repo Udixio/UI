@@ -273,6 +273,7 @@ describe('the scanner of the trigger attributes', () => {
     el.remove();
     await nextFrame();
     expect(el.getAnimations()).toHaveLength(0);
+    expect(getBinding(el, 'hover')).toBeUndefined();
     el.dispatchEvent(new PointerEvent('pointerenter'));
     await nextFrame();
     expect(el.getAnimations()).toHaveLength(0);

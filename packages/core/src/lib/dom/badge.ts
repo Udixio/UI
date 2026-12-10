@@ -115,7 +115,7 @@ export const badgeVisibility: MotionSpec = {
 export interface BadgeTransitionOptions {
   /** The badge element itself; the adapter owns rendering it. */
   element: HTMLElement;
-  /** Timing of the show-hide motion; the `appear` defaults when omitted. */
+  /** Timing of the show-hide motion; the default springs of an entry when omitted. */
   motion?: BadgeMotion;
   /** An extra reduced-motion switch, read at each change; the document policy always applies. */
   reducedMotion?: () => boolean;

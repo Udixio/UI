@@ -300,6 +300,42 @@ describe('a component reserves what it animates on an element (spec §5.3)', () 
     expect(panel.getAnimations().length).toBeGreaterThan(0);
   });
 
+  it('two reservations of one element by one owner: the second own presence binds and plays, and the release of the first frees nothing it holds', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const first = reserve(panel, { presence: true }, 'Snackbar');
+    const second = reserve(panel, { presence: true }, 'Snackbar');
+    const attachment = attachTo(
+      panel,
+      { presence: 'rsv-fade', present: true },
+      { reservation: second, development: true },
+    );
+    expect(attachment.binding('presence')).toBeDefined();
+    expect(panel.getAnimations().length).toBeGreaterThan(0);
+    expect(messages(error)).toEqual([]);
+    first.release();
+    expect(heldUnderRoot().map((each) => each.owner)).toEqual(['Snackbar']);
+    expect(attachment.binding('presence')).toBeDefined();
+  });
+
+  it("two reservations of one element: a reservation of another owner still refuses the second's own presence", () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    reserve(panel, { presence: true }, 'Menu');
+    const second = reserve(panel, { presence: true }, 'Snackbar');
+    const attachment = attachTo(
+      panel,
+      { presence: 'rsv-fade', present: true },
+      { reservation: second, development: true },
+    );
+    expect(attachment.binding('presence')).toBeUndefined();
+    expect(messages(error)).toEqual([
+      '[@udixio/motion] "rsv-fade" ignored: Menu already holds the presence of this element',
+    ]);
+  });
+
   it('a motion that a CSS variable names on a reserved channel is not played: the bound motion plays', () => {
     reserve(panel, { channels: ['scale'] }, 'Snackbar');
     panel.style.setProperty('--udx-motion-hover', 'rsv-grow');

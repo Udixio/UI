@@ -2,7 +2,7 @@
  * What a component reserves on an element (spec §5.3, U6): a channel it animates, its presence, its layout. A reservation is kept per
  * element, and the unit tests use an element as a key: no page is needed.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Channel } from './keyframes.js';
 import {
   onReserved,
@@ -10,6 +10,7 @@ import {
   reservationsOf,
   reserveMotion,
   reservedAgainst,
+  type MotionReservation,
 } from './reservations.js';
 
 /** An element, as a key of the reservations. */
@@ -94,6 +95,27 @@ describe('reserveMotion and reservedAgainst (spec §5.3)', () => {
     expect(reservedAgainst(element, { presence: true })).toBeUndefined();
     expect(reservationsOf(element)).toEqual([]);
     expect(() => hold.release()).not.toThrow();
+  });
+
+  it('a listener that throws leaves the reservation held, and reserveMotion returns its handle', () => {
+    const element = elementOf();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const stop = onReserved(() => {
+      throw new Error('a listener that fails');
+    });
+    let hold: MotionReservation;
+    try {
+      hold = reserveMotion(element, { channels: ['scale'] }, 'Snackbar');
+    } finally {
+      stop();
+    }
+    expect(reservationsOf(element)).toHaveLength(1);
+    expect(error).toHaveBeenCalledTimes(1);
+    hold.release();
+    expect(reservationsOf(element)).toEqual([]);
+    error.mockRestore();
   });
 
   it('two reservations of one element by one owner: releasing the first frees nothing the second holds', () => {

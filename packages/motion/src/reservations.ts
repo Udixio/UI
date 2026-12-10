@@ -103,7 +103,13 @@ export function reserveMotion(
     layout: parts.layout === true,
   };
   heldOn.set(element, [...(heldOn.get(element) ?? []), held]);
-  for (const listener of [...listeners]) listener(element);
+  for (const listener of [...listeners]) {
+    try {
+      listener(element);
+    } catch (error) {
+      console.error('[@udixio/motion] A reservation listener failed:', error);
+    }
+  }
   return reservation;
 }
 
@@ -135,10 +141,11 @@ function refusedWord(held: Held, ask: ReservedAsk): string | undefined {
 }
 
 /**
- * The reservation of an element that refuses an ask, and the word it refuses it for. The attachment's own reservation never refuses it.
+ * The reservation of an element that refuses an ask, and the word it refuses it for. The reservations of the attachment's owner never refuse
+ * it: a component re-created before its old reservation is released holds two of them on one element.
  * @param element - The element the trigger acts on: its box.
  * @param ask - What the trigger asks: the channels its motion writes, the presence, or the layout.
- * @param own - The reservation the asking attachment was made with, if it was made with one.
+ * @param own - The reservation the asking attachment was made with, if it was made with one: its owner passes every reservation it holds.
  * @returns The owner and the word, or undefined when the ask is free on the element.
  */
 export function reservedAgainst(
@@ -147,7 +154,7 @@ export function reservedAgainst(
   own?: MotionReservation,
 ): Refusal | undefined {
   for (const held of heldOn.get(element) ?? []) {
-    if (held.reservation === own) continue;
+    if (own !== undefined && held.reservation.owner === own.owner) continue;
     const what = refusedWord(held, ask);
     if (what !== undefined) return { owner: held.reservation.owner, what };
   }

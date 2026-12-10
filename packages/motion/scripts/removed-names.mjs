@@ -84,4 +84,14 @@ export const REMOVED_NAMES = Object.freeze([
   'unlistRunning',
   'ManifestVerb',
   'ManifestVisualField',
+  // Spec §5.2, rows 5 and 6: the scroll range and the split of the removed continuous entry and text entry.
+  'startScrub',
+  'supportsViewTimeline',
+  'rangeOf',
+  'ScrollRangeToken',
+  'applySplitFrame',
+  'playSplit',
+  'revertSplit',
+  'splitPieces',
+  'textRanks',
 ]);

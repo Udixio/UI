@@ -200,8 +200,8 @@ export interface AttachOptions {
   /** Whether the element has no box: its claims go to its box (`motionBox`). */
   boxless?: boolean;
   /**
-   * The reservation the attachment is made with: it is the component's own, so the reservation never refuses it (spec §5.3). Any other
-   * reservation of the box refuses the triggers that write what it holds.
+   * The reservation the attachment is made with: it is the component's own, so it never refuses the attachment, nor do the other live
+   * reservations of its owner (spec §5.3). A reservation of any other owner that holds what a trigger writes refuses that trigger.
    */
   reservation?: MotionReservation;
 }
@@ -294,7 +294,7 @@ export interface TriggerRuntime {
   onReducedChange(listener: () => void): () => void;
   /** Whether the development checks are on for this attachment. */
   readonly development: boolean;
-  /** The reservation the attachment was made with, which refuses none of its own triggers (`AttachOptions.reservation`). */
+  /** The reservation the attachment was made with: it and the other live reservations of its owner refuse none of its triggers (`AttachOptions.reservation`). */
   readonly reservation?: MotionReservation;
 }
 
