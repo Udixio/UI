@@ -1,4 +1,6 @@
 import { resolveWaapiTiming } from '@udixio/motion';
+import { attach, getBinding } from '@udixio/motion';
+import '@udixio/motion/presets';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   animationOf,
@@ -322,5 +324,157 @@ describe('createSnackbarTransitionController in the browser', () => {
       'transform',
     ]);
     expect(opacityOf(panel)).toBe(1);
+  });
+});
+
+/** The scale the panel shows as its own `scale` property, which the presence writes; 1 when it has none. */
+const ownScaleOf = (element: Element) => {
+  const value = getComputedStyle(element).scale;
+  return value === 'none' ? 1 : parseFloat(value);
+};
+
+/** The opacity and the own scale the panel shows on each of the next `frames` animation frames. */
+async function shownOverFrames(
+  element: HTMLElement,
+  frames: number,
+): Promise<{ opacity: number; scale: number }[]> {
+  const shown: { opacity: number; scale: number }[] = [];
+  for (let frame = 0; frame < frames; frame++) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    shown.push({ opacity: opacityOf(element), scale: ownScaleOf(element) });
+  }
+  return shown;
+}
+
+describe('createSnackbarTransitionController on the presence trigger, in the browser', () => {
+  let controller: SnackbarTransitionController | undefined;
+
+  afterEach(() => {
+    controller?.destroy();
+    controller = undefined;
+    document.documentElement.removeAttribute('data-motion-policy');
+    document.body.innerHTML = '';
+  });
+
+  it('open, close, reopen at 40 % of the close: the opacity and the scale continue from what is shown, with no jump', async () => {
+    const panel = mountPanel();
+    controller = createSnackbarTransitionController({ panel, open: true });
+
+    controller.setOpen(false);
+    freezeAt(panel, 0.4);
+    const shownOpacity = opacityOf(panel);
+    const shownScale = ownScaleOf(panel);
+    expect(shownOpacity).toBeGreaterThan(0.05);
+    expect(shownOpacity).toBeLessThan(0.95);
+
+    controller.setOpen(true);
+    const [first, ...rest] = await shownOverFrames(panel, 12);
+
+    expect(Math.abs(first!.opacity - shownOpacity)).toBeLessThanOrEqual(0.02);
+    expect(Math.abs(first!.scale - shownScale)).toBeLessThanOrEqual(0.02);
+    // Each frame moves on from the one before: the fade rises and the scale grows, with no step back to the closed state.
+    rest.forEach((frame, index) => {
+      const previous = index === 0 ? first! : rest[index - 1]!;
+      expect(frame.opacity).toBeGreaterThanOrEqual(previous.opacity - 0.02);
+    });
+    await finishMotions(panel);
+    expect(opacityOf(panel)).toBeCloseTo(1, 2);
+    expect(ownScaleOf(panel)).toBeCloseTo(1, 2);
+  });
+
+  it("the animated property is `scale`, and the scale at half-way of the open and of the close is the baseline's", () => {
+    const panel = mountPanel();
+    controller = createSnackbarTransitionController({ panel, open: false });
+
+    controller.setOpen(true);
+    expect(writersOf(panel, 'scale').length).toBeGreaterThan(0);
+    expect(getComputedStyle(panel).transform).toBe('none');
+    freezeAt(panel, 0.5);
+    // The Task 9 baseline (apps/doc/tests/fixtures/step5-components-baseline.json, react, snackbar): 1.011 at 50 % of the open.
+    expect(ownScaleOf(panel)).toBeCloseTo(1.011, 2);
+    controller.destroy();
+    controller = undefined;
+
+    const closing = mountPanel();
+    controller = createSnackbarTransitionController({
+      panel: closing,
+      open: true,
+    });
+    controller.setOpen(false);
+    freezeAt(closing, 0.5);
+    // The same file, the close at 50 %: 0.789.
+    expect(ownScaleOf(closing)).toBeCloseTo(0.789, 2);
+  });
+
+  it('after destroy the panel has no animation and no inline opacity, scale or transform', async () => {
+    const panel = mountPanel();
+    controller = createSnackbarTransitionController({ panel, open: false });
+    controller.setOpen(true);
+    freezeAt(panel, 0.3);
+
+    controller.destroy();
+    controller = undefined;
+
+    expect(panel.getAnimations()).toHaveLength(0);
+    expect(panel.style.getPropertyValue('opacity')).toBe('');
+    expect(panel.style.getPropertyValue('scale')).toBe('');
+    expect(panel.style.getPropertyValue('transform')).toBe('');
+  });
+
+  it('under reduced motion the state changes at once and nothing animates', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const panel = mountPanel();
+    controller = createSnackbarTransitionController({ panel, open: false });
+
+    controller.setOpen(true);
+    expect(motionsOf(panel)).toHaveLength(0);
+    expect(opacityOf(panel)).toBeCloseTo(1, 2);
+    expect(ownScaleOf(panel)).toBeCloseTo(1, 2);
+    expect(panel.style.height).toBe('auto');
+
+    controller.setOpen(false);
+    expect(motionsOf(panel)).toHaveLength(0);
+    expect(opacityOf(panel)).toBeCloseTo(0, 2);
+    expect(ownScaleOf(panel)).toBeCloseTo(0.8, 2);
+    expect(panel.style.height).toBe('0px');
+  });
+
+  it('open, close and open again in one task: the height is auto at the end, and no later promise sets it to 0px', async () => {
+    const panel = mountPanel();
+    controller = createSnackbarTransitionController({ panel, open: true });
+
+    controller.setOpen(false);
+    controller.setOpen(true);
+    await finishMotions(panel);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(panel.style.height).toBe('auto');
+    expect(heightOf(panel)).toBeCloseTo(48, 0);
+  });
+
+  it('a hover that grows the panel is refused while the snackbar holds its scale, and development names the Snackbar', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const panel = mountPanel();
+    controller = createSnackbarTransitionController({ panel, open: true });
+
+    const hover = attach(panel, { hover: 'grow' }, { development: true });
+    const reports = () =>
+      error.mock.calls
+        .map(([message]) => String(message))
+        .filter((message) =>
+          message.includes('"grow" ignored: Snackbar animates'),
+        );
+    try {
+      // The binder reports its refusal a task after the attach: the report is awaited, then the trigger is read.
+      await vi.waitFor(() => expect(reports()).toHaveLength(1));
+      expect(getBinding(panel, 'hover')).toBeUndefined();
+      // The grow preset writes opacity and scale, both reserved: the report names the first one it writes.
+      expect(reports()[0]).toMatch(/animates (opacity|scale) on this element/);
+    } finally {
+      hover.detach();
+      error.mockRestore();
+    }
   });
 });

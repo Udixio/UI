@@ -1,11 +1,11 @@
 import {
-  animateStyle,
-  composeHandles,
-  type CurveTiming,
-  type MotionHandle,
-  type SpringRef,
+  attach,
   reserveMotion,
-} from '@udixio/motion/animate';
+  seekToEnd,
+  type CurveTiming,
+  type MotionSpec,
+  type SpringRef,
+} from '@udixio/motion';
 import { motionPolicy } from '@udixio/motion/policy';
 
 export interface SnackbarAutoDismissControllerOptions {
@@ -53,23 +53,40 @@ export interface SnackbarTransitionController {
 
 /** The panel scales from the bottom edge, as a snackbar expands upward: from this scale when closed. */
 const CLOSED_SCALE = 0.8;
-const CLOSED_TRANSFORM = `scale(${CLOSED_SCALE})`;
-const OPEN_TRANSFORM = 'scale(1)';
 /** The panel is a small, fast surface: it grows on the fast spatial spring. */
 const DEFAULT_TIMING: SpringRef = 'spring.fast.spatial';
 /** The opacity fades on the fast effects spring, without overshoot. */
 const FADE_TIMING: SpringRef = 'spring.fast.effects';
 
 /**
+ * The entry of the panel's presence: the fade and the scale from the closed state, the fade on the fast effects spring and the scale on
+ * `timing`. The exit is this entry played backwards, on the same two springs. `reduced: 'end'` keeps the change instant under reduced motion.
+ * @param timing - The timing of the scale.
+ * @returns The entry of the presence.
+ */
+function snackbarEntry(timing: SpringRef | CurveTiming): MotionSpec {
+  return {
+    keyframes: [
+      { opacity: 0, scale: CLOSED_SCALE },
+      { opacity: 1, scale: 1 },
+    ],
+    timingBy: { opacity: FADE_TIMING, scale: timing },
+    reduced: 'end',
+  };
+}
+
+/**
  * Shared open and close transition used by every framework adapter, on
  * `@udixio/motion`, so React, Angular and Svelte never choreograph it
- * separately. The panel fades on the fast effects spring and scales from 0.8
- * on the fast spatial spring, from the bottom edge. Its height is not
- * animated: a height that springs past its end pushes the content below it,
- * so it becomes `auto` as the panel opens and goes to zero only once the exit
- * has ended, where it is invisible. `aria-hidden`/`inert` stay owned by the
- * adapter, which applies them declaratively with render. An interrupted change
- * continues from the opacity and the scale it shows.
+ * separately. The panel is the presence of its snackbar: it fades on the fast
+ * effects spring and scales from 0.8 on the fast spatial spring, from the
+ * bottom edge, and it holds the opacity and the scale it shows, so a motion of
+ * either bound on it is refused. Its height is not animated: a height that
+ * springs past its end pushes the content below it, so it becomes `auto` as
+ * the panel opens and goes to zero only once the exit has ended, where it is
+ * invisible. `aria-hidden`/`inert` stay owned by the adapter, which applies
+ * them declaratively with render. An interrupted change continues from the
+ * opacity and the scale it shows.
  */
 export function createSnackbarTransitionController({
   panel,
@@ -77,76 +94,53 @@ export function createSnackbarTransitionController({
   timing = DEFAULT_TIMING,
   reducedMotion = () => false,
 }: SnackbarTransitionControllerOptions): SnackbarTransitionController {
-  let motion: MotionHandle | undefined;
   let isOpen = open;
   let destroyed = false;
-  // The snackbar shows and hides its panel: it holds its presence, and a presence motion bound on it is ignored.
-  const reservation = reserveMotion(panel, { presence: true }, 'Snackbar');
-
-  /** Sets the fade and the scale at once: they are held over the stylesheet's rest, never written inline. */
-  const setAtOnce = (nextOpen: boolean) => {
-    animateStyle(
-      panel,
-      {
-        opacity: nextOpen ? 1 : 0,
-        transform: nextOpen ? OPEN_TRANSFORM : CLOSED_TRANSFORM,
-      },
-      { atOnce: true },
-    );
-  };
+  // The snackbar shows and hides its panel, and fades and scales it: the panel's presence, its opacity and its scale are reserved.
+  const reservation = reserveMotion(
+    panel,
+    { presence: true, channels: ['opacity', 'scale'] },
+    'Snackbar',
+  );
+  // An open panel is shown at rest, not entered (`enterOnAttach: false`); a closed one holds its exit's last keyframe at once.
+  const presence = attach(
+    panel,
+    {
+      presence: { enter: snackbarEntry(timing), enterOnAttach: false },
+      present: open,
+    },
+    { reservation },
+  );
 
   panel.style.transformOrigin = '50% 100%';
   panel.style.height = open ? 'auto' : '0px';
-  setAtOnce(open);
-
-  const stopMotion = () => {
-    motion?.cancel();
-    motion = undefined;
-  };
 
   return {
     setOpen(nextOpen) {
       if (destroyed || nextOpen === isOpen) return;
       isOpen = nextOpen;
 
+      // Opening takes the content height at once; closing keeps it until the exit has ended.
+      if (nextOpen) panel.style.height = 'auto';
+      const change = presence.setPresent(nextOpen);
+
       if (reducedMotion() || motionPolicy.reduced) {
-        stopMotion();
+        // The change is taken to its end at once: the state shows with no animation.
+        const handle = presence.binding('presence')?.handle;
+        if (handle) seekToEnd(handle);
         panel.style.height = nextOpen ? 'auto' : '0px';
-        setAtOnce(nextOpen);
         return;
       }
 
-      // Opening takes the content height at once; closing keeps it until the exit has ended. The new fade and scale read
-      // the opacity and the scale the panel shows before they replace the running ones, so the change does not jump.
-      if (nextOpen) panel.style.height = 'auto';
-
-      const change = composeHandles([
-        animateStyle(
-          panel,
-          { opacity: nextOpen ? 1 : 0 },
-          { timing: FADE_TIMING },
-        ),
-        animateStyle(
-          panel,
-          { transform: nextOpen ? OPEN_TRANSFORM : CLOSED_TRANSFORM },
-          { timing },
-        ),
-      ]);
-      const previous = motion;
-      motion = change;
-      previous?.cancel();
-      void change.finished.then((result) => {
-        if (motion !== change) return;
-        motion = undefined;
-        if (result === 'finished' && !nextOpen) panel.style.height = '0px';
+      // A newer change cancels this exit, which then resolves as `cancelled`: the height is only set by the exit that finished.
+      void change.then((outcome) => {
+        if (outcome === 'finished' && !nextOpen) panel.style.height = '0px';
       });
     },
     destroy() {
       if (destroyed) return;
       destroyed = true;
-      stopMotion();
-      // A kept frame is an animation this controller made: it is given back whether or not a motion runs.
-      animateStyle(panel, { opacity: null, transform: null }, { atOnce: true });
+      presence.detach();
       reservation.release();
       panel.style.height = '';
       panel.style.transformOrigin = '';
