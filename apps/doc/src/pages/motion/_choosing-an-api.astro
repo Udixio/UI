@@ -55,11 +55,11 @@ const stop = watchActive(badge, (active) => {
 const cascades = `import { defineMotion } from '@udixio/motion';
 import { animateStyle, staggerCap, staggerDelay, staggerStep } from '@udixio/motion/animate';
 
-// The option: the items that enter together under one presence start one after another, in visual order.
+// The option is the element's stagger, not the spec's: the items that enter together under one presence start one after
+// another, in visual order. Give the element stagger: { step: 'tight', origin: 'first' } (in HTML,
+// data-motion-stagger="tight" and data-motion-stagger-origin="first").
 defineMotion('row-enter', {
   keyframes: [{ opacity: 0, y: 16 }, { opacity: 1, y: 0 }],
-  stagger: 'tight',
-  origin: 'first',
 });
 
 // The functions: your own animation, your own order. The tokens come from the computed style.

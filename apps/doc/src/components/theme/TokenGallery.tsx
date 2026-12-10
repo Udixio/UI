@@ -19,17 +19,19 @@ import { iKeyboardArrowUp } from '@udixio/icons-rounded-400/keyboard_arrow_up';
  * place when a filter removes the tokens before it.
  */
 defineMotion('token-item', {
-  verb: 'appear',
   keyframes: [
     { opacity: 0, y: 8, scale: 0.98 },
     { opacity: 1, y: 0, scale: 1 },
   ],
-  stagger: 'normal',
   timing: 'spring.default.spatial',
 });
 
 const TokenItem = ({ name, color }: { name: string; color: Color }) => {
-  const item = useMotion<HTMLDivElement>(['token-item', 'reflow']);
+  const item = useMotion<HTMLDivElement>({
+    presence: 'token-item',
+    stagger: 'normal',
+    layout: true,
+  });
   return (
     <div ref={item.ref}>
       <ColorTokenCard name={name} color={color} />
