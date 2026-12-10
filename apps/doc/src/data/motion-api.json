@@ -13920,10 +13920,10 @@
       "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
-        "type TimingForm = 'spring' | 'curve' | 'none'"
+        "type TimingForm = 'spring' | 'curve' | 'free' | 'none'"
       ],
-      "type": "'spring' | 'curve' | 'none'",
-      "description": "A form of the timing grammar: a spring token, a curve (`{ duration, easing }`), or `none` (a value written at once).\nEach API takes the forms its nature allows (motion-manifest.json, `timing.accepts`).",
+      "type": "'spring' | 'curve' | 'free' | 'none'",
+      "description": "A form of the timing grammar: a spring token, a curve (`{ duration, easing }`), a free spring (`{ stiffness, dampingRatio }`), or\n`none` (a value written at once).\nEach API takes the forms its nature allows (motion-manifest.json, `timing.accepts`).",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -13999,7 +13999,7 @@
         "type": "{ path: string; code: MotionValidationCode }[]",
         "description": "The issues, empty when the timing is valid."
       },
-      "description": "The issues of a timing, for an API that takes `forms`: one grammar for every API. A spring is a token of\n`domains.springs`; a curve is `{ duration, easing }`, its duration a token of `domains.durations` or milliseconds above 0,\nits easing a token of `domains.easings` or a CSS easing function, which the browser judges when it plays. A form the API\ndoes not take is `unsupported`. Paths are relative to the timing: `''`, `/duration`, `/easing`.",
+      "description": "The issues of a timing, for an API that takes `forms`: one grammar for every API. A spring is a token of\n`domains.springs`; a curve is `{ duration, easing }`, its duration a token of `domains.durations` or milliseconds above 0,\nits easing a token of `domains.easings` or a CSS easing function, which the browser judges when it plays. A form the API\ndoes not take is `unsupported`. A free spring is an object of `stiffness` and `dampingRatio` that `isValidSpringParams` accepts,\nso it settles within the bounds of `constraints.freeSpring`. Paths are relative to the timing: `''`, `/duration`, `/easing`, `/stiffness`.",
       "tags": {},
       "examples": [],
       "group": "tooling",
