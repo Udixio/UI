@@ -1490,7 +1490,7 @@ describe('motion(what, live) with the real core', () => {
   });
 
   describe('a presence that the core reads as a motion, not as options (spec §3.2)', () => {
-    it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing binds, nothing throws, one report with /spec/repeat', async () => {
+    it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing plays, nothing throws, one report with /spec/repeat', async () => {
       // `repeat` is a field that a spec does not take: the presence reads as a motion, which the core refuses once, in development.
       const error = vi.spyOn(console, 'error').mockImplementation(() => {});
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});

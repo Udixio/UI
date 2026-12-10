@@ -1341,7 +1341,7 @@ const reportsContaining = (path: string): unknown[][] =>
     .filter((args) => String(args[0]).includes(path));
 
 describe('a presence that the core reads as a motion, not as options (spec §3.2)', () => {
-  it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing binds, nothing throws, one report with /spec/repeat', async () => {
+  it('a presence given `{ repeat: 2 }` reaches the core as a motion: nothing plays, nothing throws, one report with /spec/repeat', async () => {
     // `repeat` is a field that a spec does not take: the presence reads as a motion, which the core refuses once, in development.
     const refused = { repeat: 2 } as unknown as MotionProps<'div'>['presence'];
     const { container, unmount } = render(
