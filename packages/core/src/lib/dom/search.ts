@@ -99,10 +99,11 @@ export function createSearchResultsTransitionController({
   let motion: MotionHandle | undefined;
   let currentOpen = open;
   let destroyed = false;
-  // The results are shown and hidden by animating their height: the search holds their presence and layout.
+  // The results are shown and hidden by animating their height and their opacity: the search holds their presence, their layout,
+  // and those two channels.
   const reservation = reserveMotion(
     element,
-    { presence: true, layout: true },
+    { presence: true, layout: true, channels: ['height', 'opacity'] },
     'Search',
   );
 
