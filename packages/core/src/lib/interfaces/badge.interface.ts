@@ -2,7 +2,7 @@ import type { CurveTiming, SpringRef } from '@udixio/motion';
 
 /** Timing of the badge's show-hide motion, shared by every framework. */
 export interface BadgeMotion {
-  /** A spring token or a duration/easing pair from `@udixio/motion`. Default: the `appear` defaults. */
+  /** A spring token or a duration/easing pair from `@udixio/motion`. Default: the default springs of an entry. */
   timing?: SpringRef | CurveTiming;
 }
 
