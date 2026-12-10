@@ -1,17 +1,18 @@
 ---
 // Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (the /motion/fixtures/
 // filter of astro.config.ts, and noindex): the step 5c components (spec §8, D11), in the React, Angular and Svelte readings. Each figure
-// is an island, hydrated on load (a display: contents island is not reported as in view, and the menu's never hydrated on view); its
-// sentence says what the component does under reduced motion. The browser test is tests/motion-step5-components.browser.test.mjs, and
-// the baseline of its readings is tests/fixtures/step5-components-baseline.json.
+// is an island, hydrated on load (a display: contents island is not reported as in view, and the menu's never hydrated on view). A
+// component's sentence says what it does under reduced motion; an author's figure says what the author's hover does on the Snackbar.
+// The browser test is tests/motion-step5-components.browser.test.mjs, and the baseline of its readings is
+// tests/fixtures/step5-components-baseline.json.
 import MotionPage from '@/components/MotionPage.astro';
-import { AUTHOR_FIGURES, FIXTURE_COMPONENTS, type FixtureFigure } from '@/components/motion/step5-components';
+import { AUTHOR_FIGURES, FIXTURE_COMPONENTS, type AuthorFigure, type FixtureComponent } from '@/components/motion/step5-components';
 import { MotionFixtureStep5ComponentsReact } from '@/examples/react/motion-fixture-step5-components.tsx';
 import { MotionFixtureStep5ComponentsAngular } from '@/examples/angular/motion-fixture-step5-components.ts';
 import MotionFixtureStep5ComponentsSvelte from '@/examples/svelte/motion-fixture-step5-components.svelte';
 
 /** The title and the reduced-motion sentence of each component. */
-const TEXT: Record<FixtureFigure, { title: string; reduced: string }> = {
+const TEXT: Record<FixtureComponent, { title: string; reduced: string }> = {
   snackbar: {
     title: 'Snackbar',
     reduced: 'Under reduced motion, the message appears and leaves at once, with no movement and no fade.',
@@ -32,13 +33,17 @@ const TEXT: Record<FixtureFigure, { title: string; reduced: string }> = {
     title: 'Linear progress',
     reduced: 'Under reduced motion, the bar stays a static frame: no sweep runs.',
   },
+};
+
+/** The title and the sentence of each author's figure: what the author's hover does on the Snackbar. */
+const AUTHOR_TEXT: Record<AuthorFigure, { title: string; note: string }> = {
   'snackbar-lift': {
-    title: "An author's hover that plays",
-    reduced: "The author's hover lifts the Snackbar: it does not hold y, so the lift is not refused.",
+    title: "An author's hover on the Snackbar: plays",
+    note: "The author's hover writes y, which the Snackbar does not hold: it plays on the panel.",
   },
   'snackbar-grow': {
-    title: "An author's hover that is refused",
-    reduced: "The author's hover grows the Snackbar: it holds the scale of its panel, so the grow is refused.",
+    title: "An author's hover on the Snackbar: refused",
+    note: "The author's hover writes scale, which the Snackbar holds: it is refused, and nothing grows.",
   },
 };
 
@@ -48,7 +53,7 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
 
 <MotionPage
   title="Fixture: the components, step 5c/8"
-  description="Test fixture, not linked from the navigation: the Snackbar, Badge, Menu and progress indicators in the React, Angular and Svelte readings, at step 5c/8."
+  description="Test fixture, not linked from the navigation: the Snackbar, Badge, Menu and progress indicators, and an author's hover pair on the Snackbar, in the React, Angular and Svelte readings, at step 5c/8."
   docSidebar={false}
   noindex
 >
@@ -56,7 +61,8 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <p class="text-label-large uppercase tracking-[0.1em] text-primary">Test fixture</p>
     <h1 class="mt-2 text-headline-large text-on-surface md:text-display-small">The components, step 5c/8</h1>
     <p class="mt-4 text-body-large text-on-surface-variant">
-      Each column shows the same five components in one framework. Each figure has its control and a sentence on what it does under reduced motion.
+      Each column shows the same five components in one framework, then an author's hover pair on the Snackbar. Each component's figure
+      has its control and a sentence on what it does under reduced motion; each author's figure has a sentence on what the hover does.
     </p>
   </header>
 
@@ -64,11 +70,18 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <section class={panel} aria-labelledby="step5c-react">
       <h2 id="step5c-react" class="mb-6 text-title-large text-on-surface">React</h2>
       <div class="flex flex-col gap-6">
-        {[...FIXTURE_COMPONENTS, ...AUTHOR_FIGURES].map((component) => (
+        {FIXTURE_COMPONENTS.map((component) => (
           <figure data-step5c={component} data-step5c-reading="react" class={figure}>
             <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
             <MotionFixtureStep5ComponentsReact component={component} client:load />
             <p data-step5c-reduced class="text-body-small text-on-surface-variant">{TEXT[component].reduced}</p>
+          </figure>
+        ))}
+        {AUTHOR_FIGURES.map((author) => (
+          <figure data-step5c={author} data-step5c-reading="react" class={figure}>
+            <figcaption class="text-title-medium text-on-surface">{AUTHOR_TEXT[author].title}</figcaption>
+            <MotionFixtureStep5ComponentsReact component={author} client:load />
+            <p data-step5c-note class="text-body-small text-on-surface-variant">{AUTHOR_TEXT[author].note}</p>
           </figure>
         ))}
       </div>
@@ -76,11 +89,18 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <section class={panel} aria-labelledby="step5c-angular">
       <h2 id="step5c-angular" class="mb-6 text-title-large text-on-surface">Angular</h2>
       <div class="flex flex-col gap-6">
-        {[...FIXTURE_COMPONENTS, ...AUTHOR_FIGURES].map((component) => (
+        {FIXTURE_COMPONENTS.map((component) => (
           <figure data-step5c={component} data-step5c-reading="angular" class={figure}>
             <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
             <MotionFixtureStep5ComponentsAngular component={component} client:load />
             <p data-step5c-reduced class="text-body-small text-on-surface-variant">{TEXT[component].reduced}</p>
+          </figure>
+        ))}
+        {AUTHOR_FIGURES.map((author) => (
+          <figure data-step5c={author} data-step5c-reading="angular" class={figure}>
+            <figcaption class="text-title-medium text-on-surface">{AUTHOR_TEXT[author].title}</figcaption>
+            <MotionFixtureStep5ComponentsAngular component={author} client:load />
+            <p data-step5c-note class="text-body-small text-on-surface-variant">{AUTHOR_TEXT[author].note}</p>
           </figure>
         ))}
       </div>
@@ -88,11 +108,18 @@ const figure = 'flex flex-col items-start gap-4 border-t border-outline-variant 
     <section class={panel} aria-labelledby="step5c-svelte">
       <h2 id="step5c-svelte" class="mb-6 text-title-large text-on-surface">Svelte</h2>
       <div class="flex flex-col gap-6">
-        {[...FIXTURE_COMPONENTS, ...AUTHOR_FIGURES].map((component) => (
+        {FIXTURE_COMPONENTS.map((component) => (
           <figure data-step5c={component} data-step5c-reading="svelte" class={figure}>
             <figcaption class="text-title-medium text-on-surface">{TEXT[component].title}</figcaption>
             <MotionFixtureStep5ComponentsSvelte component={component} client:load />
             <p data-step5c-reduced class="text-body-small text-on-surface-variant">{TEXT[component].reduced}</p>
+          </figure>
+        ))}
+        {AUTHOR_FIGURES.map((author) => (
+          <figure data-step5c={author} data-step5c-reading="svelte" class={figure}>
+            <figcaption class="text-title-medium text-on-surface">{AUTHOR_TEXT[author].title}</figcaption>
+            <MotionFixtureStep5ComponentsSvelte component={author} client:load />
+            <p data-step5c-note class="text-body-small text-on-surface-variant">{AUTHOR_TEXT[author].note}</p>
           </figure>
         ))}
       </div>

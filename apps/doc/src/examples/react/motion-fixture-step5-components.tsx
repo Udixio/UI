@@ -6,8 +6,8 @@ import {
   Button,
   ContextMenu,
   Icon,
-  Motion,
   MenuItem,
+  Motion,
   ProgressIndicator,
   Snackbar,
 } from '@udixio/ui-react';
@@ -112,7 +112,11 @@ function LinearProgressFigure() {
 }
 
 // An author's hover on the Snackbar: the component is rendered through Motion, which carries the hover to its panel.
-function AuthorSnackbarFigure({ hover }: { hover: typeof lift | typeof pulse }) {
+function AuthorSnackbarFigure({
+  hover,
+}: {
+  hover: typeof lift | typeof pulse;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col items-start gap-4">

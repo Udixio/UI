@@ -331,7 +331,9 @@ for (const name of browsers) {
               );
               const watch = watchAnimations(figure, surface, WATCH_MS);
               await figure.locator(surface).hover();
-              const properties = (await watch).flatMap((play) => play.properties);
+              const properties = (await watch).flatMap(
+                (play) => play.properties,
+              );
               assert.ok(
                 await figure
                   .locator(surface)
@@ -341,12 +343,22 @@ for (const name of browsers) {
               if (free)
                 assert.ok(
                   properties.includes('translate'),
-                  figureName + ' in ' + reading + ' plays the hover (' + properties + ')',
+                  figureName +
+                    ' in ' +
+                    reading +
+                    ' plays the hover (' +
+                    properties +
+                    ')',
                 );
               else
                 assert.ok(
                   !properties.includes('scale'),
-                  figureName + ' in ' + reading + ' refuses the hover on scale (' + properties + ')',
+                  figureName +
+                    ' in ' +
+                    reading +
+                    ' refuses the hover on scale (' +
+                    properties +
+                    ')',
                 );
             }
           } finally {
