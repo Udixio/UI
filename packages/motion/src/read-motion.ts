@@ -97,7 +97,7 @@ export function unreadSubjectOf(read: UnreadMotion): string {
  */
 export function unreadReasonOf(read: UnreadMotion): string {
   if (isRemovedFieldPath(read.reason))
-    return `it carries "${read.reason.slice('/spec/'.length)}", a field that a motion spec does not take: a motion has its keyframes and its timing, and its trigger is given to attach.`;
+    return `it carries ${read.reason}, a field a motion spec does not take.`;
   switch (read.reason) {
     case 'invalid':
       return `it is invalid (${(read.issues ?? []).join('; ')}).`;

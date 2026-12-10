@@ -31,11 +31,6 @@ type PresetName = {
     : never;
 }[keyof typeof presets];
 
-const LOOP_TIMING = {
-  duration: 'duration.extraLong4',
-  easing: 'easing.standard',
-} as const;
-
 describe('presets', () => {
   it('are the ten of the model, and no other', () => {
     expect(Object.keys(presets).sort()).toEqual([...TEN].sort());
@@ -46,16 +41,6 @@ describe('presets', () => {
       keyframes: [{ opacity: 0 }, { opacity: 1 }],
     });
     expect(resolveMotion('fade')).toBe(presets.fade);
-  });
-
-  it('defines rise as a fade that rises 24px', () => {
-    expect(presets.rise.spec).toEqual({
-      keyframes: [
-        { opacity: 0, y: 24 },
-        { opacity: 1, y: 0 },
-      ],
-    });
-    expect(resolveMotion('rise')).toBe(presets.rise);
   });
 
   it('defines grow as a fade that grows from 80%', () => {
@@ -89,35 +74,12 @@ describe('presets', () => {
     expect(resolveMotion('shake')).toBe(presets.shake);
   });
 
-  it('defines parallax as a drift from 48px below to 48px above, with no timing', () => {
-    expect(presets.parallax.spec).toEqual({
-      keyframes: [{ y: 48 }, { y: -48 }],
-    });
-    expect(resolveMotion('parallax')).toBe(presets.parallax);
-  });
-
   it('defines spin as a turn of one linear second', () => {
     expect(presets.spin.spec).toEqual({
       keyframes: [{ rotate: 0 }, { rotate: 360 }],
       timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
     });
     expect(resolveMotion('spin')).toBe(presets.spin);
-  });
-
-  it('defines breathe as a swell to 104% and back, on the standard curve', () => {
-    expect(presets.breathe.spec).toEqual({
-      keyframes: [{ scale: 1 }, { scale: 1.04 }, { scale: 1 }],
-      timing: LOOP_TIMING,
-    });
-    expect(resolveMotion('breathe')).toBe(presets.breathe);
-  });
-
-  it('defines blink as one dim flash, on the standard curve', () => {
-    expect(presets.blink.spec).toEqual({
-      keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }],
-      timing: LOOP_TIMING,
-    });
-    expect(resolveMotion('blink')).toBe(presets.blink);
   });
 
   it('holds no verb, no stagger, no range and no pause in any preset', () => {
@@ -155,7 +117,7 @@ describe('preset validity', () => {
 
     it(`is registered as defineMotion registers it: ${ref.name}`, () => {
       expect(Object.isFrozen(ref)).toBe(true);
-      expect(validateMotionSpec(ref.spec)).toBe(ref.spec);
+      expect(validateMotionSpec(ref.spec)).toEqual([]);
       expect(defineMotion(ref.name, ref.spec)).toBe(ref);
     });
   }

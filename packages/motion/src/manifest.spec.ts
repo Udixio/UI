@@ -8,7 +8,7 @@ import {
   timingIssues,
   validateMotionDocument,
 } from './manifest.js';
-import { validateVerblessSpec } from './define-motion.js';
+import { validateMotionSpec } from './define-motion.js';
 import { AXIS_PROPERTIES } from './axis-names.js';
 import { motionManifestBase } from './manifest-contract.js';
 
@@ -626,15 +626,15 @@ describe('the manifest of the new model', () => {
     expect(Object.keys(every).sort()).toEqual(
       [...required, ...optional].sort(),
     );
-    expect(validateVerblessSpec(every)).toEqual([]);
-    expect(validateVerblessSpec({ ...every, verb: 'appear' })).toEqual([
+    expect(validateMotionSpec(every)).toEqual([]);
+    expect(validateMotionSpec({ ...every, verb: 'appear' })).toEqual([
       '/spec/verb: unknown_field',
     ]);
-    expect(validateVerblessSpec({ ...every, reduced: 'instant' })).toEqual([
+    expect(validateMotionSpec({ ...every, reduced: 'instant' })).toEqual([
       '/spec/reduced: invalid_value',
     ]);
     for (const reduced of reducedValues)
-      expect(validateVerblessSpec({ ...every, reduced })).toEqual([]);
+      expect(validateMotionSpec({ ...every, reduced })).toEqual([]);
   });
 
   it('a spec with a verb still refuses timingBy', () => {
@@ -739,17 +739,17 @@ describe('a length for x and y', () => {
       }),
     ).toEqual({ valid: true, value: expect.anything() });
   });
-  it('gives a verbless spec the same rule, with the same words', () => {
+  it('gives a motion spec the same rule, with the same words', () => {
     expect(
-      validateVerblessSpec({ keyframes: [{ x: '-50%' }, { x: 0 }] }),
+      validateMotionSpec({ keyframes: [{ x: '-50%' }, { x: 0 }] }),
     ).toEqual([]);
-    expect(validateVerblessSpec({ keyframes: [{ x: 'calc(10px)' }] })).toEqual([
+    expect(validateMotionSpec({ keyframes: [{ x: 'calc(10px)' }] })).toEqual([
       '/spec/keyframes/0/x: invalid_value: x takes a number (px), or a number and one of the units px, %, em, rem, vw, vh, vmin, vmax, svw, svh, lvw, lvh, dvw, dvh, ch',
     ]);
   });
-  it('refuses a function on a verbless x or y, as it does on a spec with a verb', () => {
+  it('refuses a function on x or y, as it does on a spec with a verb', () => {
     for (const x of ['var(--a)', 'calc()'] as const)
-      expect(validateVerblessSpec({ keyframes: [{ x }] })).toEqual([
+      expect(validateMotionSpec({ keyframes: [{ x }] })).toEqual([
         expect.stringMatching(
           /^\/spec\/keyframes\/0\/x: invalid_value: x takes a number \(px\)/,
         ),
