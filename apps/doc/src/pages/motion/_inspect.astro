@@ -42,8 +42,9 @@ revert(section);`;
     <Choice lead title="inspect()" href="#read-a-section-with-inspect" link="Read a section with inspect()">
       <Fragment slot="when">you need to see which motions a page holds, and why one does not play.</Fragment>
       <Fragment slot="because">
-        the report lists each <DocLink href={glossaryHref('binding')}>binding</DocLink> per trigger with its element and its state, the
-        claims per channel, and the policy in force. It changes nothing on the page.
+        the report lists each attachment with its element, its triggers, the <DocLink href={glossaryHref('binding')}>binding</DocLink> of
+        each trigger (its contract, whether it is active, and the motion it plays), and its claims per channel; it also gives the policy in
+        force. It changes nothing on the page.
       </Fragment>
     </Choice>
   </Choices>
@@ -65,10 +66,13 @@ revert(section);`;
 
   <h2 id="read-a-section-with-inspect">Read a section with inspect()</h2>
   <p>
-    <code>inspect(root)</code> returns a plain report for development: the reduced-motion policy and where it comes from, each binding under
-    <code>root</code> with its element, trigger and state, each attachment of the engine under <code>root</code> with its element,
-    its triggers and its claims, and the motions defined on the page. An attachment's <code>bound</code> is false while its box is marked
-    <code>none</code>. Pass an element to read only its section.
+    <code>inspect(root)</code> returns a plain report for development: the reduced-motion policy and where it comes from; each attachment of
+    the engine under <code>root</code>, the root included, with its element, its triggers and whether the engine has bound it; once it is
+    bound, the <DocLink href={glossaryHref('binding')}>binding</DocLink> of each trigger, with its contract, whether it is active and the motion
+    it plays (a name, <code>inline</code> for a spec written in the call, or <code>null</code> for a trigger that plays none), and its claims,
+    one per channel; the values, gestures and sequences under <code>root</code>; the reservations, each with its owner; and the motions
+    defined on the page. An attachment's <code>bound</code> is false while its box is marked <code>none</code>, and before the engine binds
+    it. Pass an element to read only its section.
   </p>
   <ForFramework>
     <p slot="html">Pass the section's element, such as <code>document.getElementById('gallery')</code>.</p>

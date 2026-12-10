@@ -1,5 +1,5 @@
 /**
- * The "Inspect a section" scene: three cards, one kind of motion each (a reveal, a presence and an emphasis), and Inspect this
+ * The "Inspect a section" scene: three cards, one trigger each (a view, a presence and a change), and Inspect this
  * section, which reads the report of `inspect()` for the section and writes it into the readout of the stage. The scene keeps
  * no state: its button sends its click through `data-inspect-button`. Markup: `Inspect.astro`; control: `InspectControls.tsx`,
  * a Udixio Button. The hero of /motion/inspect.
