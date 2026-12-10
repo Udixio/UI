@@ -100,7 +100,7 @@ describe('what each controller reserves on the element it animates', () => {
     const [first, second] = Array.from(root.children) as HTMLElement[];
     const presence = {
       owner: 'TabPanel',
-      channels: [],
+      channels: ['translate', 'opacity'],
       presence: true,
       layout: false,
     };

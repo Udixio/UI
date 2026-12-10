@@ -97,14 +97,21 @@ export function createTabPanelsController({
     { element: HTMLElement; reservation: MotionReservation }
   >();
 
-  /** Holds the presence of the panel at `index`, once per element: a panel that moves to another element releases the one it held. */
+  /**
+   * Holds the presence of the panel at `index`, and the channels its slide and fade animate (`tabs.ts`), once per element: a panel
+   * that moves to another element releases the one it held.
+   */
   const hold = (index: number, element: HTMLElement): void => {
     const current = held.get(index);
     if (current?.element === element) return;
     current?.reservation.release();
     held.set(index, {
       element,
-      reservation: reserveMotion(element, { presence: true }, 'TabPanel'),
+      reservation: reserveMotion(
+        element,
+        { presence: true, channels: ['translate', 'opacity'] },
+        'TabPanel',
+      ),
     });
   };
 
