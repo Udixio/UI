@@ -1079,7 +1079,7 @@ Here the element rises in below `md`, and fades in from `md` up; its exit plays 
 `@udixio/motion/scope` holds two functions that the main entry does not load:
 
 - `revert(root = document.documentElement)` destroys every motion under `root`, the root included: presence, change, layout, inView, scroll, loop, pointer, app states, values, gestures and sequences. Each element is left in its stylesheet state. A connection that covers `root` stops observing it, and a connection made afterwards binds it again. Use it to tear down a section of a page, or in a test.
-- `inspect(root = document.documentElement)` returns a plain report for development: the reduced-motion policy (and its source), each binding with its element (a short CSS path), trigger, name and state, and the defined motions. It changes nothing. Importing the entry also sets it as `udixio.motion.inspect` in development builds.
+- `inspect(root = document.documentElement)` returns a plain report for development: the reduced-motion policy (and its source), each attachment with its element (a short CSS path), its bindings per trigger (trigger, contract, active, and the motion's name or inline), its claims per channel (channel, level, source and top), the values, gestures, sequences and reservations (with their owner), and the defined motions. It changes nothing. Importing the entry also sets it as `udixio.motion.inspect` in development builds.
 
 ### Current limits
 
@@ -1283,8 +1283,8 @@ override a reduced system preference. A plain
 The CSS is static and can be included in server-rendered HTML without JavaScript.
 This entry supplies token values and the scale. A motion multiplies its durations and its delays by the scale, and never a distance: at 0.5 a presence, a change, an inView, a loop or a layout flight travels its whole distance in half the time, and a scroll keeps the distances of its keyframes. A gesture keeps its own release. The delays are those of a stagger and its cap, the start of a sequence step placed by an `at` token, and the `delay` of `animateStyle`; `animateStyle` multiplies its duration too, and a scale of 0 shows its end frame at once. The entry does not apply the scale to animations or implement a motion provider or integrate the policy reader (`@udixio/motion/policy`) into a runtime.
 
-The public motion vocabulary includes `Verb`, `SpringRef`, and `ReducedRender`.
-The complete declarative `MotionSpec` is not exported yet: the domains of scroll ranges and shared keys remain unspecified, and the
+The public motion vocabulary includes `SpringRef` and `ReducedRender`.
+`MotionSpec` is the spec of a motion (spec §3.1). The domains of scroll ranges and shared keys remain unspecified, and the
 stagger vocabulary is provisional. These types do not add a runtime API or
 implement the defaults in the motion design specification.
 
