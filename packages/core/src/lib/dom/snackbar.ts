@@ -134,7 +134,9 @@ export function createSnackbarTransitionController({
 
       // A newer change cancels this exit, which then resolves as `cancelled`: the height is only set by the exit that finished.
       void change.then((outcome) => {
-        if (outcome === 'finished' && !nextOpen) panel.style.height = '0px';
+        // Only the exit that is still the state sets the height: a destroy, or a newer open, makes it stale.
+        if (outcome === 'finished' && !destroyed && !isOpen)
+          panel.style.height = '0px';
       });
     },
     destroy() {
