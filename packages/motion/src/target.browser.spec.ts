@@ -1586,7 +1586,9 @@ describe('the split of a text, played by its trigger', () => {
     // running animation.
     expect(
       await until(() =>
-        p.getAnimations().some((animation) => animation.playState === 'running'),
+        p
+          .getAnimations()
+          .some((animation) => animation.playState === 'running'),
       ),
     ).toBe(true);
     expect(p.querySelector('[data-udx-split]')).toBeNull();
