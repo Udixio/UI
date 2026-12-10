@@ -63,6 +63,9 @@ function mountRail(
   };
 }
 
+/** The time between two frames of a 60 Hz display, in ms. */
+const FRAME_MS = 1000 / 60;
+
 const nextFrame = () =>
   new Promise<number>((resolve) => requestAnimationFrame(resolve));
 const widthOf = (element: Element) => element.getBoundingClientRect().width;
@@ -180,16 +183,23 @@ describe('navigation rail width in the browser', () => {
     });
 
     controller.setExtended(true);
-    let finished = false;
-    void Promise.all(
-      motionsOf(rail).map((animation) => animation.finished),
-    ).then(() => (finished = true));
+    // The widths are read at the times of 60 Hz frames, by seeking the rail's motions and the content's growth together,
+    // not on the frames the browser happens to paint: under load a browser drops frames, and the width between two painted
+    // frames then moves by more than one frame's step although the motion is continuous. Seeking reads the same layout a
+    // display shows at each of those times, so the bound on a step keeps its meaning whatever the machine's load.
+    const motions = [...motionsOf(rail), ...content.getAnimations()];
     const widths: number[] = [];
-    while (!finished && widths.length < 200) {
-      await nextFrame();
+    for (const animation of motions) animation.pause();
+    for (let time = 0; time < duration; time += FRAME_MS) {
+      for (const animation of motions) animation.currentTime = time;
       widths.push(widthOf(rail));
     }
-    await nextFrame();
+    for (const animation of motions) animation.currentTime = duration;
+    widths.push(widthOf(rail));
+    // The motions then end on their own, so the rest the controller writes at the end is read too: a snap there would
+    // show as a last step larger than one frame's.
+    for (const animation of motions) animation.play();
+    await finishMotions(rail);
     widths.push(widthOf(rail));
 
     const steps = widths
