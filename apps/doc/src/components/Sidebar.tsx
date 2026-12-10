@@ -199,7 +199,8 @@ type TocSidebarProps = {
  * of the previous link morphs into the one of the new link, even while the page scrolls.
  */
 const TocHighlight = () => {
-  const highlight = useMotion<HTMLDivElement>('reflow', {
+  const highlight = useMotion<HTMLDivElement>({
+    layout: true,
     shared: 'doc-sidebar-button',
   });
   return (
