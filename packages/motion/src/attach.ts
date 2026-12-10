@@ -195,7 +195,10 @@ export type Attached = Triggers & Target & Live;
 
 /** The options of an attachment. */
 export interface AttachOptions {
-  /** Whether to report in development. Default: the development checks of the build. */
+  /**
+   * Whether to report in development. A build without the development checks reports nothing, so `false` silences the reports and
+   * `true` reports them only in a build that keeps the checks. Default: the development checks of the build.
+   */
   development?: boolean;
   /** Whether the element has no box: its claims go to its box (`motionBox`). */
   boxless?: boolean;

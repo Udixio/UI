@@ -50,14 +50,18 @@ export function reportUnread(
   );
 }
 
-/** Makes a development report once per element and key. */
+/**
+ * Makes a development report once per element and key. It is made only in a build that keeps the development checks
+ * (`__MOTION_CHECKS__`): there, `development` says whether it is made, so `development: false` silences it. In a build without
+ * the checks it is never made, whatever `development` says.
+ */
 export function reportOnce(
   element: Element,
   development: boolean,
   key: string,
   message: string,
 ): void {
-  if (!development) return;
+  if (!__MOTION_CHECKS__ || !development) return;
   let made = reports.get(element);
   if (made === undefined) {
     made = new Set();

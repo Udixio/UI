@@ -844,7 +844,8 @@ package), and map the specifiers of the entries you import in an import map:
 - A page has no `process`, so the development checks (the reports, and the warnings of the build-time checks) are off
   there, as in a production build. The refusals are not among them: a definition throws on a page too, and a spec given inline
   to `attach`, to `play` or to an adapter plays nothing, in every build. A development build of a bundler keeps the reports on,
-  see [Development](#development). `connectMotion({ development: true })` still reports the runtime messages.
+  see [Development](#development). `connectMotion({ development: true })` still reports the runtime messages that connectMotion makes itself, such as an unknown name; the
+  reports a motion makes once per element (such as a motion with nothing to play) are made only in a build that keeps the checks.
 
 ### Frameworks
 

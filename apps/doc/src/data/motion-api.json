@@ -2557,7 +2557,7 @@
           "optional": true,
           "readonly": false,
           "default": "the development checks of the build",
-          "description": "Whether to report in development. Default: the development checks of the build."
+          "description": "Whether to report in development. A build without the development checks reports nothing, so `false` silences the reports and\n`true` reports them only in a build that keeps the checks. Default: the development checks of the build."
         },
         {
           "name": "boxless",
