@@ -1,19 +1,26 @@
 import type {
   ManifestLength,
   ManifestLengthField,
-  ManifestVisualField,
+  ManifestShorthand,
 } from './manifest-contract.js';
+/** The fields a provider's frame writes as numbers: opacity, and the shorthands of the engine. */
+type NumericField = ManifestShorthand | 'opacity';
 /** The visual values of a frame that are numbers: what a layout computes, in px, degrees, or a fraction. */
-export type NumericVisualFrame = Partial<Record<ManifestVisualField, number>>;
+export type NumericVisualFrame = Partial<Record<NumericField, number>>;
 /** The visual values of a frame: a number for each field, and for x and y a length too, a number (px) or a string such as '-50%'. */
 export type VisualFrame = Partial<
-  Record<Exclude<ManifestVisualField, ManifestLengthField>, number>
+  Record<Exclude<NumericField, ManifestLengthField>, number>
 > &
   Partial<Record<ManifestLengthField, number | ManifestLength>>;
 /** An element a motion moves: an HTML element, or an SVG element (a shape can draw its stroke, a path can morph). */
 export type MotionElement = HTMLElement | SVGElement;
 /** `iterations` defaults to 1; `Infinity` repeats forever. Only the WAAPI provider takes another count than 1. */
-export type MotionTiming = { duration: number; easing: string; delay?: number; iterations?: number };
+export type MotionTiming = {
+  duration: number;
+  easing: string;
+  delay?: number;
+  iterations?: number;
+};
 export type MotionRequest = {
   target: MotionElement;
   keyframes: VisualFrame[];

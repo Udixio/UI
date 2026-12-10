@@ -75,4 +75,6 @@ export const REMOVED_NAMES = Object.freeze([
   'MotionInspectionNamed',
   'MotionInspectionSequence',
   'MotionInspectionReservation',
+  'ManifestVerb',
+  'ManifestVisualField',
 ]);

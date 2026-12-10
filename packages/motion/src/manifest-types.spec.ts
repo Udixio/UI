@@ -4,7 +4,7 @@ import { animateStyle } from './animate-entry.js';
 import type { MotionFrames, StyleKeyframe } from './keyframes.js';
 import {
   motionManifest,
-  type ManifestVerb,
+  type ManifestShorthand,
   type MotionDocument,
 } from './manifest.js';
 import type { MotionElement, VisualFrame } from './contract.js';
@@ -16,167 +16,35 @@ import { attach } from './attach.js';
 import { press as mainPress } from './index.js';
 // @ts-expect-error press is exported by the main entry only, not by the states entry (spec §3.6)
 import type { press as statesPress } from './state-entry.js';
-it('derives public domains and visual fields from the manifest', () => {
-  expectTypeOf<ManifestVerb>().toEqualTypeOf<
-    (typeof motionManifest.domains.verbs)[number]
-  >();
+it('derives the public domains, the shorthands and the reduced forms from the manifest', () => {
   expectTypeOf<SpringRef>().toEqualTypeOf<
     (typeof motionManifest.domains.springs)[number]
   >();
   expectTypeOf<ReducedRender>().toEqualTypeOf<
-    (typeof motionManifest.domains.reduced)[number]
+    (typeof motionManifest.spec.reducedValues)[number]
+  >();
+  expectTypeOf<ManifestShorthand>().toEqualTypeOf<
+    (typeof motionManifest.shorthands)[number]
   >();
   expectTypeOf<keyof VisualFrame>().toEqualTypeOf<
-    (typeof motionManifest.domains.visualFields)[number]
+    'opacity' | ManifestShorthand
   >();
   const value: MotionDocument = {
-    version: 1,
-    spec: { verb: 'emphasize', keyframes: [{ x: 0 }], interrupt: 'carry' },
+    version: 2,
+    spec: { keyframes: [{ x: 0 }], reduced: 'fade' },
   };
   expectTypeOf(value).toMatchTypeOf<MotionDocument>();
   const invalid: MotionDocument = {
-    version: 1,
-    // @ts-expect-error interrupt is not supported on appear
-    spec: { verb: 'appear', keyframes: [{ x: 0 }], interrupt: 'carry' },
+    version: 2,
+    // @ts-expect-error a spec takes no verb
+    spec: { verb: 'appear', keyframes: [{ x: 0 }] },
   };
   void invalid;
 });
-it('types the reveal, scrub and loop specs and refuses what their verbs do not take', () => {
-  const reveal: MotionDocument = {
-    version: 1,
-    spec: {
-      verb: 'reveal',
-      keyframes: [{ opacity: 0 }],
-      repeat: 'once',
-      axis: 'block',
-      stagger: 'normal',
-      timing: { duration: 'duration.medium2', easing: 'easing.standard' },
-    },
-  };
-  const scrub: MotionDocument = {
-    version: 1,
-    spec: {
-      verb: 'scrub',
-      keyframes: [{ y: 48 }, { y: -48 }],
-      range: 'cross',
-      axis: 'inline',
-    },
-  };
-  const loop: MotionDocument = {
-    version: 1,
-    spec: { verb: 'loop', keyframes: [{ rotate: 0 }, { rotate: 360 }] },
-  };
-  void [reveal, scrub, loop];
-  const scrubTimed: MotionDocument = {
-    version: 1,
-    spec: {
-      verb: 'scrub',
-      keyframes: [{ y: 1 }],
-      // @ts-expect-error scrub takes no timing
-      timing: 'spring.default.spatial',
-    },
-  };
-  const loopPause: MotionDocument = {
-    version: 1,
-    // @ts-expect-error a loop takes no pause: the trigger holds it
-    spec: { verb: 'loop', keyframes: [{ opacity: 1 }], pause: 'control' },
-  };
-  const loopReason: MotionDocument = {
-    version: 1,
-    // @ts-expect-error a loop takes no reason
-    spec: { verb: 'loop', keyframes: [{ opacity: 1 }], reason: 'x' },
-  };
-  const loopSpring: MotionDocument = {
-    version: 1,
-    spec: {
-      verb: 'loop',
-      keyframes: [{ opacity: 1 }],
-      // @ts-expect-error loop takes only a curve timing
-      timing: 'spring.default.spatial',
-    },
-  };
-  const revealRange: MotionDocument = {
-    version: 1,
-    // @ts-expect-error range is a scrub option
-    spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], range: 'cross' },
-  };
-  const revealExit: MotionDocument = {
-    version: 1,
-    // @ts-expect-error exit belongs to appear and disappear
-    spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], exit: 'in-place' },
-  };
-  const scrubSplit: MotionDocument = {
-    version: 1,
-    // @ts-expect-error split belongs to appear, disappear and reveal
-    spec: { verb: 'scrub', keyframes: [{ y: 1 }], split: 'words' },
-  };
-  const revealSplitValue: MotionDocument = {
-    version: 1,
-    // @ts-expect-error split takes a letter, word or line domain
-    spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], split: 'sentences' },
-  };
-  const revealSplit: MotionDocument = {
-    version: 1,
-    spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], split: 'chars' },
-  };
-  void [
-    scrubTimed,
-    loopPause,
-    loopReason,
-    loopSpring,
-    revealRange,
-    revealExit,
-    scrubSplit,
-    revealSplitValue,
-    revealSplit,
-  ];
-});
-it('types the reduced render of each verb that takes one, and refuses it on the verbs that follow reduced motion their own way', () => {
-  const appearInstant: MotionDocument = {
-    version: 1,
-    spec: { verb: 'appear', keyframes: [{ opacity: 0 }], reduced: 'instant' },
-  };
-  const emphasizeStatic: MotionDocument = {
-    version: 1,
-    spec: { verb: 'emphasize', keyframes: [{ scale: 1 }], reduced: 'static' },
-  };
-  void [appearInstant, emphasizeStatic];
-  const appearStatic: MotionDocument = {
-    version: 1,
-    // @ts-expect-error appear renders fade or instant under reduced motion
-    spec: { verb: 'appear', keyframes: [{ opacity: 0 }], reduced: 'static' },
-  };
-  const emphasizeInstant: MotionDocument = {
-    version: 1,
-    // @ts-expect-error emphasize renders static or fade under reduced motion
-    spec: { verb: 'emphasize', keyframes: [{ scale: 1 }], reduced: 'instant' },
-  };
-  const scrubReduced: MotionDocument = {
-    version: 1,
-    // @ts-expect-error a scrub stays where it is under reduced motion: it takes no reduced option
-    spec: { verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' },
-  };
-  const loopReduced: MotionDocument = {
-    version: 1,
-    // @ts-expect-error a loop does not play under reduced motion: it takes no reduced option
-    spec: { verb: 'loop', keyframes: [{ opacity: 1 }], reduced: 'frozen' },
-  };
-  const layoutReduced: MotionDocument = {
-    version: 1,
-    // @ts-expect-error a layout applies at once under reduced motion: it takes no reduced option
-    spec: { verb: 'layout', reduced: 'instant' },
-  };
-  void [
-    appearStatic,
-    emphasizeInstant,
-    scrubReduced,
-    loopReduced,
-    layoutReduced,
-  ];
-});
-it('takes the appear renders as the reduced render of a sequence step, which plays as an appear motion', () => {
+
+it('types the reduced render of a sequence step as fade or instant, the renders of an entry', () => {
   expectTypeOf<NonNullable<SequenceStep['reduced']>>().toEqualTypeOf<
-    (typeof motionManifest.spec.reducedValues.appear)[number]
+    'fade' | 'instant'
   >();
 });
 
@@ -261,7 +129,7 @@ it('exports press from the main entry, and not from the states entry', () => {
   expectTypeOf(mainPress).toBeFunction();
 });
 
-it('types the complete spec of a motion without a verb, and refuses timingBy on a spec with a verb', () => {
+it('types the complete spec of a motion, and refuses a verb on it', () => {
   // Type-checked only: defining a motion writes the registry, so each form is typed and never run.
   const typed = (): void => {
     defineMotion('complete-spec', {

@@ -131,7 +131,6 @@
     "apps/doc/src/examples/svelte/carousel-gallery.svelte": ["old-preset"],
     "apps/doc/src/examples/svelte/carousel-navigation.svelte": ["old-preset"],
     "apps/doc/src/lib/motion-nav.ts": ["old-preset"],
-    "apps/doc/src/lib/motionDocs.ts": ["old-preset", "spec-field"],
     "apps/doc/src/pages/motion/_sequences.astro": ["old-preset", "settled"],
     "apps/doc/src/pages/motion/limits.astro": ["old-api", "old-preset"],
     "docs/motion/research/E1-internal-inventory.md": [
@@ -442,7 +441,6 @@
     "docs/motion/research/R9-tournoi/votes/tour3-J5.md": ["old-preset"],
     "docs/motion/research/S1-spike-rapport.md": ["old-api", "old-preset"],
     "docs/motion/research/S2-spike-rapport.md": ["old-api", "old-preset"],
-    "packages/ui-svelte/README.md": ["old-preset"],
-    "apps/doc/src/components/motion/MotionOptions.astro": ["spec-field"]
+    "packages/ui-svelte/README.md": ["old-preset"]
   }
 }

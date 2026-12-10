@@ -228,10 +228,9 @@ describe('validateMotionSpec', () => {
 });
 
 describe('motion manifest with exit', () => {
-  it('lists exit with its domain, and not as deferred', () => {
+  it('lists exit neither as deferred nor as a deferred domain', () => {
     expect(motionManifest.spec.deferred).not.toContain('exit');
     expect(motionManifest.deferredDomains).not.toHaveProperty('exit');
-    expect(motionManifest.domains.exit).toEqual(['in-place', 'out-of-flow']);
   });
 });
 
