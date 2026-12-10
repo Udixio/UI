@@ -7701,7 +7701,7 @@
         },
         {
           "name": "reservations",
-          "type": "readonly { element: string; reserved: ReservedKind; owner: string }[]",
+          "type": "readonly { element: string; reserved: ReservedKind; owner: string; }[]",
           "optional": false,
           "readonly": true,
           "default": null,
