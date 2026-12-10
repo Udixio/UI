@@ -367,13 +367,13 @@ defineMotion('state-layer-lift', {
   timing: { duration: 200, easing: 'linear' },
 });
 
-/** What the state layers of the page hold, as the scope inspection reports it: their owner and their channels. */
+/** What the state layers of the page hold, as the scope inspection reports it: their channels, one entry per reservation. */
 const stateLayerHolds = () =>
   inspect(document.body)
     .reservations.filter((reservation) => reservation.owner === 'StateLayer')
     .map(({ channels }) => channels);
 
-describe('the state layer reserves the radius of its trigger', () => {
+describe('the state layer reserves the radius of its trigger while it animates the radius', () => {
   let controller: StateLayerController | undefined;
   let attachment: ReturnType<typeof attach> | undefined;
 
@@ -386,9 +386,10 @@ describe('the state layer reserves the radius of its trigger', () => {
     document.body.innerHTML = '';
   });
 
-  it('a hover whose motion writes the radius of the trigger binds nothing, and development names StateLayer', async () => {
+  it('with a shape, a hover whose motion writes the radius of the trigger binds nothing, and development names StateLayer', async () => {
     const { trigger, layer } = mount();
     controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
@@ -407,9 +408,27 @@ describe('the state layer reserves the radius of its trigger', () => {
     expect(attachment.binding('hover')).toBeUndefined();
   });
 
-  it('a hover that writes y on the trigger binds, and plays', () => {
+  it('without a shape, the same hover writes the radius of the trigger and plays', async () => {
     const { trigger, layer } = mount();
     controller = createStateLayerController({ trigger, layer });
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+
+    attachment = attach(
+      trigger,
+      { hover: 'state-layer-round' },
+      { development: true },
+    );
+
+    await vi.waitFor(() => expect(attachment?.binding('hover')).toBeDefined());
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('a hover that writes y on the trigger binds, and plays, with a shape', () => {
+    const { trigger, layer } = mount();
+    controller = createStateLayerController({ trigger, layer });
+    controller.updateShape(shape);
     const error = vi
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
@@ -424,14 +443,22 @@ describe('the state layer reserves the radius of its trigger', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
-  it('the controller reserves the radius of its trigger, not of its layer, and releases it on destroy', () => {
+  it('holds the reservation while a shape is set, releases it when the shape is cleared, and releases it on destroy', () => {
     const { trigger, layer } = mount();
     controller = createStateLayerController({ trigger, layer });
+    expect(stateLayerHolds()).toEqual([]);
+
+    controller.updateShape(shape);
+    expect(stateLayerHolds()).toEqual([['borderRadius']]);
+
+    controller.updateShape(undefined);
+    expect(stateLayerHolds()).toEqual([]);
+
+    controller.updateShape(shape);
     expect(stateLayerHolds()).toEqual([['borderRadius']]);
 
     controller.destroy();
     controller = undefined;
-
     expect(stateLayerHolds()).toEqual([]);
   });
 });

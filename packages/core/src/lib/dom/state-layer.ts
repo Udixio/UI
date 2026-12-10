@@ -5,6 +5,7 @@ import {
   reserveMotion,
   type CurveTiming,
   type MotionHandle,
+  type MotionReservation,
   type SpringRef,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
@@ -129,9 +130,7 @@ export function findStateLayerTrigger(
  * The inline colour transition of a state layer, from its motion: the layer
  * snaps when the motion has no timing. Both adapters write it on the layer.
  */
-export function getStateLayerTransitionStyle(
-  motion?: ComponentMotion,
-):
+export function getStateLayerTransitionStyle(motion?: ComponentMotion):
   | {
       transitionProperty: string;
       transitionDuration: string;
@@ -176,13 +175,20 @@ export function createStateLayerController({
   const releaseRadius = (): void => {
     animateStyle(trigger, { borderRadius: null }, { atOnce: true });
   };
-  // The trigger is the element an author reaches (the component that holds the layer): the radius is what this controller animates
-  // on it, so the radius is reserved. The layer and the ripples are inside the trigger, and no author reaches them.
-  const reservation = reserveMotion(
-    trigger,
-    { channels: ['borderRadius'] },
-    'StateLayer',
-  );
+  // The radius of the trigger is reserved while a shape is set: the controller animates it then, and an author's motion on it is refused.
+  // Without a shape the radius is the author's, and the controller holds nothing on it.
+  let reservation: MotionReservation | undefined;
+  const reserveRadius = (): void => {
+    reservation ??= reserveMotion(
+      trigger,
+      { channels: ['borderRadius'] },
+      'StateLayer',
+    );
+  };
+  const releaseReservedRadius = (): void => {
+    reservation?.release();
+    reservation = undefined;
+  };
 
   const applyShape = (
     borderRadius: string,
@@ -278,10 +284,12 @@ export function createStateLayerController({
         shapeMotion = undefined;
         requestedBorderRadius = undefined;
         releaseRadius();
+        releaseReservedRadius();
         layer.style.borderRadius = initialLayerBorderRadius;
         return;
       }
 
+      reserveRadius();
       layer.style.borderRadius = 'inherit';
       if (!isPressing) {
         applyShape(shape.restingBorderRadius, shape.timing, hadShape);
@@ -299,7 +307,7 @@ export function createStateLayerController({
       ripples.forEach((ripple) => ripple.remove());
       ripples.clear();
       releaseRadius();
-      reservation.release();
+      releaseReservedRadius();
       layer.style.borderRadius = initialLayerBorderRadius;
     },
   };
