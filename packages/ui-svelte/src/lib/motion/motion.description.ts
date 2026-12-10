@@ -72,7 +72,13 @@ function presenceOf(
   const given: PresenceObject = isPresenceObject(presence)
     ? presence
     : { enter: presence };
-  return { ...given, enterOnAttach: given.enterOnAttach ?? enterOnAttach };
+  return {
+    enter: given.enter,
+    exit: given.exit,
+    restoreFocus: given.restoreFocus,
+    flow: given.flow,
+    enterOnAttach: given.enterOnAttach ?? enterOnAttach,
+  };
 }
 
 /** The change trigger as `attach` takes it: a motion alone becomes its object form, and the getter's `watch` is set on it. */
