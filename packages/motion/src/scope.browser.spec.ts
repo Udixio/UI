@@ -276,8 +276,18 @@ describe('the attachments of the engine under the root', () => {
         bound: true,
         triggers: ['hover', 'press'],
         bindings: [
-          expect.objectContaining({ trigger: 'hover', motion: 'scope-lift' }),
-          expect.objectContaining({ trigger: 'press', motion: 'scope-dip' }),
+          {
+            trigger: 'hover',
+            contract: 'state',
+            active: true,
+            motion: 'scope-lift',
+          },
+          {
+            trigger: 'press',
+            contract: 'state',
+            active: false,
+            motion: 'scope-dip',
+          },
         ],
         claims: [
           { channel: 'scaleX', level: 5, source: 'hover', top: true },
@@ -286,6 +296,83 @@ describe('the attachments of the engine under the root', () => {
       },
     ]);
     expect(JSON.parse(JSON.stringify(report))).toEqual(report);
+  });
+
+  it('O3: inspect pins the rows of an inline spec, a press and a layout, and gives each attachment its own claims', async () => {
+    const card = element();
+    attachments.push(attach(card, { hover: { keyframes: { scale: 1.04 } } }));
+    attachments.push(attach(card, { press: 'scope-fade' }));
+    attachments.push(attach(element(), { layout: true }));
+    card.dispatchEvent(
+      new PointerEvent('pointerenter', {
+        pointerType: 'mouse',
+        bubbles: false,
+      }),
+    );
+    expect(await until(() => getBinding(card, 'hover')?.active === true)).toBe(
+      true,
+    );
+    card.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        button: 0,
+        isPrimary: true,
+        pointerId: 1,
+        pointerType: 'mouse',
+        bubbles: true,
+      }),
+    );
+    expect(await until(() => getBinding(card, 'press')?.active === true)).toBe(
+      true,
+    );
+    expect(
+      await until(
+        () =>
+          inspect(section).attachments[1]?.claims.length === 1 &&
+          inspect(section).attachments[2]?.bindings.length === 1,
+      ),
+    ).toBe(true);
+    expect(inspect(section).attachments).toEqual([
+      {
+        element: expect.stringContaining('div'),
+        bound: true,
+        triggers: ['hover'],
+        bindings: [
+          {
+            trigger: 'hover',
+            contract: 'state',
+            active: true,
+            motion: 'inline',
+          },
+        ],
+        claims: [
+          { channel: 'scaleX', level: 5, source: 'hover', top: true },
+          { channel: 'scaleY', level: 5, source: 'hover', top: true },
+        ],
+      },
+      {
+        element: expect.stringContaining('div'),
+        bound: true,
+        triggers: ['press'],
+        bindings: [
+          {
+            trigger: 'press',
+            contract: 'state',
+            active: true,
+            motion: 'scope-fade',
+          },
+        ],
+        claims: [{ channel: 'opacity', level: 7, source: 'press', top: true }],
+      },
+      {
+        element: expect.stringContaining('div'),
+        bound: true,
+        triggers: ['layout'],
+        bindings: [
+          { trigger: 'layout', contract: 'event', active: false, motion: null },
+        ],
+        claims: [],
+      },
+    ]);
   });
 
   it('O2: revert detaches the triggers: nothing inline, no animation, no mark, and no listener', async () => {
