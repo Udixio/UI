@@ -1490,7 +1490,7 @@ for (const name of browsers) {
       assert.equal(manifest.status(), 200);
       assert.match(manifest.headers()['content-type'], /application\/json/);
       const data = await manifest.json();
-      assert.equal(data.version, 1);
+      assert.equal(data.version, 2);
       assert.ok(
         Object.hasOwn(data.presets, 'fade'),
         'the manifest lists the presets',

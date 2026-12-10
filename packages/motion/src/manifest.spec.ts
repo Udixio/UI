@@ -1,6 +1,10 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
+import {
+  BUILT_IN_TRIGGERS,
+  CLAIM_LEVELS,
+  type TriggerFacts,
+} from './built-in-triggers.js';
 import { BUILT_IN_FACTS } from './trigger.js';
 import { SPATIAL_PROPERTIES } from './keyframes.js';
 import {
@@ -11,10 +15,14 @@ import {
 import { validateMotionSpec } from './define-motion.js';
 import { AXIS_PROPERTIES } from './axis-names.js';
 import { motionManifestBase } from './manifest-contract.js';
+import * as presetModule from './presets.js';
 
-const valid = (verb = 'appear') => ({
-  version: 1,
-  spec: { verb, keyframes: [{ opacity: 1 }] },
+const json = JSON.parse(
+  readFileSync(new URL('../motion-manifest.json', import.meta.url), 'utf8'),
+);
+const valid = () => ({
+  version: 2,
+  spec: { keyframes: [{ opacity: 1 }] },
 });
 const errors = (input: unknown) => {
   const result = validateMotionDocument(input);
@@ -22,6 +30,20 @@ const errors = (input: unknown) => {
     ? []
     : result.errors.map(({ path, code }) => [path, code]);
 };
+/** Whether a JSON pointer names a key of the manifest. */
+function hasPath(root: unknown, pointer: string): boolean {
+  let value: unknown = root;
+  for (const key of pointer.split('/').slice(1)) {
+    if (
+      typeof value !== 'object' ||
+      value === null ||
+      !Object.hasOwn(value, key)
+    )
+      return false;
+    value = (value as Record<string, unknown>)[key];
+  }
+  return true;
+}
 
 describe('experimental motion manifest validator', () => {
   it('protects the public manifest from runtime mutation', () => {
@@ -35,8 +57,8 @@ describe('experimental motion manifest validator', () => {
     }).toThrow();
     expect(
       errors({
-        version: 1,
-        spec: { verb: 'appear', keyframes: [], timing: 'spring.fake' },
+        version: 2,
+        spec: { keyframes: [], timing: 'spring.fake' },
       }),
     ).toEqual([
       ['/spec/keyframes', 'empty'],
@@ -44,36 +66,21 @@ describe('experimental motion manifest validator', () => {
     ]);
   });
 
-  it('marks known future visual fields as unsupported and documents deferred domains', () => {
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'appear', keyframes: [{ color: 1, surprise: 1 }] },
-      }),
-    ).toEqual([
-      ['/spec/keyframes/0/color', 'unsupported'],
-      ['/spec/keyframes/0/surprise', 'unknown_field'],
-    ]);
-    expect(motionManifest.deferredDomains).not.toHaveProperty('trigger');
-    expect(motionManifest.domains).not.toHaveProperty('pause');
+  it('accepts each spring on a spec, and writes nothing into it', () => {
+    for (const timing of motionManifest.domains.springs) {
+      const input = { version: 2, spec: { ...valid().spec, timing } };
+      const result = validateMotionDocument(JSON.parse(JSON.stringify(input)));
+      expect(result).toEqual({ valid: true, value: input });
+    }
   });
-  it('accepts each supported verb and spring without injecting defaults', () => {
-    for (const verb of ['appear', 'disappear', 'emphasize'])
-      for (const timing of motionManifest.domains.springs) {
-        const input = { version: 1, spec: { ...valid(verb).spec, timing } };
-        const result = validateMotionDocument(
-          JSON.parse(JSON.stringify(input)),
-        );
-        expect(result).toEqual({ valid: true, value: input });
-      }
-  });
+
   it('stops before inspecting spec for invalid versions', () => {
     for (const [version, code] of [
       [undefined, 'required'],
-      ['1', 'type'],
-      [1.5, 'invalid_value'],
+      ['2', 'type'],
+      [2.5, 'invalid_value'],
       [Infinity, 'invalid_value'],
-      [2, 'unsupported_version'],
+      [1, 'invalid_value'],
     ] as const) {
       const input = {
         ...(version === undefined ? {} : { version }),
@@ -88,9 +95,10 @@ describe('experimental motion manifest validator', () => {
       ]);
     }
   });
+
   it('reports escaped own keys in lexical order and ignores inherited properties', () => {
     const input = JSON.parse(
-      '{"version":1,"spec":{"verb":"appear","keyframes":[{}],"~a/b":1,"__proto__":1}}',
+      '{"version":2,"spec":{"keyframes":[{}],"~a/b":1,"__proto__":1}}',
     );
     expect(errors(input)).toEqual([
       ['/spec/__proto__', 'unknown_field'],
@@ -101,11 +109,11 @@ describe('experimental motion manifest validator', () => {
       [],
     );
   });
+
   it('rejects unsupported and malformed values without mutating input', () => {
     const input = Object.freeze({
-      version: 1,
+      version: 2,
       spec: Object.freeze({
-        verb: 'appear',
         keyframes: Object.freeze([Object.freeze({ x: Infinity })]),
         interrupt: 'carry',
         timing: 'spring.fake',
@@ -113,168 +121,31 @@ describe('experimental motion manifest validator', () => {
       }),
     });
     expect(errors(input)).toEqual([
-      ['/spec/interrupt', 'unsupported'],
+      ['/spec/interrupt', 'unknown_field'],
       ['/spec/keyframes/0/x', 'invalid_value'],
       ['/spec/reduced', 'type'],
       ['/spec/timing', 'invalid_value'],
     ]);
     expect(errors(null)).toEqual([['', 'type']]);
-    expect(
-      errors({
-        version: 1,
-        spec: {
-          verb: 'emphasize',
-          keyframes: [{ x: 1 }],
-          interrupt: 'restart',
-        },
-      }),
-    ).toEqual([]);
   });
 });
 
-describe('split in the validator', () => {
-  it('accepts a split of the letters, words or lines on appear, disappear and reveal', () => {
-    for (const by of ['chars', 'words', 'lines']) {
-      expect(
-        errors({
-          version: 1,
-          spec: { verb: 'appear', keyframes: [{ opacity: 1 }], split: by },
-        }),
-      ).toEqual([]);
-      expect(
-        errors({
-          version: 1,
-          spec: { verb: 'disappear', keyframes: [{ opacity: 1 }], split: by },
-        }),
-      ).toEqual([]);
-      expect(
-        errors({
-          version: 1,
-          spec: { verb: 'reveal', keyframes: [{ opacity: 1 }], split: by },
-        }),
-      ).toEqual([]);
-    }
-  });
-
-  it('refuses a split on the verbs that do not take it, at /spec/split', () => {
+describe('the timing and the delay of a spec in the validator', () => {
+  it('accepts a spring or a curve as the timing of a spec', () => {
     expect(
       errors({
-        version: 1,
-        spec: { verb: 'emphasize', keyframes: [{ scale: 1 }], split: 'words' },
-      }),
-    ).toEqual([['/spec/split', 'unsupported']]);
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'scrub', keyframes: [{ y: 1 }], split: 'words' },
-      }),
-    ).toEqual([['/spec/split', 'unsupported']]);
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'loop', keyframes: [{ opacity: 1 }], split: 'words' },
-      }),
-    ).toEqual([['/spec/split', 'unsupported']]);
-    expect(
-      errors({ version: 1, spec: { verb: 'layout', split: 'words' } }),
-    ).toEqual([['/spec/split', 'unsupported']]);
-  });
-
-  it('refuses a split outside its domain, and documents the domain and the verbs', () => {
-    expect(
-      errors({
-        version: 1,
-        spec: {
-          verb: 'reveal',
-          keyframes: [{ opacity: 1 }],
-          split: 'sentences',
-        },
-      }),
-    ).toEqual([['/spec/split', 'invalid_value']]);
-    expect(motionManifest.domains.split).toEqual(['chars', 'words', 'lines']);
-    expect(motionManifest.spec.optional).toContain('split');
-    expect(motionManifest.spec.splitVerbs).toEqual([
-      'appear',
-      'disappear',
-      'reveal',
-    ]);
-  });
-});
-
-describe('reveal, scrub and loop in the validator', () => {
-  const loop = (extra: Record<string, unknown>) => ({
-    version: 1,
-    spec: { verb: 'loop', keyframes: [{ opacity: 1 }], ...extra },
-  });
-
-  it('accepts a reveal with a spring or a curve, and a scrub with a range and an axis', () => {
-    expect(
-      errors({
-        version: 1,
-        spec: {
-          verb: 'reveal',
-          keyframes: [{ opacity: 0 }],
-          timing: 'spring.default.spatial',
-          repeat: 'always',
-          axis: 'inline',
-          stagger: 'loose',
-          origin: 'center',
-        },
+        version: 2,
+        spec: { keyframes: [{ opacity: 0 }], timing: 'spring.default.spatial' },
       }),
     ).toEqual([]);
     expect(
       errors({
-        version: 1,
+        version: 2,
         spec: {
-          verb: 'reveal',
           keyframes: [{ opacity: 0 }],
           timing: { duration: 'duration.long2', easing: 'easing.standard' },
         },
       }),
-    ).toEqual([]);
-    expect(
-      errors({
-        version: 1,
-        spec: {
-          verb: 'scrub',
-          keyframes: [{ y: 1 }],
-          range: 'contain',
-          axis: 'block',
-        },
-      }),
-    ).toEqual([]);
-  });
-
-  it('refuses a timing on a scrub, and a spring on a loop, both at /spec/timing', () => {
-    expect(
-      errors({
-        version: 1,
-        spec: {
-          verb: 'scrub',
-          keyframes: [{ y: 1 }],
-          timing: 'spring.default.spatial',
-        },
-      }),
-    ).toEqual([['/spec/timing', 'unsupported']]);
-    expect(
-      errors({
-        version: 1,
-        spec: {
-          verb: 'scrub',
-          keyframes: [{ y: 1 }],
-          timing: { duration: 'duration.long2', easing: 'easing.standard' },
-        },
-      }),
-    ).toEqual([['/spec/timing', 'unsupported']]);
-    expect(errors(loop({ timing: 'spring.default.spatial' }))).toEqual([
-      ['/spec/timing', 'unsupported'],
-    ]);
-    expect(
-      errors(
-        loop({
-          timing: { duration: 'duration.extraLong4', easing: 'easing.linear' },
-        }),
-      ),
     ).toEqual([]);
   });
 
@@ -283,246 +154,123 @@ describe('reveal, scrub and loop in the validator', () => {
       { duration: 3000, easing: 'easing.linear' },
       { duration: 'duration.long2', easing: 'cubic-bezier(0.3, 0, 0, 1)' },
       { duration: 450, easing: 'ease-out' },
-    ]) {
+    ])
       expect(
-        errors({
-          version: 1,
-          spec: { verb: 'appear', keyframes: [{ opacity: 1 }], timing },
-        }),
+        errors({ version: 2, spec: { keyframes: [{ opacity: 1 }], timing } }),
       ).toEqual([]);
-      expect(errors(loop({ timing }))).toEqual([]);
-    }
+    const withTiming = (timing: unknown) => ({
+      version: 2,
+      spec: { keyframes: [{ opacity: 1 }], timing },
+    });
     expect(
-      errors(loop({ timing: { duration: 0, easing: 'easing.linear' } })),
+      errors(withTiming({ duration: 0, easing: 'easing.linear' })),
     ).toEqual([['/spec/timing/duration', 'invalid_value']]);
     expect(
-      errors(loop({ timing: { duration: -1, easing: 'easing.linear' } })),
+      errors(withTiming({ duration: -1, easing: 'easing.linear' })),
     ).toEqual([['/spec/timing/duration', 'invalid_value']]);
     expect(
-      errors(loop({ timing: { duration: '3000', easing: 'easing.linear' } })),
+      errors(withTiming({ duration: '3000', easing: 'easing.linear' })),
     ).toEqual([['/spec/timing/duration', 'invalid_value']]);
     expect(
-      errors(loop({ timing: { duration: true, easing: 'easing.linear' } })),
+      errors(withTiming({ duration: true, easing: 'easing.linear' })),
     ).toEqual([['/spec/timing/duration', 'type']]);
-    expect(errors(loop({ timing: { duration: 3000, easing: '' } }))).toEqual([
+    expect(errors(withTiming({ duration: 3000, easing: '' }))).toEqual([
       ['/spec/timing/easing', 'invalid_value'],
     ]);
     expect(
-      errors(loop({ timing: { duration: 3000, easing: 'easing.bounce' } })),
+      errors(withTiming({ duration: 3000, easing: 'easing.bounce' })),
     ).toEqual([['/spec/timing/easing', 'invalid_value']]);
-    expect(errors(loop({ timing: { duration: 3000, easing: 1 } }))).toEqual([
+    expect(errors(withTiming({ duration: 3000, easing: 1 }))).toEqual([
       ['/spec/timing/easing', 'type'],
     ]);
   });
 
   it('takes no pause and no reason: the trigger holds a loop, not its definition', () => {
-    expect(errors(loop({}))).toEqual([]);
-    expect(errors(loop({ pause: 'control' }))).toEqual([
+    const withExtra = (extra: Record<string, unknown>) => ({
+      version: 2,
+      spec: { keyframes: [{ opacity: 1 }], ...extra },
+    });
+    expect(errors(withExtra({}))).toEqual([]);
+    expect(errors(withExtra({ pause: 'control' }))).toEqual([
       ['/spec/pause', 'unknown_field'],
     ]);
     expect(
       errors(
-        loop({ pause: 'essential', reason: 'Shows that the feed is live.' }),
+        withExtra({
+          pause: 'essential',
+          reason: 'Shows that the feed is live.',
+        }),
       ),
     ).toEqual([
       ['/spec/pause', 'unknown_field'],
       ['/spec/reason', 'unknown_field'],
     ]);
-    expect(errors(loop({ reason: 'Not needed.' }))).toEqual([
-      ['/spec/reason', 'unknown_field'],
-    ]);
   });
 
-  it('refuses range and repeat where their verb does not take them, and a pause on every verb', () => {
+  it('reports the keyframes of a spec as required or empty, an empty list included', () => {
     expect(
-      errors({
-        version: 1,
-        spec: { verb: 'reveal', keyframes: [{ opacity: 0 }], pause: 'control' },
-      }),
-    ).toEqual([['/spec/pause', 'unknown_field']]);
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'scrub', keyframes: [{ y: 1 }], pause: 'control' },
-      }),
-    ).toEqual([['/spec/pause', 'unknown_field']]);
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'appear', keyframes: [{ opacity: 0 }], range: 'cross' },
-      }),
-    ).toEqual([['/spec/range', 'unsupported']]);
-    expect(errors(loop({ repeat: 'once', axis: 'block' }))).toEqual([
-      ['/spec/axis', 'unsupported'],
-      ['/spec/repeat', 'unsupported'],
-    ]);
-  });
-
-  it('reports the keyframes of a reveal, a scrub and a loop as required or empty', () => {
-    expect(errors({ version: 1, spec: { verb: 'reveal' } })).toEqual([
-      ['/spec/keyframes', 'required'],
-    ]);
-    expect(
-      errors({ version: 1, spec: { verb: 'scrub', keyframes: [] } }),
-    ).toEqual([['/spec/keyframes', 'empty']]);
-    expect(errors({ version: 1, spec: { verb: 'loop' } })).toEqual([
-      ['/spec/keyframes', 'required'],
-    ]);
-  });
-
-  it('reports an empty keyframes list on a loop, not an unsupported verb', () => {
-    expect(
-      errors({ version: 1, spec: { verb: 'loop', keyframes: [] } }),
-    ).toEqual([['/spec/keyframes', 'empty']]);
-  });
-
-  it('requires keyframes on every verb but layout, which takes none: it may omit them or give an empty list', () => {
-    expect(motionManifest.spec.keyframelessVerbs).toEqual(['layout']);
-    const json = JSON.parse(
-      readFileSync(new URL('../motion-manifest.json', import.meta.url), 'utf8'),
-    );
-    expect(json.spec.keyframelessVerbs).toEqual(['layout']);
-    expect(json.verbs.layout.keyframes).toBe('none');
-    expect(json.verbs.appear.keyframes).toBe('required');
-    expect(errors({ version: 1, spec: { verb: 'layout' } })).toEqual([]);
-    expect(
-      errors({ version: 1, spec: { verb: 'layout', keyframes: [] } }),
-    ).toEqual([]);
-    expect(
-      errors({ version: 1, spec: { verb: 'layout', keyframes: [{ x: 1 }] } }),
-    ).toEqual([['/spec/keyframes', 'unsupported']]);
-    expect(errors({ version: 1, spec: { verb: 'appear' } })).toEqual([
-      ['/spec/keyframes', 'required'],
+      errors({ version: 2, spec: { timing: 'spring.default.spatial' } }),
+    ).toEqual([['/spec/keyframes', 'required']]);
+    expect(errors({ version: 2, spec: { keyframes: [] } })).toEqual([
+      ['/spec/keyframes', 'empty'],
     ]);
   });
 
   it('states the timing grammar once, and the forms each API takes by nature', () => {
-    const json = JSON.parse(
-      readFileSync(new URL('../motion-manifest.json', import.meta.url), 'utf8'),
-    );
     expect(json.timing.forms).toEqual({
       spring: { token: 'springs' },
       curve: {
         duration: { token: 'durations', milliseconds: { exclusiveMinimum: 0 } },
         easing: { token: 'easings', css: 'easing-function' },
       },
+      free: {
+        params: ['stiffness', 'dampingRatio'],
+        stiffness: { exclusiveMinimum: 0, maximum: 100000 },
+        dampingRatio: { minimum: 0.2, maximum: 1 },
+        settle: { withinSeconds: 5, epsilon: 0.001 },
+      },
     });
     expect(json.timing.accepts).toEqual({
-      appear: ['spring', 'curve'],
-      disappear: ['spring', 'curve'],
-      emphasize: ['spring', 'curve'],
-      reveal: ['spring', 'curve'],
-      scrub: [],
-      loop: ['curve'],
-      layout: ['spring', 'curve'],
-      animateStyle: ['spring', 'curve'],
+      motion: ['spring', 'curve', 'free'],
+      animateStyle: ['spring', 'curve', 'free'],
       morph: ['spring', 'curve'],
-      sequenceStep: ['spring', 'curve'],
+      sequenceStep: ['spring', 'curve', 'free'],
       createSpring: ['spring'],
       gesture: ['spring'],
       value: ['spring', 'none'],
     });
-    // The verbs' rows agree with the verb table the option tables read.
-    const label = (forms: string[]) =>
-      forms.length === 0
-        ? 'none'
-        : forms.length === 1
-          ? forms[0]
-          : 'spring-or-curve';
-    for (const verb of motionManifest.domains.supportedVerbs)
-      expect(json.verbs[verb].timing).toBe(label(json.timing.accepts[verb]));
   });
 
-  it('documents the new verbs, domains and defaults in the manifest', () => {
-    expect(motionManifest.domains.refusedVerbs).toEqual(['disappear']);
-    expect(motionManifest.domains.supportedVerbs).toEqual([
-      'appear',
-      'disappear',
-      'emphasize',
-      'reveal',
-      'scrub',
-      'loop',
-      'layout',
-    ]);
-    expect(motionManifest.domains.repeat).toEqual(['once', 'always']);
+  it('keeps the words of the markup and of the targets as domains, and the springs and durations of the tokens', () => {
+    expect(motionManifest.domains.split).toEqual(['chars', 'words', 'lines']);
     expect(motionManifest.domains.axis).toEqual(['block', 'inline']);
-    expect(motionManifest.domains.range).toEqual([
-      'enter',
-      'cross',
-      'exit',
-      'contain',
+    expect(motionManifest.domains.interrupt).toEqual(['carry', 'restart']);
+    expect(motionManifest.domains.stagger).toEqual([
+      'tight',
+      'normal',
+      'loose',
     ]);
-    expect(motionManifest.domains).not.toHaveProperty('pause');
+    expect(motionManifest.domains.origin).toEqual(['first', 'last', 'center']);
     expect(motionManifest.spec.deferred).toEqual(['direction', 'distance']);
-    expect(motionManifest.defaults.loop.timing).toEqual([]);
-    expect(motionManifest.defaults.loop.curve).toEqual({
-      duration: 'duration.extraLong4',
-      easing: 'easing.linear',
-    });
   });
 });
 
-describe('reduced in the validator', () => {
-  const reducedValues = motionManifest.spec.reducedValues as Record<
-    string,
-    readonly string[]
-  >;
-  const defaults = motionManifest.defaults as Record<
-    string,
-    { reduced: string }
-  >;
+describe('the reduced forms and the defaults of a spec in the validator', () => {
+  const reducedValues = motionManifest.spec.reducedValues;
 
-  it('lists the reduced renders of the verbs that take one, and no others', () => {
-    expect(reducedValues).toEqual({
-      appear: ['fade', 'instant'],
-      disappear: ['fade', 'instant'],
-      emphasize: ['static', 'fade'],
-      reveal: ['instant', 'fade'],
-    });
+  it('lists the reduced forms of a spec, and no others', () => {
+    expect(reducedValues).toEqual(['fade', 'end', 'start', 'none']);
   });
 
-  it('refuses reduced at /spec/reduced on a scrub, a loop and a layout, which render as their default under reduced motion', () => {
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'scrub', keyframes: [{ y: 1 }], reduced: 'neutral' },
-      }),
-    ).toEqual([['/spec/reduced', 'unsupported']]);
-    expect(
-      errors({
-        version: 1,
-        spec: { verb: 'loop', keyframes: [{ opacity: 1 }], reduced: 'frozen' },
-      }),
-    ).toEqual([['/spec/reduced', 'unsupported']]);
-    expect(
-      errors({ version: 1, spec: { verb: 'layout', reduced: 'instant' } }),
-    ).toEqual([['/spec/reduced', 'unsupported']]);
-  });
-
-  it('accepts each render of a verb, and refuses the renders of the others at /spec/reduced', () => {
-    for (const [verb, values] of Object.entries(reducedValues)) {
-      for (const reduced of values)
-        expect(
-          errors({
-            version: 1,
-            spec: { verb, keyframes: [{ opacity: 1 }], reduced },
-          }),
-        ).toEqual([]);
-      for (const reduced of motionManifest.domains.reduced.filter(
-        (value) => !values.includes(value),
-      ))
-        expect(
-          errors({
-            version: 1,
-            spec: { verb, keyframes: [{ opacity: 1 }], reduced },
-          }),
-        ).toEqual([['/spec/reduced', 'invalid_value']]);
-    }
-  });
-
-  it('gives each verb that takes reduced a default among its own renders', () => {
-    for (const [verb, values] of Object.entries(reducedValues))
-      expect(values).toContain(defaults[verb]?.reduced);
+  it('accepts each render of a spec, and refuses the renders of the others at /spec/reduced', () => {
+    for (const reduced of reducedValues)
+      expect(
+        errors({ version: 2, spec: { keyframes: [{ opacity: 1 }], reduced } }),
+      ).toEqual([]);
+    for (const reduced of ['instant', 'static', 'neutral', 'frozen'])
+      expect(
+        errors({ version: 2, spec: { keyframes: [{ opacity: 1 }], reduced } }),
+      ).toEqual([['/spec/reduced', 'invalid_value']]);
   });
 });
 
@@ -559,26 +307,62 @@ describe('timingIssues', () => {
 });
 
 describe('the manifest of the new model', () => {
-  const json = JSON.parse(
-    readFileSync(new URL('../motion-manifest.json', import.meta.url), 'utf8'),
-  );
-
-  it('keeps version 1 and lists the built-in triggers with their facts', () => {
-    expect(json.version).toBe(1);
+  it('is version 2 and lists the built-in triggers with their facts', () => {
+    expect(json.version).toBe(2);
     expect(json.triggers.map(({ name }: { name: string }) => name)).toEqual([
       ...BUILT_IN_TRIGGERS,
     ]);
     for (const trigger of json.triggers as {
       name: keyof typeof BUILT_IN_FACTS;
     }[]) {
+      const facts: TriggerFacts = BUILT_IN_FACTS[trigger.name];
       expect(trigger).toEqual({
         name: trigger.name,
-        contract: BUILT_IN_FACTS[trigger.name].contract,
-        level: BUILT_IN_FACTS[trigger.name].level,
-        options: [...BUILT_IN_FACTS[trigger.name].options],
-        reduced: BUILT_IN_FACTS[trigger.name].reduced,
+        contract: facts.contract,
+        module: facts.module,
+        level: facts.apart === true ? null : facts.level,
+        apart: facts.apart === true,
+        options: [...facts.options],
+        live: [...(facts.live ?? [])],
+        reduced: facts.reduced,
+        readsTiming: facts.readsTiming,
       });
     }
+  });
+
+  it('tells a flight apart, and the triggers that read a timing from the drivers that do not', () => {
+    const byName = Object.fromEntries(
+      json.triggers.map((trigger: { name: string }) => [trigger.name, trigger]),
+    );
+    expect(byName.layout).toMatchObject({
+      apart: true,
+      level: null,
+      module: 'core',
+      readsTiming: true,
+    });
+    expect(byName.scroll).toMatchObject({
+      apart: false,
+      contract: 'driver',
+      readsTiming: false,
+    });
+    expect(byName.pointer.readsTiming).toBe(false);
+    expect(byName.loop).toMatchObject({
+      contract: 'driver',
+      readsTiming: true,
+    });
+    expect(byName.change.live).toEqual(['watch']);
+    expect(byName.loop.live).toEqual(['paused']);
+  });
+
+  it('lists the free spring among the timing forms, with the bounds of the model', () => {
+    expect(json.timing.forms.free).toEqual({
+      params: ['stiffness', 'dampingRatio'],
+      stiffness: { exclusiveMinimum: 0, maximum: 100000 },
+      dampingRatio: { minimum: 0.2, maximum: 1 },
+      settle: { withinSeconds: 5, epsilon: 0.001 },
+    });
+    expect(json.timing.accepts.motion).toEqual(['spring', 'curve', 'free']);
+    expect(json.timing.accepts.createSpring).toEqual(['spring']);
   });
 
   it('lists the claim levels', () => {
@@ -589,16 +373,16 @@ describe('the manifest of the new model', () => {
     expect(json.spatialProperties).toEqual([...SPATIAL_PROPERTIES]);
   });
 
-  it('the runtime manifest lists the triggers, the claim levels, the spatial properties, the verbless section and the axis properties as the JSON does', () => {
+  it('the runtime manifest lists the triggers, the claim levels, the spatial properties, the spec and the axis properties as the JSON does', () => {
     expect(motionManifest.triggers).toEqual(json.triggers);
     expect(motionManifest.claimLevels).toEqual(json.claimLevels);
     expect(motionManifest.spatialProperties).toEqual(json.spatialProperties);
-    expect(motionManifest.verbless).toEqual(json.verbless);
+    expect(motionManifest.spec).toEqual(json.spec);
     expect(motionManifest.axisProperties).toEqual(json.axisProperties);
   });
 
-  it('lists the keys and the reduced forms of a spec without a verb', () => {
-    expect(motionManifest.verbless).toEqual({
+  it('lists the keys and the reduced forms of a spec', () => {
+    expect(motionManifest.spec).toEqual({
       required: ['keyframes'],
       optional: [
         'timing',
@@ -608,12 +392,13 @@ describe('the manifest of the new model', () => {
         'alternate',
         'reduced',
       ],
+      deferred: ['direction', 'distance'],
       reducedValues: ['fade', 'end', 'start', 'none'],
     });
   });
 
-  it('a spec without a verb takes each key the manifest lists and no other', () => {
-    const { required, optional, reducedValues } = motionManifest.verbless;
+  it('a spec takes each key the manifest lists and no other', () => {
+    const { required, optional, reducedValues } = motionManifest.spec;
     const every = {
       keyframes: [{ opacity: 0 }, { opacity: 1 }],
       timing: 'spring.default.spatial',
@@ -627,9 +412,6 @@ describe('the manifest of the new model', () => {
       [...required, ...optional].sort(),
     );
     expect(validateMotionSpec(every)).toEqual([]);
-    expect(validateMotionSpec({ ...every, verb: 'appear' })).toEqual([
-      '/spec/verb: unknown_field',
-    ]);
     expect(validateMotionSpec({ ...every, reduced: 'instant' })).toEqual([
       '/spec/reduced: invalid_value',
     ]);
@@ -637,17 +419,59 @@ describe('the manifest of the new model', () => {
       expect(validateMotionSpec({ ...every, reduced })).toEqual([]);
   });
 
-  it('a spec with a verb still refuses timingBy', () => {
+  it('a spec with a verb is refused with /spec/verb', () => {
     expect(
       errors({
-        version: 1,
-        spec: {
-          verb: 'appear',
-          keyframes: [{ opacity: 1 }],
-          timingBy: { opacity: 'spring.default.effects' },
-        },
+        version: 2,
+        spec: { verb: 'appear', keyframes: [{ opacity: 1 }] },
       }),
-    ).toEqual([['/spec/timingBy', 'unknown_field']]);
+    ).toEqual([['/spec/verb', 'unknown_field']]);
+    expect(
+      validateMotionSpec({ keyframes: [{ opacity: 1 }], verb: 'appear' }),
+    ).toEqual(['/spec/verb: unknown_field']);
+  });
+
+  it('a version 1 document is refused at /version, as an invalid value', () => {
+    expect(
+      errors({ version: 1, spec: { keyframes: [{ opacity: 1 }] } }),
+    ).toEqual([['/version', 'invalid_value']]);
+  });
+
+  it('the manifest has none of the removed keys', () => {
+    for (const pointer of [
+      '/verbs',
+      '/defaults',
+      '/verbless',
+      '/domains/verbs',
+      '/domains/supportedVerbs',
+      '/domains/refusedVerbs',
+      '/domains/visualFields',
+      '/domains/deferredVisualFields',
+      '/domains/exit',
+      '/domains/repeat',
+      '/domains/range',
+      '/domains/pause',
+      '/domains/reduced',
+      '/domains/lengthUnits',
+    ])
+      expect(hasPath(json, pointer), pointer).toBe(false);
+    expect(
+      Object.keys(json.spec).filter((key) => key.endsWith('Verbs')),
+    ).toEqual([]);
+    expect(json.spec.required).toEqual(['keyframes']);
+  });
+
+  it('lists the lengthUnits in constraints, beside the fields they qualify', () => {
+    expect(json.constraints.lengthUnits).toEqual([
+      ...motionManifestBase.constraints.lengthUnits,
+    ]);
+    expect(json.constraints.lengthVisualFields).toEqual(['x', 'y']);
+  });
+
+  it('each built-in trigger of BUILT_IN_TRIGGERS has a row in triggers, and no row names another', () => {
+    const names = json.triggers.map(({ name }: { name: string }) => name);
+    expect(names).toEqual([...BUILT_IN_TRIGGERS]);
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('lists the four axis properties, and no name of them in reserved', () => {
@@ -676,12 +500,63 @@ describe('the manifest of the new model', () => {
     );
     expect(Object.isFrozen(BUILT_IN_FACTS.presence.options)).toBe(false);
   });
+
+  it('version 2 validates each of the ten presets', () => {
+    expect(Object.keys(json.presets).sort()).toEqual(
+      Object.values(presetModule)
+        .map((ref) => ref.name)
+        .sort(),
+    );
+    for (const [name, spec] of Object.entries(json.presets))
+      expect(errors({ version: 2, spec }), name).toEqual([]);
+  });
+
+  it('it validates each motion example of the docs', () => {
+    const dir = new URL(
+      '../../../apps/doc/src/examples/html/',
+      import.meta.url,
+    );
+    const files = readdirSync(dir).filter((file) =>
+      /^motion-.*\.html$/.test(file),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    let checked = 0;
+    for (const file of files) {
+      const source = readFileSync(new URL(file, dir), 'utf8');
+      for (const match of source.matchAll(/defineMotion\('([a-z-]+)', \{/g)) {
+        const literal = objectLiteralAt(
+          source,
+          (match.index ?? 0) + match[0].length - 1,
+        );
+        const spec = new Function(`return (${literal});`)();
+        expect(errors({ version: 2, spec }), `${file}: ${match[1]}`).toEqual(
+          [],
+        );
+        checked += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+  });
 });
 
+/** The object literal that opens at `start`, read to its matching brace: the spec of a `defineMotion` call in an example. */
+function objectLiteralAt(source: string, start: number): string {
+  let depth = 0;
+  for (let index = start; index < source.length; index += 1) {
+    const char = source[index];
+    if (char === '{') depth += 1;
+    else if (char === '}') {
+      depth -= 1;
+      if (depth === 0) return source.slice(start, index + 1);
+    }
+  }
+  throw new Error('unclosed object literal');
+}
+
 describe('a length for x and y', () => {
-  const withX = (x: unknown, verb = 'appear') => ({
-    version: 1,
-    spec: { verb, keyframes: [{ x }] },
+  const withX = (x: unknown) => ({
+    version: 2,
+    spec: { keyframes: [{ x }] },
   });
   it('takes a number, or a number with one of the units of the contract', () => {
     for (const x of [
@@ -722,17 +597,16 @@ describe('a length for x and y', () => {
     }
   });
   it('takes every unit of the contract, with a number', () => {
-    for (const unit of motionManifestBase.domains.lengthUnits)
+    for (const unit of motionManifestBase.constraints.lengthUnits)
       expect(validateMotionDocument(withX(`-2.5${unit}`)).valid, unit).toBe(
         true,
       );
   });
-  it('takes a percentage on a loop, with a curve', () => {
+  it('takes a percentage with a curve', () => {
     expect(
       validateMotionDocument({
-        version: 1,
+        version: 2,
         spec: {
-          verb: 'loop',
           keyframes: [{ x: '0%' }, { x: '-50%' }],
           timing: { duration: 20000, easing: 'easing.linear' },
         },
@@ -747,7 +621,7 @@ describe('a length for x and y', () => {
       '/spec/keyframes/0/x: invalid_value: x takes a number (px), or a number and one of the units px, %, em, rem, vw, vh, vmin, vmax, svw, svh, lvw, lvh, dvw, dvh, ch',
     ]);
   });
-  it('refuses a function on x or y, as it does on a spec with a verb', () => {
+  it('refuses a function on x or y', () => {
     for (const x of ['var(--a)', 'calc()'] as const)
       expect(validateMotionSpec({ keyframes: [{ x }] })).toEqual([
         expect.stringMatching(

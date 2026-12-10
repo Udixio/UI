@@ -82,7 +82,7 @@ const SPRINGS: Record<
 /** The spring of every property of an exit, so that nothing overshoots while it leaves. */
 export const EXIT_SPRING: SpringRef = 'spring.default.effects';
 
-/** The seeking length of a driver's animation: at step 3/8, only the scroll animation's (loop's timing comes at its step). */
+/** The seeking length of a scroll or a pointer driver, which read no timing of their own. A loop plans as an event and reads its motion's timing (`triggers/loop.ts`). */
 export const DRIVER_TIMING: CurveTiming = {
   duration: 'duration.extraLong4',
   easing: 'easing.linear',

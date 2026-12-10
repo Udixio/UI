@@ -58,7 +58,7 @@ const indexListClass = [
   </p>
   <p>
     For agents and tools, the contract of the package is also served as JSON: <DocLink href="/motion-manifest.json">motion-manifest.json</DocLink>
-    lists the verbs, their options, the presets, the tokens and the exports of each import path.
+    lists the triggers, their options, the presets, the tokens and the exports of each import path.
   </p>
 
   {/* The filter works on the page with JavaScript only: without it, it is not shown (as the framework switch). */}
@@ -143,7 +143,7 @@ const indexListClass = [
             <td>
               {file.entry.endsWith('.css')
                 ? 'The stylesheet: the tokens as CSS variables, --udx-motion-scale and the reduced-motion policy. Import it once per document.'
-                : file.entry.endsWith('package.json') ? 'The package manifest.' : 'The contract of the package as JSON: verbs, options, presets, tokens and exports.'}
+                : file.entry.endsWith('package.json') ? 'The package manifest.' : 'The contract of the package as JSON: triggers, options, presets, tokens and exports.'}
               {file.entry.endsWith('motion-manifest.json') && <> Also served as <DocLink href="/motion-manifest.json">/motion-manifest.json</DocLink>.</>}
             </td>
           </tr>

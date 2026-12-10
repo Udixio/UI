@@ -242,9 +242,8 @@
         "ManifestDurationToken",
         "ManifestEasingToken",
         "ManifestReduced",
+        "ManifestShorthand",
         "ManifestSpringRef",
-        "ManifestVerb",
-        "ManifestVisualField",
         "MotionDocument",
         "motionManifest",
         "MotionValidationCode",
@@ -1207,13 +1206,12 @@
             "api-MotionValidationResult",
             "api-MotionValidationError",
             "api-MotionValidationCode",
-            "api-ManifestVerb",
             "api-ManifestSpringRef",
             "api-ManifestDurationToken",
             "api-ManifestEasingToken",
             "api-ManifestCurveTiming",
             "api-ManifestReduced",
-            "api-ManifestVisualField"
+            "api-ManifestShorthand"
           ]
         },
         {
@@ -7063,10 +7061,31 @@
       "source": "packages/motion/src/manifest-contract.ts",
       "kind": "type",
       "signatures": [
-        "type ManifestReduced = Domain<'reduced'>"
+        "type ManifestReduced = (typeof motionManifestBase.spec.reducedValues)[number]"
       ],
-      "type": "Domain<'reduced'>",
-      "resolved": "\"fade\" | \"instant\" | \"static\" | \"neutral\" | \"frozen\"",
+      "type": "(typeof motionManifestBase.spec.reducedValues)[number]",
+      "resolved": "\"fade\" | \"end\" | \"start\" | \"none\"",
+      "description": "",
+      "tags": {},
+      "examples": [],
+      "group": "tooling",
+      "need": null,
+      "tier": "advanced"
+    },
+    "api-ManifestShorthand": {
+      "id": "api-ManifestShorthand",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/manifest"
+      ],
+      "name": "ManifestShorthand",
+      "source": "packages/motion/src/manifest-contract.ts",
+      "kind": "type",
+      "signatures": [
+        "type ManifestShorthand = (typeof motionManifestBase.shorthands)[number]"
+      ],
+      "type": "(typeof motionManifestBase.shorthands)[number]",
+      "resolved": "\"x\" | \"y\" | \"scale\" | \"scaleX\" | \"scaleY\" | \"rotate\" | \"draw\" | \"along\"",
       "description": "",
       "tags": {},
       "examples": [],
@@ -7088,48 +7107,6 @@
       ],
       "type": "Domain<'springs'>",
       "resolved": "\"spring.fast.spatial\" | \"spring.fast.effects\" | \"spring.default.spatial\" | \"spring.default.effects\" | \"spring.slow.spatial\" | \"spring.slow.effects\"",
-      "description": "",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-ManifestVerb": {
-      "id": "api-ManifestVerb",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/manifest"
-      ],
-      "name": "ManifestVerb",
-      "source": "packages/motion/src/manifest-contract.ts",
-      "kind": "type",
-      "signatures": [
-        "type ManifestVerb = Domain<'verbs'>"
-      ],
-      "type": "Domain<'verbs'>",
-      "resolved": "\"loop\" | \"layout\" | \"appear\" | \"disappear\" | \"emphasize\" | \"reveal\" | \"scrub\"",
-      "description": "",
-      "tags": {},
-      "examples": [],
-      "group": "tooling",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-ManifestVisualField": {
-      "id": "api-ManifestVisualField",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion/manifest"
-      ],
-      "name": "ManifestVisualField",
-      "source": "packages/motion/src/manifest-contract.ts",
-      "kind": "type",
-      "signatures": [
-        "type ManifestVisualField = Domain<'visualFields'>"
-      ],
-      "type": "Domain<'visualFields'>",
-      "resolved": "\"opacity\" | \"x\" | \"y\" | \"scale\" | \"scaleX\" | \"scaleY\" | \"rotate\" | \"draw\" | \"along\"",
       "description": "",
       "tags": {},
       "examples": [],
@@ -7432,14 +7409,14 @@
         },
         {
           "name": "spec",
-          "type": null,
+          "type": "MotionSpecDocument",
           "optional": false,
           "readonly": false,
           "default": null,
           "description": ""
         }
       ],
-      "description": "",
+      "description": "A motion document, as the contract writes it.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -8733,9 +8710,9 @@
       "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
-        "type MotionValidationCode = 'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict' | 'unsupported_version'"
+        "type MotionValidationCode = 'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict'"
       ],
-      "type": "'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict' | 'unsupported_version'",
+      "type": "'type' | 'required' | 'unknown_field' | 'unsupported' | 'invalid_value' | 'empty' | 'conflict'",
       "description": "",
       "tags": {},
       "examples": [],
@@ -10240,7 +10217,7 @@
         "type ReducedRender = ManifestReduced"
       ],
       "type": "ManifestReduced",
-      "resolved": "\"fade\" | \"instant\" | \"static\" | \"neutral\" | \"frozen\"",
+      "resolved": "\"fade\" | \"end\" | \"start\" | \"none\"",
       "description": "Visual result used when reduced motion is requested.",
       "tags": {},
       "examples": [],
@@ -11876,11 +11853,11 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "A spring token or a curve (`{ duration, easing }`); without it, the springs of an appear motion."
+          "description": "A spring token, a free spring (`{ stiffness, dampingRatio }`) or a curve (`{ duration, easing }`); without it, the springs of an appear motion."
         },
         {
           "name": "reduced",
-          "type": "Extract<ReducedRender, 'fade' | 'instant'>",
+          "type": "'fade' | 'instant'",
           "optional": true,
           "readonly": false,
           "default": null,
@@ -13951,10 +13928,10 @@
       "source": "packages/motion/src/manifest-validation.ts",
       "kind": "type",
       "signatures": [
-        "type TimingForm = 'spring' | 'curve' | 'none'"
+        "type TimingForm = 'spring' | 'curve' | 'free' | 'none'"
       ],
-      "type": "'spring' | 'curve' | 'none'",
-      "description": "A form of the timing grammar: a spring token, a curve (`{ duration, easing }`), or `none` (a value written at once).\nEach API takes the forms its nature allows (motion-manifest.json, `timing.accepts`).",
+      "type": "'spring' | 'curve' | 'free' | 'none'",
+      "description": "A form of the timing grammar: a spring token, a curve (`{ duration, easing }`), a free spring (`{ stiffness, dampingRatio }`), or\n`none` (a value written at once).\nEach API takes the forms its nature allows (motion-manifest.json, `timing.accepts`).",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -14030,7 +14007,7 @@
         "type": "{ path: string; code: MotionValidationCode }[]",
         "description": "The issues, empty when the timing is valid."
       },
-      "description": "The issues of a timing, for an API that takes `forms`: one grammar for every API. A spring is a token of\n`domains.springs`; a curve is `{ duration, easing }`, its duration a token of `domains.durations` or milliseconds above 0,\nits easing a token of `domains.easings` or a CSS easing function, which the browser judges when it plays. A form the API\ndoes not take is `unsupported`. Paths are relative to the timing: `''`, `/duration`, `/easing`.",
+      "description": "The issues of a timing, for an API that takes `forms`: one grammar for every API. A spring is a token of\n`domains.springs`; a curve is `{ duration, easing }`, its duration a token of `domains.durations` or milliseconds above 0,\nits easing a token of `domains.easings` or a CSS easing function, which the browser judges when it plays. A form the API\ndoes not take is `unsupported`. A free spring is an object of `stiffness` and `dampingRatio` that `isValidSpringParams` accepts,\nso it settles within the bounds of `constraints.freeSpring`. Paths are relative to the timing: `''`, `/duration`, `/easing`, `/stiffness`.",
       "tags": {},
       "examples": [],
       "group": "tooling",
@@ -15586,9 +15563,9 @@
       "source": "packages/motion/src/contract.ts",
       "kind": "type",
       "signatures": [
-        "type VisualFrame = Partial<Record<Exclude<ManifestVisualField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>"
+        "type VisualFrame = Partial<Record<Exclude<NumericField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>"
       ],
-      "type": "Partial<Record<Exclude<ManifestVisualField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>",
+      "type": "Partial<Record<Exclude<NumericField, ManifestLengthField>, number>> & Partial<Record<ManifestLengthField, number | ManifestLength>>",
       "description": "The visual values of a frame: a number for each field, and for x and y a length too, a number (px) or a string such as '-50%'.",
       "tags": {},
       "examples": [],
@@ -16273,12 +16250,12 @@
           "description": "Called with each reorder step of the gesture, before the element moves. Calling `event.preventDefault()` keeps the order."
         },
         {
-          "name": "restoreFocus",
+          "name": "gestureRestoreFocus",
           "type": "UseMotionGestureOptions['restoreFocus']",
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "Where focus goes when a swipe of the gesture flies the element out with focus inside it (WCAG 2.4.3): an element, or a function\nthat gives one then; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else\nthe previous one, else the parent. Read when the swipe flies out."
+          "description": "Where focus goes when a swipe of the gesture flies the element out with focus inside it (WCAG 2.4.3): an element, or a function\nthat gives one then; `false` leaves focus where it is. Without one, focus moves to the next sibling with the same gesture, else\nthe previous one, else the parent. Read when the swipe flies out. It is read only together with `gesture`: the focus of a\npresence's exit is `presence={{ restoreFocus }}`."
         }
       ],
       "description": "The props `Motion` adds to the props of its element.",

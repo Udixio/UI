@@ -88,9 +88,13 @@ function startRunOn(
       timeline,
       ...(range !== undefined && { rangeStart: range[0], rangeEnd: range[1] }),
     });
-    // A timeline animation is pending until a frame, and shows nothing before it. Once its timeline is active, it is bound to it at
-    // once, at 0 %, so that it shows the progress of the timeline in the task that made it; before that, the engine binds it.
-    if (timeline.currentTime !== null) animation.startTime = CSS.percent(0);
+    // A timeline animation is pending until a frame, and shows nothing before it. Once its timeline is active, one over the whole
+    // timeline is bound to it at once, at 0 %, so that it shows the progress of the timeline in the task that made it; before that, the
+    // engine binds it. An animation over a range is left to the engine: a start time set from script turns off the alignment of its
+    // start with the range, and it would play from the start of the timeline instead. So a driver over a range made while its timeline
+    // is active shows its element's own style for one frame, until the engine binds it at the next one.
+    if (range === undefined && timeline.currentTime !== null)
+      animation.startTime = CSS.percent(0);
     run = { animations: [animation], listed, timeline, range };
   } else {
     const played = playPlan(element, frames, channels, claim.plan, {
@@ -171,6 +175,8 @@ export function renewRunOn(
   );
   if (run.seekMs !== undefined || claim.period !== undefined)
     carryPhaseOn(previous.animations, run.animations);
+  else if (run.timeline !== null)
+    bindAtOnceOn(previous.animations, run.animations);
   if (
     claim.period !== undefined &&
     previous.animations[0]?.playState === 'paused'
@@ -196,6 +202,28 @@ function carryPhaseOn(
     if (first.startTime !== null) animation.startTime = first.startTime;
     else if (first.currentTime !== null)
       animation.currentTime = first.currentTime;
+  }
+}
+
+/**
+ * Binds the animations of a renewed run on a timeline at the progress of the ones they replace, in the task that renews them: a new
+ * timeline animation is pending until a frame, and shows nothing before it. The start time carried shows the progress at once, and the
+ * play that follows hands the start back to the engine, which aligns it with the range of the animation again at the next frame, holding
+ * the progress until then. A start time set from script alone would turn that alignment off, and a range that moves with the layout (a
+ * view range, a length) would no longer bind the animation.
+ * @param before - The animations of the run replaced.
+ * @param after - The animations of the renewed run.
+ */
+function bindAtOnceOn(
+  before: readonly Animation[],
+  after: readonly Animation[],
+): void {
+  const startTime = before[0]?.startTime ?? null;
+  // A replaced run still pending was never bound: the renewed one stays pending as well, and the engine binds it at the next frame.
+  if (startTime === null) return;
+  for (const animation of after) {
+    animation.startTime = startTime;
+    animation.play();
   }
 }
 

@@ -2,17 +2,24 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-/** The top-level sections of the motion manifest, in the order the manifest lists them. */
+/**
+ * The top-level sections of the motion manifest (version 2), in the order the manifest lists them.
+ * A test holds this list to the keys of the manifest file the snapshot bundles.
+ */
 export const MOTION_MANIFEST_SECTIONS = [
   'version',
   'domains',
+  'shorthands',
   'envelope',
   'spec',
   'deferredDomains',
   'constraints',
-  'defaults',
   'reserved',
-  'verbs',
+  'triggers',
+  'claimLevels',
+  'spatialProperties',
+  'axisProperties',
+  'timing',
   'presets',
   'tokens',
   'entries',

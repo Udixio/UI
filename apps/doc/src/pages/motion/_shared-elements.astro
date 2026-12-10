@@ -17,6 +17,7 @@ import { MotionSharedElementReact } from '@/examples/react/motion-shared-element
 import { MotionSharedElementAngular } from '@/examples/angular/motion-shared-element.ts';
 import MotionSharedElementSvelte from '@/examples/svelte/motion-shared-element.svelte';
 import { glossaryHref } from '@/lib/motion-glossary';
+import { layoutOptionRows, sharedOptionRow } from '@/lib/motionDocs';
 ---
 <MotionPage
   slug="shared-elements"
@@ -113,7 +114,7 @@ import { glossaryHref } from '@/lib/motion-glossary';
     The morph is a <code>layout</code> trigger: it takes the options of <code>layout</code>, and
     <code>shared</code> is the key itself.
   </p>
-  <MotionOptions verb="layout" />
+  <MotionOptions rows={[...layoutOptionRows, sharedOptionRow]} caption="Options of a shared element" />
 
   <h2 id="good-to-know">Good to know</h2>
   <GoodToKnow>

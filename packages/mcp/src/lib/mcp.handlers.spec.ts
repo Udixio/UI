@@ -75,7 +75,7 @@ vi.mock('./loaders/theme', () => ({
   getThemeConfig: vi.fn(),
 }));
 
-vi.mock('./loaders/motion', async importOriginal => ({
+vi.mock('./loaders/motion', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./loaders/motion')>()),
   loadMotionManifest: vi.fn(),
 }));
@@ -103,11 +103,32 @@ type ResourceHandler = (
 ) => Promise<{ contents: { uri: string; mimeType?: string; text: string }[] }>;
 
 const mockMotionManifest = {
-  version: 1,
-  verbs: { appear: { keyframes: 'required', timing: 'spring-or-curve', options: ['timing', 'reduced'] } },
-  presets: { fade: { verb: 'appear', keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+  version: 2,
+  triggers: [
+    {
+      name: 'presence',
+      contract: 'event',
+      level: 9,
+      options: ['enter', 'exit'],
+      reduced: 'fade',
+    },
+    {
+      name: 'hover',
+      contract: 'state',
+      level: 5,
+      options: ['hold'],
+      reduced: 'end',
+    },
+  ],
+  presets: { fade: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
   tokens: { duration: { short1: 50 } },
-  entries: [{ name: '@udixio/motion/presets', source: 'src/presets.ts', exports: ['fade'] }],
+  entries: [
+    {
+      name: '@udixio/motion/presets',
+      source: 'src/presets.ts',
+      exports: ['fade'],
+    },
+  ],
 };
 
 // Narrow stand-in: it only records what the handlers register, and is cast to
@@ -333,9 +354,8 @@ describe('MCP registered tools/resources', () => {
 
       const res = await tool!.handler({});
       const text = parseFirstText(res);
-      const data = parseJSON<{ name: string; hue: number; chroma: number }[]>(
-        text,
-      );
+      const data =
+        parseJSON<{ name: string; hue: number; chroma: number }[]>(text);
 
       expect(Array.isArray(data)).toBe(true);
       expect(data.length).toBeGreaterThan(0);
@@ -382,16 +402,56 @@ describe('MCP registered tools/resources', () => {
       const tool = server.tools.get('getMotionManifest');
       expect(tool).toBeTruthy();
 
-      const data = parseJSON<typeof mockMotionManifest>(parseFirstText(await tool!.handler({})));
+      const data = parseJSON<typeof mockMotionManifest>(
+        parseFirstText(await tool!.handler({})),
+      );
       expect(data).toEqual(mockMotionManifest);
     });
 
     it('getMotionManifest returns only the requested section', async () => {
       const tool = server.tools.get('getMotionManifest');
 
-      const data = parseJSON<Record<string, unknown>>(parseFirstText(await tool!.handler({ section: 'presets' })));
+      const data = parseJSON<Record<string, unknown>>(
+        parseFirstText(await tool!.handler({ section: 'presets' })),
+      );
       expect(Object.keys(data)).toEqual(['presets']);
       expect(data.presets).toEqual(mockMotionManifest.presets);
+    });
+
+    it('the motion tool answers for a trigger with its contract, level and options', async () => {
+      const tool = server.tools.get('getMotionManifest');
+
+      const data = parseJSON<{
+        triggers: {
+          name: string;
+          contract: string;
+          level: number;
+          options: string[];
+        }[];
+      }>(parseFirstText(await tool!.handler({ section: 'triggers' })));
+      const presence = data.triggers.find(
+        (trigger) => trigger.name === 'presence',
+      );
+      expect(presence).toMatchObject({
+        contract: 'event',
+        level: 9,
+        options: ['enter', 'exit'],
+      });
+    });
+
+    it('no tool or resource description says verb', () => {
+      const descriptions = [
+        ...[...server.tools.values()].map(
+          (tool) => (tool.config as { description?: string }).description,
+        ),
+        ...[...server.resources.values()].map(
+          (resource) => (resource.meta as { description?: string }).description,
+        ),
+      ];
+
+      expect(descriptions.filter((text) => /verb/i.test(text ?? ''))).toEqual(
+        [],
+      );
     });
 
     it('the motion-manifest resource returns the manifest as JSON', async () => {

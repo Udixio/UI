@@ -3,7 +3,6 @@ title: MCP — Using the @udixio/mcp package
 description: Guide to install, run and connect the MCP server of the Udixio UI library.
 ---
 
-
 # MCP — Using the `@udixio/mcp` package
 
 > **Deprecated.** `@udixio/mcp` embeds a frozen snapshot of the docs and theme taken at build
@@ -20,7 +19,6 @@ This guide explains how to use the MCP server to expose the UI library's informa
 - Access to doc files through a `doc://{path}` resource
 
 The MCP server is published under the public npm name `@udixio/mcp` and exposes a `udixio-mcp` binary.
-
 
 ## Prerequisites
 
@@ -48,7 +46,6 @@ Client-side integration (e.g. Claude Desktop):
 }
 ```
 
-
 ## Exposed MCP tools
 
 The server registers several "tools" available to the MCP client:
@@ -57,7 +54,7 @@ The server registers several "tools" available to the MCP client:
 - `getComponentDoc` — takes `{ name: string }` and returns the matching doc/story paths (embedded data).
 - `searchDocs` — takes `{ query: string, limit?: number }` and runs a full-text search in the embedded documentation.
 - `getThemeTokens` — returns the theme object from the embedded snapshot.
-- `getMotionManifest` — returns the `@udixio/motion` manifest (verbs, options, presets, tokens, entries and their exports), or one section of it with `{ section }`.
+- `getMotionManifest` — returns the `@udixio/motion` manifest (triggers, presets, tokens, entries and their exports), or one section of it with `{ section }`.
 
 Example call (from an MCP client):
 
@@ -68,7 +65,6 @@ Example call (from an MCP client):
 }
 ```
 
-
 ## MCP resources
 
 A resource is registered to read doc files directly by path relative to `apps/doc/src`:
@@ -77,7 +73,6 @@ A resource is registered to read doc files directly by path relative to `apps/do
 - Example: `doc://components/button.mdx`
 
 The motion manifest is also available as the resource `motion://manifest`.
-
 
 ## Integration with an MCP client (Claude Desktop)
 
