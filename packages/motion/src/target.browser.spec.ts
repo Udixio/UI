@@ -1581,7 +1581,16 @@ describe('the split of a text, played by its trigger', () => {
     await nextFrame();
     expect(getComputedStyle(p).opacity).toBe('0');
     scrollToTop(p);
-    expect(await until(() => p.getAnimations().length > 0)).toBe(true);
+    // The hold made at attach is already there as finished, zero-length animations: waiting for any animation passed at once, before
+    // the play cut anything, and the warning was read too early (in every engine, when this test runs alone). The play is the first
+    // running animation.
+    expect(
+      await until(() =>
+        p
+          .getAnimations()
+          .some((animation) => animation.playState === 'running'),
+      ),
+    ).toBe(true);
     expect(p.querySelector('[data-udx-split]')).toBeNull();
     expect(p.innerHTML).toBe('Read <a href="#next">this link</a>');
     expect(warn).toHaveBeenCalledTimes(1);

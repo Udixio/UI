@@ -829,7 +829,18 @@ describe('attach: update, names and the reserved words', () => {
     const att = attached(
       attach(el, { triggers: { 'attach-state': 'attach-lift' } }),
     );
-    expect(await until(() => Math.abs(scaleOf(el) - 1.1) < 0.001)).toBe(true);
+    // The lift is a spring that passes 1.1 more than once before it settles: a frame can find it within 0.001 of 1.1 while it still
+    // moves (under load, when frames are far apart), and the change then rightly carries that speed into its spring, which a twin
+    // starting at rest does not. The change is made once the lift has settled, the case the twin stands for.
+    expect(
+      await until(
+        () =>
+          Math.abs(scaleOf(el) - 1.1) < 0.001 &&
+          el
+            .getAnimations()
+            .every((animation) => animation.playState !== 'running'),
+      ),
+    ).toBe(true);
     const twin = element();
     const timing = stateTimingOf(twin);
     twin.animate([{ scale: '1.1' }, { scale: '1.2' }], timing);
