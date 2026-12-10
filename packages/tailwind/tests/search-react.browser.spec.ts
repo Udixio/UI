@@ -49,7 +49,10 @@ beforeAll(async () => {
     configFile: false,
     root,
     logLevel: 'error',
-    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+    define: {
+      'process.env.NODE_ENV': JSON.stringify('production'),
+      __MOTION_CHECKS__: 'false',
+    },
     resolve: { conditions: ['development'] },
     oxc: { jsx: { runtime: 'automatic', development: false } },
     build: {

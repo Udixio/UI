@@ -80,7 +80,10 @@ beforeAll(async () => {
     configFile: false,
     root: resolve(__dirname, '../../..'),
     logLevel: 'error',
-    define: { 'process.env.NODE_ENV': JSON.stringify('development') },
+    define: {
+      'process.env.NODE_ENV': JSON.stringify('development'),
+      __MOTION_CHECKS__: 'true',
+    },
     resolve: { conditions: ['browser', 'development'] },
     plugins: [angularTransform],
     oxc: { jsx: { runtime: 'automatic', development: true } },
