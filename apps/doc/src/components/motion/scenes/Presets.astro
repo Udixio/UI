@@ -32,12 +32,12 @@ const scrubHref = docLink('/motion/scrub', readingFramework(Astro.params.framewo
 ---
 <div class="@container w-full">
   {/*
-    Three columns where they have the room: the parallax tile, which is wide, takes two cells, so that the ten tiles fill four
-    rows. Two columns from 20 rem of wall, one column on a phone. From 30 rem the flow is row again, so that the tiles keep their order.
+    Three columns where they have the room: the parallax tile, which is wide, takes the whole row, so that the ten tiles fill four
+    rows of three. Two columns from 20 rem of wall, one column on a phone. From 30 rem the flow is row again, so that the tiles keep their order.
   */}
   <ul class="grid grid-cols-1 gap-3 @min-[20rem]:grid-cols-2 @min-[20rem]:grid-flow-row-dense @min-[30rem]:grid-cols-3 @min-[30rem]:grid-flow-row" aria-label="Presets">
     {PRESETS.map(({ name, trigger, role, ...rest }) => (
-      <li class:list={['flex min-w-0', { 'col-span-full @min-[30rem]:col-span-2': 'wide' in rest }]}>
+      <li class:list={['flex min-w-0', { 'col-span-full': 'wide' in rest }]}>
         {role === 'button' && (
           <PresetTile client:visible name={name} trigger={trigger} role="button">
             <span class={specimen}><PresetSpecimen name={name} /></span>

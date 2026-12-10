@@ -1,0 +1,55 @@
+<!--
+  A pinned scene: the stage holds still while the page scrolls past its tall frame, and each piece moves in on its own stretch of the scroll.
+-->
+<div
+  data-pinned-scene
+  data-markdown-ignore
+  class="relative h-full w-full max-w-md"
+>
+  <div
+    class="sticky top-0 flex h-svh flex-col items-center justify-center gap-4 overflow-clip"
+  >
+    <p
+      data-pinned-piece
+      data-motion-scroll="rise"
+      data-motion-scroll-track="container"
+      data-motion-scroll-container="html"
+      class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
+    >
+      Chapter one: the idea
+    </p>
+    <p
+      data-pinned-piece
+      data-motion-scroll="rise"
+      data-motion-scroll-track="container"
+      data-motion-scroll-container="html"
+      class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
+    >
+      Chapter two: the build
+    </p>
+    <p
+      data-pinned-piece
+      data-motion-scroll="rise"
+      data-motion-scroll-track="container"
+      data-motion-scroll-container="html"
+      class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
+    >
+      Chapter three: the launch
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  // The ranges count from the top of the document: the frame is measured, then each piece gets its stretch of the scroll,
+  // 240 px after the one before it and 360 px long, before the motions connect.
+  const frame = document.querySelector('[data-pinned-scene]');
+  const top = frame.getBoundingClientRect().top + window.scrollY;
+  document.querySelectorAll('[data-pinned-piece]').forEach((piece, index) => {
+    const start = top + index * 240;
+    piece.dataset.motionScrollRange = `${start}px, ${start + 360}px`;
+  });
+  connectMotion();
+</script>

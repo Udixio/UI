@@ -457,7 +457,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'A dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.',
+      'A dialog, toasts, an accordion, a tab indicator, a navigation menu and a pinned scene, each complete in HTML, React, Angular and Svelte.',
     related: [],
     nav: false,
   },
@@ -525,6 +525,19 @@ export const MOTION_NEEDS: MotionNeed[] = [
     summary:
       'Each submenu grows from its trigger, and its links stay in the page for search engines.',
     related: ['presence', 'accessibility', 'recipes/tab-indicator'],
+  },
+  {
+    slug: 'recipes/pinned-scene',
+    label: 'Pinned scene',
+    need: 'Pin a stage while the page scrolls past it',
+    section: 'Recipes',
+    href: '/motion/recipes/pinned-scene',
+    perFramework: true,
+    features: ['scrub'],
+    hints: [],
+    summary:
+      'A stage that stays on screen while the page scrolls past a tall frame, and its pieces move in one after another on the scroll.',
+    related: ['scrub', 'recipes/accordion'],
   },
   {
     slug: 'api',

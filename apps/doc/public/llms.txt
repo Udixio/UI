@@ -34,12 +34,13 @@ The component and data pages are also available as markdown: append `.md` to the
 - [Getting started](https://ui.udixio.fr/motion/getting-started.md): install, connect the runtime once, attach a motion by name.
 - [How it works](https://ui.udixio.fr/motion/how-it-works.md): define, attach, trigger, play: the parts of the library, the triggers, what an element can carry.
 - [Choosing an API](https://ui.udixio.fr/motion/choosing-an-api.md): which part of the library to take when two answer the same need.
-- [Recipes](https://ui.udixio.fr/motion/recipes.md): a dialog, toasts, an accordion, a tab indicator and a navigation menu, each complete in HTML, React, Angular and Svelte.
+- [Recipes](https://ui.udixio.fr/motion/recipes.md): a dialog, toasts, an accordion, a tab indicator, a navigation menu and a pinned scene, each complete in HTML, React, Angular and Svelte.
 - [Dialog](https://ui.udixio.fr/motion/recipes/dialog.md): a dialog that enters over a scrim, and gives focus back to the button that opened it when it leaves.
 - [Toasts](https://ui.udixio.fr/motion/recipes/toasts.md): each message enters after the last, leaves after four seconds or on Undo, and the others close the gap.
 - [Accordion](https://ui.udixio.fr/motion/recipes/accordion.md): each answer opens in place, and every answer stays in the page for search engines and assistants.
 - [Tab indicator](https://ui.udixio.fr/motion/recipes/tab-indicator.md): the indicator travels from the tab you leave to the tab you choose, and every panel stays in the page.
 - [Navigation menu](https://ui.udixio.fr/motion/recipes/navigation-menu.md): each submenu grows from its trigger, and its links stay in the page for search engines.
+- [Pinned scene](https://ui.udixio.fr/motion/recipes/pinned-scene.md): a stage that stays on screen while the page scrolls past a tall frame, and its pieces move in one after another on the scroll.
 - [Presence](https://ui.udixio.fr/motion/presence.md): show and hide: entries and exits, the hidden attribute, focus restoration.
 - [Emphasis](https://ui.udixio.fr/motion/emphasis.md): draw attention: replays on each change of state.
 - [Hover, focus, press](https://ui.udixio.fr/motion/hover-press.md): a motion while the pointer is over an element, while it has the keyboard focus, and while it is pressed.

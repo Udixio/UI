@@ -1,0 +1,70 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import { MotionRecipePinnedSceneReact } from '@/examples/react/motion-recipe-pinned-scene.tsx';
+import { MotionRecipePinnedSceneAngular } from '@/examples/angular/motion-recipe-pinned-scene.ts';
+import MotionRecipePinnedSceneSvelte from '@/examples/svelte/motion-recipe-pinned-scene.svelte';
+---
+<MotionPage
+  slug="recipes/pinned-scene"
+  title="Motion: pinned scene recipe"
+  description="A stage that stays on screen while the page scrolls past a tall frame, with pieces that move in one after another on the scroll, animated with @udixio/motion in HTML, React, Angular and Svelte."
+>
+  <h2 id="pin-a-stage-and-move-its-pieces">Pin a stage and move its pieces</h2>
+  <p>
+    The stage holds still while the page scrolls past its frame, and each piece moves in on its own stretch of the scroll. The frame
+    is tall, the stage is sticky at the top of the screen, and the pieces follow the scroll forwards and backwards. Choose your framework in
+    its tabs.
+  </p>
+  <ForFramework>
+    <p slot="html">
+      Each piece has <code>data-motion-scroll="rise"</code>, with <code>data-motion-scroll-track="container"</code> and
+      <code>data-motion-scroll-container="html"</code>. A script measures the frame, sets each piece's range, and calls
+      <code>connectMotion()</code>.
+    </p>
+    <p slot="react">
+      Each piece is a <code>&lt;Motion&gt;</code> with <code>scroll</code>, its <code>container</code> set to the document, and a
+      pixel range measured from the frame. The ranges are computed once the frame is on the page.
+    </p>
+    <p slot="angular">
+      Each piece has <code>[udxScroll]</code>, with the document as its container and a pixel range measured from the frame. The
+      frame is measured in <code>ngAfterViewInit</code>, so the pieces are bound once it is known.
+    </p>
+    <p slot="svelte">
+      Each piece has a <code>motion()</code> attachment with <code>scroll</code>, the document as its container and a pixel range measured
+      from the frame. The pieces are rendered once <code>$effect</code> has measured the frame.
+    </p>
+  </ForFramework>
+  <MotionUsage name="motion-recipe-pinned-scene" layout="split" previewHeight={[1800, 2400]}>
+    <HtmlExample slot="html" name="motion-recipe-pinned-scene" />
+    <MotionRecipePinnedSceneReact slot="react" client:visible />
+    <MotionRecipePinnedSceneAngular slot="angular" client:visible />
+    <MotionRecipePinnedSceneSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="how-the-stage-is-pinned">How the stage is pinned</h2>
+  <ul>
+    <li>The frame is taller than the screen: the stage is <code>position: sticky</code> at its top, so it stays in view while the frame scrolls past.</li>
+    <li>The stage clips with <code>overflow: clip</code>, not <code>hidden</code>: a stage framed with <code>hidden</code> is a scroll container, and its progress never moves.</li>
+    <li>
+      Each piece's range is a pixel range from the top of the document, so the frame's place on the page is added to it: the example
+      measures the frame and adds its offset to each piece. A piece's range is 360 px long, and begins 240 px after the piece before it.
+    </li>
+  </ul>
+
+  <h2 id="why-it-is-accessible">Why it is accessible</h2>
+  <ul>
+    <li>The pieces are text in the reading order: the stage is not a carousel, and nothing needs a key or a click to see the next piece.</li>
+    <li>Under reduced motion, the scroll motions stay still and the pieces read in their resting place, as the scroll page describes.</li>
+  </ul>
+
+  <h2 id="motion-and-timing">Motion and timing</h2>
+  <p>
+    A scroll motion has no timing to choose: the scroll is its timing. Each piece plays <code>rise</code>, the preset that moves an element
+    up into its place. The ranges set when each piece is in view: see <DocLink href="/motion/scrub">Scroll and pointer</DocLink> for the
+    range names, the two offsets, and the container track.
+  </p>
+</MotionPage>

@@ -38,7 +38,14 @@ test('the side panel has ten sections in the order of the menu', () => {
       ],
       [
         'Recipes',
-        ['Dialog', 'Toasts', 'Accordion', 'Tab indicator', 'Navigation menu'],
+        [
+          'Dialog',
+          'Toasts',
+          'Accordion',
+          'Tab indicator',
+          'Navigation menu',
+          'Pinned scene',
+        ],
       ],
       [
         'Reference',
