@@ -284,13 +284,19 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         <code>ref</code> of a TextField is its <code>&lt;input&gt;</code>, so a shake through it would move the input alone.
       </p>
       <p>
-        An author's trigger on a channel that the component holds is refused, whole, and never plays. A Snackbar holds the
+        A motion of your own, <code>nudge-up</code>, is defined once and then named by a trigger. Its keyframes write <code>y</code>:
+      </p>
+      <pre><code>import &#123; defineMotion &#125; from '@udixio/motion';
+
+defineMotion('nudge-up', &#123; keyframes: &#123; y: -8 &#125; &#125;);</code></pre>
+      <p>
+        On a Snackbar, an author's trigger on a channel the Snackbar holds is refused whole and never plays. The Snackbar holds the
         presence, the opacity and the scale of its panel, so with <code>&lt;Motion as=&#123;Snackbar&#125; /&gt;</code>:
       </p>
       <ul>
-        <li><code>&lt;Motion as=&#123;Snackbar&#125; hover="lift" /&gt;</code>: <strong>plays</strong>, since "lift" writes <code>y</code>, which the Snackbar does not animate.</li>
-        <li><code>&lt;Motion as=&#123;Snackbar&#125; presence="rise" /&gt;</code>: <strong>refused</strong>, "rise" ignored: Snackbar already holds the presence of this element.</li>
-        <li><code>&lt;Motion as=&#123;Snackbar&#125; hover="grow" /&gt;</code>: <strong>refused</strong>, "grow" ignored: Snackbar animates scale on this element.</li>
+        <li><code>&lt;Motion as=&#123;Snackbar&#125; hover="nudge-up" /&gt;</code>: <strong>plays</strong>, since <code>nudge-up</code> writes <code>y</code>, which the Snackbar does not animate.</li>
+        <li><code>&lt;Motion as=&#123;Snackbar&#125; presence="rise" /&gt;</code>: <strong>refused</strong>, with <code>"rise" ignored: Snackbar already holds the presence of this element</code>.</li>
+        <li><code>&lt;Motion as=&#123;Snackbar&#125; hover="grow" /&gt;</code>: <strong>refused</strong>, with <code>"grow" ignored: Snackbar animates opacity on this element</code>: <code>grow</code> writes opacity, then scale, and the first channel it writes that the Snackbar holds is the one named.</li>
       </ul>
     </Fragment>
     <Fragment slot="angular">
@@ -307,11 +313,16 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         and <code>inert</code> stay on <code>&lt;udx-button&gt;</code>, so <code>[udxMotionPresent]</code> hides it.
       </p>
       <p>
-        The same three outcomes on a Snackbar: <code>&lt;udx-snackbar udxHover="lift" /&gt;</code> <strong>plays</strong>, since "lift" writes
-        <code>y</code>, which the Snackbar does not animate; <code>&lt;udx-snackbar udxPresence="rise" /&gt;</code> is <strong>refused</strong>,
-        since the Snackbar already holds the presence of its panel; <code>&lt;udx-snackbar udxHover="grow" /&gt;</code> is
-        <strong>refused</strong>, since the Snackbar animates scale on its panel.
+        The same on a Snackbar, with the motion defined once as in the React reading:
       </p>
+      <pre><code>import &#123; defineMotion &#125; from '@udixio/motion';
+
+defineMotion('nudge-up', &#123; keyframes: &#123; y: -8 &#125; &#125;);</code></pre>
+      <ul>
+        <li><code>&lt;udx-snackbar udxHover="nudge-up" /&gt;</code>: <strong>plays</strong>, since <code>nudge-up</code> writes <code>y</code>, which the Snackbar does not animate.</li>
+        <li><code>&lt;udx-snackbar udxPresence="rise" /&gt;</code>: <strong>refused</strong>, with <code>"rise" ignored: Snackbar already holds the presence of this element</code>.</li>
+        <li><code>&lt;udx-snackbar udxHover="grow" /&gt;</code>: <strong>refused</strong>, with <code>"grow" ignored: Snackbar animates opacity on this element</code>.</li>
+      </ul>
     </Fragment>
     <Fragment slot="svelte">
       <p>
@@ -327,11 +338,16 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         <code>getBinding()</code>, take the element with an attachment of your own, as the example does.
       </p>
       <p>
-        The same three outcomes on a Snackbar: <code>&lt;Snackbar &#123;@attach motion(&#123; hover: 'lift' &#125;)&#125; /&gt;</code> <strong>plays</strong>,
-        since "lift" writes <code>y</code>, which the Snackbar does not animate; <code>&lt;Snackbar &#123;@attach motion(&#123; presence: 'rise' &#125;)&#125; /&gt;</code>
-        is <strong>refused</strong>, since the Snackbar already holds the presence of its panel; <code>&lt;Snackbar &#123;@attach motion(&#123; hover: 'grow' &#125;)&#125; /&gt;</code>
-        is <strong>refused</strong>, since the Snackbar animates scale on its panel.
+        The same on a Snackbar, with the motion defined once as in the React reading:
       </p>
+      <pre><code>import &#123; defineMotion &#125; from '@udixio/motion';
+
+defineMotion('nudge-up', &#123; keyframes: &#123; y: -8 &#125; &#125;);</code></pre>
+      <ul>
+        <li><code>&lt;Snackbar &#123;@attach motion(&#123; hover: 'nudge-up' &#125;)&#125; /&gt;</code>: <strong>plays</strong>, since <code>nudge-up</code> writes <code>y</code>, which the Snackbar does not animate.</li>
+        <li><code>&lt;Snackbar &#123;@attach motion(&#123; presence: 'rise' &#125;)&#125; /&gt;</code>: <strong>refused</strong>, with <code>"rise" ignored: Snackbar already holds the presence of this element</code>.</li>
+        <li><code>&lt;Snackbar &#123;@attach motion(&#123; hover: 'grow' &#125;)&#125; /&gt;</code>: <strong>refused</strong>, with <code>"grow" ignored: Snackbar animates opacity on this element</code>.</li>
+      </ul>
     </Fragment>
     <Fragment slot="html">
       <p>
@@ -346,10 +362,18 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
         The wrapper keeps the state: its <code>hidden</code>, its <code>data-motion-phase</code>, and the state the runtime writes.
       </p>
       <p>
-        HTML has no Udixio component, so the same rule is written with a reservation of your own: an element that a component of
-        <code>@udixio/core/dom</code> reserves, such as a Snackbar's panel, refuses a <code>data-motion-presence</code> or a
-        <code>data-motion-hover</code> that writes a channel it holds. The refusal says so in development, with the owner's name.
+        HTML has no Udixio component to put a motion on, so the three outcomes are shown on the panel of a Snackbar that the core
+        makes with <code>createSnackbarTransitionController</code>, from <code>@udixio/core/dom</code>:
       </p>
+      <pre><code>import &#123; attach, defineMotion &#125; from '@udixio/motion';
+import &#123; createSnackbarTransitionController &#125; from '@udixio/core/dom';
+
+defineMotion('nudge-up', &#123; keyframes: &#123; y: -8 &#125; &#125;);
+createSnackbarTransitionController(&#123; panel, open: true &#125;);
+
+attach(panel, &#123; hover: 'nudge-up' &#125;);   // plays: nudge-up writes y, which the Snackbar does not animate
+attach(panel, &#123; presence: 'rise' &#125;);    // refused: "rise" ignored: Snackbar already holds the presence of this element
+attach(panel, &#123; hover: 'grow' &#125;);       // refused: "grow" ignored: Snackbar animates opacity on this element</code></pre>
     </Fragment>
   </ForFramework>
   <MotionUsage name="motion-choosing-component" live={false} />

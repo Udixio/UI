@@ -116,7 +116,6 @@
     "apps/doc/src/data/api/carousel-item.json": ["old-preset"],
     "apps/doc/src/data/api/carousel.json": ["old-preset"],
     "apps/doc/src/data/api/switch.json": ["old-preset"],
-    "apps/doc/src/data/components/navigation-rail.overview.mdx": ["old-preset"],
     "apps/doc/src/data/components/switch.overview.mdx": ["old-preset"],
     "apps/doc/src/data/pages/theme/sub-themes.mdx": ["old-preset"],
     "apps/doc/src/examples/angular/carousel-gallery.ts": ["old-preset"],

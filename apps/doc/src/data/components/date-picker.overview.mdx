@@ -150,6 +150,7 @@ with `TextField`/`IconButton` and your own overlay to build a popup picker.
 
 ## Motion
 
-The month grid slides at each change of month, and the date picker holds the
-emphasis of that grid. A motion you put on the DatePicker moves its root,
-whatever its kind. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).
+The month grid slides at each change of month, and the date picker reserves the
+translate and the opacity of that grid: a motion that writes one of them on the grid is
+refused, and development names `DatePicker` as the owner. A motion you put on the
+DatePicker moves its root. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).

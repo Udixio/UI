@@ -133,11 +133,11 @@ shows the old value in between. What an adapter renders inline on an animated pr
 
 ## 7. Reserving motion (`@udixio/motion`, step 5c)
 
-A controller that animates an element an author can reach **reserves** what it animates there, so that a motion the author puts on the component cannot write over it. The reservation is made in the core, with `reserveMotion(element, parts, owner)`, and read by the attachments of `@udixio/motion`; the adapters do not reserve anything themselves.
+A controller that animates an element an author can reach **reserves** what it animates there, so that a motion the author puts on the component cannot write over it. The reservation is made in the core, with `reserveMotion(element, parts, owner)` exported by `@udixio/motion`, and read by its attachments; the adapters do not reserve anything themselves.
 
 - **Reserve on each element an author can reach**: the component's root, or its motion box, which is the element an author's trigger binds to. `owner` is the component's name as development shows it (`'Snackbar'`).
 - **Reserve what the file animates, and nothing else.** `channels` lists the channels the controller writes, as a motion writes them: `opacity`, `translate`, and the shorthand `scale` for `scaleX` and `scaleY`. A channel the controller does not animate stays free for the author.
-- **`presence: true`** when the controller shows and hides the element with a presence of its own; **`layout: true`** when it flies the layout of the element. A controller that animates its root reserves it, even when the root is the only element it touches.
+- **`presence: true`** when the controller shows and hides the element with a presence of its own; **`layout: true`** when it flies the layout of the element. A controller that animates its root reserves it.
 - **Attach the controller's own triggers with `{ reservation }`**, the third argument of `attach`. The reservation never refuses its own attachment. Its presence trigger, as in:
 
 ```ts
@@ -160,11 +160,11 @@ reservation.release();
 - **An author's trigger on a reserved part is refused whole**: a trigger whose motion writes any reserved channel is refused whole: no part of it binds, and development reports it once per element and trigger with the owner's name. What an app author sees, for a Snackbar:
 
 ```tsx
-<Motion as={Snackbar} hover="lift" />   {/* plays: "lift" writes y, which the snackbar does not animate */}
+<Motion as={Snackbar} hover="nudge-up" />   {/* plays: "nudge-up" writes y, which the snackbar does not animate */}
 <Motion as={Snackbar} presence="rise" /> {/* refused: "rise" ignored: Snackbar already holds the presence of this element */}
-<Motion as={Snackbar} hover="grow" />   {/* refused: "grow" ignored: Snackbar animates scale on this element */}
+<Motion as={Snackbar} hover="grow" />   {/* refused: "grow" ignored: Snackbar animates opacity on this element */}
 ```
 
 - **Release in `destroy`.** `release()` frees what this reservation holds and nothing another reservation of the element holds; calling it twice does nothing. A component mounted twice on one element (React's strict mode, an Angular or Svelte re-mount) makes two reservations, and each one releases its own.
 - **Reserve before the author's triggers bind.** A trigger bound to the element before a reservation is detached and reported once, as a motion bound before a reservation is destroyed.
-- **To see what is reserved**, `inspect()` lists the claims per channel, and the refusal above is the only report an author gets for two things that write one property.
+- **To see what is reserved**, `inspect().reservations` lists each reservation with its element, owner, channels, presence and layout; the attachments' claims are listed per channel. The refusal above is the only report an author gets for two things that write one property.
