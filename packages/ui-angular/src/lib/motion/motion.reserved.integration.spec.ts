@@ -266,3 +266,85 @@ describe('the presence mark, as the server writes it', () => {
     fixture.destroy();
   });
 });
+
+// The box forms a host takes, as its markup writes them. The server marks a form at rest exactly when the engine binds its presence on a
+// box, and refuses it when the box the engine walks to is marked none.
+@Component({
+  standalone: true,
+  imports: [Motion],
+  template: `
+    <div data-form="plain" udxPresence="fade"><span>Plain</span></div>
+    <div data-form="none" data-motion-box="none" udxPresence="fade">
+      <span>None</span>
+    </div>
+    <div data-form="child-marked" data-motion-box="child" udxPresence="fade">
+      <span data-motion-box>Marked</span>
+    </div>
+    <div
+      data-form="child-marked-none"
+      data-motion-box="child"
+      udxPresence="fade"
+    >
+      <span data-motion-box="none">Marked none</span>
+    </div>
+    <div data-form="child-first" data-motion-box="child" udxPresence="fade">
+      <span>First</span><span>Second</span>
+    </div>
+    <div
+      data-form="child-empty"
+      data-motion-box="child"
+      udxPresence="fade"
+    ></div>
+    <div
+      data-form="child-nested-none"
+      data-motion-box="child"
+      udxPresence="fade"
+    >
+      <span data-motion-box="child"
+        ><b data-motion-box="none">Nested none</b></span
+      >
+    </div>
+  `,
+})
+class BoxFormsHost {}
+
+describe('the server mark of a box form agrees with the engine (step E)', () => {
+  it('each form is marked at rest on the server exactly when the engine binds its presence on a box', () => {
+    TestBed.configureTestingModule({
+      providers: [{ provide: PLATFORM_ID, useValue: 'server' }],
+    });
+    const fixture = TestBed.createComponent(BoxFormsHost);
+    fixture.detectChanges();
+    const error = jest
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    try {
+      const verdicts = Array.from(
+        (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+          '[data-form]',
+        ),
+      ).map((host) => {
+        // The server's mark is read before the engine attaches, which writes its own state to the element.
+        const marked = host.getAttribute('data-motion-phase') === 'rest';
+        const before = error.mock.calls.length;
+        attach(host, { presence: 'fade' }).detach();
+        const refused = error.mock.calls
+          .slice(before)
+          .some(([message]) => String(message).includes('has no box to give'));
+        return { form: host.dataset['form'], marked, refused };
+      });
+      expect(verdicts).toEqual([
+        { form: 'plain', marked: true, refused: false },
+        { form: 'none', marked: false, refused: true },
+        { form: 'child-marked', marked: true, refused: false },
+        { form: 'child-marked-none', marked: false, refused: true },
+        { form: 'child-first', marked: true, refused: false },
+        { form: 'child-empty', marked: true, refused: false },
+        { form: 'child-nested-none', marked: false, refused: true },
+      ]);
+    } finally {
+      error.mockRestore();
+      fixture.destroy();
+    }
+  });
+});
