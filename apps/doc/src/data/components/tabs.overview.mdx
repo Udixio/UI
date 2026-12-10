@@ -199,8 +199,9 @@ hidden at once, with no exit; the latest tab's panel then enters. This keeps a
 fast run of selections from replaying each panel's motion in turn. With reduced
 motion, the panels swap without movement.
 
-Each `TabPanel` holds its presence: a presence motion put on a panel is
-ignored, while another kind plays. In React, `TabPanels` renders only its
+Each `TabPanel` reserves its presence, its translate and its opacity: a presence motion, or a
+motion that writes `translate` or `opacity`, put on a panel is refused, and development names
+`TabPanel` as the owner. A motion of another channel, such as `scale`, plays on the panel. In React, `TabPanels` renders only its
 direct `TabPanel` children, so a `<Motion as={TabPanel}>` would not be
 rendered: animate the content inside the panel instead. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).
 

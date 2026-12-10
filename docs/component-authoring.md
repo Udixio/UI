@@ -63,10 +63,10 @@ Svelte 5, runes only. Two files per component in `src/lib/<xxx>/`:
 // xxx.types.ts — the public contract AND the component TSDoc (docgen source)
 /** Description… @status … @category … @devx … @a11y … @limitations … */
 export interface SvelteXxxProps extends XxxProps {
-  children?: Snippet;                                     // content = snippets, never <slot>
-  class?: string;                                         // class(es) of the root element
+  children?: Snippet; // content = snippets, never <slot>
+  class?: string; // class(es) of the root element
   classes?: ElementClasses<XxxInterface> | ClassNameComponent<XxxInterface>;
-  onSelectedChange?: (selected: boolean) => void;         // callbacks = names from the contract
+  onSelectedChange?: (selected: boolean) => void; // callbacks = names from the contract
 }
 ```
 
@@ -130,3 +130,41 @@ A release shows what is kept under it (`release` never removes a kept frame), so
 gives `p` back with `null` in the `finished.then` of its motion, after the motion has ended, and not before it. A value set at once
 (R-a) or an `auto` size (R-c) that is written before a motion of the same property is in the same task as that motion, so no frame
 shows the old value in between. What an adapter renders inline on an animated property is what lies under the kept frames: it is rendered once and never rewritten, with one exception: R-g removes, once at creation, the first-paint value of a size that rests on `auto`.
+
+## 7. Reserving motion (`@udixio/motion`, step 5c)
+
+A controller that animates an element an author can reach **reserves** what it animates there, so that a motion the author puts on the component cannot write over it. The reservation is made in the core, with `reserveMotion(element, parts, owner)` exported by `@udixio/motion`, and read by its attachments; the adapters do not reserve anything themselves.
+
+- **Reserve on each element an author can reach**: the component's root, or its motion box, which is the element an author's trigger binds to. `owner` is the component's name as development shows it (`'Snackbar'`).
+- **Reserve what the file animates, and nothing else.** `channels` lists the channels the controller writes, as a motion writes them: `opacity`, `translate`, and the shorthand `scale` for `scaleX` and `scaleY`. A channel the controller does not animate stays free for the author.
+- **`presence: true`** when the controller shows and hides the element with a presence of its own; **`layout: true`** when it flies the layout of the element. A controller that animates its root reserves it.
+- **Attach the controller's own triggers with `{ reservation }`**, the third argument of `attach`. The reservation never refuses its own attachment. Its presence trigger, as in:
+
+```ts
+const reservation = reserveMotion(
+  panel,
+  { presence: true, channels: ['opacity', 'scale'] },
+  'Snackbar',
+);
+const own = attach(
+  panel,
+  { presence: SNACKBAR_PRESENCE, present: open },
+  { reservation },
+);
+// … when the component is destroyed:
+own.detach();
+reservation.release();
+```
+
+- **`animateStyle` is never refused.** A component animates what it reserves through `animateStyle` (rule R-a to R-g above) or through its own attachment; a manual play on a reserved element is the author writing over it knowingly.
+- **An author's trigger on a reserved part is refused whole**: a trigger whose motion writes any reserved channel is refused whole: no part of it binds, and development reports it once per element and trigger with the owner's name. What an app author sees, for a Snackbar:
+
+```tsx
+<Motion as={Snackbar} hover="nudge-up" />   {/* plays: "nudge-up" writes y, which the snackbar does not animate */}
+<Motion as={Snackbar} presence="rise" /> {/* refused: "rise" ignored: Snackbar already holds the presence of this element */}
+<Motion as={Snackbar} hover="grow" />   {/* refused: "grow" ignored: Snackbar animates opacity on this element */}
+```
+
+- **Release in `destroy`.** `release()` frees what this reservation holds and nothing another reservation of the element holds; calling it twice does nothing. A component mounted twice on one element (React's strict mode, an Angular or Svelte re-mount) makes two reservations, and each one releases its own.
+- **Reserve before the author's triggers bind.** A trigger bound to the element before a reservation is detached and reported once, as a motion bound before a reservation is destroyed.
+- **To see what is reserved**, `inspect().reservations` lists each reservation with its element, owner, channels, presence and layout; the attachments' claims are listed per channel. The refusal above is the only report an author gets for two things that write one property.

@@ -7,11 +7,13 @@ import {
   ContextMenu,
   Icon,
   MenuItem,
+  Motion,
   ProgressIndicator,
   Snackbar,
 } from '@udixio/ui-react';
 import { iInbox } from '@udixio/icons-rounded-400/inbox';
-import type { FixtureComponent } from '../../components/motion/step5-components';
+import type { FixtureFigure } from '../../components/motion/step5-components';
+import { lift, pulse } from '../../components/motion/step5-motions';
 
 function SnackbarFigure() {
   const [open, setOpen] = useState(false);
@@ -109,8 +111,37 @@ function LinearProgressFigure() {
   );
 }
 
-const FIGURES: Record<FixtureComponent, ComponentType> = {
+// An author's hover on the Snackbar: the component is rendered through Motion, which carries the hover to its panel.
+function AuthorSnackbarFigure({
+  hover,
+}: {
+  hover: typeof lift | typeof pulse;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="flex flex-col items-start gap-4">
+      <Button
+        data-step5c-control
+        size="small"
+        variant="tonal"
+        label={open ? 'Close the message' : 'Open the message'}
+        onClick={() => setOpen((value) => !value)}
+      />
+      <Motion
+        as={Snackbar}
+        hover={hover}
+        message="Draft saved"
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </div>
+  );
+}
+
+const FIGURES: Record<FixtureFigure, ComponentType> = {
   snackbar: SnackbarFigure,
+  'snackbar-lift': () => <AuthorSnackbarFigure hover={lift} />,
+  'snackbar-grow': () => <AuthorSnackbarFigure hover={pulse} />,
   badge: BadgeFigure,
   menu: MenuFigure,
   'circular-progress': CircularProgressFigure,
@@ -120,7 +151,7 @@ const FIGURES: Record<FixtureComponent, ComponentType> = {
 export function MotionFixtureStep5ComponentsReact({
   component,
 }: {
-  component: FixtureComponent;
+  component: FixtureFigure;
 }) {
   const Figure = FIGURES[component];
   return <Figure />;

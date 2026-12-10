@@ -304,6 +304,70 @@ for (const name of browsers) {
       }
     }
 
+    for (const reading of READINGS) {
+      it(
+        "an author's hover on a free channel plays on the Snackbar, and one on a reserved channel is refused, in " +
+          reading,
+        async () => {
+          const { context, page } = await openPage(browser);
+          try {
+            const surface = SURFACE.snackbar;
+            // Each figure opens its Snackbar, waits for the open to end, then the pointer rests on the panel: the author's hover is
+            // watched from before the pointer moves. The lift writes y, which the Snackbar does not hold, so it plays; the grow writes
+            // scale, which the Snackbar reserves, so it is refused and no scale animation runs.
+            for (const [figure, free] of [
+              [figureOf(page, 'snackbar-lift', reading), true],
+              [figureOf(page, 'snackbar-grow', reading), false],
+            ]) {
+              const figureName = await figure.getAttribute('data-step5c');
+              await controlOf(figure).click();
+              assert.ok(
+                await settles(() => SHOWN.snackbar(figure), true),
+                figureName + ' in ' + reading + ' is open',
+              );
+              assert.ok(
+                await settles(() => runningIn(figure, surface), 0),
+                figureName + ' in ' + reading + ' ends its open',
+              );
+              const watch = watchAnimations(figure, surface, WATCH_MS);
+              await figure.locator(surface).hover();
+              const properties = (await watch).flatMap(
+                (play) => play.properties,
+              );
+              assert.ok(
+                await figure
+                  .locator(surface)
+                  .evaluate((element) => element.matches(':hover')),
+                figureName + ' in ' + reading + ' has the pointer on the panel',
+              );
+              if (free)
+                assert.ok(
+                  properties.includes('translate'),
+                  figureName +
+                    ' in ' +
+                    reading +
+                    ' plays the hover (' +
+                    properties +
+                    ')',
+                );
+              else
+                assert.ok(
+                  !properties.includes('scale'),
+                  figureName +
+                    ' in ' +
+                    reading +
+                    ' refuses the hover on scale (' +
+                    properties +
+                    ')',
+                );
+            }
+          } finally {
+            await context.close();
+          }
+        },
+      );
+    }
+
     it('each component reads as the baseline, at five points of its open and of its close, in this engine', async (t) => {
       if (!writing && !existsSync(BASELINE)) {
         t.skip(
