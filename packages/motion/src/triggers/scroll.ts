@@ -186,6 +186,7 @@ function reportStuckScroller(
   development: boolean,
 ): void {
   if (
+    !__MOTION_CHECKS__ ||
     !development ||
     options.track === 'container' ||
     options.container !== undefined ||
