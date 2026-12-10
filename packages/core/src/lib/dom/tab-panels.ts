@@ -1,4 +1,8 @@
-import type { MotionHandle } from '@udixio/motion/animate';
+import {
+  reserveMotion,
+  type MotionHandle,
+  type MotionReservation,
+} from '@udixio/motion/animate';
 
 import {
   animateTabPanelEnter,
@@ -36,11 +40,17 @@ export interface TabPanelsController {
    * right and an earlier one from the left, so the direction is read from the previous selection.
    */
   select(index: number | null): void;
-  /** Connects the element of the panel at `index`; `null` disconnects it. */
+  /**
+   * Connects the element of the panel at `index`: the panel holds its presence while it is connected. `null` disconnects it, and
+   * releases that presence.
+   */
   attach(index: number, element: HTMLElement | null): void;
   /** Releases an exit once its panel is hidden, and starts the enter of the incoming panel once it is displayed. Call after every commit. */
   flush(): void;
-  /** Cancels the motions in progress and settles on the current selection with no motion. The controller stays usable. */
+  /**
+   * Cancels the motions in progress, releases the presence the panels hold, and settles on the current selection with no motion.
+   * The controller stays usable: its next `select()` or `flush()` holds the panels again.
+   */
   destroy(): void;
 }
 
@@ -79,6 +89,35 @@ export function createTabPanelsController({
   let entering: Entering | null = null;
   // Set when the selection moved from a panel that held the focus: `inert` would drop it to the page, so the incoming panel takes it.
   let focusIncoming = false;
+
+  // The presence each attached panel holds: one reservation per element. It is made when the panel is attached, or held again by the
+  // next selection or commit after a destroy, and released when the panel is detached and on destroy.
+  const held = new Map<
+    number,
+    { element: HTMLElement; reservation: MotionReservation }
+  >();
+
+  /** Holds the presence of the panel at `index`, once per element: a panel that moves to another element releases the one it held. */
+  const hold = (index: number, element: HTMLElement): void => {
+    const current = held.get(index);
+    if (current?.element === element) return;
+    current?.reservation.release();
+    held.set(index, {
+      element,
+      reservation: reserveMotion(element, { presence: true }, 'TabPanel'),
+    });
+  };
+
+  /** Releases the presence of the panel at `index`, if it holds one. */
+  const unhold = (index: number): void => {
+    held.get(index)?.reservation.release();
+    held.delete(index);
+  };
+
+  /** Holds the presence of every attached panel: a selection or a commit shows them all. */
+  const holdAttached = (): void => {
+    for (const [index, element] of elements) hold(index, element);
+  };
 
   const releaseExited = () => {
     if (exited === null) return;
@@ -146,6 +185,7 @@ export function createTabPanelsController({
     },
 
     select(index) {
+      holdAttached();
       if (index === selected) return;
       const direction =
         selected === null || index === null ? 0 : Math.sign(index - selected);
@@ -193,11 +233,17 @@ export function createTabPanelsController({
     },
 
     attach(index, element) {
-      if (element) elements.set(index, element);
-      else elements.delete(index);
+      if (element) {
+        elements.set(index, element);
+        hold(index, element);
+      } else {
+        unhold(index);
+        elements.delete(index);
+      }
     },
 
     flush() {
+      holdAttached();
       if (exited !== null) {
         const element = elements.get(exited);
         // Hidden, or gone: the kept last frame is no longer seen, so it is released.
@@ -210,6 +256,7 @@ export function createTabPanelsController({
 
     destroy() {
       cancelTransitions();
+      for (const index of [...held.keys()]) unhold(index);
       shown = selected;
       focusIncoming = false;
       // The adapter re-renders with the settled presence, as after any other change.

@@ -10,7 +10,7 @@ import { createMenuTransitionController } from './menu-motion.js';
 import { createSideSheetTransitionController } from './side-sheet.js';
 import { createSnackbarTransitionController } from './snackbar.js';
 import { createTooltipTransitionController } from './tooltip.js';
-import { animateTabPanelEnter } from './tabs.js';
+import { createTabPanelsController } from './tab-panels.js';
 import { createMonthTransitionController } from './date-picker.js';
 import { createFabMenuController } from './fab-menu.js';
 import { createSearchResultsTransitionController } from './search.js';
@@ -95,17 +95,53 @@ describe('what each controller reserves on the element it animates', () => {
     expect(holdsOf(surface)).toEqual([]);
   });
 
-  it('TabPanel: the presence of its panel, whether or not it slides in', () => {
-    const panel = element();
-    animateTabPanelEnter({ panel, direction: 0 });
-    expect(holdsOf(panel)).toEqual([
-      { owner: 'TabPanel', channels: [], presence: true, layout: false },
-    ]);
-    const sliding = element();
-    animateTabPanelEnter({ panel: sliding, direction: 1 })?.cancel();
-    expect(holdsOf(sliding)).toEqual([
-      { owner: 'TabPanel', channels: [], presence: true, layout: false },
-    ]);
+  it('TabPanel: each panel holds its presence from its attachment, whether or not it slides in', () => {
+    const root = element('<div></div><div></div>');
+    const [first, second] = Array.from(root.children) as HTMLElement[];
+    const presence = {
+      owner: 'TabPanel',
+      channels: [],
+      presence: true,
+      layout: false,
+    };
+    const controller = createTabPanelsController({
+      selectedIndex: null,
+      onChange: () => undefined,
+    });
+    controller.attach(0, first);
+    controller.attach(1, second);
+    expect(holdsOf(first)).toEqual([presence]);
+    expect(holdsOf(second)).toEqual([presence]);
+    // From no selection to the first panel: no slide. Then to the second: the first leaves, and the second slides in.
+    controller.select(0);
+    controller.flush();
+    controller.select(1);
+    controller.flush();
+    expect(holdsOf(first)).toEqual([presence]);
+    expect(holdsOf(second)).toEqual([presence]);
+    controller.destroy();
+  });
+
+  it('TabPanel: fifty selections hold one presence per panel, and destroy releases them', () => {
+    const root = element('<div></div><div></div>');
+    const controller = createTabPanelsController({
+      selectedIndex: 0,
+      onChange: () => undefined,
+    });
+    Array.from(root.children).forEach((panel, index) =>
+      controller.attach(index, panel as HTMLElement),
+    );
+    const tabPanelHolds = () =>
+      inspect(root).reservations.filter(
+        (reservation) => reservation.owner === 'TabPanel',
+      );
+    for (let step = 0; step < 50; step++) {
+      controller.select(step % 2 === 0 ? 1 : 0);
+      controller.flush();
+    }
+    expect(tabPanelHolds()).toHaveLength(2);
+    controller.destroy();
+    expect(tabPanelHolds()).toHaveLength(0);
   });
 
   it('DatePicker: the channels of its month grid, translate and opacity, which it animates at each change of month', () => {
