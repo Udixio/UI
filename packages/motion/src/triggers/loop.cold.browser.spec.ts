@@ -47,14 +47,19 @@ it('a loop attached before its drivers entry loads waits for it: it shows nothin
   attach(destroyed, { loop: spin }).detach();
   expect(getBinding(looping, 'loop')).toBeUndefined();
 
-  await nextFrame();
-  await nextFrame();
-  expect(looping.getAnimations()).toHaveLength(0);
-  expect(getComputedStyle(looping).rotate).toBe('none');
-  expect(looping.getAttribute('style')).toBe(before);
-  expect(driversModule()).toBeUndefined();
-
-  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  // How long the entry takes to load is the engine's: Chromium takes a few frames, WebKit has it evaluated by the first one. So the
+  // wait is read in the task of the attach, which no dynamic import can resolve within, and again at every frame while the entry is
+  // still not loaded, rather than after a fixed count of frames.
+  const showsNothing = (): boolean =>
+    looping.getAnimations().length === 0 &&
+    getComputedStyle(looping).rotate === 'none' &&
+    looping.getAttribute('style') === before;
+  expect(showsNothing()).toBe(true);
+  for (let frame = 0; frame < 240 && driversModule() === undefined; frame++) {
+    expect(showsNothing()).toBe(true);
+    await nextFrame();
+  }
+  expect(driversModule()).toBeDefined();
   expect(await until(() => looping.getAnimations().length === 1)).toBe(true);
   expect(looping.getAnimations()[0].playState).toBe('running');
   expect(getBinding(looping, 'loop')?.handle).toBeDefined();
