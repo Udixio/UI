@@ -2271,5 +2271,4551 @@
         }
       ]
     }
+  },
+  "firefox": {
+    "react": {
+      "snackbar": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.328,
+              "matrix": [
+                0.81,
+                0,
+                0,
+                0.81,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.056,
+              "matrix": [
+                0.789,
+                0,
+                0,
+                0.789,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "badge": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.672,
+              "matrix": [
+                0.713,
+                0,
+                0,
+                0.713,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.944,
+              "matrix": [
+                1.003,
+                0,
+                0,
+                1.003,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.992,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.328,
+              "matrix": [
+                0.328,
+                0,
+                0,
+                0.328,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.056,
+              "matrix": [
+                0.056,
+                0,
+                0,
+                0.056,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.008,
+              "matrix": [
+                0.008,
+                0,
+                0,
+                0.008,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "menu": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.328,
+              "matrix": [
+                0.866,
+                0,
+                0,
+                0.866,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.056,
+              "matrix": [
+                0.811,
+                0,
+                0,
+                0.811,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "circular-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.9,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "linear-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.4
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 38.4
+            },
+            "trailing": {
+              "width": 76.8
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 76.8
+            },
+            "trailing": {
+              "width": 115.2
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "leading": {
+              "width": 19.2,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 134.4
+            },
+            "trailing": {
+              "width": 76.8
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.4
+            }
+          }
+        }
+      ]
+    },
+    "angular": {
+      "snackbar": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.328,
+              "matrix": [
+                0.81,
+                0,
+                0,
+                0.81,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.056,
+              "matrix": [
+                0.789,
+                0,
+                0,
+                0.789,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "badge": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.672,
+              "matrix": [
+                0.713,
+                0,
+                0,
+                0.713,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.944,
+              "matrix": [
+                1.003,
+                0,
+                0,
+                1.003,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.992,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.328,
+              "matrix": [
+                0.328,
+                0,
+                0,
+                0.328,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.056,
+              "matrix": [
+                0.056,
+                0,
+                0,
+                0.056,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.008,
+              "matrix": [
+                0.008,
+                0,
+                0,
+                0.008,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "menu": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.328,
+              "matrix": [
+                0.866,
+                0,
+                0,
+                0.866,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.056,
+              "matrix": [
+                0.811,
+                0,
+                0,
+                0.811,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "circular-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.9,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "linear-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.4
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 38.4
+            },
+            "trailing": {
+              "width": 76.8
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 76.8
+            },
+            "trailing": {
+              "width": 115.2
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "leading": {
+              "width": 19.2,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 134.4
+            },
+            "trailing": {
+              "width": 76.8
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.4
+            }
+          }
+        }
+      ]
+    },
+    "svelte": {
+      "snackbar": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.328,
+              "matrix": [
+                0.81,
+                0,
+                0,
+                0.81,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.056,
+              "matrix": [
+                0.789,
+                0,
+                0,
+                0.789,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "badge": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.672,
+              "matrix": [
+                0.713,
+                0,
+                0,
+                0.713,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.944,
+              "matrix": [
+                1.003,
+                0,
+                0,
+                1.003,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.992,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.328,
+              "matrix": [
+                0.328,
+                0,
+                0,
+                0.328,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.056,
+              "matrix": [
+                0.056,
+                0,
+                0,
+                0.056,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.008,
+              "matrix": [
+                0.008,
+                0,
+                0,
+                0.008,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "menu": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.328,
+              "matrix": [
+                0.866,
+                0,
+                0,
+                0.866,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.056,
+              "matrix": [
+                0.811,
+                0,
+                0,
+                0.811,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "circular-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.9,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "linear-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.4
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 38.4
+            },
+            "trailing": {
+              "width": 76.8
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 76.8
+            },
+            "trailing": {
+              "width": 115.2
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "leading": {
+              "width": 19.2,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 134.4
+            },
+            "trailing": {
+              "width": 76.8
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.4
+            }
+          }
+        }
+      ]
+    }
+  },
+  "webkit": {
+    "react": {
+      "snackbar": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.328,
+              "matrix": [
+                0.81,
+                0,
+                0,
+                0.81,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.056,
+              "matrix": [
+                0.789,
+                0,
+                0,
+                0.789,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "badge": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.672,
+              "matrix": [
+                0.713,
+                0,
+                0,
+                0.713,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.944,
+              "matrix": [
+                1.003,
+                0,
+                0,
+                1.003,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.992,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.328,
+              "matrix": [
+                0.328,
+                0,
+                0,
+                0.328,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.056,
+              "matrix": [
+                0.056,
+                0,
+                0,
+                0.056,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.008,
+              "matrix": [
+                0.008,
+                0,
+                0,
+                0.008,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "menu": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.328,
+              "matrix": [
+                0.866,
+                0,
+                0,
+                0.866,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.056,
+              "matrix": [
+                0.811,
+                0,
+                0,
+                0.811,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "circular-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.9,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "linear-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.391
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 38.391
+            },
+            "trailing": {
+              "width": 76.797
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 76.797
+            },
+            "trailing": {
+              "width": 115.188
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "leading": {
+              "width": 19.188,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 134.391
+            },
+            "trailing": {
+              "width": 76.797
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.391
+            }
+          }
+        }
+      ]
+    },
+    "angular": {
+      "snackbar": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.328,
+              "matrix": [
+                0.81,
+                0,
+                0,
+                0.81,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.056,
+              "matrix": [
+                0.789,
+                0,
+                0,
+                0.789,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "badge": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.672,
+              "matrix": [
+                0.713,
+                0,
+                0,
+                0.713,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.944,
+              "matrix": [
+                1.003,
+                0,
+                0,
+                1.003,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.992,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.328,
+              "matrix": [
+                0.328,
+                0,
+                0,
+                0.328,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.056,
+              "matrix": [
+                0.056,
+                0,
+                0,
+                0.056,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.008,
+              "matrix": [
+                0.008,
+                0,
+                0,
+                0.008,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "menu": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.328,
+              "matrix": [
+                0.866,
+                0,
+                0,
+                0.866,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.056,
+              "matrix": [
+                0.811,
+                0,
+                0,
+                0.811,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "circular-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.9,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "linear-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.391
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 38.391
+            },
+            "trailing": {
+              "width": 76.797
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 76.797
+            },
+            "trailing": {
+              "width": 115.188
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "leading": {
+              "width": 19.188,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 134.391
+            },
+            "trailing": {
+              "width": 76.797
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.391
+            }
+          }
+        }
+      ]
+    },
+    "svelte": {
+      "snackbar": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "panel": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "panel": {
+              "opacity": 0.328,
+              "matrix": [
+                0.81,
+                0,
+                0,
+                0.81,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "panel": {
+              "opacity": 0.056,
+              "matrix": [
+                0.789,
+                0,
+                0,
+                0.789,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "panel": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "panel": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "badge": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.672,
+              "matrix": [
+                0.713,
+                0,
+                0,
+                0.713,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.944,
+              "matrix": [
+                1.003,
+                0,
+                0,
+                1.003,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.992,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "pill": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "pill": {
+              "opacity": 0.328,
+              "matrix": [
+                0.328,
+                0,
+                0,
+                0.328,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "pill": {
+              "opacity": 0.056,
+              "matrix": [
+                0.056,
+                0,
+                0,
+                0.056,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "pill": {
+              "opacity": 0.008,
+              "matrix": [
+                0.008,
+                0,
+                0,
+                0.008,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "pill": {
+              "opacity": 0,
+              "matrix": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "menu": [
+        {
+          "phase": "open",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.672,
+              "matrix": [
+                0.99,
+                0,
+                0,
+                0.99,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.944,
+              "matrix": [
+                1.011,
+                0,
+                0,
+                1.011,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.992,
+              "matrix": [
+                0.998,
+                0,
+                0,
+                0.998,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "open",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 0,
+          "parts": {
+            "menu": {
+              "opacity": 1,
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 25,
+          "parts": {
+            "menu": {
+              "opacity": 0.328,
+              "matrix": [
+                0.866,
+                0,
+                0,
+                0.866,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 50,
+          "parts": {
+            "menu": {
+              "opacity": 0.056,
+              "matrix": [
+                0.811,
+                0,
+                0,
+                0.811,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 75,
+          "parts": {
+            "menu": {
+              "opacity": 0.008,
+              "matrix": [
+                0.802,
+                0,
+                0,
+                0.802,
+                0,
+                0
+              ]
+            }
+          }
+        },
+        {
+          "phase": "close",
+          "at": 100,
+          "parts": {
+            "menu": {
+              "opacity": 0,
+              "matrix": [
+                0.8,
+                0,
+                0,
+                0.8,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      ],
+      "circular-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                1,
+                -1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.9,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                -1,
+                0,
+                0,
+                -1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.5,
+                1
+              ]
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "indicator": {
+              "matrix": [
+                0,
+                -1,
+                1,
+                0,
+                0,
+                0
+              ]
+            },
+            "arc": {
+              "matrix": [
+                1,
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              "dasharray": [
+                0.1,
+                1
+              ]
+            }
+          }
+        }
+      ],
+      "linear-progress": [
+        {
+          "phase": "period",
+          "at": 0,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.391
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 25,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 38.391
+            },
+            "trailing": {
+              "width": 76.797
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 50,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 76.797
+            },
+            "trailing": {
+              "width": 115.188
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 75,
+          "parts": {
+            "leading": {
+              "width": 19.188,
+              "marginLeft": 6,
+              "marginRight": 6
+            },
+            "gap": {
+              "width": 134.391
+            },
+            "trailing": {
+              "width": 76.797
+            }
+          }
+        },
+        {
+          "phase": "period",
+          "at": 100,
+          "parts": {
+            "leading": {
+              "width": 0,
+              "marginLeft": 0,
+              "marginRight": 0
+            },
+            "gap": {
+              "width": 0
+            },
+            "trailing": {
+              "width": 38.391
+            }
+          }
+        }
+      ]
+    }
   }
 }
