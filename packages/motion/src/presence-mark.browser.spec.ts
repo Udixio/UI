@@ -52,7 +52,7 @@ describe('presenceMarkTaking', () => {
     expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
   });
 
-  it('a presence a component reserves on the box takes none, and takes the rest phase again once released', () => {
+  it('a presence a component reserves on the box takes none, and takes the mark again once released', () => {
     const box = boxlessHost();
     const release = reserveMotion(box, 'presence', 'Snackbar');
     expect(presenceMarkTaking(host, [fade.spec])).toBe('none');
