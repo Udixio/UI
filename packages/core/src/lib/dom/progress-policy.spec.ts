@@ -110,6 +110,7 @@ describe('createIndeterminatePolicyController', () => {
       createIndeterminatePolicyController({
         reducedMotion: () => true,
         staticFrame: () => undefined,
+        start: () => undefined,
         reducedLoop: (animations) => {
           animations.push(pulse({ stuck: true }).stub);
           throw failure;
@@ -135,6 +136,7 @@ describe('createIndeterminatePolicyController', () => {
     const stop = createIndeterminatePolicyController({
       reducedMotion: () => true,
       staticFrame: (isReduced) => calls.push(`static ${isReduced}`),
+      start: () => undefined,
       reducedLoop: (animations) => {
         animations.push(reduced.stub);
       },
