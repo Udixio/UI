@@ -87,7 +87,7 @@ const changeRows = [
   </p>
   <ForFramework>
     <p slot="html">Set <code>data-motion-change</code> to the name of the motion, and set <code>data-motion-change-watch</code> to the count: each new value replays the pop.</p>
-    <p slot="react">Pass <code>change={'{{ motion, watch }}'}</code> to a <code>&lt;Motion as=&amp;#123;Button&amp;#125;&gt;</code>: each new value of <code>watch</code> replays the pop.</p>
+    <p slot="react">Pass <code>change={'{{ motion, watch }}'}</code> to a <code>&lt;Motion as=&#123;Button&#125;&gt;</code>: each new value of <code>watch</code> replays the pop.</p>
     <p slot="angular">Put <code>udxChange</code> on the <code>udx-button</code>, and bind the count to <code>[udxChangeWatch]</code>: each new value replays the pop.</p>
     <p slot="svelte">Give <code>motion()</code> the name under <code>change</code>, and the count under <code>change.watch</code> in its getter: each new value replays the pop.</p>
   </ForFramework>
@@ -182,7 +182,7 @@ const changeRows = [
   </p>
   <ForFramework>
     <p slot="html">Set <code>data-motion-change="shake"</code> on the field, and <code>data-motion-change-watch</code> to the count of refusals.</p>
-    <p slot="react">Pass <code>change={'{{ motion: \'shake\', watch: refusals }}'}</code> to a <code>&lt;Motion as=&amp;#123;TextField&amp;#125;&gt;</code>.</p>
+    <p slot="react">Pass <code>change={'{{ motion: \'shake\', watch: refusals }}'}</code> to a <code>&lt;Motion as=&#123;TextField&#125;&gt;</code>.</p>
     <p slot="angular">Put <code>udxChange="shake"</code> on the <code>udx-text-field</code>, and bind the count of refusals to <code>[udxChangeWatch]</code>.</p>
     <p slot="svelte">Give the field <code>change: 'shake'</code>, and the count of refusals as <code>change.watch</code> in the getter of <code>motion()</code>.</p>
   </ForFramework>

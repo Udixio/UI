@@ -36,7 +36,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'at-rest',
     aliases: ['rest', 'resting'],
     definition:
-      'The state of an element once its motion has ended. Each field that ends at its neutral value (`opacity` 1, `x` and `y` 0, `scale` 1, `rotate` 0) leaves the inline style, so your stylesheet and classes such as `hover:scale-105` apply again. In the new model, the rest of a field is the value the stylesheet gives it when no claim holds it, and a kept frame takes its place while it is kept.',
+      "The state of an element once its motion has ended. A motion never writes the inline style: at rest, each property shows what your stylesheet and classes give it, unless the motion keeps its last frame (`atEnd: 'keep'`, the default of a change, a reveal and a play from script), which shows in their place while it is kept.",
   },
   {
     term: 'attach',
@@ -65,7 +65,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'binding',
     aliases: ['bindings', 'bound', 'bind'],
     definition:
-      'The link between one element and one motion, made when you attach the motion through a trigger. It knows the element, the trigger it plays on and the handle of its last play. It replays, pauses, shows or hides the element, and `destroy()` removes the motion and the inline styles it wrote. `attach()` returns the attachment, and `getBinding(element, trigger)` returns the binding of one trigger.',
+      'The link between one element and one motion, made when you attach the motion through a trigger. It knows the trigger it plays on, whether it is active and the handle of its last play, and `detach()` removes that trigger from the element. `attach()` returns the attachment, whose `play({ trigger })` replays a trigger and `setPresent()` shows or hides the element; `getBinding(element, trigger)` returns the binding of one trigger.',
     see: { label: 'API', href: '/motion/api' },
   },
   {
@@ -214,7 +214,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'keyframes',
     aliases: ['keyframe', 'field', 'fields'],
     definition:
-      'The visual states a motion goes through, from the first to the last. Each keyframe sets fields: `opacity`, `x`, `y`, `scale`, `scaleX`, `scaleY` and `rotate`, plus `draw` and `along` for SVG. A layout motion has none. For any other CSS property, use `animateStyle`.',
+      'The visual states a motion goes through, from the first to the last. Each keyframe sets CSS properties: any property, in camelCase or as a `--custom` one, plus the shorthands `x`, `y`, `scale` and `rotate`, and `draw` and `along` for SVG. A layout motion has none.',
     see: { label: 'Presets', href: '/motion/presets' },
   },
   {
@@ -409,7 +409,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'value',
     aliases: ['values'],
     definition:
-      'A number that follows a source (the pointer, the scroll, a state you set, or time) and is written on the element as a CSS variable, `--udx-motion-value-<name>`. A value is not a motion: your CSS decides what the number changes.',
+      'A number that follows a source (the pointer, the scroll, or a state you set) and is written on the element as a CSS variable, `--udx-motion-value-<name>`. A value is not a motion: your CSS decides what the number changes.',
     see: { label: 'Values', href: '/motion/values' },
   },
   {

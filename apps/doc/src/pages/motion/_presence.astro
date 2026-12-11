@@ -133,8 +133,8 @@ const presenceRows = [
   <ForFramework>
     <p slot="html">Set <code>hidden</code> on the toast and its exit plays, then it is hidden. Remove <code>hidden</code> and its entry plays. <code>connectMotion()</code> watches the attribute for every element with <code>data-motion-presence</code>.</p>
     <p slot="react">Render the toast as a <code>&lt;Motion&gt;</code> with <code>presence="rise"</code> inside a <code>&lt;Presence&gt;</code>. When you stop rendering it, <code>&lt;Presence&gt;</code> keeps it until its exit has played, then React removes it.</p>
-    <p slot="angular">Put <code>udxPresence</code> on the toast, inside an <code>&amp;#64;if</code>, and add <code>Motion</code> to the component's <code>imports</code>. When the condition turns false, Angular keeps the toast until its exit has played, then removes it.</p>
-    <p slot="svelte">Attach <code>motion()</code> with <code>presence</code> to the toast and add <code>transition:presence</code>, inside an <code>&amp;#123;#if&amp;#125;</code>. When the condition turns false, Svelte keeps the toast until its exit has played, then removes it.</p>
+    <p slot="angular">Put <code>udxPresence</code> on the toast, inside an <code>&#64;if</code>, and add <code>Motion</code> to the component's <code>imports</code>. When the condition turns false, Angular keeps the toast until its exit has played, then removes it.</p>
+    <p slot="svelte">Attach <code>motion()</code> with <code>presence</code> to the toast and add <code>transition:presence</code>, inside an <code>&#123;#if&#125;</code>. When the condition turns false, Svelte keeps the toast until its exit has played, then removes it.</p>
   </ForFramework>
   <MotionUsage name="motion-presence" layout="split" previewHeight={208}>
     <HtmlExample slot="html" name="motion-presence" />
@@ -148,8 +148,8 @@ const presenceRows = [
   <ForFramework>
     <p slot="html">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is <code>hidden</code>: removing it plays the entry, and so does inserting an element; setting it plays the exit. An element on the page when <code>connectMotion()</code> runs plays no entry: the page painted it.</p>
     <p slot="react">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is rendering: a <code>&lt;Motion&gt;</code> child of <code>&lt;Presence&gt;</code> plays its entry when you render it, and its exit when you stop. Give each child a <code>key</code>: that is how <code>&lt;Presence&gt;</code> knows which one left. Content the server rendered plays no entry when React hydrates it.</p>
-    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&amp;#64;if</code>: when it turns true the element plays its entry, and when it turns false, its exit. Content the server rendered plays no entry when Angular hydrates it.</p>
-    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&amp;#123;#if&amp;#125;</code>: when it turns true the element plays its entry, and when it turns false, its exit. Svelte plays no entry for the server content it hydrates. An element that a script inserts plays its entry, and <code>enterOnAttach: false</code> in the presence keeps an element that is already in place from playing it.</p>
+    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&#64;if</code>: when it turns true the element plays its entry, and when it turns false, its exit. Content the server rendered plays no entry when Angular hydrates it.</p>
+    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the <code>&#123;#if&#125;</code>: when it turns true the element plays its entry, and when it turns false, its exit. Svelte plays no entry for the server content it hydrates. An element that a script inserts plays its entry, and <code>enterOnAttach: false</code> in the presence keeps an element that is already in place from playing it.</p>
   </ForFramework>
 
   <h3 id="from-entry-to-exit">From entry to exit</h3>
@@ -199,8 +199,8 @@ const presenceRows = [
       <p>In HTML, the element always stays in the DOM: <code>hidden</code> hides it once its exit has played. To drive it from JavaScript instead, attach it with <code>attach()</code> and call <code>setPresent()</code> on the attachment, which resolves to <code>'finished'</code>, or to <code>'cancelled'</code> when a later call took over. After its exit, the element is transparent and <code>inert</code>, and keeps its space: set <code>hidden</code> once <code>setPresent(false)</code> has resolved to take it out of the layout.</p>
     </Fragment>
     <p slot="react">For a menu or an accordion answer, whose links and text must stay in the server HTML, pass <code>present</code> to <code>&lt;Motion&gt;</code> instead of rendering it with a condition. Its exit plays when <code>present</code> turns false, then <code>hidden</code> hides it; its entry plays when it turns true. It is rendered <code>hidden</code> from the server render on, and it needs no <code>&lt;Presence&gt;</code>.</p>
-    <p slot="angular">For a menu or an accordion answer, whose links and text must stay in the server HTML, bind <code>[udxMotionPresent]</code> instead of using <code>&amp;#64;if</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element; its entry plays when it turns true. Angular sets <code>hidden</code> from the first render, so the server HTML hides a closed element.</p>
-    <p slot="svelte">For a menu or an accordion answer, whose links and text must stay in the server HTML, pass <code>present</code> in the getter of <code>motion()</code> instead of using <code>&amp;#123;#if&amp;#125;</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element. The server runs no attachment, so write <code>hidden=&amp;#123;!open&amp;#125;</code> on the element as well.</p>
+    <p slot="angular">For a menu or an accordion answer, whose links and text must stay in the server HTML, bind <code>[udxMotionPresent]</code> instead of using <code>&#64;if</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element; its entry plays when it turns true. Angular sets <code>hidden</code> from the first render, so the server HTML hides a closed element.</p>
+    <p slot="svelte">For a menu or an accordion answer, whose links and text must stay in the server HTML, pass <code>present</code> in the getter of <code>motion()</code> instead of using <code>&#123;#if&#125;</code>. Its exit plays when it turns false, then <code>hidden</code> hides the element. The server runs no attachment, so write <code>hidden=&#123;!open&#125;</code> on the element as well.</p>
   </ForFramework>
   <MotionUsage name="motion-presence-flag" live={false} />
 
@@ -265,10 +265,10 @@ const presenceRows = [
       A <code>Presence</code> has no engine to wait for: a <code>Motion</code> that a button mounts on a click plays its entry at that click.
     </p>
     <p slot="angular">
-      An <code>&amp;#64;if</code> has no engine to wait for either: an element that a button adds through <code>&amp;#64;if</code> plays its entry at that click.
+      An <code>&#64;if</code> has no engine to wait for either: an element that a button adds through <code>&#64;if</code> plays its entry at that click.
     </p>
     <p slot="svelte">
-      A <code>&amp;#123;#if&amp;#125;</code> has no engine to wait for either: an element that a button adds through <code>&amp;#123;#if&amp;#125;</code> plays its entry at that click.
+      A <code>&#123;#if&#125;</code> has no engine to wait for either: an element that a button adds through <code>&#123;#if&#125;</code> plays its entry at that click.
     </p>
   </ForFramework>
   <p>

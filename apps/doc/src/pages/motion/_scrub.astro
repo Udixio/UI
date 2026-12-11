@@ -172,10 +172,10 @@ const scrollRows = [
   <h3 id="rules">Rules</h3>
   <ul>
     <li>
-      A scroll motion moves the motion fields: <code>opacity</code>, <code>x</code>, <code>y</code>, <code>scale</code>,
-      <code>scaleX</code>, <code>scaleY</code>, <code>rotate</code> and <code>visibility</code>, which the progress switches between its keyframes.
-      A colour or a width follows the scroll through a
-      <DocLink href="/motion/values">scroll value</DocLink>.
+      A scroll motion moves any CSS property its keyframes name: <code>opacity</code>, <code>x</code>, <code>y</code>,
+      <code>scale</code>, <code>rotate</code>, a colour or a width. A discrete property, such as <code>visibility</code>,
+      switches between its keyframes. To drive a CSS variable from the page's scroll rather than the element's crossing,
+      take a <DocLink href="/motion/values">scroll value</DocLink>.
     </li>
     <li><code>play()</code> does nothing on a scroll motion: the scroll drives it, and development warns once.</li>
   </ul>

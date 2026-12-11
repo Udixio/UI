@@ -171,19 +171,17 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <code>has no box (display: contents) and several children: mark the box with data-motion-box</code>.
   </p>
 
-  <h2 id="inline-style">Your inline style is ignored or erased</h2>
+  <h2 id="inline-style">Your inline style or class is not seen</h2>
   <p>
-    <strong>Cause.</strong> While a presence, an emphasis or a reveal plays, the runtime writes <code>opacity</code>,
-    <code>translate</code>, <code>scale</code> and <code>rotate</code> inline on the element; it never writes
-    <code>transform</code>. At rest, it removes the ones that are back at their neutral value (opacity 1, no translation,
-    scale 1, no rotation), so your stylesheet applies again. A value that is not neutral stays inline, such as the opacity 0
-    of an exit until <code>hidden</code> takes over. So an inline style you set on one of these properties is overwritten
-    while the element is bound, and removed at rest.
+    <strong>Cause.</strong> A motion plays as Web Animations and never writes the element's inline style. While it plays, the
+    element shows the animation of each property its keyframes name, above your inline style and your classes. A presence
+    leaves nothing when its entry ends. A change, a reveal or a play from script keeps its last frame by default
+    (<code>atEnd: 'keep'</code>): a held animation that goes on hiding your style for those properties.
   </p>
   <p>
-    <strong>Fix.</strong> Set these properties with a class (<code>opacity-80</code>, <code>scale-105</code>,
-    <code>hover:scale-105</code>): a class applies at rest, between motions. Or move the style to a wrapper element that has
-    no motion. A gesture writes <code>translate</code> as well, so the same holds for a dragged element.
+    <strong>Fix.</strong> Give the trigger <code>atEnd: 'release'</code> when your style must show again once it ends, or end
+    its keyframes on the value your style gives. A gesture writes <code>translate</code> inline, so for a dragged element, move
+    your own <code>translate</code> to a wrapper element.
   </p>
 
   <h2 id="inline-style-after-animate">My inline style is ignored after animateStyle</h2>
