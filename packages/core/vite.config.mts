@@ -53,7 +53,7 @@ export default defineConfig(() => ({
         '@udixio/motion',
         '@udixio/motion/policy',
         '@udixio/motion/animate',
-        '@udixio/motion/presets',
+        '@udixio/motion/preset-specs',
         'react',
         'react/jsx-runtime',
         'clsx',

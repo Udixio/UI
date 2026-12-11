@@ -61,6 +61,37 @@ test('presets entry point is public in both export maps', () => {
   });
 });
 
+test('preset-specs entry point is public in both export maps, and has no side effect', () => {
+  assert.deepEqual(pkg.exports['./preset-specs'], {
+    development: './src/preset-specs.ts',
+    types: './dist/preset-specs.d.ts',
+    import: './dist/preset-specs.js',
+    require: './dist/preset-specs.cjs',
+    default: './dist/preset-specs.js',
+  });
+  assert.deepEqual(defaultConditions('./preset-specs'), {
+    types: './dist/preset-specs.d.ts',
+    import: './dist/preset-specs.js',
+    require: './dist/preset-specs.cjs',
+    default: './dist/preset-specs.js',
+  });
+  assert.ok(
+    !pkg.sideEffects.some((file) => file.includes('preset-specs')),
+    'the specs register nothing, so the entry is not a side effect',
+  );
+});
+
+test('the preset-specs entry registers nothing: its static closure does not load the presets', () => {
+  // A page that defines its own motion under the name of a preset imports these specs: the entry must not load the module that
+  // registers the ten presets.
+  const loaded = closureOf(
+    fileURLToPath(new URL('dist/', root)),
+    'preset-specs.js',
+  );
+  assert.ok(loaded.includes('preset-specs.js'));
+  assert.ok(!loaded.includes('presets.js'), 'presets.js registers the presets');
+});
+
 test('the presets entry holds no spec validator: its static closure has no issue code of it', async () => {
   // The presets are valid by construction and register without the validator: the entry must not bundle it. "needs-loop" is an
   // issue code of the validator alone, so a file that holds it holds the validator.

@@ -321,6 +321,22 @@
       ]
     },
     {
+      "entry": "@udixio/motion/preset-specs",
+      "source": "packages/motion/src/preset-specs.ts",
+      "exports": [
+        "blinkSpec",
+        "breatheSpec",
+        "dipSpec",
+        "fadeSpec",
+        "growSpec",
+        "parallaxSpec",
+        "riseSpec",
+        "shakeSpec",
+        "spinSpec",
+        "traceSpec"
+      ]
+    },
+    {
       "entry": "@udixio/motion/layout",
       "source": "packages/motion/src/layout.ts",
       "exports": [
@@ -664,6 +680,21 @@
             "api-spin",
             "api-breathe",
             "api-blink"
+          ]
+        },
+        {
+          "title": "Preset specs (@udixio/motion/preset-specs)",
+          "symbols": [
+            "api-fadeSpec",
+            "api-riseSpec",
+            "api-growSpec",
+            "api-traceSpec",
+            "api-dipSpec",
+            "api-shakeSpec",
+            "api-parallaxSpec",
+            "api-spinSpec",
+            "api-breatheSpec",
+            "api-blinkSpec"
           ]
         },
         {
@@ -3099,6 +3130,26 @@
       "need": "/motion/loop",
       "tier": "essential"
     },
+    "api-blinkSpec": {
+      "id": "api-blinkSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "blinkSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const blinkSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `blink`: one dim flash per second.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/loop",
+      "tier": "advanced"
+    },
     "api-Box": {
       "id": "api-Box",
       "package": "@udixio/motion",
@@ -3172,6 +3223,26 @@
       "group": "define",
       "need": "/motion/loop",
       "tier": "essential"
+    },
+    "api-breatheSpec": {
+      "id": "api-breatheSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "breatheSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const breatheSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `breathe`: swells to 104% and back in one second.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/loop",
+      "tier": "advanced"
     },
     "api-bridgeKeyframe": {
       "id": "api-bridgeKeyframe",
@@ -4621,6 +4692,26 @@
       "need": "/motion/emphasis",
       "tier": "essential"
     },
+    "api-dipSpec": {
+      "id": "api-dipSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "dipSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const dipSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `dip`: scales to 96% while a press holds it.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/emphasis",
+      "tier": "advanced"
+    },
     "api-documentScrollPosition": {
       "id": "api-documentScrollPosition",
       "package": "@udixio/motion",
@@ -5103,6 +5194,26 @@
       "group": "define",
       "need": "/motion/presets",
       "tier": "essential"
+    },
+    "api-fadeSpec": {
+      "id": "api-fadeSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "fadeSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const fadeSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `fade`: its opacity goes from 0 to 1.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/presets",
+      "tier": "advanced"
     },
     "api-flipFrames": {
       "id": "api-flipFrames",
@@ -5810,6 +5921,26 @@
       "group": "define",
       "need": "/motion/presets",
       "tier": "essential"
+    },
+    "api-growSpec": {
+      "id": "api-growSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "growSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const growSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `grow`: fades in while growing from 80%.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/presets",
+      "tier": "advanced"
     },
     "api-HandBackAim": {
       "id": "api-HandBackAim",
@@ -9155,6 +9286,26 @@
       "need": "/motion/scrub",
       "tier": "essential"
     },
+    "api-parallaxSpec": {
+      "id": "api-parallaxSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "parallaxSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const parallaxSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `parallax`: drifts from 48px below its place to 48px above it.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/scrub",
+      "tier": "advanced"
+    },
     "api-parseOwnTransform": {
       "id": "api-parseOwnTransform",
       "package": "@udixio/motion",
@@ -10249,7 +10400,7 @@
           "description": ""
         }
       ],
-      "description": "What a reduced play writes: the opacity frames to animate on the effects spring (`null`: none), and the frame written at\nonce (`null`: none).",
+      "description": "What a reduced play writes, as `reducedPlan` plans it. `fade` holds the opacity frames of a one-shot fade, which play on the effects\nspring (`null`: none); an event's frames take their offsets among all the keyframes of the motion. A fade that repeats (`fadeRepeats`)\nplays none of them: its caller plays the motion's opacity keyframes on the motion's own timing (`opacityKeysOf`, which keeps their\neasing), and `fade` holds the same frames without it. `set` is the frame written at once (`null`: none); on an enter, a repeating\nfade sets the frame its play ends on.",
       "tags": {},
       "examples": [],
       "group": "policy",
@@ -11058,6 +11209,26 @@
       "group": "define",
       "need": "/motion/presence",
       "tier": "essential"
+    },
+    "api-riseSpec": {
+      "id": "api-riseSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "riseSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const riseSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `rise`: fades in while rising 24px.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/presence",
+      "tier": "advanced"
     },
     "api-runScenario": {
       "id": "api-runScenario",
@@ -12155,6 +12326,26 @@
       "need": "/motion/emphasis",
       "tier": "essential"
     },
+    "api-shakeSpec": {
+      "id": "api-shakeSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "shakeSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const shakeSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `shake`: shakes sideways by 6px, then settles.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/emphasis",
+      "tier": "advanced"
+    },
     "api-sharedOf": {
       "id": "api-sharedOf",
       "package": "@udixio/motion",
@@ -12226,6 +12417,26 @@
       "group": "define",
       "need": "/motion/loop",
       "tier": "essential"
+    },
+    "api-spinSpec": {
+      "id": "api-spinSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "spinSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const spinSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `spin`: turns a full turn in one second at a linear pace.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/loop",
+      "tier": "advanced"
     },
     "api-SplitBy": {
       "id": "api-SplitBy",
@@ -14282,6 +14493,26 @@
       "group": "define",
       "need": "/motion/svg",
       "tier": "essential"
+    },
+    "api-traceSpec": {
+      "id": "api-traceSpec",
+      "package": "@udixio/motion",
+      "entries": [
+        "@udixio/motion/preset-specs"
+      ],
+      "name": "traceSpec",
+      "source": "packages/motion/src/preset-specs.ts",
+      "kind": "constant",
+      "signatures": [
+        "const traceSpec: MotionSpec"
+      ],
+      "type": "MotionSpec",
+      "description": "The spec of `trace`: its stroke goes from nothing to the whole shape.",
+      "tags": {},
+      "examples": [],
+      "group": "define",
+      "need": "/motion/svg",
+      "tier": "advanced"
     },
     "api-trackLayout": {
       "id": "api-trackLayout",
