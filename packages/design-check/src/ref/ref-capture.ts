@@ -1,7 +1,8 @@
 // A run of ref: the captures of a page on the open web, written into <project>/.udixio/refs/<name>/, beside the project's own
 // captures. The run is written into a staging folder beside that one, and put in its place once it is whole: a run that
 // fails leaves the folder of the earlier run as it was. capture.json lists the files and records the url, the date and the
-// banner: "refused" when every width's banner was refused, "left" when some width had no refusing control. The staging
+// banner: "left" when some width left a banner in view, else "refused" when some width refused one, else "none" when no
+// width saw a banner (combineBanners). The staging
 // folders of a name are named with a dot on each side of the name, which no name contains (a name is a slug): a run sweeps the
 // stale ones of its own name, and none of another name's. Two runs of one name at once are not supported.
 import { randomUUID } from 'node:crypto';
@@ -20,6 +21,7 @@ import { DEFAULT_WIDTH, MOBILE_WIDTH } from '../page-session';
 import { REFS_DIR } from '../paths';
 import { captureFilms } from './ref-films';
 import { captureWidth } from './ref-width';
+import { type BannerOutcome, combineBanners } from './refusal';
 
 /** The file that records what a run captured. */
 export const CAPTURE_FILE = 'capture.json';
@@ -49,7 +51,7 @@ export interface ReferenceResult {
   readonly findings: Finding[];
 }
 
-// The INFO finding of the widths whose banner was not refused: the captures there may show it.
+// The INFO finding of the widths whose banner was left in view: the captures there may show it.
 function bannerFinding(widths: readonly number[]): Finding {
   return createFinding(
     'INFO',
@@ -82,6 +84,7 @@ export async function captureReference({
     const files: string[] = [];
     const findings: Finding[] = [];
     const leftAt: number[] = [];
+    const banners: BannerOutcome[] = [];
     await withBrowser(choice, async (browser) => {
       for (const { width, blocks } of STILLS) {
         const captured = await captureWidth(browser, {
@@ -92,14 +95,15 @@ export async function captureReference({
         });
         files.push(...captured.files);
         findings.push(...captured.findings);
-        if (!captured.refused) leftAt.push(width);
+        banners.push(captured.banner);
+        if (captured.banner === 'left') leftAt.push(width);
       }
       const films = await captureFilms(browser, { url, outDir: staging });
       files.push(...films.files);
       findings.push(...films.findings);
     });
     if (leftAt.length > 0) findings.push(bannerFinding(leftAt));
-    const banner = leftAt.length === 0 ? 'refused' : 'left';
+    const banner = combineBanners(banners);
     await writeFile(
       join(staging, CAPTURE_FILE),
       JSON.stringify({ url, date, banner, files }, null, 2) + '\n',

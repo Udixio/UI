@@ -5,7 +5,8 @@
 // and at 390 pixels, the outline of the page's top blocks (outline-<width>.json), one PNG per block (all of them at 1440,
 // the header and two blocks at 390), and the load and the scroll as filmstrips at 1440, in normal and in reduced motion;
 // capture.json lists them with the url, the date and the banner. A cookie banner: the control that refuses the non-essential
-// cookies is clicked, and no other; a page without one is captured as it is, and an INFO line says so.
+// cookies is clicked, and no other; a page without one is captured as it is, and a banner that no control refuses gets an
+// INFO line.
 // Prints the absolute paths written, one per line, then the INFO findings. Exit codes: 0 done, 2 a usage mistake (a bad URL
 // or name), 3 the page could not be captured (no browser, a navigation failure, an error status).
 import { STRING, UsageError, parseFlags, type FlagSet } from '../args';

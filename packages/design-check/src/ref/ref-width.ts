@@ -22,7 +22,7 @@ import {
 } from '../page-session';
 import { blocksToCrop, readOutline } from './outline';
 import { isNavigationError, retryOnNavigation } from './navigation';
-import { refuseCookies } from './refusal';
+import { type BannerOutcome, refuseCookies } from './refusal';
 
 // The first HTTP status that is an error: the page is not a reference.
 const FIRST_ERROR_STATUS = 400;
@@ -36,10 +36,10 @@ export interface WidthRequest {
   readonly blocks: number;
 }
 
-/** What a width's captures came to: the names of the files written into outDir, whether the banner was refused, and the INFO findings. */
+/** What a width's captures came to: the names of the files written into outDir, the banner seen at that width, and the INFO findings. */
 export interface WidthCaptures {
   readonly files: string[];
-  readonly refused: boolean;
+  readonly banner: BannerOutcome;
   readonly findings: Finding[];
 }
 
@@ -60,13 +60,13 @@ export async function captureWidth(
     if (load.status !== null && load.status >= FIRST_ERROR_STATUS)
       throw new Error(url + ' answers with HTTP ' + load.status);
     if (!load.quiet) findings.push(networkBusyFinding(width + 'px'));
-    const refused = await refuseCookies(page);
+    const banner = await refuseCookies(page);
     const stills = await retryOnNavigation(page, () =>
       captureStills(page, { outDir, width, blocks, viewport }),
     );
     return {
       files: stills.files,
-      refused,
+      banner,
       findings: [...findings, ...stills.findings],
     };
   } finally {

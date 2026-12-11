@@ -1,13 +1,82 @@
 // The labels of the cookie banner a reference clicks, and the clicks that find them: only the controls that refuse the
-// non-essential cookies, in the page or in one of its frames, never the accepting one.
+// non-essential cookies, in the page or in one of its frames, never the accepting one. What a look finds is one outcome:
+// refused, left in view, or none.
 import type { Browser } from 'playwright-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { launchBrowser } from '../test-support/browser';
 import { startSite } from '../test-support/site';
-import { isRefusalLabel, refuseCookies } from './refusal';
+import {
+  combineBanners,
+  isAcceptanceLabel,
+  isRefusalLabel,
+  refuseCookies,
+} from './refusal';
 
 // A browser test may wait for a banner that comes late, the second look included.
 const TIMEOUT_MS = 120000;
+
+describe('isAcceptanceLabel', () => {
+  it('takes the labels that accept the non-essential cookies, in the languages of the banners', () => {
+    const acceptances = [
+      // English
+      'Accept all',
+      'Accept all cookies',
+      'Accept',
+      'Allow all',
+      'I accept',
+      // French
+      'Accepter tout',
+      'Tout accepter',
+      "J'accepte",
+      'Accepter tous les cookies',
+      // German
+      'Alle akzeptieren',
+      'Alle Cookies akzeptieren',
+      // Spanish
+      'Aceptar todo',
+      // Italian
+      'Accetta tutto',
+      // Dutch
+      'Alles accepteren',
+      // Portuguese
+      'Aceitar tudo',
+    ];
+    for (const label of acceptances)
+      expect(isAcceptanceLabel(label), label).toBe(true);
+  });
+
+  it('refuses the labels that refuse, that customise or that are not about cookies', () => {
+    const others = [
+      'Reject all',
+      'Rejeter tout',
+      'Personnaliser',
+      'Gérer les cookies',
+      'Customize',
+      'Continue',
+      'Accepter la demande',
+      'Accept the invitation to the party',
+      '',
+    ];
+    for (const label of others)
+      expect(isAcceptanceLabel(label), label).toBe(false);
+  });
+});
+
+describe('combineBanners', () => {
+  it('is left when some width left a banner in view, whatever the other widths saw', () => {
+    expect(combineBanners(['left', 'refused'])).toBe('left');
+    expect(combineBanners(['none', 'left'])).toBe('left');
+  });
+
+  it('is refused when no width left a banner and some width refused one', () => {
+    expect(combineBanners(['refused', 'none'])).toBe('refused');
+    expect(combineBanners(['refused', 'refused'])).toBe('refused');
+  });
+
+  it('is none when no width saw a banner', () => {
+    expect(combineBanners(['none', 'none'])).toBe('none');
+  });
+});
 
 describe('isRefusalLabel', () => {
   it('takes the labels that refuse the non-essential cookies, in the languages of the banners', () => {
@@ -120,7 +189,7 @@ describe('refuseCookies', () => {
             document.getElementById('customize').addEventListener('click', () => { document.title = 'customize'; });
             document.getElementById('reject').addEventListener('click', () => { document.title = 'reject'; });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.title()).toBe('reject');
       } finally {
         await page.close();
@@ -143,7 +212,7 @@ describe('refuseCookies', () => {
               document.body.append(banner);
             }, 600);
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.title()).toBe('late');
       } finally {
         await page.close();
@@ -171,7 +240,7 @@ describe('refuseCookies', () => {
           });
           document.body.append(frame);
         });
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.title()).toBe('frame');
       } finally {
         await page.close();
@@ -181,7 +250,7 @@ describe('refuseCookies', () => {
   );
 
   it(
-    'never clicks the accepting button, and resolves that no banner refused',
+    'never clicks the accepting button, and resolves that the banner is left in view',
     async () => {
       const page = await browser.newPage();
       try {
@@ -191,7 +260,7 @@ describe('refuseCookies', () => {
           <script>
             document.getElementById('accept').addEventListener('click', () => { document.title = 'accepted'; });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(false);
+        expect(await refuseCookies(page)).toBe('left');
         expect(await page.title()).toBe('');
       } finally {
         await page.close();
@@ -218,7 +287,7 @@ describe('refuseCookies', () => {
             document.getElementById('accept').addEventListener('click', () => { document.title = 'accept'; });
             document.getElementById('reject').addEventListener('click', () => { document.title = 'reject'; });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.title()).toBe('reject');
       } finally {
         await page.close();
@@ -241,7 +310,7 @@ describe('refuseCookies', () => {
             document.getElementById('accept').addEventListener('click', () => { document.title = 'accept'; });
             document.getElementById('reject').addEventListener('click', () => { document.title = 'reject'; });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.title()).toBe('reject');
       } finally {
         await page.close();
@@ -265,7 +334,7 @@ describe('refuseCookies', () => {
               document.title = 'submitted';
             });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(false);
+        expect(await refuseCookies(page)).toBe('left');
         expect(await page.title()).toBe('');
       } finally {
         await page.close();
@@ -287,8 +356,60 @@ describe('refuseCookies', () => {
               document.title = 'followed';
             });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(false);
+        expect(await refuseCookies(page)).toBe('left');
         expect(await page.title()).toBe('');
+      } finally {
+        await page.close();
+      }
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'resolves none on a page with no banner, though its text and a link speak of cookies',
+    async () => {
+      const page = await browser.newPage();
+      try {
+        await page.setContent(`<!doctype html><body>
+          <main><h1>Gardens</h1><p>We write about cookies of the soil.</p></main>
+          <footer><a href="/cookies">Cookie policy</a></footer>
+        </body>`);
+        expect(await refuseCookies(page)).toBe('none');
+      } finally {
+        await page.close();
+      }
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'resolves none for a banner that is hidden',
+    async () => {
+      const page = await browser.newPage();
+      try {
+        await page.setContent(`<!doctype html><body>
+          <div id="banner" style="display: none;"><button type="button">Accept all</button></div>
+        </body>`);
+        expect(await refuseCookies(page)).toBe('none');
+      } finally {
+        await page.close();
+      }
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
+    'resolves left for a cookie dialog that offers no control refusing the cookies',
+    async () => {
+      const page = await browser.newPage();
+      try {
+        await page.setContent(`<!doctype html><body>
+          <div role="dialog" aria-label="Cookies" style="position: fixed; bottom: 16px; left: 16px; background: #fff;">
+            <p>We use cookies to measure the visits.</p>
+            <button type="button">More information</button>
+          </div>
+        </body>`);
+        expect(await refuseCookies(page)).toBe('left');
       } finally {
         await page.close();
       }
@@ -315,7 +436,7 @@ describe('refuseCookies', () => {
       const page = await browser.newPage();
       try {
         await page.goto(site.origin + '/', { waitUntil: 'load' });
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.locator('#banner').count()).toBe(0);
       } finally {
         await page.close();
@@ -355,7 +476,7 @@ describe('refuseCookies', () => {
               },
             });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(true);
+        expect(await refuseCookies(page)).toBe('refused');
         expect(await page.title()).toBe('reject');
       } finally {
         await page.close();
@@ -379,7 +500,7 @@ describe('refuseCookies', () => {
               document.title = 'submitted';
             });
           </script></body>`);
-        expect(await refuseCookies(page)).toBe(false);
+        expect(await refuseCookies(page)).toBe('left');
         expect(await page.title()).toBe('');
       } finally {
         await page.close();
