@@ -1,4 +1,7 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+} from '@angular/core';
 import { defineMotion } from '@udixio/motion';
 import { Motion } from '@udixio/ui-angular';
 
@@ -13,7 +16,11 @@ const beats = [
 // from its first keyframe: the last returns to it.
 for (const { name, duration } of beats) {
   defineMotion(name, {
-    keyframes: [{ scaleY: 0.3 }, { scaleY: 1 }, { scaleY: 0.3 }],
+    keyframes: [
+      { scaleY: 0.3 },
+      { scaleY: 1 },
+      { scaleY: 0.3 },
+    ],
     timing: { duration, easing: 'easing.standard' },
   });
 }

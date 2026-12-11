@@ -20,6 +20,7 @@ import {
   hydrated,
   readComponent,
   runningIn,
+  runningMotionsIn,
   watchAnimations,
 } from './components-readings.mjs';
 
@@ -54,11 +55,12 @@ const SHOWN = {
       .locator('[role="status"]')
       .evaluate((element) => element.getAttribute('aria-hidden') !== 'true'),
   badge: (figure) =>
-    figure
-      .getByText('3', { exact: true })
-      .evaluate((element) =>
-        element.checkVisibility({ visibilityProperty: true }),
-      ),
+    figure.getByText('3', { exact: true }).evaluate((element) =>
+      element.checkVisibility({
+        visibilityProperty: true,
+        opacityProperty: true,
+      }),
+    ),
   menu: (figure) =>
     figure
       .locator('[role="menu"]')
@@ -173,6 +175,16 @@ for (const name of browsers) {
               await settles(() => runningIn(figure, surface), 0),
               component + ' in ' + reading + ' ends its open',
             );
+            // Once the open has ended the badge must still read as shown: an inline opacity left from first paint would be the rest
+            // state the fade returns to, and the badge would vanish here while the visibility check still passed.
+            if (component === 'badge')
+              assert.ok(
+                await SHOWN.badge(figure),
+                component +
+                  ' in ' +
+                  reading +
+                  ' stays shown after its open ends',
+              );
             if (component === 'menu')
               assert.ok(
                 await SHOWN.menu(figure),
@@ -289,14 +301,38 @@ for (const name of browsers) {
               );
             }
             await page.waitForTimeout(QUIET_MS);
-            assert.equal(
-              await runningIn(figure, surface),
-              0,
-              component +
-                ' in ' +
-                reading +
-                ' runs no animation under reduced motion',
-            );
+            if (PROGRESS.includes(component)) {
+              // Under reduced motion an indicator stays in place and pulses in opacity: it runs at least one animation, and every
+              // animation it runs is an infinite pulse of opacity, with no other property written.
+              const motions = await runningMotionsIn(figure, surface);
+              assert.ok(
+                motions.length > 0,
+                component + ' in ' + reading + ' pulses under reduced motion',
+              );
+              assert.deepEqual(
+                motions.map(({ properties, infinite }) => ({
+                  properties,
+                  infinite,
+                })),
+                motions.map(() => ({
+                  properties: ['opacity'],
+                  infinite: true,
+                })),
+                component +
+                  ' in ' +
+                  reading +
+                  ' moves nothing under reduced motion, and only pulses in opacity',
+              );
+            } else {
+              assert.equal(
+                await runningIn(figure, surface),
+                0,
+                component +
+                  ' in ' +
+                  reading +
+                  ' runs no animation under reduced motion',
+              );
+            }
           } finally {
             await context.close();
           }

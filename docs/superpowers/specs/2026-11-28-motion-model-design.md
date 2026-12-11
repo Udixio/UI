@@ -332,6 +332,8 @@ disagree.
 
 Amended 2026-12-09 (step 5c, Task 26, ruling R1): under the policy a reduced `fade` is not scaled and has no delay: it lasts what `spring.default.effects` gives, whatever `--udx-motion-scale` is, the 0 that `motion.css` sets under the policy included. `--udx-motion: none` is read before the policy. A scale of 0 with the policy off makes `fade` `end`, as the row says; §3.1.2's "at 0 there is no motion" is that case.
 
+Amended 2026-12-11 (the repeating reduced `fade`, decided for the progress indicators of `@udixio/core`): a reduced `fade` of a play that repeats (more than one iteration, or `Infinity`) keeps the repetition. Its opacity keyframes repeat on the motion's own timing, as written (its duration and easing, not scaled by `--udx-motion-scale`, with no delay), with the same iterations and alternation. The other properties are set at once to the frame the play ends on, as `end` sets them: the first keyframe when the motion alternates over an even number of iterations, the last one otherwise. On an exit they are kept as they are. A motion that names no opacity keeps its one fade. Under `--udx-motion: none` or a scale of 0 the form is `end`, so nothing repeats there. The rows above describe the one-shot fade, which is unchanged except where its keyframes fall: each opacity keyframe keeps the offset it has among all the motion's keyframes, as the play would place it.
+
 The default of each trigger is in §3.3. Every form can be asked under every trigger, and `fade` is defined for each
 contract: under an event or a presence, as above; under a state, the opacity of the frame animates and every other
 property of the frame is set at once, in both directions; under a driver there is nothing to fade, and `fade` is `none`.
@@ -1541,8 +1543,8 @@ ruling 25 changes no rule: it confirms that a kept frame survives a `release` (�
 
 Recorded on 2026-12-05, for sub-step 5a (gate 1/3), then for sub-step 5b (gate 2/3). The reasons are in the step 5/8
 spec, at the section named; "the plan" is the 5b plan's table of what the spec left open
-(`docs/superpowers/plans/2026-12-05-motion-step5b.md`). The deviations that sub-step 5c makes are recorded here when
-it is accepted.
+(`docs/superpowers/plans/2026-12-05-motion-step5b.md`). The deviations that sub-step 5c makes are in the second table, recorded on
+2026-12-10 (gate 3/3).
 
 | Decision                                     | Change                                                                                                                                        | Here        | The step 5/8 spec                   |
 | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ----------------------------------- |
@@ -1562,11 +1564,32 @@ it is accepted.
 
 Dated 2026-12-07 (the pause ruling): this case no longer exists. A loop with no `paused` attaches and plays, and nothing is reported or ignored for it.
 
+Recorded on 2026-12-10, for sub-step 5c (gate 3/3). The rulings named are in the gate log of the sub-step
+(`.superpowers/sdd/2026-12-07-motion-step5c/gate3-log.md`); the pause ruling of 2026-12-07 is the dated line above.
+
+| Decision                                  | Change                                                                                                                                     | Here       | The step 5/8 spec                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ----------------------------------- |
+| A reservation names the layout            | `reserveMotion(element, { channels, presence, layout }, owner)`: the layout claims no channel, so it is reserved by its own word.          | §4         | §1.3, deviation 3; §5.3             |
+| What `reserveMotion` returns              | A reservation (`owner`, `release()`), not a function; an attachment made with it is the component's own, and is not refused.               | §4         | §1.3, deviation 4; §5.3             |
+| The "two sources" report                  | Removed, with no new meaning: two claims of one level on one channel are the written order.                                                | §3.5       | §1.3, deviation 5; §5.3             |
+| An author's trigger on a reserved channel | Refused whole, not ignored claim by claim; development names the motion and the owner, once. A manual play is never refused.               | §3.5, §4   | §1.3, deviation 6; §5.3; question 2 |
+| `state`, `bindingOf`                      | The old sense of `state` and Angular's `bindingOf` are gone with the old model: the rows above that say "until 5c" have ended.             | §5.3, §7.7 | §1.3, deviation 7; §5.2             |
+| The Badge                                 | A caller of the old model that §7.1 did not list: it is an attachment with a presence, and declares its reduced form (at once).            | §7.1       | §1.3, deviation 8; §5.4             |
+| The inside of a sequence                  | Plays its steps through the registry, one step early; its surface and its writing are unchanged until step 6/8.                            | §3.6, §3.9 | §1.3, deviation 9; §5.2             |
+| A reduced `fade` under the policy         | Not scaled, no delay: it lasts what `spring.default.effects` gives. `--udx-motion: none` is read before the policy (ruling R1).            | §3.1.4     | §5.2                                |
+| A removed field, an unread presence       | A field of the old model is refused as `unknown_field`; an unread presence binds with no handle and reports once: nothing plays.           | §3.10, §4  | §5.2                                |
+| `isMotionSource`                          | Exported by the package; the three adapters use it and keep no copy.                                                                       | §4         | §5.2                                |
+| The Snackbar                              | Holds the presence, the opacity and the scale of its panel. Open, it is at rest and holds nothing: an author's inline opacity is the rest. | §7.1       | §5.3; §5.4                          |
+| A scroll driver over a range              | Aligned by the engine, attached late or in view: the package does not set its start time.                                                  | §3.3       | §3.7                                |
+| A scroll container that cannot scroll     | Reported once per element in development, the nearest one or the one given; read again at the first scroll. Nothing is measured instead.   | §3.3       | §3.7                                |
+
 The rows "Weight" and "An attach before the engine" of §9.1 said "until the end of step 5/8": the first row above
-replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c, and are not
-recorded yet. Point N10 of the plan changes nothing: an Angular element brought back during its exit leaves one
+replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c: the second table
+records them. Point N10 of the plan changes nothing: an Angular element brought back during its exit leaves one
 element, at rest, so row A3 of the parity table ("coming back cancels it") is kept as written. "The first spec" is
 `2026-11-03-udixio-motion-design.md`, which holds the rules of the shared element.
+
+Recorded on 2026-12-11, for the progress indicators of `@udixio/core` (not part of sub-step 5c): a reduced `fade` of a play that repeats (more than one iteration, or `Infinity`) repeats its opacity on the motion's own timing, as written, with the same iterations; an enter sets its other properties at once to the frame the play ends on, and an exit keeps them (§3.1.4).
 
 ## 10. What revision 2 changed (review 10), then review 11
 

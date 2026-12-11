@@ -53,7 +53,7 @@ const triggers: { trigger: string; plays: string; ends: string }[] = [
     ends: 'At rest, until the next change.',
   },
   {
-    trigger: 'in-view',
+    trigger: 'inView',
     plays: 'The element enters the view. Out of view, it waits on the first keyframe.',
     ends: 'At rest. Once, unless `once: false`, which plays it on each entry.',
   },
@@ -154,7 +154,7 @@ const families: { family: string; purpose: string; importPath: string; pages: { 
   },
   {
     family: 'Values',
-    purpose: 'A number that follows the pointer, the scroll, a state or time, written as a CSS variable that your styles use. A value is not a motion: it has no trigger and no keyframes.',
+    purpose: 'A number that follows the pointer, the scroll or a state, written as a CSS variable that your styles use. A value is not a motion: it has no trigger and no keyframes.',
     importPath: '`@udixio/motion/value`',
     pages: [
       { label: 'Values', href: '/motion/values' },
@@ -175,7 +175,7 @@ const families: { family: string; purpose: string; importPath: string; pages: { 
   },
   {
     family: 'Functions',
-    purpose: 'Calls that play at once, with no definition and no binding: `animateStyle` for any CSS property beyond the keyframe fields, `createSpring` for a number on a spring, `morph` for an SVG path.',
+    purpose: 'Calls that play at once, with no definition and no binding: `animateStyle` for any CSS property, when your code decides the moment, `createSpring` for a number on a spring, `morph` for an SVG path.',
     importPath: '`@udixio/motion/animate`, `/svg`',
     pages: [
       { label: 'Animate now', href: '/motion/animate' },
@@ -290,7 +290,9 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
           <p class={labelClass}>You get back</p>
           <p class={bodyClass}>
             A <DocLink class="text-primary underline underline-offset-4" href={glossaryHref('binding')}>binding</DocLink> per trigger of the element:
-            it replays, shows or hides the element, and holds the handle of its last play.
+            it says whether the trigger is active, holds the handle of its last play, and detaches the trigger. The attachment
+            itself replays a trigger with <code class={inlineCodeClass}>play(&#123; trigger &#125;)</code>, and shows or hides the element with
+            <code class={inlineCodeClass}>setPresent()</code>.
           </p>
           <ForFramework>
             <p slot="html" class={bodyClass}>Read it with <code class={inlineCodeClass}>getBinding(element, 'presence')</code>, from <code class={inlineCodeClass}>@udixio/motion</code>.</p>
@@ -446,7 +448,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   <p>
     A trigger that takes options says so on its page: <DocLink href="/motion/presence">Presence</DocLink>,
     <DocLink href="/motion/emphasis">On change</DocLink>, <DocLink href="/motion/reveal">In view</DocLink>,
-    <DocLink href="/motion/loop">Loop</DocLink>, <DocLink href="/motion/scrub">Scroll</DocLink> and <DocLink href="/motion/layout">Layout</DocLink>.
+    <DocLink href="/motion/loop">Loop</DocLink>, <DocLink href="/motion/scrub">Scroll and pointer</DocLink> and <DocLink href="/motion/layout">Layout</DocLink>.
     The app states, and the replay from a control, are on <DocLink href="/motion/choosing-an-api#replay">Choosing an API</DocLink>.
   </p>
 
@@ -501,7 +503,7 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   </div>
   <p>
     The validator refuses a form that a part does not accept, in every build, as it refuses any invalid option. The tokens and their
-    values are on <DocLink href="/motion/tokens">Timing and tokens</DocLink>.
+    values are on <DocLink href="/motion/tokens">Tokens</DocLink>.
   </p>
 
   <h2 id="a-motion-complete">A motion, complete</h2>

@@ -1685,3 +1685,20 @@ it('gives a drag nudged from the keyboard no layout flight, and its neighbours s
   expect(movingOnTranslate(nudged)).toBe(false);
   expect(nudged.getAnimations()).toHaveLength(0);
 });
+
+it('a reorder bound on an element with no parent is reported only in a build that keeps the checks, whatever development says', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.stubGlobal('__MOTION_CHECKS__', false);
+  try {
+    bindings.push(
+      gesture(document.createElement('div'), 'gb-row', { development: true }),
+    );
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  bindings.push(
+    gesture(document.createElement('div'), 'gb-row', { development: true }),
+  );
+  expect(error).toHaveBeenCalledTimes(1);
+});

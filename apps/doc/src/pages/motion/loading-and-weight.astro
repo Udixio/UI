@@ -39,7 +39,7 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
       The exception is esbuild with code splitting (its <code class={CODE}>splitting</code> option): a page that imports anything from the main
       entry loads at once the modules that the lazy entries share with it, engine modules among them, whatever it uses.
       Rollup, rolldown and webpack load that floor and what the page uses.
-      The new model adds three entries that load on first use:
+      Three entries load on first use:
       <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, <code class={CODE}>drivers</code>
       holds <code class={CODE}>scroll</code>, and <code class={CODE}>attributes</code> reads the trigger attributes of the markup, which the scanner
       loads the first time it meets one. Every row is a bundle of its entry. <code class={CODE}>states</code>, <code class={CODE}>drivers</code>, <code class={CODE}>axis-split</code>, and
@@ -52,7 +52,7 @@ const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.ver
     </p>
     <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
       <code class={CODE}>@udixio/motion/inserted</code>, which tells an element that a script inserted from the page's own content, is a
-      helper of the Svelte adapter. No page of the new model loads it, and it is not counted in the sum of the new model's chunks.
+      helper of the Svelte adapter. A page without Svelte does not load it, and it is not counted in the sum of the chunks.
     </p>
   </div>
   <h2 id="browsers">Browsers and fallbacks</h2>

@@ -17,6 +17,7 @@ import { layoutDisabledIn } from '../motion-style.js';
 import { getMotionRuntime, retainMotionRuntime } from '../runtime.js';
 import type { Timing } from '../tokens.js';
 import { reportOnce } from './shared.js';
+import { reportsIn } from '../development.js';
 
 /** The box each element was measured at by the layout binding that released it: the binding that attaches the trigger again starts from it. */
 const measuredBy = new WeakMap<HTMLElement, LayoutMeasure>();
@@ -111,7 +112,8 @@ export function bindLayout(first: TriggerRuntime): TriggerBinding {
           if (!released && tracking === undefined) follow();
         },
         (error: unknown) => {
-          if (current.development) reportLoadFailure('layout', error);
+          if (reportsIn(current.development))
+            reportLoadFailure('layout', error);
         },
       );
       return;

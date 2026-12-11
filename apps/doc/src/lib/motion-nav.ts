@@ -156,7 +156,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     tabs: ['guide'],
     hints: ['defineMotion'],
     summary:
-      'Sixteen motions come ready-made: name one on an element and it plays, by the same name in every framework.',
+      'Ten motions come ready-made: name one on an element and it plays, by the same name in every framework.',
     related: ['presence', 'emphasis', 'tokens'],
   },
   {
@@ -363,7 +363,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     tabs: ['guide'],
     hints: ['defineValue'],
     summary:
-      'A continuous value, from the pointer, the scroll, a state or the time, is written to a CSS variable.',
+      'A continuous value, from the pointer, the scroll or a state, is written to a CSS variable.',
     related: ['gestures', 'scrub', 'sequences'],
     scene: 'pointer',
   },

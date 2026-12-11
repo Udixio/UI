@@ -140,6 +140,7 @@ export const MOTION_ENTRIES: MotionEntry[] = [
     'lists',
     'loop',
   ]),
+  entry('preset-specs', '@udixio/motion/preset-specs', 'import'),
   entry('motion-css', '@udixio/motion/motion.css', 'import', [
     'tokens',
     'per-breakpoint',

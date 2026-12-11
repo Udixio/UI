@@ -15,7 +15,7 @@
     "src/**/*.test.ts",
     "jest.config.cts"
   ],
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "../motion/src/build-flags.d.ts"],
   "references": [
     {
       "path": "../theme/tsconfig.lib.json"

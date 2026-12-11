@@ -12,7 +12,7 @@ import type { MotionReading, MotionSource } from './define-motion.js';
 import { onMotionDefined } from './definition-store.js';
 import { reducedCauseOf } from './manual-play.js';
 import { playManualOnTarget, releaseCut } from './target.js';
-import { isMotionDevelopment } from './development.js';
+import { isMotionDevelopment, reportsIn } from './development.js';
 import { boxFor, elementLabel, hasNoBox } from './box.js';
 import { cancelledHandle, deferredHandle } from './compose.js';
 import { holdAbsent, type InertHold } from './presence-state.js';
@@ -116,7 +116,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   let box = boxFor(element, record.options.boxless, development);
   // A box marked none has no box to give (its surface is elsewhere): nothing attaches to it, and development says so once.
   if (box.getAttribute('data-motion-box') === 'none') {
-    if (development)
+    if (reportsIn(development))
       reportNoBox(box, motionLabelOf(record.description), elementLabel(box));
     return inertAttachment();
   }
@@ -263,7 +263,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       record.options.reservation,
     );
     if (refusal !== undefined) {
-      if (development) reportReserved(box, slot.name, labelOf(slot), refusal);
+      if (reportsIn(development))
+        reportReserved(box, slot.name, labelOf(slot), refusal);
       return;
     }
     const holder = holders.get(element)?.get(slot.name);
@@ -382,7 +383,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     );
     if (refusal !== undefined) {
       detachSlot(slot);
-      if (development) reportReserved(box, slot.name, labelOf(slot), refusal);
+      if (reportsIn(development))
+        reportReserved(box, slot.name, labelOf(slot), refusal);
       return;
     }
     slot.reading = read.reading;
@@ -862,7 +864,8 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       );
       if (refusal === undefined) continue;
       detachSlot(slot);
-      if (development) reportReserved(box, slot.name, labelOf(slot), refusal);
+      if (reportsIn(development))
+        reportReserved(box, slot.name, labelOf(slot), refusal);
     }
   }
   const view: AttachedView = {

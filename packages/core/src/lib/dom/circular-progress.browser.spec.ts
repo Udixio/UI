@@ -4,8 +4,10 @@ import {
   composedMatrixOf,
   keptFramesOf,
   motionsOf,
+  opacitiesOf,
   propertiesWritten,
   sharedTiming,
+  writersOf,
 } from './testing/animated-style.js';
 
 /**
@@ -69,6 +71,22 @@ const dashOf = (element: SVGElement) =>
     .strokeDasharray.replaceAll('px', '')
     .split(/[\s,]+/)
     .map(Number);
+
+/**
+ * The pulse under the reduced policy: one motion that writes only the opacity, the blink preset's flash (1, 0.4, 1) once per
+ * cycle, forever.
+ */
+function expectPulse(element: Element, cycle = 1500) {
+  const pulses = motionsOf(element);
+  expect(pulses).toHaveLength(1);
+  expect(propertiesWritten(pulses)).toEqual(['opacity']);
+  expect(pulses[0].playState).toBe('running');
+  expect(pulses[0].effect!.getComputedTiming()).toMatchObject({
+    duration: cycle,
+    iterations: Infinity,
+  });
+  expect(opacitiesOf(pulses[0])).toEqual([1, 0.4, 1]);
+}
 
 /** Lets the policy observer run after a change of the document attribute. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -146,13 +164,14 @@ describe('createCircularProgressController in the browser', () => {
     expect(getComputedStyle(circle).strokeDashoffset).toBe('0px');
   });
 
-  it('shows the static frame under the reduced policy, and restarts when the policy lifts', async () => {
+  it('under the reduced policy keeps the static arc and pulses in opacity, and restarts when the policy lifts', async () => {
     const { svg, circle } = mount({ rendered: true });
     cleanups.push(createCircularProgressController({ svg, circle }));
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
+    // The svg does not turn, and the circle keeps its arc: only its opacity pulses, once per cycle.
     expect(svg.getAnimations()).toHaveLength(0);
-    expect(circle.getAnimations()).toHaveLength(0);
+    expectPulse(circle);
     expect(svg.style.transform).toBe('rotate(-90deg)');
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(circle.getAttribute('pathLength')).toBe('1');
@@ -162,9 +181,11 @@ describe('createCircularProgressController in the browser', () => {
     await settle();
     expectPlay(svg, ['rotate']);
     expectPlay(circle, ['rotate', 'strokeDasharray']);
+    expect(writersOf(circle, 'opacity')).toEqual([]);
+    expect(getComputedStyle(circle).opacity).toBe('1');
   });
 
-  it('shows the static frame at once when the reduced-motion option is set', () => {
+  it('keeps the static arc and pulses when the reduced-motion option is set', () => {
     const { svg, circle } = mount();
     cleanups.push(
       createCircularProgressController({
@@ -174,10 +195,27 @@ describe('createCircularProgressController in the browser', () => {
       }),
     );
     expect(svg.getAnimations()).toHaveLength(0);
-    expect(circle.getAnimations()).toHaveLength(0);
+    expectPulse(circle);
     expect(svg.style.transform).toBe('rotate(-90deg)');
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(dashOf(circle)).toEqual([0.25, 1]);
+  });
+
+  it('under the reduced policy the cleanup ends the pulse and restores the styles it wrote', () => {
+    const { svg, circle } = mount();
+    const svgStyle = svg.getAttribute('style');
+    const circleStyle = circle.getAttribute('style');
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const cleanup = createCircularProgressController({ svg, circle });
+    expectPulse(circle);
+    cleanup();
+    expect(svg.getAnimations()).toHaveLength(0);
+    expect(circle.getAnimations()).toHaveLength(0);
+    expect(svg.getAttribute('style') ?? '').toBe(svgStyle ?? '');
+    expect(circle.getAttribute('style') ?? '').toBe(circleStyle ?? '');
+    expect(circle.hasAttribute('pathLength')).toBe(false);
+    expect(getComputedStyle(circle).opacity).toBe('1');
+    expect(() => cleanup()).not.toThrow();
   });
 
   it('ends both motions and restores the styles it wrote when cleaned up', () => {
@@ -232,7 +270,7 @@ describe('createCircularProgressController in the browser', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
     expect(motionsOf(svg)).toEqual([]);
-    expect(motionsOf(circle)).toEqual([]);
+    expectPulse(circle);
     expect(keptFramesOf(svg)).toEqual([]);
     expect(keptFramesOf(circle)).toEqual([]);
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
@@ -251,7 +289,8 @@ describe('createCircularProgressController in the browser', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
     expect(keptFramesOf(svg)).toEqual([]);
-    expect(keptFramesOf(circle)).toEqual([]);
+    // Under `--udx-motion: none` the pulse holds its end frame, its opacity (no change); the arc is the static frame.
+    expect(propertiesWritten(keptFramesOf(circle))).toEqual(['opacity']);
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(dashOf(circle)).toEqual([0.25, 1]);
   });
@@ -265,7 +304,8 @@ describe('createCircularProgressController in the browser', () => {
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
     expect(keptFramesOf(svg)).toEqual([]);
-    expect(keptFramesOf(circle)).toEqual([]);
+    // Under `--udx-motion: none` the pulse holds its end frame, its opacity (no change): only the loops' frames are given back.
+    expect(propertiesWritten(keptFramesOf(circle))).toEqual(['opacity']);
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
     // The loops play their reduced form again: a new kept frame on each property, and none of the earlier ones.
@@ -279,6 +319,7 @@ describe('createCircularProgressController in the browser', () => {
     ]);
     expect(motionsOf(svg)).toEqual([]);
     expect(motionsOf(circle)).toEqual([]);
+    expect(writersOf(circle, 'opacity')).toEqual([]);
     expect(angleOf(getComputedStyle(svg).transform)).toBeCloseTo(-90);
     expect(dashOf(circle)).toEqual([0.25, 1]);
   });

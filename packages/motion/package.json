@@ -96,6 +96,17 @@
         "require": "./dist/presets.cjs",
         "default": "./dist/presets.js"
       },
+      "./preset-specs": {
+        "types": "./dist/preset-specs.d.ts",
+        "development": {
+          "import": "./dist/development/preset-specs.js",
+          "require": "./dist/development/preset-specs.cjs",
+          "default": "./dist/development/preset-specs.js"
+        },
+        "import": "./dist/preset-specs.js",
+        "require": "./dist/preset-specs.cjs",
+        "default": "./dist/preset-specs.js"
+      },
       "./layout": {
         "types": "./dist/layout.d.ts",
         "development": {
@@ -373,6 +384,13 @@
       "import": "./dist/presets.js",
       "require": "./dist/presets.cjs",
       "default": "./dist/presets.js"
+    },
+    "./preset-specs": {
+      "development": "./src/preset-specs.ts",
+      "types": "./dist/preset-specs.d.ts",
+      "import": "./dist/preset-specs.js",
+      "require": "./dist/preset-specs.cjs",
+      "default": "./dist/preset-specs.js"
     },
     "./layout": {
       "development": "./src/layout.ts",

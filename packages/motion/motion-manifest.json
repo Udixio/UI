@@ -1230,6 +1230,22 @@
       ]
     },
     {
+      "name": "@udixio/motion/preset-specs",
+      "source": "src/preset-specs.ts",
+      "exports": [
+        "blinkSpec",
+        "breatheSpec",
+        "dipSpec",
+        "fadeSpec",
+        "growSpec",
+        "parallaxSpec",
+        "riseSpec",
+        "shakeSpec",
+        "spinSpec",
+        "traceSpec"
+      ]
+    },
+    {
       "name": "@udixio/motion/presets",
       "source": "src/presets.ts",
       "exports": [

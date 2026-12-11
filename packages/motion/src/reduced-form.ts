@@ -1,9 +1,11 @@
-import { endFrameOf, type StyleKeyframe } from './keyframes.js';
+import { endFrameOf, offsetsOf, type StyleKeyframe } from './keyframes.js';
 import type { Contract } from './timing-plan.js';
 
 /**
  * A reduced form (the model, §3.1.4): `fade` animates the opacity and sets the rest, `end` and `start` show the last or
- * the first keyframe at once, `none` writes nothing, and a keyframe is shown at once.
+ * the first keyframe at once, `none` writes nothing, and a keyframe is shown at once. A `fade` of a play that repeats (more
+ * than one iteration, or `Infinity`) repeats the opacity keyframes on the motion's own timing, and sets the rest to the frame
+ * the play ends on (amended 2026-12-11); a motion that names no opacity keeps the one fade it has.
  */
 export type ReducedForm = 'fade' | 'end' | 'start' | 'none' | StyleKeyframe;
 
@@ -11,8 +13,11 @@ export type ReducedForm = 'fade' | 'end' | 'start' | 'none' | StyleKeyframe;
 export type ReducedCause = 'policy' | 'disabled' | 'zero-scale';
 
 /**
- * What a reduced play writes: the opacity frames to animate on the effects spring (`null`: none), and the frame written at
- * once (`null`: none).
+ * What a reduced play writes, as `reducedPlan` plans it. `fade` holds the opacity frames of a one-shot fade, which play on the effects
+ * spring (`null`: none); an event's frames take their offsets among all the keyframes of the motion. A fade that repeats (`fadeRepeats`)
+ * plays none of them: its caller plays the motion's opacity keyframes on the motion's own timing (`opacityKeysOf`, which keeps their
+ * easing), and `fade` holds the same frames without it. `set` is the frame written at once (`null`: none); on an enter, a repeating
+ * fade sets the frame its play ends on.
  */
 export interface ReducedPlan {
   readonly fade: readonly StyleKeyframe[] | null;
@@ -52,6 +57,70 @@ export function namesOpacity(frames: readonly StyleKeyframe[]): boolean {
   return frames.some(hasOpacity);
 }
 
+/**
+ * Whether a play repeats: more than one iteration, `Infinity` included, forward or back and forth. A play that runs once does not.
+ * @param repeat - The repeat of the play. Only its iterations count: an alternation alone does not make a play repeat.
+ * @returns Whether the play repeats.
+ */
+export function repeatsOf(
+  repeat: { iterations?: number; alternate?: boolean } | undefined,
+): boolean {
+  return (repeat?.iterations ?? 1) > 1;
+}
+
+/**
+ * Whether the fade of a motion repeats (amended 2026-12-11, §3.1.4): the play repeats, and its frames name an opacity. Only such a
+ * fade repeats its opacity on the motion's timing; the fade of a motion that names none is the one fade it had.
+ * @param frames - The keyframes of the motion.
+ * @param repeat - The repeat of the play.
+ * @returns Whether the fade repeats.
+ */
+export function fadeRepeats(
+  frames: readonly StyleKeyframe[],
+  repeat: { iterations?: number; alternate?: boolean } | undefined,
+): boolean {
+  return repeatsOf(repeat) && namesOpacity(frames);
+}
+
+/**
+ * The opacity keyframes of a motion, as written: each keyframe that names an opacity, with its offset and its easing, which a
+ * curve timing reads. A repeating fade plays them, on the motion's own timing; a one-shot fade keeps the opacity alone (`opacityOf`).
+ * Their offsets are the ones the Web Animations API gives them among all the keyframes of the motion, so a keyframe that names no
+ * opacity still spaces the ones that do.
+ * @param frames - The keyframes of the motion.
+ * @returns The opacity keyframes, in order.
+ */
+export function opacityKeysOf(
+  frames: readonly StyleKeyframe[],
+): StyleKeyframe[] {
+  return placedOpacityOf(frames).map(({ frame, offset }) => {
+    const keys: StyleKeyframe = { opacity: frame.opacity };
+    if (offset !== undefined) keys.offset = offset;
+    if (frame.easing !== undefined) keys.easing = frame.easing;
+    return keys;
+  });
+}
+
+/**
+ * The keyframes that name an opacity, each with the offset the Web Animations API gives it among all the keyframes of the motion.
+ * A keyframe that names no opacity still takes its place in the spacing, so the offsets of the others do not move when it is dropped.
+ * A lone opacity keyframe has no spacing to keep: it keeps the offset it wrote (none, usually), and the fade places it at its end,
+ * or at its start when the fade is carried from the value shown.
+ * @param frames - The keyframes of the motion.
+ * @returns Each keyframe that names an opacity, with its offset (undefined when it keeps none), in order.
+ */
+function placedOpacityOf(
+  frames: readonly StyleKeyframe[],
+): { frame: StyleKeyframe; offset: number | undefined }[] {
+  const offsets = offsetsOf(frames);
+  const kept = frames.flatMap((frame, index) =>
+    hasOpacity(frame) ? [{ frame, offset: offsets[index] }] : [],
+  );
+  return kept.length > 1
+    ? kept
+    : kept.map(({ frame }) => ({ frame, offset: frame.offset }));
+}
+
 /** The frame without its opacity and its offset, or null when nothing else is left. */
 function restOf(frame: StyleKeyframe): StyleKeyframe | null {
   const entries = Object.entries(frame).filter(
@@ -69,9 +138,13 @@ function opacityFrame(frame: StyleKeyframe): StyleKeyframe {
     : { opacity: frame.opacity, offset: frame.offset };
 }
 
-/** The opacity frames of a motion, offsets kept, or null when it has none. */
+/** The opacity frames of a motion, at the offsets the Web Animations API gives them, or null when it has none. */
 function opacityOf(frames: readonly StyleKeyframe[]): StyleKeyframe[] | null {
-  const opacity = frames.filter(hasOpacity).map(opacityFrame);
+  const opacity = placedOpacityOf(frames).map(({ frame, offset }) => {
+    const kept: StyleKeyframe = { opacity: frame.opacity };
+    if (offset !== undefined) kept.offset = offset;
+    return kept;
+  });
   return opacity.length > 0 ? opacity : null;
 }
 
@@ -91,6 +164,8 @@ function endSetOf(
  * An event's fade is the opacity the motion names, or, when it names none, the fade the form adds: on an enter, one keyframe at
  * `offset: 0` (from 0 to the element's own opacity, its end left out); on an exit, one keyframe at `offset: 1` (from the element's
  * opacity to 0). On a state's exit the frames returned are read for their keys only, not their values: the registry hands back what it holds.
+ * On an enter, a fade whose play repeats (`fadeRepeats`) sets the rest to the frame the play ends on, as `end` does; the others set the
+ * last keyframe's rest. The fade of a repeating play is planned by its caller, on the motion's own timing (amended 2026-12-11).
  */
 export function reducedPlan(
   frames: readonly StyleKeyframe[],
@@ -123,8 +198,13 @@ export function reducedPlan(
       fade: opacityOf(frames) ?? [{ opacity: 0, offset: 1 }],
       set: null,
     };
+  // A fade that repeats sets the rest to the frame its play ends on, as `end` does; a one-shot fade sets the last keyframe's.
   return {
     fade: opacityOf(frames) ?? [{ opacity: 0, offset: 0 }],
-    set: restOf(last),
+    set: restOf(
+      fadeRepeats(frames, request.repeat)
+        ? endFrameOf(frames, request.repeat ?? {})
+        : last,
+    ),
   };
 }

@@ -32,6 +32,9 @@ type ForwardedAttributes = Pick<
  *   accessible name.
  * @limitations
  * - Visibility auto-hides at 100% (no controlled open prop).
+ * - Indeterminate indicators render a static frame before hydration. Under reduced
+ *   motion they stay in place and pulse gently in opacity; animation resumes when
+ *   the shared policy permits it.
  */
 export interface SvelteProgressIndicatorProps extends ProgressIndicatorProps, ForwardedAttributes {
   /** Classes applied to the root element, merged with the component's own classes. */

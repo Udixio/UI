@@ -1,5 +1,6 @@
 import type { MotionRuntime } from './runtime.js';
 import { presencePhaseOf } from './presence-state.js';
+import { reportsIn } from './development.js';
 
 /**
  * How long, in ms, the box of a holder serves as the place a shared identity arrives from, counted from the moment the
@@ -76,7 +77,7 @@ export function createSharedRegistry(document: Document, development: boolean) {
       }
       const current = entries.get(key);
       if (
-        development &&
+        reportsIn(development) &&
         isLive(element) &&
         current?.some(
           (entry) =>
@@ -105,8 +106,8 @@ export function createSharedRegistry(document: Document, development: boolean) {
       for (const { element } of entries.get(key) ?? []) {
         if (!element || !isLive(element)) continue;
         if (!first) first = element;
-        else if (development && first !== element) duplicate(key);
-        if (!development) break;
+        else if (reportsIn(development) && first !== element) duplicate(key);
+        if (!reportsIn(development)) break;
       }
       return first;
     },
@@ -163,7 +164,7 @@ export function createSharedRegistry(document: Document, development: boolean) {
       const memory = memories.get(key);
       if (!memory || memory.element === element) return undefined;
       if (memory.goneAt === undefined && isHolder(memory.element)) {
-        if (development && !announced.has(key)) {
+        if (reportsIn(development) && !announced.has(key)) {
           announced.add(key);
           console.error(
             `[@udixio/motion] Two live elements share "${key}": the second one does not morph.`,

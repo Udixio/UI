@@ -1,7 +1,7 @@
 import { animateStyle } from '@udixio/motion/animate';
 import { createProgressOwnedStyles } from './progress-owned-styles.js';
 import { createIndeterminatePolicyController } from './progress-policy.js';
-import { easedLoopKeyframes } from './progress-loop.js';
+import { easedLoopKeyframes, playReducedPulse } from './progress-loop.js';
 
 export interface CircularProgressControllerOptions {
   svg: SVGSVGElement;
@@ -24,15 +24,15 @@ export function createCircularProgressController({
 }: CircularProgressControllerOptions): () => void {
   const owned = createProgressOwnedStyles();
   // The policy controller cancels the loops before it calls `staticFrame` and `restore`: a cancel leaves nothing of a loop, but
-  // a reduced loop (`--udx-motion: none`, a scale of 0) has ended at once and keeps its end frame. The properties the loops
-  // animate are given back to the stylesheet at once, before the static frame is written and the inline values restored.
-  // A null clears the kept frames on those properties for any owner: the elements are private to the indicator, so no other
-  // animation holds them.
+  // a reduced loop (`--udx-motion: none`, a scale of 0, or the pulse under the policy) has ended at once and keeps its end frame.
+  // The properties the loops and the pulse animate are given back to the stylesheet at once, before the static frame is written
+  // and the inline values restored. A null clears the kept frames on those properties for any owner: the elements are private
+  // to the indicator, so no other animation holds them.
   const giveBackLoops = () => {
     animateStyle(svg, { rotate: null }, { atOnce: true });
     animateStyle(
       circle,
-      { strokeDasharray: null, rotate: null },
+      { strokeDasharray: null, rotate: null, opacity: null },
       { atOnce: true },
     );
   };
@@ -85,6 +85,10 @@ export function createCircularProgressController({
           },
         ),
       );
+    },
+    reducedLoop: (animations) => {
+      // Under the policy the arc stays where the static frame draws it, and only the circle pulses in opacity.
+      animations.push(playReducedPulse(circle, cycle));
     },
   });
 }

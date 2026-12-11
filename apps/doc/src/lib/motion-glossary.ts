@@ -36,7 +36,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'at-rest',
     aliases: ['rest', 'resting'],
     definition:
-      'The state of an element once its motion has ended. Each field that ends at its neutral value (`opacity` 1, `x` and `y` 0, `scale` 1, `rotate` 0) leaves the inline style, so your stylesheet and classes such as `hover:scale-105` apply again. In the new model, the rest of a field is the value the stylesheet gives it when no claim holds it, and a kept frame takes its place while it is kept.',
+      "The state of an element once its motion has ended. A motion never writes the inline style: at rest, each property shows what your stylesheet and classes give it, unless the motion keeps its last frame (`atEnd: 'keep'`, the default of a change, a reveal and a play from script), which shows in their place while it is kept.",
   },
   {
     term: 'attach',
@@ -65,7 +65,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'binding',
     aliases: ['bindings', 'bound', 'bind'],
     definition:
-      'The link between one element and one motion, made when you attach the motion through a trigger. It knows the element, the trigger it plays on and the handle of its last play. It replays, pauses, shows or hides the element, and `destroy()` removes the motion and the inline styles it wrote. `attach()` returns the attachment, and `getBinding(element, trigger)` returns the binding of one trigger.',
+      'The link between one element and one motion, made when you attach the motion through a trigger. It knows the trigger it plays on, whether it is active and the handle of its last play, and `detach()` removes that trigger from the element. `attach()` returns the attachment, whose `play({ trigger })` replays a trigger and `setPresent()` shows or hides the element; `getBinding(element, trigger)` returns the binding of one trigger.',
     see: { label: 'API', href: '/motion/api' },
   },
   {
@@ -98,7 +98,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'channel',
     aliases: ['channels'],
     definition:
-      "One of the two numbers of a pointer value defined with `axis: 'both'`. The value writes one channel per axis, `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`, each on its own spring. In the registry, a channel is a property that a claim writes (`opacity`, `x`, `scale`): on one channel the claim of the higher level is the one shown. `translate` and `scale` have two channels each, one per axis (`x` and `y`, `scaleX` and `scaleY`), which two motions can write side by side.",
+      "A property that a motion writes on an element, such as `opacity`, `x` or a colour. When two motions write one channel, one of them shows: a presence wins over a press, a press over a hover, a hover over a kept frame. `translate` and `scale` have two channels each, one per axis (`x` and `y`, `scaleX` and `scaleY`), which two motions can write side by side. A pointer value with `axis: 'both'` has no channels but two axes, written to `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`.",
     see: { label: 'Values', href: '/motion/values' },
   },
   {
@@ -114,7 +114,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'development-checks',
     aliases: ['development', 'in development'],
     definition:
-      'The console reports that are made while you develop, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another channel; in HTML, also a second motion of a channel the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off: `connectMotion({ development: true })` turns the console reports on. They are reports only: an invalid definition throws in every build, and an invalid spec given inline plays nothing in every build.',
+      'The console reports that are made while you develop, such as an unknown name, an exit that keeps focus with nowhere to send it, and a `--udx-motion` that names a motion of another channel; in HTML, also a second motion of a channel the element already holds. They run where `process.env.NODE_ENV` is not `production`, and always in the `development` build that a bundler picks in development mode. A page without a bundler has them off, and so does a production build: `development: true` asks for them only in a build that keeps the checks, and `development: false` silences them. They are reports only: an invalid definition throws in every build, and an invalid spec given inline plays nothing in every build.',
     see: {
       label: 'Troubleshooting',
       href: '/motion/troubleshooting#development-checks',
@@ -125,7 +125,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'driver-contract',
     aliases: ['driver contracts', 'driver trigger', 'driver triggers'],
     definition:
-      'The contract of a trigger that drives a motion with a progress from 0 to 1: its watcher calls `set(progress)` as its source moves, and the motion follows it. A driver may give a native timeline, which the browser runs where it has one: `scroll`, the built-in driver, level 3, uses it there and measures the scroll in JavaScript elsewhere.',
+      'The contract of a trigger that drives a motion with a progress from 0 to 1: its watcher calls `set(progress)` as its source moves, and the motion follows it. A driver may give a native timeline, which the browser runs where it has one: `scroll`, the built-in driver, uses it there and measures the scroll in JavaScript elsewhere.',
   },
   {
     term: 'emphasis',
@@ -155,7 +155,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'event-contract',
     aliases: ['event contracts', 'event trigger', 'event triggers'],
     definition:
-      'The contract of a trigger that plays a motion once per occurrence: its watcher calls `fire()`, and the motion plays from its first keyframe. The presence is one, with two slots, `enter` and `exit`, and so is a play that you start with `Attachment.play()`. A defined event is at level 8 of the claims, the presence at level 9.',
+      'The contract of a trigger that plays a motion once per occurrence: its watcher calls `fire()`, and the motion plays from its first keyframe. The presence is one, with two slots, `enter` and `exit`, and so is a play that you start with `Attachment.play()`. When two motions write one property, a presence wins over a play, which wins over a state.',
   },
   {
     term: 'frame',
@@ -214,7 +214,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'keyframes',
     aliases: ['keyframe', 'field', 'fields'],
     definition:
-      'The visual states a motion goes through, from the first to the last. Each keyframe sets fields: `opacity`, `x`, `y`, `scale`, `scaleX`, `scaleY` and `rotate`, plus `draw` and `along` for SVG. A layout motion has none. For any other CSS property, use `animateStyle`.',
+      'The visual states a motion goes through, from the first to the last. Each keyframe sets CSS properties: any property, in camelCase or as a `--custom` one, plus the shorthands `x`, `y`, `scale` and `rotate`, and `draw` and `along` for SVG. A layout motion has none.',
     see: { label: 'Presets', href: '/motion/presets' },
   },
   {
@@ -222,7 +222,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'kind',
     aliases: ['kinds'],
     definition:
-      'The channel a trigger writes to on an element: presence, change, view, state, scroll, loop or layout. An element holds one motion per channel. A component can hold a channel on an element it animates itself: see reserved channel. A gesture has no channel: its type, drag, swipe or reorder, names what it does.',
+      'The family of a trigger, by when it plays: presence, change, view, state, scroll, loop or layout. Each trigger on an element takes one motion. A component can hold a channel, its presence or its layout on an element it animates itself: see reserved channel. A gesture is not a trigger: its type, drag, swipe or reorder, names what it does.',
   },
   {
     term: 'layout',
@@ -252,7 +252,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'phase',
     aliases: ['phases'],
     definition:
-      'The state of an element in a presence, written as `data-motion-phase`: `enter` while its entry plays, `rest` once the entry has ended, and `exit` from the start of its exit. The old mark, `data-motion-presence`, is left as it is, and a presence bound by a legacy binding keeps writing it with its old values.',
+      'The state of an element in a presence, written as `data-motion-phase`: `enter` while its entry plays, `rest` once the entry has ended, and `exit` from the start of its exit. Do not confuse it with `data-motion-presence`, the attribute that names the presence motion of an element in HTML.',
   },
   {
     term: 'policy',
@@ -379,7 +379,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'state-contract',
     aliases: ['state contracts', 'state trigger', 'state triggers'],
     definition:
-      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set` at once with the state the element is in, then `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, at level 5, and `press` another, at level 7; a defined state is at level 4.',
+      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set` at once with the state the element is in, then `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, and `press` another: on one property, `press` wins over `focus`, which wins over `hover`.',
   },
   {
     term: 'target',
@@ -409,7 +409,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'value',
     aliases: ['values'],
     definition:
-      'A number that follows a source (the pointer, the scroll, a state you set, or time) and is written on the element as a CSS variable, `--udx-motion-value-<name>`. A value is not a motion: your CSS decides what the number changes.',
+      'A number that follows a source (the pointer, the scroll, or a state you set) and is written on the element as a CSS variable, `--udx-motion-value-<name>`. A value is not a motion: your CSS decides what the number changes.',
     see: { label: 'Values', href: '/motion/values' },
   },
   {
@@ -417,14 +417,14 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'verb',
     aliases: ['verbs'],
     definition:
-      'A word of the earlier writing, retired: a motion has no verb now. The trigger that you name on the element says when it plays. See trigger.',
+      'The option of a sequence that says when it plays: `appear` when its root is bound while it is inserted, or `reveal` when its root enters the view. A motion has no verb: the trigger that you name on the element says when it plays. See sequence and trigger.',
   },
   {
     term: 'view motion',
     slug: 'view-motion',
     aliases: ['view', 'reveal', 'scrub'],
     definition:
-      'A motion that the viewport drives. The `inView` trigger plays it when the element scrolls into view, and the `scroll` trigger follows the scroll position. An element holds one of the two.',
+      'A motion that the viewport drives. The `inView` trigger plays it when the element scrolls into view, and the `scroll` trigger follows the scroll position. Each is a trigger of its own, with one motion.',
     see: { label: 'In view', href: '/motion/reveal' },
   },
 ];

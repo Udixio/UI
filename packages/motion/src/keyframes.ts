@@ -376,6 +376,33 @@ export function startFrameOf(frames: readonly StyleKeyframe[]): StyleKeyframe {
 }
 
 /**
+ * The offset of each keyframe, as the Web Animations API places it: a written offset is kept, a keyframe that writes none is spaced
+ * evenly between the offsets around it, and the first and the last keyframe take 0 and 1 when they write none. Every keyframe counts,
+ * whichever properties it writes, so that a keyframe a caller leaves out does not move the offsets of those it keeps.
+ * @param frames - The keyframes of a motion.
+ * @returns The offset of each keyframe, in order.
+ */
+export function offsetsOf(frames: readonly StyleKeyframe[]): number[] {
+  if (frames.length === 0) return [];
+  // WAAPI gives a lone keyframe with no offset the offset 1.
+  if (frames.length === 1) return [frames[0].offset ?? 1];
+  const last = frames.length - 1;
+  const offsets: (number | undefined)[] = frames.map((frame) => frame.offset);
+  offsets[0] ??= 0;
+  offsets[last] ??= 1;
+  let from = 0;
+  for (let index = 1; index <= last; index++) {
+    const to = offsets[index];
+    if (to === undefined) continue;
+    const start = offsets[from] as number;
+    for (let step = from + 1; step < index; step++)
+      offsets[step] = start + ((to - start) * (step - from)) / (index - from);
+    from = index;
+  }
+  return offsets as number[];
+}
+
+/**
  * The keyframe a play ends on: the first one when the play alternates over an even number of iterations, which brings it back
  * to its start, and the last one otherwise. A play with no `iterations` runs once. Whole iterations only. The keyframe is returned
  * as written: a channel it leaves out ends on what is under the play, and a `null` clears what was kept. A single keyframe that

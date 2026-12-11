@@ -7,6 +7,7 @@ import {
   channelsOf,
   clearedChannelsOf,
   endFrameOf,
+  offsetsOf,
   startFrameOf,
   propertyOf,
   readKeyframes,
@@ -276,6 +277,32 @@ describe('draw, along and the keyframe easing', () => {
     );
     expect(channelsOf([{ easing: 'easing.standard', opacity: 1 }])).toEqual(
       new Set(['opacity']),
+    );
+  });
+});
+
+describe('offsetsOf', () => {
+  it('places the keyframes that name no offset as the Web Animations API does, evenly between their neighbours', () => {
+    const offsets = offsetsOf([
+      { opacity: 1 },
+      { x: 5 },
+      { opacity: 0.4 },
+      { opacity: 1 },
+    ]);
+    expect(offsets).toHaveLength(4);
+    [0, 1 / 3, 2 / 3, 1].forEach((expected, index) =>
+      expect(offsets[index]).toBeCloseTo(expected, 12),
+    );
+  });
+
+  it('keeps a written offset, and spaces the keyframes after it from that offset', () => {
+    const offsets = offsetsOf([
+      { opacity: 1, offset: 0.2 },
+      { x: 5 },
+      { opacity: 0.4 },
+    ]);
+    [0.2, 0.6, 1].forEach((expected, index) =>
+      expect(offsets[index]).toBeCloseTo(expected, 12),
     );
   });
 });

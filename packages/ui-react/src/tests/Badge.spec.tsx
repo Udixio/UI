@@ -175,7 +175,9 @@ describe('Badge', () => {
   });
 
   it('hides the visible digit from assistive tech, so it is not read twice', () => {
-    const { container } = render(<Badge label={3} description="3 unread messages" />);
+    const { container } = render(
+      <Badge label={3} description="3 unread messages" />,
+    );
 
     const visible = container.querySelector('[aria-hidden="true"]');
     expect(visible?.textContent).toBe('3');
@@ -244,11 +246,19 @@ describe('Badge', () => {
   it('keeps the controller when a re-render passes the same timing in a new object', () => {
     vi.mocked(createBadgeTransitionController).mockClear();
     const { rerender } = render(
-      <Badge label={3} description="3 unread" motion={{ timing: 'spring.fast.spatial' }} />,
+      <Badge
+        label={3}
+        description="3 unread"
+        motion={{ timing: 'spring.fast.spatial' }}
+      />,
     );
 
     rerender(
-      <Badge label={3} description="3 unread" motion={{ timing: 'spring.fast.spatial' }} />,
+      <Badge
+        label={3}
+        description="3 unread"
+        motion={{ timing: 'spring.fast.spatial' }}
+      />,
     );
 
     expect(createBadgeTransitionController).toHaveBeenCalledTimes(1);
@@ -270,6 +280,19 @@ describe('Badge', () => {
     expect(badge.getAttribute('role')).toBe('status');
     // The controller owns visibility from here; React must not fight it.
     expect(badge.style.visibility).toBe('hidden');
+  });
+
+  // The entry motion fades the badge from opacity 0. An inline `opacity: 0`
+  // left over from first paint would be the element's rest state once that
+  // motion ends, so the badge would vanish. `visibility` alone hides it.
+  it('renders hidden with visibility only, leaving no inline opacity to override', () => {
+    const { container } = render(
+      <Badge label={3} description="3 unread" visible={false} />,
+    );
+
+    const badge = badgeOf(container);
+    expect(badge.style.visibility).toBe('hidden');
+    expect(badge.style.opacity).toBe('');
   });
 
   it('tears the transition down on unmount', () => {

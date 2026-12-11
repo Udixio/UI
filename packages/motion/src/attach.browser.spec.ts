@@ -1571,6 +1571,60 @@ describe('K1: a trigger that fails is contained by the core, beside a hover (rul
     expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
   });
 
+  it('a watch that throws at attach is reported only in a build that keeps the checks, whatever development says', async () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const el = element();
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      attached(
+        attach(
+          el,
+          {
+            hover: 'attach-lift',
+            triggers: { 'attach-broken-start': 'attach-pulse' },
+          },
+          { development: true },
+        ),
+      );
+      await holdHover(el);
+      expect(reportsOf(error, 'attach-broken-start')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    attached(
+      attach(
+        element(),
+        {
+          hover: 'attach-lift',
+          triggers: { 'attach-broken-start': 'attach-pulse' },
+        },
+        { development: true },
+      ),
+    );
+    expect(reportsOf(error, 'attach-broken-start')).toHaveLength(1);
+  });
+
+  it('a host with no box is reported only in a build that keeps the checks, whatever development says', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      const host = element();
+      host.dataset.motionBox = 'none';
+      attached(attach(host, { hover: 'attach-lift' }, { development: true }));
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const host = element();
+    host.dataset.motionBox = 'none';
+    attached(attach(host, { hover: 'attach-lift' }, { development: true }));
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
   it('a watch that throws at an update: the hover holds, one report, and twenty updates of equal content do not try it again', async () => {
     const error = vi
       .spyOn(console, 'error')

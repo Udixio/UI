@@ -147,6 +147,7 @@ export default defineConfig(({ mode }) => {
           policy: 'src/policy.ts',
           active: 'src/active.ts',
           presets: 'src/presets.ts',
+          'preset-specs': 'src/preset-specs.ts',
           layout: 'src/layout.ts',
           'value-entry': 'src/value-entry.ts',
           'sequence-entry': 'src/sequence-entry.ts',

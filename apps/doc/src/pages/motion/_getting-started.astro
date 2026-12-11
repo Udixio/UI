@@ -193,10 +193,11 @@ const card =
     </Fact>
     <Fact label="It waits">
       <p>
-        At the end of the entry the motion lets go of its inline styles, and your classes apply again: the toast is
+        At the end of the entry the motion leaves nothing on the toast, and your classes apply again: the toast is
         <DocLink href={glossaryHref('at rest')}>at rest</DocLink>. Pressing Save again
         does nothing while it is shown. It stays until you press Undo: an action that left on a timer could leave before a
-        visitor reaches it.
+        visitor reaches it. A toast may leave on a timer only when its action can also be done elsewhere, as in the
+        <DocLink href="/motion/recipes/toasts">Toasts</DocLink> recipe.
       </p>
     </Fact>
     <Fact label="It leaves">

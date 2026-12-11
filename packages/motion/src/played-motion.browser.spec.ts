@@ -551,6 +551,36 @@ it('a variable that is not a bare name, a list, names no motion: it is reported 
   detach(att, el);
 });
 
+it('a variable that names no motion is reported only in a build that keeps the checks, whatever development says', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.stubGlobal('__MOTION_CHECKS__', false);
+  let el: HTMLElement;
+  try {
+    el = element();
+    el.style.setProperty('--udx-motion-hover', 'pl-slide, pl-fade');
+    const att = attached(
+      attach(el, { hover: 'pl-lift' }, { development: true }),
+    );
+    await userEvent.hover(el);
+    await userEvent.unhover(el);
+    await settled(el);
+    expect(reportsAbout(error, 'pl-slide, pl-fade')).toHaveLength(0);
+    detach(att, el);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  el = element();
+  el.style.setProperty('--udx-motion-hover', 'pl-slide, pl-fade');
+  const shown = attached(
+    attach(el, { hover: 'pl-lift' }, { development: true }),
+  );
+  await userEvent.hover(el);
+  await userEvent.unhover(el);
+  await settled(el);
+  expect(reportsAbout(error, 'pl-slide, pl-fade')).toHaveLength(1);
+  detach(shown, el);
+});
+
 it('an event trigger reads its variable: the motion it names plays in place of the bound one, and none plays nothing', async () => {
   const el = element();
   el.style.setProperty('--udx-motion-pl-tap', 'pl-slide');
