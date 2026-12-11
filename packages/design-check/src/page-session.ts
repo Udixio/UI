@@ -200,15 +200,28 @@ async function settlePage(
   return quiet;
 }
 
-/** Loads the page at url and settles it (settlePage); resolves whether the network went quiet in time. */
-export async function gotoPage(page: Page, url: string): Promise<boolean> {
+/** What a load of a page came to: whether its network went quiet in time, and the status its document answered with. */
+export interface PageLoad {
+  readonly quiet: boolean;
+  /** The HTTP status of the page after its redirects; null when the navigation gave no response. */
+  readonly status: number | null;
+}
+
+/** Loads the page at url and settles it (settlePage); resolves what the load came to (PageLoad). */
+export async function loadPage(page: Page, url: string): Promise<PageLoad> {
   const network = trackNetwork(page);
   try {
-    await page.goto(url, { waitUntil: 'load' });
-    return await settlePage(network, page);
+    const response = await page.goto(url, { waitUntil: 'load' });
+    const quiet = await settlePage(network, page);
+    return { quiet, status: response?.status() ?? null };
   } finally {
     network.stop();
   }
+}
+
+/** Loads the page at url and settles it (settlePage); resolves whether the network went quiet in time. */
+export async function gotoPage(page: Page, url: string): Promise<boolean> {
+  return (await loadPage(page, url)).quiet;
 }
 
 /** Reloads the page and settles it (settlePage); resolves whether the network went quiet in time. */

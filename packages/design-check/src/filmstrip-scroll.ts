@@ -11,11 +11,15 @@ import { filmstripPositions, noScrollReason } from './probe-scroll';
 // How long a scroll position is given to render, after two animation frames, before its frame is taken, in milliseconds.
 export const SCROLL_SETTLE_MS = 150;
 
-/** The page to read, the --section value it is scrolled through (null: the whole page), and the file to write. */
+/**
+ * The page to read, the --section value it is scrolled through (null: the whole page), and the file to write. afterLoad, when
+ * given, runs on the page once it has loaded and before its positions are read: the strip scrolls from where it leaves it.
+ */
 export interface ScrollFilmstripOptions {
   url: string;
   section: SectionSpec | null;
   outFile: string;
+  afterLoad?: (page: Page) => Promise<void>;
 }
 
 /**
@@ -32,11 +36,12 @@ export interface ScrollFilmstripOptions {
  */
 export async function captureScrollFilmstrip(
   page: Page,
-  { url, section, outFile }: ScrollFilmstripOptions,
+  { url, section, outFile, afterLoad }: ScrollFilmstripOptions,
 ): Promise<StripOutcome> {
   const viewport = page.viewportSize();
   if (!viewport) throw new Error('the page has no viewport size');
   await gotoPage(page, url);
+  if (afterLoad) await afterLoad(page);
   if (section !== null) {
     const named = await namedSection(page, section);
     if (named !== 'boxed')

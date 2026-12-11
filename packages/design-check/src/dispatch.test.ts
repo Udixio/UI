@@ -131,6 +131,7 @@ describe('COMMANDS', () => {
       'lint',
       'look',
       'probe',
+      'ref',
       'shot',
       'theme',
     ]);

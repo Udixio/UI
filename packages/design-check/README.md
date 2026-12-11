@@ -14,6 +14,7 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 | `probe`           | The page's layout, controls, contrast, focus and motion, at each width.                                                                   |
 | `look`            | Screenshots at every width, in light and dark, with the page checks of each.                                                              |
 | `shot`            | A PNG of the page, of one section, or of each tab panel.                                                                                  |
+| `ref`             | A page of the web, captured as a reference (its screens, blocks and motion) beside the project's own captures.                            |
 | `copy`            | The repetition, the repeated figures and the meta copy of the rendered page.                                                              |
 | `docs`            | A documentation page, printed as markdown.                                                                                                |
 | `doctor`          | What is wired and what is missing: node, browser, project, server, docs.                                                                  |
@@ -22,6 +23,8 @@ Requires Node.js 22.18 or later: the theme configuration is read with Node's typ
 `check` runs `lint`, `copy`, `theme` (warnings only), `probe` in light at every width a probe reads by default (390, 1024, 1280 and 1440 pixels, the widths of the first screens, and the breakpoints of the project's source), desktop dark at 1440 with motion and its reduced-motion pass, then `look` (the widths of its captures). The project's server is started once for all of them. Its output comes as the run goes: each stage's banner, as the stage starts, and a line under it when the stage exits 1 with no FAIL finding. Once the stages end, a summary: the FAIL and WARN findings with their `see` and accept lines, one line per accept entry that took a finding, one line counting the lint findings a comment silenced, and the last line, which names the widths the stages read and the log. The whole output of the stages goes to `.udixio/check.log`, written as the run goes, so an interrupted run leaves what it printed there; when the log cannot be written, the last line says why. A command that throws is a stage that could not run (exit 3). The banners and the summary fit in 6000 characters: when the summary does not, the FAIL lines are kept before the WARN lines, and one line counts what was left out.
 
 `probe` without `--width` reads the same widths. At several widths its sections and its focus order print once, each under the widths where it is the same: the boxes and the heading sizes of the sections change with the width, so they are printed at one width (`--width`) and in the `--json` report.
+
+`ref <url>` captures a page on the open web (the client's current site, a product page, a page the user admires) into `.udixio/refs/<name>/`, for the design agent to read beside the project's own captures. The files: the first screen and the full page at 1440 and 390 pixels; `outline-<width>.json`, the top blocks (the sections of `main`, and the footers and sections outside it) with their tag, heading, top and height; one PNG per block (all of them at 1440, the header and two blocks at 390); and the load and the scroll as filmstrips at 1440, in normal and in reduced motion. `capture.json` lists them with the URL, the date and the banner. The project's server is not started, and only http and https URLs are read. A cookie banner is never accepted: the control that refuses the non-essential cookies is clicked when the page has one, and the reload that a consent manager makes after the choice is waited for. A page that reloads while it is captured is captured once more; a second reload during that capture fails the run with exit 3. When no control refuses, the banner stays, `capture.json` says `"banner": "left"`, and an INFO `cookie-banner` line says the captures may show it. A run replaces the folder of its name, and a run that fails leaves the folder of the earlier one as it was. A screenshot that Chromium refuses to take, a full-page capture of a page far too tall, is skipped with an INFO `screenshot` line, and the run goes on.
 
 `udixio-design <command> --help` prints the usage of a command on stdout and exits 0.
 
@@ -43,6 +46,7 @@ Other options:
 - `probe`: `--width <px>`, `--dark`, `--section <n|selector>`, `--motion`, `--filmstrip`, `--json` (the report as JSON). `--section` reads the contrast of the section's texts, in the scheme asked for; its overflow, first screen and focus order stay page-wide. `--filmstrip` writes `filmstrip.png` in `.udixio/look` (`filmstrip-<width>.png` when several widths are probed): the first viewport over four seconds of the load. With `--motion`, the scroll filmstrip is written beside it (see the scroll pass below).
 - `look`: `--interact`, `--sections`, `--tabs`.
 - `shot`: `--width 1440`, `--dark`, `--section <n|selector>`, `--tabs`, `--out <file|dir>`, `--scale 1|2|3`. A relative `--out` is in the project (`--project`), not in the working directory, as every file the tool writes. With `--tabs`, `--out` is a directory: an image file name (`.png`, `.jpg`, `.jpeg`, `.webp`) is a usage error (exit 2).
+- `ref <url>`: `--name <slug>`, the folder of its captures in `.udixio/refs` (by default the host and the path of the URL, as `adyen-com-fr-fr`), and `--project <dir>`. A name is lowercase letters and digits joined by dashes, at most 80 characters; a URL that is not http or https is a usage error (exit 2).
 - `lint`: `--project <dir>` and `[paths...]`, folders or files relative to the project. Without paths, it reads the source folders: those of the `include` of `tsconfig.json`, else `src`.
 - `theme`: `--project <dir>`.
 - `docs <path>`: `--project <dir>`.
@@ -50,12 +54,12 @@ Other options:
 
 ## Exit codes
 
-| Code | Meaning                                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------- |
-| 0    | No FAIL finding.                                                                                              |
-| 1    | A FAIL finding: the gate breaks. `copy` exits 1 only for a repeated claim; its other remarks are advice.      |
-| 2    | A usage error: an unknown command or option, a bad value, a lint path that is missing or outside the project. |
-| 3    | The tool could not run: no server, no browser, the documentation unreachable, an unreadable theme.            |
+| Code | Meaning                                                                                                                                                              |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | No FAIL finding.                                                                                                                                                     |
+| 1    | A FAIL finding: the gate breaks. `copy` exits 1 only for a repeated claim; its other remarks are advice.                                                             |
+| 2    | A usage error: an unknown command or option, a bad value, a lint path that is missing or outside the project.                                                        |
+| 3    | The tool could not run: no server, no browser, a page `ref` cannot load (a navigation failure, an error status), the documentation unreachable, an unreadable theme. |
 
 A tool that could not run is exit 3, never a failing page: a finding is only what the page or the source shows.
 

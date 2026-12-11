@@ -8,6 +8,12 @@ import { type Frame, writeStrip } from './filmstrip-stitch';
 
 export const FRAMES = 8;
 export const DURATION_MS = 4000;
+// Chromium refuses a screenshot for a moment after a navigation commits, while the new document has no frame yet: a frame
+// it refuses is taken again, after FRAME_RETRY_MS, up to FRAME_ATTEMPTS times.
+export const FRAME_ATTEMPTS = 10;
+export const FRAME_RETRY_MS = 100;
+// The one refusal a frame is taken again for: the message Chromium gives it.
+const CHROMIUM_REFUSAL = 'Unable to capture screenshot';
 
 export interface FilmstripOptions {
   /** The page to read: the frames are taken of it from its first load. */
@@ -17,6 +23,23 @@ export interface FilmstripOptions {
   outFile: string;
   frames?: number;
   durationMs?: number;
+}
+
+/** A screenshot of the page's viewport. A frame that Chromium refuses for a moment is taken again (see FRAME_ATTEMPTS); any other error, and the last refusal, throws. */
+export async function takeFrame(page: Page): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await page.screenshot();
+    } catch (error) {
+      if (!isChromiumRefusal(error) || attempt >= FRAME_ATTEMPTS) throw error;
+      await page.waitForTimeout(FRAME_RETRY_MS);
+    }
+  }
+}
+
+// Whether an error is Chromium's refusal of a screenshot: the one error a frame is taken again for.
+function isChromiumRefusal(error: unknown): boolean {
+  return error instanceof Error && error.message.includes(CHROMIUM_REFUSAL);
 }
 
 /**
@@ -46,7 +69,7 @@ export async function captureFilmstrip(
     const wait = start + index * interval - Date.now();
     if (wait > 0) await page.waitForTimeout(wait);
     const time = Date.now() - start;
-    taken.push({ label: time + ' ms', png: await page.screenshot() });
+    taken.push({ label: time + ' ms', png: await takeFrame(page) });
   }
   await writeStrip(page, taken, viewport, outFile);
   return { file: outFile };
