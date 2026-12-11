@@ -111,6 +111,36 @@ describe('a component reserves what it animates on an element (spec §5.3)', () 
     expect(inspect(root).reservations).toEqual([]);
   });
 
+  it('a refused motion is reported only in a build that keeps the checks, whatever development says', async () => {
+    reserve(panel, { channels: ['scale'] }, 'Snackbar');
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    let attachment: ReturnType<typeof attachTo>;
+    try {
+      attachment = attachTo(
+        panel,
+        { hover: 'rsv-grow' },
+        { development: true },
+      );
+      await vi.waitFor(() =>
+        expect(attachment.binding('hover')).toBeUndefined(),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(messages(error)).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    attachment.detach();
+    attachTo(panel, { hover: 'rsv-grow' }, { development: true });
+    await vi.waitFor(() =>
+      expect(messages(error)).toEqual([
+        '[@udixio/motion] "rsv-grow" ignored: Snackbar animates scale on this element',
+      ]),
+    );
+  });
+
   it('a hover whose motion scales a panel that reserves scale binds nothing, and development names the owner and scale', async () => {
     reserve(panel, { channels: ['scale'] }, 'Snackbar');
     const error = vi

@@ -4,7 +4,7 @@ import type { ClaimRegistry } from './claims.js';
 import { cancelledHandle } from './compose.js';
 import type { LoopHandle, MotionElement, MotionHandle } from './contract.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
-import { isMotionDevelopment } from './development.js';
+import { isMotionDevelopment, reportsIn } from './development.js';
 import { bindAttachment } from './attachment.js';
 import { builtInValueOf, motionOfTrigger } from './attachment-description.js';
 import {
@@ -598,7 +598,7 @@ function awaitEntry(name: EntryName, development: boolean): void {
   if (defined() !== undefined || entryLoads[name] !== undefined) return;
   entryLoads[name] = load().then(undefined, (error: unknown) => {
     entryLoads[name] = undefined;
-    if (development)
+    if (reportsIn(development))
       console.warn(
         `[@udixio/motion] The ${name} entry did not load: the triggers it binds stay at rest, and the next attach tries again after a short wait.`,
         error,
@@ -614,6 +614,6 @@ function awaitEntry(name: EntryName, development: boolean): void {
 function awaitText(development: boolean): void {
   if (textModule() !== undefined) return;
   void loadText().then(undefined, (error: unknown) => {
-    if (development) reportLoadFailure('text', error);
+    if (reportsIn(development)) reportLoadFailure('text', error);
   });
 }

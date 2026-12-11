@@ -11,3 +11,13 @@
 export function isMotionDevelopment(): boolean {
   return __MOTION_CHECKS__;
 }
+
+/**
+ * Whether a development report is made, given the `development` option of its caller (already defaulted): only in a build that keeps
+ * the development checks, so a production build never reports, and `development: false` silences the report.
+ * @param development - The `development` option of the caller.
+ * @returns True when the report is made.
+ */
+export function reportsIn(development: boolean): boolean {
+  return __MOTION_CHECKS__ && development;
+}

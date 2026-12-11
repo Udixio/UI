@@ -94,6 +94,29 @@ it('F-7: development false: a split attach whose text entry fails reports nothin
   expect(el.querySelector('[data-udx-split]')).toBeNull();
 });
 
+it('a failed text entry is reported only in a build that keeps the checks, whatever development says', async () => {
+  expect(textModule()).toBeUndefined();
+  await afterLoadCooldown();
+  await watchLoads(TEXT, 'all');
+  vi.stubGlobal('__MOTION_CHECKS__', false);
+  try {
+    const el = element('Hello big world');
+    made.push(
+      attach(
+        el,
+        { presence: 'acl-rise', split: 'words' },
+        { development: true },
+      ),
+    );
+    expect(await until(async () => (await loadRequests(TEXT)) >= 1)).toBe(true);
+    await afterLoadCooldown();
+    expect(await until(() => getComputedStyle(el).opacity === '1')).toBe(true);
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('the text entry failing: a split attach reports it once and plays whole, and a later split attach plays whole without reporting it again', async () => {
   expect(textModule()).toBeUndefined();
   await afterLoadCooldown();
@@ -236,4 +259,23 @@ it('a later attach loads the text entry once the network is back, and the split 
   expect(await attachment.setPresent(true)).toBe('finished');
   expect(textModule()).toBeDefined();
   expect(warn).not.toHaveBeenCalled();
+});
+
+it('a failed states entry is reported only in a build that keeps the checks, whatever development says', async () => {
+  expect(statesModule()).toBeUndefined();
+  await afterLoadCooldown();
+  await watchLoads(STATES, 'all');
+  vi.stubGlobal('__MOTION_CHECKS__', false);
+  try {
+    made.push(
+      attach(element('Hover me'), { hover: 'acl-fade' }, { development: true }),
+    );
+    expect(await until(async () => (await loadRequests(STATES)) >= 1)).toBe(
+      true,
+    );
+    await afterLoadCooldown();
+    expect(warn).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

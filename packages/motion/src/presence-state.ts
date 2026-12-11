@@ -1,4 +1,5 @@
 import { moveFocusTo } from './focus.js';
+import { reportsIn } from './development.js';
 
 /** The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence. */
 export type PresencePhase = 'enter' | 'rest' | 'exit';
@@ -66,7 +67,7 @@ export function holdInert(
   }
 
   function waitForFocusToLeave() {
-    if (development && !reportedFocus.has(element)) {
+    if (reportsIn(development) && !reportedFocus.has(element)) {
       reportedFocus.add(element);
       console.warn(
         '[@udixio/motion] A presence exit started with focus inside the element and no restoreFocus outside it: the element stays focusable until focus leaves it. Pass restoreFocus to move focus where it belongs.',

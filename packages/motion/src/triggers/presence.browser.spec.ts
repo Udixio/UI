@@ -1404,6 +1404,39 @@ describe('presence: the holds, the focus and the calls of an exit (carried from 
     expect(await exit).toBe('finished');
   });
 
+  it('the focus warning of an exit is made only in a build that keeps the checks, whatever development says', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      const el = element();
+      const att = attached(
+        attach(
+          el,
+          { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } },
+          { development: true },
+        ),
+      );
+      await entryEnded(el);
+      focusedButton(el);
+      expect(await att.setPresent(false)).toBe('finished');
+      expect(messagesWith(warn, 'restoreFocus')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const again = element();
+    const shown = attached(
+      attach(
+        again,
+        { presence: { enter: 'pres-rise', exit: 'pres-fade-out' } },
+        { development: true },
+      ),
+    );
+    await entryEnded(again);
+    focusedButton(again);
+    expect(await shown.setPresent(false)).toBe('finished');
+    expect(messagesWith(warn, 'restoreFocus')).toHaveLength(1);
+  });
+
   it('a second exit with focus inside an element that has no restoreFocus warns no more', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const el = element();

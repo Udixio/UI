@@ -9,6 +9,7 @@ import { reportIgnored, reportReserved } from './ignored-report.js';
 import { channelsOf } from './keyframes.js';
 import { asksOf, refusalOf } from './reservation-check.js';
 import { readNamedMotion } from './read-motion.js';
+import { reportsIn } from './development.js';
 
 /** The words of the per-trigger variables of the built-in triggers: the two phases of the presence, then each trigger's name. */
 export const MOTION_VARIABLE_WORDS = [
@@ -60,7 +61,7 @@ export function playedMotion(
   if (value === 'none') return 'none';
   const read = readNamedMotion(value);
   if (read === undefined || read.frames === null) {
-    if (development)
+    if (reportsIn(development))
       reportIgnored(
         element,
         'variable-names-no-motion',
@@ -76,7 +77,8 @@ export function playedMotion(
     runtime.reservation,
   );
   if (refusal !== undefined) {
-    if (development) reportReserved(runtime.box, word, value, refusal);
+    if (reportsIn(development))
+      reportReserved(runtime.box, word, value, refusal);
     return bound;
   }
   expectAxes(element, channelsOf(read.frames), timesAxesApart(read.timingBy));

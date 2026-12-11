@@ -28,6 +28,7 @@ import {
 import { delayedPlan, type TimingPlan } from '../timing-plan.js';
 import { DEFINED_TRIGGER_FACTS } from '../trigger.js';
 import type { TriggerBinding, TriggerRuntime } from '../attach.js';
+import { reportsIn } from '../development.js';
 
 /** A built-in trigger the engine binds itself: it reads the runtime of the attachment, and returns the trigger it binds. */
 export type BuiltInBinder = (first: TriggerRuntime) => TriggerBinding;
@@ -61,7 +62,7 @@ export function reportOnce(
   key: string,
   message: string,
 ): void {
-  if (!__MOTION_CHECKS__ || !development) return;
+  if (!reportsIn(development)) return;
   let made = reports.get(element);
   if (made === undefined) {
     made = new Set();

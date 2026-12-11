@@ -38,6 +38,7 @@ import {
 import type { SequenceBinding } from './sequence.js';
 import { isHtmlElement } from './svg-fields.js';
 import type { ValueBinding } from './value-binding.js';
+import { reportsIn } from './development.js';
 
 /** The options of `connectMotion()`. */
 export interface ConnectOptions {
@@ -146,7 +147,7 @@ function restoreFocusOf(
   development: boolean,
 ): () => Element | null {
   return restoreTargetOf(el, (message) => {
-    if (development) console.error(message);
+    if (reportsIn(development)) console.error(message);
   });
 }
 
@@ -235,7 +236,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
         if (later && live) task(later);
       })
       .catch((error: unknown) => {
-        if (development)
+        if (reportsIn(development))
           console.error(
             `[@udixio/motion] The ${what} module failed to load:`,
             error,
@@ -333,7 +334,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function deferValue(el: MotionElement, name: string): void {
     const waiting = pendingValues.get(name) ?? new Set<MotionElement>();
     pendingValues.set(name, waiting.add(el));
-    if (!development || reportedValues.has(name)) return;
+    if (!reportsIn(development) || reportedValues.has(name)) return;
     reportedValues.add(name);
     console.error(
       `[@udixio/motion] Unknown value "${name}": it is bound once defineValue defines it.`,
@@ -396,7 +397,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function deferGesture(el: MotionElement, name: string): void {
     const waiting = pendingGestures.get(name) ?? new Set<MotionElement>();
     pendingGestures.set(name, waiting.add(el));
-    if (!development || reportedGestures.has(name)) return;
+    if (!reportsIn(development) || reportedGestures.has(name)) return;
     reportedGestures.add(name);
     console.error(
       `[@udixio/motion] Unknown gesture "${name}": it is bound once defineGesture defines it.`,
@@ -427,7 +428,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   function defer(el: MotionElement, name: string): void {
     const waiting = pending.get(name) ?? new Set<MotionElement>();
     pending.set(name, waiting.add(el));
-    if (!development || reported.has(name)) return;
+    if (!reportsIn(development) || reported.has(name)) return;
     reported.add(name);
     console.error(
       `[@udixio/motion] data-motion="${name}" is not a defined sequence: data-motion binds sequences, and a motion is bound by its trigger attribute (data-motion-presence, data-motion-hover, data-motion-press, data-motion-scroll or data-motion-<trigger>). The element is bound once defineSequence defines "${name}".`,
@@ -621,7 +622,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
 
   /** Reports a message in development, each message once: an undeclared option is said once, however often its element is read. */
   const reportTrigger = (message: string): void => {
-    if (!development || reportedTriggers.has(message)) return;
+    if (!reportsIn(development) || reportedTriggers.has(message)) return;
     reportedTriggers.add(message);
     console.error(message);
   };
@@ -690,7 +691,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       },
       (error: unknown) => {
         triggersState = 'idle';
-        if (development)
+        if (reportsIn(development))
           console.error('[@udixio/motion] The triggers failed to load:', error);
       },
     );
@@ -709,7 +710,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
       try {
         syncTrigger(el, entering);
       } catch (error) {
-        if (development)
+        if (reportsIn(development))
           console.error(
             '[@udixio/motion] A trigger could not be attached:',
             error,
