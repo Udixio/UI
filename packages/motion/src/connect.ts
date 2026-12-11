@@ -48,7 +48,8 @@ export interface ConnectOptions {
    */
   root?: Document | Element;
   /**
-   * Report an unknown name or an invalid attribute on the console; the element is bound once the name is defined.
+   * Report an unknown name or an invalid attribute on the console; the element is bound once the name is defined. A build without
+   * the development checks reports nothing, so this reports only in a build that keeps them.
    * @defaultValue false
    */
   development?: boolean;

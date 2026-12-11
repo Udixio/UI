@@ -107,7 +107,7 @@ export function createSharedRegistry(document: Document, development: boolean) {
         if (!element || !isLive(element)) continue;
         if (!first) first = element;
         else if (reportsIn(development) && first !== element) duplicate(key);
-        if (!development) break;
+        if (!reportsIn(development)) break;
       }
       return first;
     },
