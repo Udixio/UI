@@ -2557,7 +2557,7 @@
           "optional": true,
           "readonly": false,
           "default": "the development checks of the build",
-          "description": "Whether to report in development. Default: the development checks of the build."
+          "description": "Whether to report in development. A build without the development checks reports nothing, so `false` silences the reports and\n`true` reports them only in a build that keeps the checks. Default: the development checks of the build."
         },
         {
           "name": "boxless",
@@ -3911,7 +3911,7 @@
           "optional": true,
           "readonly": false,
           "default": "false",
-          "description": "Report an unknown name or an invalid attribute on the console; the element is bound once the name is defined."
+          "description": "Report an unknown name or an invalid attribute on the console; the element is bound once the name is defined. A build without\nthe development checks reports nothing, so this reports only in a build that keeps them."
         }
       ],
       "description": "The options of `connectMotion()`.",

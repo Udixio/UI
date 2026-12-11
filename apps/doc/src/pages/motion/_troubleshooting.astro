@@ -358,8 +358,9 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   <p>
     <strong>Fix.</strong> Add the <code>development</code> condition to your bundler's resolve conditions for development
     builds only, for example <code>--conditions=development</code> with esbuild. The runtime messages of
-    <code>connectMotion()</code>, such as an unknown name, need <code>connectMotion(&#123; development: true &#125;)</code>
-    in any build. The framework adapters follow the same checks: they report the same messages wherever the checks are on.
+    <code>connectMotion()</code>, such as an unknown name, show with <code>connectMotion(&#123; development: true &#125;)</code>
+    in a build that keeps the checks, a development build. A production build never shows them, whatever <code>development</code> says.
+    The framework adapters follow the same checks: they report the same messages wherever the checks are on.
   </p>
 
   <h2 id="reduced-motion-in-a-shadow-root">Reduced motion does not apply inside a shadow root</h2>

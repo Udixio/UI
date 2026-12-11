@@ -25,6 +25,7 @@ import type { ReducedCause } from './reduced-form.js';
 import { staggered, staggerGroupOf, type StaggerOptions } from './stagger.js';
 import type { SplitBy } from './text.js';
 import { AT_ONCE_PLAN } from './timing-plan.js';
+import { reportsIn } from './development.js';
 
 /**
  * What a play of a target reads of its trigger: its name, its element and the claims of its box, its owner, its target, the cause that
@@ -241,7 +242,7 @@ function onPieces(
       );
     },
     (error: unknown) => {
-      if (runtime.development) reportLoadFailure('text', error);
+      if (reportsIn(runtime.development)) reportLoadFailure('text', error);
       start(() => play(wholeOf(runtime)));
     },
   );

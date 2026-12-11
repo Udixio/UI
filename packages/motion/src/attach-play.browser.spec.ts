@@ -382,6 +382,21 @@ describe('attach: the manual play', () => {
     expect(messagesWith(warn, 'nothing to play')).toHaveLength(2);
   });
 
+  it('a development option reports nothing to play only in a build that keeps the checks', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      const attachment = attached(attach(element(), {}, { development: true }));
+      attachment.play(NOTHING_TO_PLAY);
+      expect(messagesWith(warn, 'nothing to play')).toHaveLength(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const attachment = attached(attach(element(), {}, { development: true }));
+    attachment.play(NOTHING_TO_PLAY);
+    expect(messagesWith(warn, 'nothing to play')).toHaveLength(1);
+  });
+
   it("a null in the last keyframe of a play removes only its own channel's kept frame", async () => {
     const el = element();
     const attachment = attached(attach(el, {}));

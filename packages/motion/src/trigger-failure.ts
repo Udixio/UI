@@ -1,3 +1,4 @@
+import { reportsIn } from './development.js';
 /** The triggers the core has reported as failed, by element: each trigger is reported once per element. */
 const reported = new WeakMap<Element, Set<string>>();
 
@@ -15,7 +16,7 @@ export function reportTriggerFailure(
   cause: unknown,
   development: boolean,
 ): void {
-  if (!development) return;
+  if (!reportsIn(development)) return;
   let names = reported.get(element);
   if (names === undefined) {
     names = new Set();

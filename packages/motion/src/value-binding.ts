@@ -17,6 +17,7 @@ import {
 } from './value.js';
 import { VISUALLY_HIDDEN } from './visually-hidden.js';
 import { watchView } from './viewport.js';
+import { reportsIn } from './development.js';
 
 /** A value bound to an element: the number it writes, its state setter, and its listeners. */
 export interface ValueBinding {
@@ -444,7 +445,7 @@ function createBinding(
         if (attribute === null) return;
         const parsed = parseNumber(attribute);
         if (parsed === undefined) {
-          if (development)
+          if (reportsIn(development))
             console.error(
               `[@udixio/motion] data-value "${attribute}" for value "${name}" is not a number: ignored.`,
             );

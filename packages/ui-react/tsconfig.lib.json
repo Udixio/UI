@@ -11,7 +11,7 @@
     "types": ["node", "vite/client"],
     "lib": ["es2022", "dom", "dom.iterable"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "../motion/src/build-flags.d.ts"],
   "references": [
     {
       "path": "../theme/tsconfig.lib.json"

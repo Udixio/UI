@@ -791,7 +791,7 @@ The app states of an element are written in `data-motion-state`, as the names it
 - A change of `data-motion-state` applies the app states it names, and a change of an element's motion plays its new trigger.
 - Adding or removing `data-motion-loop-paused` pauses or resumes a loop.
 - An element present at connect plays no entry. An `inView` element waits in its first frame while it is out of view, and a loop starts at once. A scroll starts at once where its progress is measured; where the browser runs it on a scroll-driven timeline, the browser binds it to its range at the next frame, and the element keeps its own style for that frame. An element removed from the root is destroyed.
-- An unknown name leaves the element untouched. With `connectMotion({ development: true })` an error names the missing motion, and the element is bound once that name is defined.
+- An unknown name leaves the element untouched. In a development build, `connectMotion({ development: true })` makes an error name the missing motion, and the element is bound once that name is defined.
 
 ### JavaScript
 
@@ -844,7 +844,8 @@ package), and map the specifiers of the entries you import in an import map:
 - A page has no `process`, so the development checks (the reports, and the warnings of the build-time checks) are off
   there, as in a production build. The refusals are not among them: a definition throws on a page too, and a spec given inline
   to `attach`, to `play` or to an adapter plays nothing, in every build. A development build of a bundler keeps the reports on,
-  see [Development](#development). `connectMotion({ development: true })` still reports the runtime messages.
+  see [Development](#development). In such a build, `connectMotion({ development: true })` reports the runtime messages, such as an unknown
+  name; without the checks, it reports none of them: `development` only silences the reports a build with the checks makes.
 
 ### Frameworks
 
