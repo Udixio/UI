@@ -1582,13 +1582,14 @@ Recorded on 2026-12-10, for sub-step 5c (gate 3/3). The rulings named are in the
 | The Snackbar                              | Holds the presence, the opacity and the scale of its panel. Open, it is at rest and holds nothing: an author's inline opacity is the rest. | §7.1       | §5.3; §5.4                          |
 | A scroll driver over a range              | Aligned by the engine, attached late or in view: the package does not set its start time.                                                  | §3.3       | §3.7                                |
 | A scroll container that cannot scroll     | Reported once per element in development, the nearest one or the one given; read again at the first scroll. Nothing is measured instead.   | §3.3       | §3.7                                |
-| A repeating `fade` (2026-12-11)           | Repeats its opacity on the motion's own timing, as written, with the same iterations; the other properties are set at once to the end.     | §3.1.4     | §5.2                                |
 
 The rows "Weight" and "An attach before the engine" of §9.1 said "until the end of step 5/8": the first row above
 replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c: the second table
 records them. Point N10 of the plan changes nothing: an Angular element brought back during its exit leaves one
 element, at rest, so row A3 of the parity table ("coming back cancels it") is kept as written. "The first spec" is
 `2026-11-03-udixio-motion-design.md`, which holds the rules of the shared element.
+
+Recorded on 2026-12-11, for the progress indicators of `@udixio/core` (not part of sub-step 5c): a reduced `fade` of a play that repeats (more than one iteration, or `Infinity`) repeats its opacity on the motion’s own timing, as written, with the same iterations; an enter sets its other properties at once to the frame the play ends on, and an exit keeps them (§3.1.4).
 
 ## 10. What revision 2 changed (review 10), then review 11
 
