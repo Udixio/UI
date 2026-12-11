@@ -1639,3 +1639,23 @@ The orchestrator added **D21** on 2026-12-08: the sequence examples keep their w
 8. **The slider's double hold under reduced motion** (section 17): deduplicate it or leave it.
 9. **Two size changes have no traced cause**: `gesture` +205 B, and rolldown's `bare` and `RUNTIME_KEY` +1.7 kB (section 8). Weight is an alert; nothing was traded for it.
 10. **The look** (section 9): the gate closes on yours, on `/motion/fixtures/step5-components` and the pages of section 9.
+
+### 21. The maintainer's look, and how the gate closed (2026-12-11)
+
+The maintainer looked at `/motion/fixtures/step5-components` on 2026-12-10 and answered the questions of the plan and of section 20.
+
+- **The Badge vanished after its entry in React and Svelte.** Both adapters wrote an inline `opacity: 0` on a badge that starts hidden, a remnant of the anime.js era; once the WAAPI entry ended, the badge went back to that inline value. Angular never wrote it. Fixed in `26a5d036` (merged `c5d98491`): the first paint is `visibility: hidden` only. The fixture's browser test now reads opacity too and checks the badge is still shown once its open has ended: 37 of 37 in Chromium, Firefox and WebKit. The test had passed before because it read `visibility` alone.
+- **The linear progress bar under reduced motion looked split.** It showed a frozen frame of its sweep (two 20 % segments), the choice of 2026-11-14. The maintainer chose a whole bar that pulses in opacity, and the spinner pulses too (its arc stays). Merged `3d1e8516`: under the policy, `reduced: 'fade'` on a play that repeats now repeats its opacity keyframes on the motion's own timing and sets the rest at once (model §3.1.4, amended 2026-12-11, and §9.3); the defaults do not change, so the `loop` trigger still shows nothing. The indicators play the `blink` preset's keyframes on their `cycle`, through a new side-effect-free entry, `@udixio/motion/preset-specs`, so importing `@udixio/core/dom` registers no preset. Reviewed twice (FIX, then APPROVE).
+- **F-A**, option (a): every development report of the package needs the build's checks and the `development` option (`reportsIn`); in a production build the option can only silence. **F-C**, option (a): the ui-react and ui-angular tsconfigs include the motion build-flags declaration; the `__MOTION_CHECKS__` errors went from 19 to 0 in each (lib and spec), with no new error. Merged `84cf23c8`, reviewed (APPROVE).
+- **The snackbar's author figures** behave as written: the hover on `y` plays, the one on `scale` is refused.
+- **A bundled build for pages with no bundler** (the plan's question 3): not now; kept for later.
+- **The roadmap page** is temporary, to be filled and removed; its "Preview" cells are left as they are.
+- **The gate's server** stays the static copy of the doc build on port 4388; no other local distribution is used.
+
+`41b56aaf` (`docs/motion-doc-review`) was merged into `feat/anime` by another session in the same window; it is not part of this gate.
+
+After these merges the doc was rebuilt from freshly built `@udixio/motion` and `@udixio/core` (the doc resolves them through their `dist`, so a doc build alone runs the old code), and the fixture passed 37 of 37. The look under reduced motion (Chromium, 1400 px): the bar is one whole bar and the spinner keeps its arc, both pulsing on the `blink` keyframes (opacity 1, 0.4, 1).
+
+The node tests of the doc found that the formatting commit `fcae8682` had broken the 56-column measure of five motion examples (`motion-examples.test.mjs`, 134 of 136): Prettier joined their hand-wrapped lines. They are restored to their state before it, and `.prettierignore` now leaves `apps/doc/src/examples` alone (46 of its files were hand-wrapped and unformatted already). Node tests 136 of 136; the browser files `motion-step5` 38, `animation` 52, `motion` 24, `pages` 36, `motion-page-claims` 6, `motion-loop-demos` 8, `motion-step5-adapters` 42 and `motion-presets-wall` 5, no failure. After the examples were restored and the site rebuilt: `motion-loop-demos` 8, `motion-page-claims` 6, `pages` 36, `motion-step5-components` 37; `animation` failed once in two runs with the machine's load at 6 (the root page's long-task bound, section 12), then passed 52 of 52 three times.
+
+**Sub-step 5c is closed, and step 5 of 8 with it.**

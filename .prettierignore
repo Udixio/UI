@@ -6,3 +6,6 @@
 .angular
 packages/motion/motion-manifest.json
 apps/doc/src/data/motion-api.json
+# The doc's examples are wrapped by hand to the width of the code panel that shows them (56 columns for the motion
+# examples, apps/doc/tests/motion-examples.test.mjs): Prettier's wider wrapping breaks that measure.
+apps/doc/src/examples
