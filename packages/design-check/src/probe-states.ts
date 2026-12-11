@@ -12,6 +12,7 @@ import type { SectionSpec } from './page-session';
 import type { ProbeWindow, ScopeSpec } from './probe-page';
 import { finishRunningAnimations, SETTLE_ROUNDS } from './settle';
 import { timed } from './timing';
+import { firstLineOf } from './finding';
 
 // The states visited at most.
 export const MAX_STATES = 24;
@@ -297,11 +298,6 @@ export const stateLabel = (state: StateTrigger): string =>
   state.kind + ' ' + state.name;
 
 // The first line of an error's message: the reason a click failed.
-function firstLineOf(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.split('\n')[0];
-}
-
 // Activates each trigger in turn and calls visit(state) once its region is shown: state is { index, kind, name,
 // selected, region }, region the { selector } of the region now marked with SCOPE_ATTRIBUTE. Resolves
 // { visited, skipped }: the states visited, and those that could not be: { ...state, reason, unreachable }, where

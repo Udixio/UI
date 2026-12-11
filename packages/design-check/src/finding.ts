@@ -26,6 +26,12 @@ export function formatFinding({ level, kind, message }: Finding): string {
   return `${level} ${kind} ${message}`;
 }
 
+/** The first line of an error's message: a finding's detail names an error by its first line. */
+export function firstLineOf(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.split('\n')[0];
+}
+
 /** The kind of the INFO finding that says the planned verbs the probe sees (see seenPlannedMotion). */
 export const PLANNED_SEEN_KIND = 'motion-planned-seen';
 

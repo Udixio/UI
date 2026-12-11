@@ -5,6 +5,7 @@ import { rm, writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { waitForImages } from './capture';
 import { MOBILE_MAX_WIDTH, type Viewport } from './page-session';
+import { firstLineOf } from './finding';
 
 // The stitched PNG is about this wide, in CSS pixels.
 const STRIP_WIDTH = 1920;
@@ -99,7 +100,7 @@ export async function takeStrip(
   capture: () => Promise<StripOutcome>,
 ): Promise<StripOutcome> {
   const outcome = await capture().catch((error: unknown): StripOutcome => ({
-    skipped: 'could not be taken: ' + firstLine(error),
+    skipped: 'could not be taken: ' + firstLineOf(error),
   }));
   if ('file' in outcome) return outcome;
   try {
@@ -110,13 +111,9 @@ export async function takeStrip(
       skipped:
         outcome.skipped +
         '; the file of an earlier run could not be removed: ' +
-        firstLine(error),
+        firstLineOf(error),
     };
   }
 }
 
 // The first line of an error's message: a reason is one line of the report.
-function firstLine(error: unknown): string {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.split('\n')[0];
-}

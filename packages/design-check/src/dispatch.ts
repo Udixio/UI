@@ -7,6 +7,7 @@ import { installBrowserCommand } from './install-browser';
 import { lintCommand } from './lint/lint-command';
 import { lookCommand } from './look';
 import { probeCommand } from './probe';
+import { refCommand } from './ref/ref-command';
 import { shotCommand } from './shot';
 import { themeCommand } from './theme-command';
 import {
@@ -35,6 +36,7 @@ export const COMMANDS: CommandRegistry = {
   lint: lintCommand,
   look: lookCommand,
   probe: probeCommand,
+  ref: refCommand,
   shot: shotCommand,
   theme: themeCommand,
 };
