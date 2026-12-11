@@ -58,5 +58,19 @@
     "@vitest/browser-playwright": "4.1.11",
     "playwright": "^1.64.0",
     "react": "^19.1.1"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/core",
+          "command": "vitest run"
+        }
+      }
+    }
   }
 }

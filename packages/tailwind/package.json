@@ -126,6 +126,16 @@
           "cwd": "packages/tailwind",
           "command": "vitest run --config search-motion.config.mts"
         }
+      },
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/tailwind",
+          "command": "vitest run"
+        }
       }
     }
   }

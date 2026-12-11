@@ -126,5 +126,19 @@
         "default": "./dist/rollup.js"
       }
     }
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/theme",
+          "command": "vitest run"
+        }
+      }
+    }
   }
 }

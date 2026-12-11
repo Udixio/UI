@@ -52,5 +52,19 @@
   "publishConfig": {
     "provenance": true,
     "access": "public"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/ui-react",
+          "command": "vitest run"
+        }
+      }
+    }
   }
 }

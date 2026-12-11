@@ -99,6 +99,10 @@ jobs:
             console.log(`Checked ${files.length} packages, all publishable ones are ready for provenance.`);
           '
 
+      # The browser specs of core, ui-react, tailwind and motion run in Chromium, Firefox and WebKit.
+      - name: Install test browsers
+        run: pnpm --filter @udixio/motion exec playwright install --with-deps chromium firefox webkit
+
       - name: Run package tests
         run: npx nx run-many --target=test --all --parallel=3
 
