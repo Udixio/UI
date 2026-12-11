@@ -12,7 +12,10 @@ const exit = { phase: 'exit', cause: 'policy' } as const;
 describe('reducedPlan', () => {
   it('presence fade animates only opacity, and sets the rest at its end on an enter', () => {
     expect(reducedPlan(rise, 'fade', { contract: 'event', ...enter })).toEqual({
-      fade: [{ opacity: 0 }, { opacity: 1 }],
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
       set: { y: 0 },
     });
   });
@@ -224,5 +227,80 @@ describe('reducedPlan: the end of a play that repeats', () => {
         repeat: { iterations: 2, alternate: true },
       }),
     ).toEqual({ fade: null, set: null });
+  });
+});
+
+describe('reducedPlan: a fade that repeats (a play with more than one iteration)', () => {
+  const enter = { contract: 'event', phase: 'enter', cause: 'policy' } as const;
+  const exit = { contract: 'event', phase: 'exit', cause: 'policy' } as const;
+
+  it('an infinite fade repeats the opacity, and sets the rest to the frame the play ends on', () => {
+    expect(
+      reducedPlan(rise, 'fade', { ...enter, repeat: { iterations: Infinity } }),
+    ).toEqual({
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
+      set: { y: 0 },
+    });
+  });
+
+  it('a repeat that alternates over an even count ends on its first keyframe, so the rest is that frame', () => {
+    expect(
+      reducedPlan(rise, 'fade', {
+        ...enter,
+        repeat: { iterations: 2, alternate: true },
+      }),
+    ).toEqual({
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
+      set: { y: 24 },
+    });
+  });
+
+  it('a repeat that runs forward ends on its last keyframe, whatever its count', () => {
+    expect(
+      reducedPlan(rise, 'fade', { ...enter, repeat: { iterations: 3 } }).set,
+    ).toEqual({ y: 0 });
+  });
+
+  it('a repeating fade of a motion that names no opacity keeps the one fade it had, and the last keyframe rest', () => {
+    expect(
+      reducedPlan([{ y: 24 }, { y: 0 }], 'fade', {
+        ...enter,
+        repeat: { iterations: 2, alternate: true },
+      }),
+    ).toEqual({
+      fade: [{ opacity: 0, offset: 0 }],
+      set: { y: 0 },
+    });
+  });
+
+  it('an exit keeps the rest of a repeating motion, and repeats its opacity', () => {
+    expect(
+      reducedPlan(rise, 'fade', { ...exit, repeat: { iterations: Infinity } }),
+    ).toEqual({
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
+      set: null,
+    });
+  });
+
+  it('under --udx-motion: none or a scale of 0 a repeating fade is the end frame, at once, with no fade', () => {
+    for (const cause of ['disabled', 'zero-scale'] as const) {
+      expect(
+        reducedPlan(rise, 'fade', {
+          contract: 'event',
+          phase: 'enter',
+          cause,
+          repeat: { iterations: Infinity },
+        }),
+      ).toEqual({ fade: null, set: { opacity: 1, y: 0 } });
+    }
   });
 });

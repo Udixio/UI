@@ -47,6 +47,21 @@ export const GROUPS = [
         },
       },
       {
+        title: 'Preset specs (@udixio/motion/preset-specs)',
+        symbols: {
+          fadeSpec: 'presets',
+          riseSpec: 'presence',
+          growSpec: 'presets',
+          traceSpec: 'svg',
+          dipSpec: 'emphasis',
+          shakeSpec: 'emphasis',
+          parallaxSpec: 'scrub',
+          spinSpec: 'loop',
+          breatheSpec: 'loop',
+          blinkSpec: 'loop',
+        },
+      },
+      {
         title: 'Tokens',
         symbols: {
           defineTokens: 'tokens',

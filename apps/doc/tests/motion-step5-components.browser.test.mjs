@@ -20,6 +20,7 @@ import {
   hydrated,
   readComponent,
   runningIn,
+  runningMotionsIn,
   watchAnimations,
 } from './components-readings.mjs';
 
@@ -300,14 +301,38 @@ for (const name of browsers) {
               );
             }
             await page.waitForTimeout(QUIET_MS);
-            assert.equal(
-              await runningIn(figure, surface),
-              0,
-              component +
-                ' in ' +
-                reading +
-                ' runs no animation under reduced motion',
-            );
+            if (PROGRESS.includes(component)) {
+              // Under reduced motion an indicator stays in place and pulses in opacity: it runs at least one animation, and every
+              // animation it runs is an infinite pulse of opacity, with no other property written.
+              const motions = await runningMotionsIn(figure, surface);
+              assert.ok(
+                motions.length > 0,
+                component + ' in ' + reading + ' pulses under reduced motion',
+              );
+              assert.deepEqual(
+                motions.map(({ properties, infinite }) => ({
+                  properties,
+                  infinite,
+                })),
+                motions.map(() => ({
+                  properties: ['opacity'],
+                  infinite: true,
+                })),
+                component +
+                  ' in ' +
+                  reading +
+                  ' moves nothing under reduced motion, and only pulses in opacity',
+              );
+            } else {
+              assert.equal(
+                await runningIn(figure, surface),
+                0,
+                component +
+                  ' in ' +
+                  reading +
+                  ' runs no animation under reduced motion',
+              );
+            }
           } finally {
             await context.close();
           }

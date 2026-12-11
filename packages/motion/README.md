@@ -976,7 +976,7 @@ A component that animates its own element holds the channels it animates there w
 ### Turning motion off, or reducing it
 
 - `--udx-motion: none` on an element or an ancestor applies the end state without animating. Tailwind: `md:motion-none`.
-- Under reduced motion (`prefers-reduced-motion: reduce`, or `<html data-motion-policy="reduce">`), each trigger plays its reduced form (the table in [Triggers](#triggers)): a presence fades, a hover, a press, a focus, an app state and an `inView` show their end frame at once, and a change, a layout, a scroll, a pointer and a loop do not play. A scroll stays still, and a loop does not play.
+- Under reduced motion (`prefers-reduced-motion: reduce`, or `<html data-motion-policy="reduce">`), each trigger plays its reduced form (the table in [Triggers](#triggers)): a presence fades, a hover, a press, a focus, an app state and an `inView` show their end frame at once, and a change, a layout, a scroll, a pointer and a loop do not play. A scroll stays still, and a loop does not play: the `loop` trigger shows nothing under reduced motion. The repeating fade is for a repeating `animateStyle` or manual play with `reduced: 'fade'` (`iterations` above 1, or `Infinity`): it repeats the opacity on the motion's own timing, and an enter sets its other properties at once to the frame the play ends on, while an exit keeps them.
 - Under reduced motion, or with `--udx-motion: none` on the element, a gesture's release is written at once, with no glide.
 
 ### Reduced motion in code

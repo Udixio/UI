@@ -173,6 +173,13 @@ export default [
     ignore: leftOut('presets'),
   },
   {
+    name: 'preset-specs',
+    path: 'dist/preset-specs.js',
+    import: '*',
+    gzip: true,
+    ignore: leftOut('preset-specs'),
+  },
+  {
     name: 'policy',
     path: 'dist/policy.js',
     import: '*',

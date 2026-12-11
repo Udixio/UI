@@ -332,6 +332,8 @@ disagree.
 
 Amended 2026-12-09 (step 5c, Task 26, ruling R1): under the policy a reduced `fade` is not scaled and has no delay: it lasts what `spring.default.effects` gives, whatever `--udx-motion-scale` is, the 0 that `motion.css` sets under the policy included. `--udx-motion: none` is read before the policy. A scale of 0 with the policy off makes `fade` `end`, as the row says; §3.1.2's "at 0 there is no motion" is that case.
 
+Amended 2026-12-11 (the repeating reduced `fade`, decided for the progress indicators of `@udixio/core`): a reduced `fade` of a play that repeats (more than one iteration, or `Infinity`) keeps the repetition. Its opacity keyframes repeat on the motion's own timing, as written (its duration and easing, not scaled by `--udx-motion-scale`, with no delay), with the same iterations and alternation. The other properties are set at once to the frame the play ends on, as `end` sets them: the first keyframe when the motion alternates over an even number of iterations, the last one otherwise. On an exit they are kept as they are. A motion that names no opacity keeps its one fade. Under `--udx-motion: none` or a scale of 0 the form is `end`, so nothing repeats there. The rows above describe the one-shot fade, which is unchanged except where its keyframes fall: each opacity keyframe keeps the offset it has among all the motion's keyframes, as the play would place it.
+
 The default of each trigger is in §3.3. Every form can be asked under every trigger, and `fade` is defined for each
 contract: under an event or a presence, as above; under a state, the opacity of the frame animates and every other
 property of the frame is set at once, in both directions; under a driver there is nothing to fade, and `fade` is `none`.
@@ -1586,6 +1588,8 @@ replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are 
 records them. Point N10 of the plan changes nothing: an Angular element brought back during its exit leaves one
 element, at rest, so row A3 of the parity table ("coming back cancels it") is kept as written. "The first spec" is
 `2026-11-03-udixio-motion-design.md`, which holds the rules of the shared element.
+
+Recorded on 2026-12-11, for the progress indicators of `@udixio/core` (not part of sub-step 5c): a reduced `fade` of a play that repeats (more than one iteration, or `Infinity`) repeats its opacity on the motion's own timing, as written, with the same iterations; an enter sets its other properties at once to the frame the play ends on, and an exit keeps them (§3.1.4).
 
 ## 10. What revision 2 changed (review 10), then review 11
 

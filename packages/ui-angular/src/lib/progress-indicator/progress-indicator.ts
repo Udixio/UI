@@ -41,8 +41,9 @@ import { createStyle } from '../utils/create-style';
  *   accessible name.
  * @limitations
  * - Determinate visibility auto-hides at 100% (no controlled open prop).
- * - Indeterminate indicators render a static frame before hydration and while
- *   motion is reduced; animation resumes when the shared policy permits it.
+ * - Indeterminate indicators render a static frame before hydration. Under reduced
+ *   motion they stay in place and pulse gently in opacity; animation resumes when
+ *   the shared policy permits it.
  * - Custom styles or classes that replace the geometry or add animation can
  *   override this behavior. The policy observes the global document.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.

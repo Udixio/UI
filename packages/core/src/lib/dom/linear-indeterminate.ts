@@ -1,7 +1,21 @@
 import { animateStyle } from '@udixio/motion/animate';
 import { createProgressOwnedStyles } from './progress-owned-styles.js';
 import { createIndeterminatePolicyController } from './progress-policy.js';
-import { easedLoopKeyframes } from './progress-loop.js';
+import { easedLoopKeyframes, playReducedPulse } from './progress-loop.js';
+
+/** The bars at rest, before the loops run: 20 % of the track, the leading bar without margins, the trailing bar 6 px after the gap. */
+const REST = {
+  leading: { width: '20%', marginLeft: '0px', marginRight: '0px' },
+  gap: { width: '20%' },
+  trailing: { width: '20%', marginLeft: '6px' },
+};
+
+/** The reduced frame: one whole bar across the track, the gap and the trailing bar closed. */
+const WHOLE = {
+  leading: { width: '100%', marginLeft: '0px', marginRight: '0px' },
+  gap: { width: '0%' },
+  trailing: { width: '0%', marginLeft: '0px' },
+};
 
 export interface LinearIndeterminateControllerOptions {
   leadingBar: HTMLElement;
@@ -25,13 +39,14 @@ export function createLinearIndeterminateController({
 }: LinearIndeterminateControllerOptions): () => void {
   const owned = createProgressOwnedStyles();
   // The policy controller cancels the loops before it calls `staticFrame` and `restore`: a cancel leaves nothing of a loop, but
-  // a reduced loop (`--udx-motion: none`, a scale of 0) has ended at once and keeps its end frame. The properties the loops
-  // animate are given back to the stylesheet at once, before the static frame is written and the inline values restored.
-  // The null clears the kept frames on those properties for any owner, not only the frames of this controller.
+  // a reduced loop (`--udx-motion: none`, a scale of 0, or the pulse under the policy) has ended at once and keeps its end frame.
+  // The properties the loops and the pulse animate are given back to the stylesheet at once, before the static frame is written
+  // and the inline values restored. The null clears the kept frames on those properties for any owner, not only the frames of
+  // this controller.
   const giveBackLoops = () => {
     animateStyle(
       leadingBar,
-      { width: null, marginLeft: null, marginRight: null },
+      { width: null, marginLeft: null, marginRight: null, opacity: null },
       { atOnce: true },
     );
     animateStyle(gapTrack, { width: null }, { atOnce: true });
@@ -47,14 +62,15 @@ export function createLinearIndeterminateController({
       owned.restore();
     },
     reducedMotion,
-    staticFrame: () => {
+    staticFrame: (reduced) => {
       giveBackLoops();
-      owned.style(leadingBar, 'width', '20%');
-      owned.style(leadingBar, 'margin-left', '0px');
-      owned.style(leadingBar, 'margin-right', '0px');
-      owned.style(gapTrack, 'width', '20%');
-      owned.style(trailingBar, 'width', '20%');
-      owned.style(trailingBar, 'margin-left', '6px');
+      const frame = reduced ? WHOLE : REST;
+      owned.style(leadingBar, 'width', frame.leading.width);
+      owned.style(leadingBar, 'margin-left', frame.leading.marginLeft);
+      owned.style(leadingBar, 'margin-right', frame.leading.marginRight);
+      owned.style(gapTrack, 'width', frame.gap.width);
+      owned.style(trailingBar, 'width', frame.trailing.width);
+      owned.style(trailingBar, 'margin-left', frame.trailing.marginLeft);
     },
     start: (animations) => {
       // The leading bar's margins jump to 6 px at the middle of the cycle, where its width starts to grow.
@@ -75,7 +91,7 @@ export function createLinearIndeterminateController({
           {
             timing: { duration: cycle, easing: 'linear' },
             iterations: Infinity,
-            reduced: { width: '20%', marginLeft: '0px', marginRight: '0px' },
+            reduced: WHOLE.leading,
           },
         ),
       );
@@ -83,11 +99,14 @@ export function createLinearIndeterminateController({
       animations.push(
         animateStyle(
           gapTrack,
-          gap.map((frame) => ({ offset: frame.offset, width: `${frame.width}%` })),
+          gap.map((frame) => ({
+            offset: frame.offset,
+            width: `${frame.width}%`,
+          })),
           {
             timing: { duration: cycle, easing: 'linear' },
             iterations: Infinity,
-            reduced: { width: '20%' },
+            reduced: WHOLE.gap,
           },
         ),
       );
@@ -95,14 +114,21 @@ export function createLinearIndeterminateController({
       animations.push(
         animateStyle(
           trailingBar,
-          trailing.map((frame) => ({ offset: frame.offset, width: `${frame.width}%` })),
+          trailing.map((frame) => ({
+            offset: frame.offset,
+            width: `${frame.width}%`,
+          })),
           {
             timing: { duration: cycle, easing: 'linear' },
             iterations: Infinity,
-            reduced: { width: '20%', marginLeft: '6px' },
+            reduced: WHOLE.trailing,
           },
         ),
       );
+    },
+    reducedLoop: (animations) => {
+      // Under the policy the leading bar pulses in opacity, in place: the whole bar does not move.
+      animations.push(playReducedPulse(leadingBar, cycle));
     },
   });
 }
