@@ -332,6 +332,8 @@ disagree.
 
 Amended 2026-12-09 (step 5c, Task 26, ruling R1): under the policy a reduced `fade` is not scaled and has no delay: it lasts what `spring.default.effects` gives, whatever `--udx-motion-scale` is, the 0 that `motion.css` sets under the policy included. `--udx-motion: none` is read before the policy. A scale of 0 with the policy off makes `fade` `end`, as the row says; §3.1.2's "at 0 there is no motion" is that case.
 
+Amended 2026-12-11 (the repeating reduced `fade`, decided for the progress indicators of `@udixio/core`): a reduced `fade` of a play that repeats (more than one iteration, or `Infinity`) keeps the repetition. Its opacity keyframes repeat on the motion's own timing, as written (its duration and easing, not scaled by `--udx-motion-scale`, with no delay), with the same iterations and alternation. The other properties are set at once to the frame the play ends on, as `end` sets them: the first keyframe when the motion alternates over an even number of iterations, the last one otherwise. On an exit they are kept as they are. A motion that names no opacity keeps its one fade. Under `--udx-motion: none` or a scale of 0 the form is `end`, so nothing repeats there. The rows above describe the one-shot fade, which is unchanged.
+
 The default of each trigger is in §3.3. Every form can be asked under every trigger, and `fade` is defined for each
 contract: under an event or a presence, as above; under a state, the opacity of the frame animates and every other
 property of the frame is set at once, in both directions; under a driver there is nothing to fade, and `fade` is `none`.
@@ -1580,6 +1582,7 @@ Recorded on 2026-12-10, for sub-step 5c (gate 3/3). The rulings named are in the
 | The Snackbar                              | Holds the presence, the opacity and the scale of its panel. Open, it is at rest and holds nothing: an author's inline opacity is the rest. | §7.1       | §5.3; §5.4                          |
 | A scroll driver over a range              | Aligned by the engine, attached late or in view: the package does not set its start time.                                                  | §3.3       | §3.7                                |
 | A scroll container that cannot scroll     | Reported once per element in development, the nearest one or the one given; read again at the first scroll. Nothing is measured instead.   | §3.3       | §3.7                                |
+| A repeating `fade` (2026-12-11)           | Repeats its opacity on the motion's own timing, as written, with the same iterations; the other properties are set at once to the end.     | §3.1.4     | §5.2                                |
 
 The rows "Weight" and "An attach before the engine" of §9.1 said "until the end of step 5/8": the first row above
 replaces that date. Deviations 3 to 6, 8 and 9 of the step 5/8 spec's §1.3 are made by sub-step 5c: the second table
