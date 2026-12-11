@@ -1,4 +1,5 @@
 import type { MotionElement } from './contract.js';
+import { reportsIn } from './development.js';
 
 /**
  * Whether an element is declared with no box, so that its motion goes to its box. Three signals, all read without the
@@ -66,7 +67,7 @@ export function boxFor(
   boxless = false,
   development: boolean,
 ): MotionElement {
-  const report = __MOTION_CHECKS__ && development;
+  const report = reportsIn(development);
   const box = declaredBox(target, boxless, report ? reportUnmarked : undefined);
   // A box declared with no box and no child is where the walk stopped, not an undeclared box: its declaration is the one to keep.
   if (

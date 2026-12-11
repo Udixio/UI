@@ -540,6 +540,23 @@ describe('the layout of a shared element flies from its holder', () => {
     expect(document.getAnimations()).toHaveLength(0);
   });
 
+  it('a second live element with the key is reported only in a build that keeps the checks, whatever development says', () => {
+    page();
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    vi.stubGlobal('__MOTION_CHECKS__', false);
+    try {
+      const b = card('b');
+      detail().append(b);
+      bindTo(byId('a'));
+      expect(bindTo(b).handle).toBeNull();
+      expect(error).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('[Review Focus 4] a holder gone 500 ms ago still hands its place over', async () => {
     page();
     const clock = vi.spyOn(performance, 'now').mockReturnValue(1000);

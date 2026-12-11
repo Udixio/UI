@@ -120,15 +120,17 @@ getSequence(panel)?.play(); // replays the sequence bound to the panel`;
 
   <h2 id="options">Options</h2>
   <p>
-    A sequence takes a <DocLink href={glossaryHref('verb')}>verb</DocLink>, its steps, and the options that each step takes, in the table
-    below. Each step takes its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink> and its timing.
+    A sequence has a writing of its own, apart from the triggers of an element: a <code>verb</code> says when it plays, and each
+    step says what it shows under reduced motion with <code>reduced: 'fade'</code> or <code>'instant'</code>. It takes its steps,
+    and the options that each step takes, in the table below. Each step takes its
+    <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink> and its timing.
   </p>
   <MotionOptions
     rows={[
       { name: 'verb', values: 'appear · reveal', default: 'appear', description: 'appear plays when the root is bound while it is inserted, or on play(). reveal plays when the root enters the view, and holds its steps in their first frames until then.' },
       { name: 'steps', values: 'name: { keyframes, … }', description: 'The steps, by name, in the order they play. Each one plays on the children that carry its name.' },
-      { name: 'keyframes', values: 'a list of frames, not empty', description: 'The frames of a step, as in an appear motion.' },
-      { name: 'timing', values: 'spring.* token, or { duration, easing }', default: 'spring.default.spatial · spring.default.effects', description: 'The motion of the step. Without it, the spatial fields use spring.default.spatial, and opacity uses spring.default.effects, as in an appear.' },
+      { name: 'keyframes', values: 'a list of frames, not empty', description: 'The frames of a step, as in the keyframes of a motion.' },
+      { name: 'timing', values: 'spring.* token, or { duration, easing }', default: 'spring.default.spatial · spring.default.effects', description: 'The motion of the step. Without it, the spatial fields use spring.default.spatial, and opacity uses spring.default.effects, as in a presence entry.' },
       { name: 'reduced', values: 'fade · instant', default: 'fade', description: 'What the step shows under reduced motion: a short fade of the opacity, or the end state at once.' },
       { name: 'stagger', values: 'tight · normal · loose', default: 'none', description: 'The delay between the elements of one step, in visual order.' },
       { name: 'origin', values: 'first · last · center', default: 'first', description: 'Where the stagger of a step starts.' },

@@ -1439,3 +1439,29 @@ describe('the old attributes after their removal (plan 5c, Review Focus 1)', () 
     expect(reports()).toBe(0);
   });
 });
+
+it('an undefined sequence name is reported only in a build that keeps the checks, whatever development says', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  vi.stubGlobal('__MOTION_CHECKS__', false);
+  try {
+    root.append(markup('<div data-motion="cn-missing-sequence"></div>'));
+    connect({ development: true });
+    expect(
+      error.mock.calls.filter(([m]) =>
+        String(m).includes('is not a defined sequence'),
+      ),
+    ).toHaveLength(0);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  disconnect?.();
+  disconnect = undefined;
+  root.replaceChildren();
+  root.append(markup('<div data-motion="cn-missing-sequence"></div>'));
+  connect({ development: true });
+  expect(
+    error.mock.calls.filter(([m]) =>
+      String(m).includes('is not a defined sequence'),
+    ),
+  ).toHaveLength(1);
+});

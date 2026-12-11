@@ -14,6 +14,7 @@ import { planOf, sourceOf } from '../manual-play.js';
 import { resolveWaapiTiming, type TimingPlan } from '../timing-plan.js';
 import { schemeOf, type CurveTiming } from '../tokens.js';
 import { viewedBox, watchView } from '../viewport.js';
+import { reportsIn } from '../development.js';
 
 /** The timing of a loop whose motion gives none: a linear turn of the extra-long duration (spec §3.8). */
 const LOOP_TIMING: CurveTiming = {
@@ -68,7 +69,7 @@ function reportFlashes(
   plan: TimingPlan,
   development: boolean,
 ): void {
-  if (!development) return;
+  if (!reportsIn(development)) return;
   const cycle = opacityCycleOf(element, plan);
   if (cycle === undefined) return;
   const frames: VisualFrame[] = reading.frames.map((frame) => ({

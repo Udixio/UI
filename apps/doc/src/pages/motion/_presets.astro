@@ -126,7 +126,7 @@ import { fade, rise, dip } from '@udixio/motion/presets';`;
   <p>
     The values of the presets are not calibrated yet. For a list that enters together, give its items a stagger (see <DocLink href="/motion/lists">Lists</DocLink>),
     and for elements that enter as they scroll into view, use <DocLink href="/motion/reveal">In view</DocLink>. The scroll of
-    <code>parallax</code> is the subject of <DocLink href="/motion/scrub">Scroll</DocLink>, and the loops are on <DocLink href="/motion/loop">Loop</DocLink>.
+    <code>parallax</code> is the subject of <DocLink href="/motion/scrub">Scroll and pointer</DocLink>, and the loops are on <DocLink href="/motion/loop">Loop</DocLink>.
   </p>
 
   <h2 id="define-a-motion-of-your-own">Define a motion of your own</h2>
@@ -135,21 +135,31 @@ import { fade, rise, dip } from '@udixio/motion/presets';`;
     <code>card-enter</code>. Reserved names, such as <code>enter</code> or <code>exit</code>, are refused.
   </p>
   <Code data-code={defineCardEnter} data-language="ts" />
-  <p>The spec has two fields:</p>
+  <p>The spec has one required field, <code>keyframes</code>, and six optional ones:</p>
   <ul>
     <li>
-      <code>keyframes</code> are the visual states, from the first to the last. Their fields are <code>opacity</code>, <code>x</code>,
-      <code>y</code>, <code>scale</code>, <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>. <code>scale</code> scales
-      both axes. A frame sets either <code>scale</code>, or <code>scaleX</code> and <code>scaleY</code>: a frame
-      that sets both is refused, in every build. <code>draw</code> and <code>along</code> are for shapes and paths, see <DocLink href="/motion/svg">SVG</DocLink>.
-      <code>x</code> and <code>y</code> take a number, in px, or a number and a unit such as <code>-50%</code> or <code>2rem</code>; a <code>calc()</code> or a <code>var()</code> is refused.
-      A layout motion takes no keyframes.
+      <code>keyframes</code> are the visual states, from the first to the last: one keyframe, or a list. A keyframe takes any CSS
+      property, by its camelCase name (<code>backgroundColor</code>) or as a custom property (<code>--x</code>), and the shorthands
+      <code>x</code>, <code>y</code>, <code>scale</code>, <code>scaleX</code>, <code>scaleY</code> and <code>rotate</code>.
+      A frame sets either <code>scale</code>, or <code>scaleX</code> and <code>scaleY</code>: a frame that sets both is refused, in every
+      build. <code>x</code> and <code>y</code> take a number, in px, or a number and a unit such as <code>-50%</code> or
+      <code>2rem</code>; a <code>calc()</code> or a <code>var()</code> is refused. <code>draw</code> and <code>along</code> are for
+      shapes and paths, see <DocLink href="/motion/svg">SVG</DocLink>. A custom property interpolates once it is registered with
+      <code>@property</code>. A layout motion takes no keyframes.
     </li>
     <li>
-      <code>timing</code> is optional: a spring token, such as <code>spring.fast.spatial</code>, or a duration and an easing, as in
-      <code>&#123; duration: 'duration.medium2', easing: 'easing.standard' &#125;</code>. It applies to every field of the motion.
+      <code>timing</code>: a spring token, such as <code>spring.fast.spatial</code>, or a duration and an easing, as in
+      <code>&#123; duration: 'duration.medium2', easing: 'easing.standard' &#125;</code>. It applies to every property of the motion.
     </li>
+    <li><code>timingBy</code>: a timing for some keys of the keyframes, such as a curve for the opacity and a spring for <code>y</code>.</li>
+    <li><code>delay</code>: milliseconds before the motion starts.</li>
+    <li><code>iterations</code> and <code>alternate</code>: how many times the motion plays, and whether every other pass plays backward.</li>
+    <li><code>reduced</code>: what the motion shows under reduced motion, see <DocLink href="/motion/accessibility#in-a-definition">Accessibility</DocLink>.</li>
   </ul>
+  <p>
+    <DocLink href="/motion/how-it-works#a-motion-complete">How it works</DocLink> shows <code>timingBy</code>, <code>iterations</code>,
+    <code>alternate</code> and the keyframe options at work.
+  </p>
   <p>A motion has no trigger of its own: a trigger, such as <code>presence</code> or <code>change</code>, plays it by its name. See <DocLink href="/motion/how-it-works#triggers">How it works</DocLink>.</p>
   <p>Defining a name again with the same spec returns the existing motion. Defining it with a different spec throws.</p>
 

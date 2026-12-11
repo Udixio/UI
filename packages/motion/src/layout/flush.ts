@@ -55,6 +55,7 @@ import {
 import { presencePhaseOf } from '../presence-state.js';
 import { settleClaims } from '../claims.js';
 import { AXIS_CHANNELS } from '../axes.js';
+import { reportsIn } from '../development.js';
 
 /** A changed element whose content is planned in this flush: its content nodes go to `list`; `from` and `visual` are its visual boxes before and after. */
 interface Host {
@@ -557,7 +558,7 @@ function replan(
       startContent(item, move, playback, nodes);
       startFlightEvents(item, element);
     } catch (error) {
-      if (item.development)
+      if (reportsIn(item.development))
         console.error('[@udixio/motion] layout move could not animate:', error);
     }
   }

@@ -18,6 +18,7 @@ import {
 import { stepSpring, type SpringState } from './spring-step.js';
 import { springParams, type MotionScheme } from './tokens.js';
 import { VISUALLY_HIDDEN } from './visually-hidden.js';
+import { reportsIn } from './development.js';
 
 /** A gesture bound to an element: its offset, its last measured velocity, and the means to put it back. */
 export interface GestureBinding {
@@ -1248,7 +1249,11 @@ function createBinding(
     releaseRuntime();
   }
 
-  if (development && gestureType === 'reorder' && !host.parentElement) {
+  if (
+    reportsIn(development) &&
+    gestureType === 'reorder' &&
+    !host.parentElement
+  ) {
     console.error(
       `[@udixio/motion] gesture "${name}" is bound on an element with no parent: there is no list to reorder it in.`,
     );

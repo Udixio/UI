@@ -435,3 +435,21 @@ it('removes every variable of an axis both value with a unit when it is destroye
   ])
     expect(raw(el, variable)).toBe('');
 });
+
+it('a data-value that is not a number is reported only in a build that keeps the checks, whatever development says', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const el = box();
+  vi.stubGlobal('__MOTION_CHECKS__', false);
+  try {
+    bindings.push(value(el, 'bv-state', { development: true }));
+    el.setAttribute('value', 'not-a-number');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  const shown = box();
+  bindings.push(value(shown, 'bv-state', { development: true }));
+  shown.setAttribute('value', 'not-a-number');
+  await vi.waitFor(() => expect(error).toHaveBeenCalledTimes(1));
+});

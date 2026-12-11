@@ -40,7 +40,7 @@ import MotionRecipeToastsSvelte from '@/examples/svelte/motion-recipe-toasts.sve
   <ul>
     <li>The list is a polite live region (<code>aria-live="polite"</code>), rendered from the start: each toast added to it is read once, without taking focus.</li>
     <li>Each toast holds an Undo button, which Tab reaches and Enter presses. A toast never holds the only way to undo a change: the library must also let the reader remove the track.</li>
-    <li>Four seconds is enough for a short message. A message the reader must act on stays until they act: use a dialog, or keep the message on the page.</li>
+    <li>Four seconds is enough for a short message, because its action can also be done elsewhere. A message whose action can be done nowhere else stays until the reader acts: use a dialog, or keep the message on the page.</li>
     <li>Under reduced motion, the entry and the exit become a short fade, and the others take their new place at once.</li>
   </ul>
 

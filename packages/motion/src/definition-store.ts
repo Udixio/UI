@@ -19,7 +19,7 @@ export interface MotionSpec {
   timingBy?: Readonly<Record<string, Timing>>;
   /** Milliseconds before the motion starts: a finite number, not negative. */
   delay?: number;
-  /** How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists. */
+  /** How many times the motion plays: a finite number above 0. `Infinity` is refused: the `loop` trigger repeats a motion forever. */
   iterations?: number;
   /** Whether each iteration plays back and forth: the direction alternates. */
   alternate?: boolean;
