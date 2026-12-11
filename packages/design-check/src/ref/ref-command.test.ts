@@ -278,6 +278,33 @@ describe('ref on a page', () => {
   );
 
   it(
+    'captures a page with no banner as none, and says nothing about a banner',
+    async () => {
+      site = await startSite({ '/': SIMPLE_PAGE });
+      project = await makeProject();
+      const io = recordIo();
+      const code = await runRef(
+        [site.origin + '/', '--name', 'plain', '--project', project.dir],
+        io,
+      );
+      expect(code, io.err.join('\n')).toBe(EXIT_OK);
+      expect(io.out.join('\n')).not.toMatch(/cookie-banner/);
+      expect(io.found.map((finding) => finding.kind)).not.toContain(
+        'cookie-banner',
+      );
+      expect(site.hits).toEqual([]);
+      const capture = JSON.parse(
+        await readFile(
+          join(project.dir, '.udixio', 'refs', 'plain', 'capture.json'),
+          'utf8',
+        ),
+      ) as { banner: string };
+      expect(capture.banner).toBe('none');
+    },
+    TIMEOUT_MS,
+  );
+
+  it(
     'replaces the folder of its name, and a run that fails leaves the folder of the earlier one as it was',
     async () => {
       site = await startSite({ '/': SIMPLE_PAGE });

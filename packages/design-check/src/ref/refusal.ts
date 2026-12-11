@@ -4,9 +4,13 @@
 // element that carries a label, since a banner is not always made of buttons: a visual editor draws its controls as text
 // in blocks, and a button input carries its label as its value. A label is read whole: the text of a control that
 // refuses, not a sentence that happens to hold the word. The banner is looked for in the page and in each of its frames,
-// and once more after the page has been idle: consent managers often show late.
+// and once more after the page has been idle: consent managers often show late. The look ends in one BannerOutcome: refused
+// when a refusing control was clicked, left when a banner is in view and nothing refuses it, none when no banner is seen.
 import type { ElementHandle, Frame, Page } from 'playwright-core';
 import { settleNavigations } from './navigation';
+
+/** What the banner of a page came to: none seen, one refused by a click, or one left in view. */
+export type BannerOutcome = 'none' | 'refused' | 'left';
 
 // A label is short: a longer text is a paragraph that mentions the words.
 const MAX_LABEL_LENGTH = 40;
@@ -26,6 +30,20 @@ const CONTROL_KINDS = [
   'div',
 ];
 const CONTROLS = CONTROL_KINDS.map((kind) => kind + ':visible').join(', ');
+// The elements a banner is seen as, when visible: a dialog, or an element whose class or id names cookies or consent. The
+// page's root and body are left out of them (see bannerTexts).
+const BANNERS = [
+  '[role="dialog"]',
+  '[role="alertdialog"]',
+  'dialog',
+  '[aria-modal="true"]',
+  '[class*="cookie" i]',
+  '[id*="cookie" i]',
+  '[class*="consent" i]',
+  '[id*="consent" i]',
+]
+  .map((kind) => kind + ':visible')
+  .join(', ');
 // How long the click on a refusing control may wait, in milliseconds: a control that stays covered is given up.
 const CLICK_TIMEOUT_MS = 3000;
 // The longest wait for the page to be idle before the second look, in milliseconds, and the pause before that look.
@@ -77,29 +95,126 @@ function normalizeLabel(text: string): string {
     .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
 }
 
-/** Whether the text of a control refuses the non-essential cookies: short, and one of the REFUSAL_LABELS whole. */
-export function isRefusalLabel(text: string): boolean {
+// The labels that accept the cookies, in the same wordings and languages as REFUSAL_LABELS. They are never clicked: they tell
+// that a banner is in view, which is what a left banner is.
+const ACCEPTANCE_LABELS: readonly RegExp[] = [
+  // English
+  /^(accept|allow|agree)( all| every)?( cookies?)?$/,
+  /^i (accept|agree)$/,
+  /^accept (only )?(necessary|essential|required)( cookies?)?$/,
+  // French
+  /^(tout )?accepter( tout| tous)?( les cookies)?$/,
+  /^j.? ?accepte( tout)?$/,
+  // German
+  /^(alle |alles )?(cookies )?(akzeptieren|zulassen|annehmen)$/,
+  // Spanish
+  /^aceptar( todo| todas| todas las cookies| las cookies| cookies)?$/,
+  // Italian
+  /^accetta( tutto| tutti| tutti i cookie| tutti i cookies| i cookie)?$/,
+  // Dutch
+  /^(alles |alle )?(cookies )?(accepteren|toestaan)$/,
+  // Portuguese
+  /^aceitar( tudo| todos| todas| todos os cookies| os cookies| cookies)?$/,
+];
+
+// Whether a text, normalised, is one of the patterns whole, and short enough to be a label.
+function isLabelOf(text: string, patterns: readonly RegExp[]): boolean {
   const label = normalizeLabel(text);
   return (
     label.length > 0 &&
     label.length <= MAX_LABEL_LENGTH &&
-    REFUSAL_LABELS.some((pattern) => pattern.test(label))
+    patterns.some((pattern) => pattern.test(label))
   );
+}
+
+/** Whether the text of a control refuses the non-essential cookies: short, and one of the REFUSAL_LABELS whole. */
+export function isRefusalLabel(text: string): boolean {
+  return isLabelOf(text, REFUSAL_LABELS);
+}
+
+/** Whether the text of a control accepts the cookies: short, and one of the ACCEPTANCE_LABELS whole. Never clicked. */
+export function isAcceptanceLabel(text: string): boolean {
+  return isLabelOf(text, ACCEPTANCE_LABELS);
+}
+
+// Whether a text speaks of cookies or of consent, in the languages of the banners: "témoins" is the French for cookies.
+// The text is compared without accents and in lowercase.
+function speaksOfCookies(text: string): boolean {
+  const plain = text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  return /cookie|consent|temoin/.test(plain);
+}
+
+/**
+ * The banner of a run of widths: left when some width left one in view, else refused when some width refused one, else
+ * none, since no width saw a banner.
+ */
+export function combineBanners(
+  outcomes: readonly BannerOutcome[],
+): BannerOutcome {
+  if (outcomes.includes('left')) return 'left';
+  if (outcomes.includes('refused')) return 'refused';
+  return 'none';
 }
 
 /**
  * Clicks the first visible control, of the page or of one of its frames, whose label refuses the non-essential cookies.
- * Resolves whether one was clicked. When none is there, the page is waited for to be idle, and the banner is looked for
- * once more. No such control, or a click that does not land in time, is not an error: the capture goes on with the banner
- * as the page shows it.
+ * Resolves refused when one was clicked. When none is there, the page is waited for to be idle, and the banner is looked
+ * for once more. Then it resolves left when a banner is still in view, and none when no banner is seen. No such control,
+ * or a click that does not land in time, is not an error: the capture goes on with the banner as the page shows it.
  */
-export async function refuseCookies(page: Page): Promise<boolean> {
-  if (await clickRefusal(page)) return true;
+export async function refuseCookies(page: Page): Promise<BannerOutcome> {
+  if (await clickRefusal(page)) return 'refused';
   await page
     .waitForLoadState('networkidle', { timeout: IDLE_TIMEOUT_MS })
     .catch(() => undefined);
   await page.waitForTimeout(SECOND_LOOK_MS);
-  return clickRefusal(page);
+  if (await clickRefusal(page)) return 'refused';
+  return (await bannerInView(page)) ? 'left' : 'none';
+}
+
+// Whether a banner is in view, in the page or in one of its frames: a visible control whose label accepts or refuses the
+// cookies, or a visible dialog or banner whose text speaks of cookies. Nothing is clicked here.
+async function bannerInView(page: Page): Promise<boolean> {
+  for (const frame of page.frames()) {
+    if (await bannerInFrame(frame)) return true;
+  }
+  return false;
+}
+
+async function bannerInFrame(frame: Frame): Promise<boolean> {
+  const labels = await visibleLabels(frame);
+  if (labels.some((label) => isAcceptanceLabel(label) || isRefusalLabel(label)))
+    return true;
+  const texts = await bannerTexts(frame);
+  return texts.some(speaksOfCookies);
+}
+
+// The labels of the visible controls of a frame, read once: the handles are disposed after the read.
+async function visibleLabels(frame: Frame): Promise<string[]> {
+  const controls: Control[] = await frame
+    .locator(CONTROLS)
+    .elementHandles()
+    .catch((): Control[] => []);
+  try {
+    return await frame.evaluate(readLabels, controls).catch((): string[] => []);
+  } finally {
+    await Promise.all(controls.map((control) => control.dispose()));
+  }
+}
+
+// The texts of the visible dialogs and banners of a frame. The root and the body of the frame are not banners, though a
+// class on them may name cookies: they are left out.
+async function bannerTexts(frame: Frame): Promise<string[]> {
+  return frame
+    .locator(BANNERS)
+    .evaluateAll((elements) =>
+      elements
+        .filter(
+          (element) => element.tagName !== 'HTML' && element.tagName !== 'BODY',
+        )
+        .map((element) => (element as HTMLElement).innerText ?? ''),
+    )
+    .catch((): string[] => []);
 }
 
 // A control, as the node it is: Playwright lists the controls as nodes.
