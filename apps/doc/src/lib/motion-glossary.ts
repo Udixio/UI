@@ -98,7 +98,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'channel',
     aliases: ['channels'],
     definition:
-      "One of the two numbers of a pointer value defined with `axis: 'both'`. The value writes one channel per axis, `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`, each on its own spring. In the registry, a channel is a property that a claim writes (`opacity`, `x`, `scale`): on one channel the claim of the higher level is the one shown. `translate` and `scale` have two channels each, one per axis (`x` and `y`, `scaleX` and `scaleY`), which two motions can write side by side.",
+      "A property that a motion writes on an element, such as `opacity`, `x` or a colour. When two motions write one channel, one of them shows: a presence wins over a press, a press over a hover, a hover over a kept frame. `translate` and `scale` have two channels each, one per axis (`x` and `y`, `scaleX` and `scaleY`), which two motions can write side by side. A pointer value with `axis: 'both'` has no channels but two axes, written to `--udx-motion-value-<name>-x` and `--udx-motion-value-<name>-y`.",
     see: { label: 'Values', href: '/motion/values' },
   },
   {
@@ -125,7 +125,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'driver-contract',
     aliases: ['driver contracts', 'driver trigger', 'driver triggers'],
     definition:
-      'The contract of a trigger that drives a motion with a progress from 0 to 1: its watcher calls `set(progress)` as its source moves, and the motion follows it. A driver may give a native timeline, which the browser runs where it has one: `scroll`, the built-in driver, level 3, uses it there and measures the scroll in JavaScript elsewhere.',
+      'The contract of a trigger that drives a motion with a progress from 0 to 1: its watcher calls `set(progress)` as its source moves, and the motion follows it. A driver may give a native timeline, which the browser runs where it has one: `scroll`, the built-in driver, uses it there and measures the scroll in JavaScript elsewhere.',
   },
   {
     term: 'emphasis',
@@ -155,7 +155,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'event-contract',
     aliases: ['event contracts', 'event trigger', 'event triggers'],
     definition:
-      'The contract of a trigger that plays a motion once per occurrence: its watcher calls `fire()`, and the motion plays from its first keyframe. The presence is one, with two slots, `enter` and `exit`, and so is a play that you start with `Attachment.play()`. A defined event is at level 8 of the claims, the presence at level 9.',
+      'The contract of a trigger that plays a motion once per occurrence: its watcher calls `fire()`, and the motion plays from its first keyframe. The presence is one, with two slots, `enter` and `exit`, and so is a play that you start with `Attachment.play()`. When two motions write one property, a presence wins over a play, which wins over a state.',
   },
   {
     term: 'frame',
@@ -222,7 +222,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'kind',
     aliases: ['kinds'],
     definition:
-      'The channel a trigger writes to on an element: presence, change, view, state, scroll, loop or layout. An element holds one motion per channel. A component can hold a channel on an element it animates itself: see reserved channel. A gesture has no channel: its type, drag, swipe or reorder, names what it does.',
+      'The family of a trigger, by when it plays: presence, change, view, state, scroll, loop or layout. Each trigger on an element takes one motion. A component can hold a channel, its presence or its layout on an element it animates itself: see reserved channel. A gesture is not a trigger: its type, drag, swipe or reorder, names what it does.',
   },
   {
     term: 'layout',
@@ -252,7 +252,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'phase',
     aliases: ['phases'],
     definition:
-      'The state of an element in a presence, written as `data-motion-phase`: `enter` while its entry plays, `rest` once the entry has ended, and `exit` from the start of its exit. The old mark, `data-motion-presence`, is left as it is, and a presence bound by a legacy binding keeps writing it with its old values.',
+      'The state of an element in a presence, written as `data-motion-phase`: `enter` while its entry plays, `rest` once the entry has ended, and `exit` from the start of its exit. Do not confuse it with `data-motion-presence`, the attribute that names the presence motion of an element in HTML.',
   },
   {
     term: 'policy',
@@ -379,7 +379,7 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'state-contract',
     aliases: ['state contracts', 'state trigger', 'state triggers'],
     definition:
-      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set` at once with the state the element is in, then `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, at level 5, and `press` another, at level 7; a defined state is at level 4.',
+      'The contract of a trigger that holds a motion for as long as a state is active: its watcher calls `set` at once with the state the element is in, then `set(true)` when the state begins and `set(false)` when it ends, and the motion end is held on the element until then. `hover` is one, and `press` another: on one property, `press` wins over `focus`, which wins over `hover`.',
   },
   {
     term: 'target',
@@ -417,14 +417,14 @@ export const MOTION_GLOSSARY: readonly MotionTerm[] = [
     slug: 'verb',
     aliases: ['verbs'],
     definition:
-      'A word of the earlier writing, retired: a motion has no verb now. The trigger that you name on the element says when it plays. See trigger.',
+      'The option of a sequence that says when it plays: `appear` when its root is bound while it is inserted, or `reveal` when its root enters the view. A motion has no verb: the trigger that you name on the element says when it plays. See sequence and trigger.',
   },
   {
     term: 'view motion',
     slug: 'view-motion',
     aliases: ['view', 'reveal', 'scrub'],
     definition:
-      'A motion that the viewport drives. The `inView` trigger plays it when the element scrolls into view, and the `scroll` trigger follows the scroll position. An element holds one of the two.',
+      'A motion that the viewport drives. The `inView` trigger plays it when the element scrolls into view, and the `scroll` trigger follows the scroll position. Each is a trigger of its own, with one motion.',
     see: { label: 'In view', href: '/motion/reveal' },
   },
 ];

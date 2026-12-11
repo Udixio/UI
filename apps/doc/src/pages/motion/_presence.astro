@@ -130,6 +130,11 @@ const presenceRows = [
     <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>rise</code>: it rises 24 px as it fades in, and goes back down as
     it fades out.
   </p>
+  <p>
+    A toast may leave on a timer only when its action can also be done elsewhere, here by removing the track from the
+    library. When the toast holds the only way to act, it stays until the reader acts: a timer could close it before they
+    reach it.
+  </p>
   <ForFramework>
     <p slot="html">Set <code>hidden</code> on the toast and its exit plays, then it is hidden. Remove <code>hidden</code> and its entry plays. <code>connectMotion()</code> watches the attribute for every element with <code>data-motion-presence</code>.</p>
     <p slot="react">Render the toast as a <code>&lt;Motion&gt;</code> with <code>presence="rise"</code> inside a <code>&lt;Presence&gt;</code>. When you stop rendering it, <code>&lt;Presence&gt;</code> keeps it until its exit has played, then React removes it.</p>
