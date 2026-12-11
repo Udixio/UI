@@ -18,7 +18,7 @@ The user holds the facts of their business, spends none of them unprompted, and 
 
 What step 1 must find:
 
-- **What the user already has comes first.** When they mention a site, an app or a visual of their own, ask for it before anything else: a link, or a capture of the part they like. It is reproduced first (place, scale, colours, shape, movement), then improved; it is never reinterpreted from a description.
+- **What the user already has comes first.** When they mention a site, an app or a visual of their own, ask for it before anything else: a link, which you capture with `design-check ref`, or a capture of the part they like. It is reproduced first (place, scale, colours, shape, movement), then improved; it is never reinterpreted from a description.
 - What they sell, in one plain sentence, its name, and to whom: who visits, who decides to buy, who uses it day to day.
 - **The buyer's problems**: what a prospect lives with or complains about before buying, for each kind of buyer.
 - **What changes for the buyer** with each thing sold, in the buyer's words ("with it I no longer ...").

@@ -36,7 +36,7 @@ Seven steps, in order. Read [user-gates.md](references/user-gates.md) before ste
 
 **Goal.** Hold what only the user knows about their business and its buyers, and everything they already have: the material the page is written from. You lead: the user expects the right questions and the advice.
 
-Ask in rounds as [user-gates.md](references/user-gates.md) describes: a precise question for each fact only the business knows; the choices they expect advice on come with the content file (step 2), where they can judge them written. Write the user's facts and wording to `plan.md` as they come. When they give a link, read the site and capture it. Read the answers against the exit: what is thin is asked again once, in a second round.
+Ask in rounds as [user-gates.md](references/user-gates.md) describes: a precise question for each fact only the business knows; the choices they expect advice on come with the content file (step 2), where they can judge them written. Write the user's facts and wording to `plan.md` as they come. When they give a link to a page of theirs or one they admire, capture it: `design-check ref <url>` writes under `.udixio/refs/<name>/` its first screen, full page and blocks at 1440, the same at 390 for the first blocks, and its motion strips at 1440; open them before you describe the page, and name in `plan.md` what you take from each. Read the answers against the exit: what is thin is asked again once, in a second round.
 
 **Exit.** `plan.md` holds each item below, in the user's words or picks, or under a label as `user-gates.md` defines it:
 
