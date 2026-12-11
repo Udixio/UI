@@ -189,6 +189,38 @@ export async function runningIn(figure, selector) {
   }, selector);
 }
 
+/**
+ * The animations the element matched by `selector` runs now, one entry each: the properties they write, and whether they repeat
+ * without end. A descendant's are read too, as `runningIn` reads them.
+ */
+export async function runningMotionsIn(figure, selector) {
+  const handle = await figure.elementHandle();
+  return handle.evaluate((element, selector) => {
+    const part = element.querySelector(selector);
+    if (!part) return [];
+    return part
+      .getAnimations({ subtree: true })
+      .filter((animation) => animation.playState === 'running')
+      .map((animation) => ({
+        properties: [
+          ...new Set(
+            (animation.effect?.getKeyframes() ?? []).flatMap((frame) =>
+              Object.keys(frame),
+            ),
+          ),
+        ]
+          .filter(
+            (name) =>
+              !['offset', 'easing', 'composite', 'computedOffset'].includes(
+                name,
+              ),
+          )
+          .sort(),
+        infinite: animation.effect?.getComputedTiming().iterations === Infinity,
+      }));
+  }, selector);
+}
+
 /** Waits until the islands of the page are hydrated (the fixture hydrates them on load), then brings the figure into view. */
 export async function hydrated(page, figure) {
   await page.waitForFunction(
