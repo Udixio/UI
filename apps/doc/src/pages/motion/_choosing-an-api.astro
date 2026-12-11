@@ -17,12 +17,12 @@ import { animateStyle } from '@udixio/motion/animate';
 
 const card = document.getElementById('card') as HTMLElement;
 
-// A motion field: name the motion once, and attach it by its name wherever the card enters.
+// A named motion: define it once, and attach it by its name wherever the card enters.
 defineMotion('card-enter', {
   keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }],
 });
 
-// Any CSS property: call animateStyle on the element you hold, when you want it to play.
+// A call from your code: animateStyle plays on the element you hold, when you call it.
 animateStyle(card, { backgroundColor: 'var(--color-tertiary-container)' }, {
   timing: 'spring.default.effects',
 });`;
@@ -154,8 +154,8 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
       <thead><tr><th scope="col" class={th}>I want…</th><th scope="col" class={th}>Take…</th></tr></thead>
       <tbody>
         <tr>
-          <td><a href="#motion-or-animate-style">To fade, move, scale or turn an element, or to animate another CSS property</a></td>
-          <td>A named motion, <code>defineMotion()</code>, for opacity, position, scale and rotation. <code>animateStyle()</code> for any other property, such as a colour.</td>
+          <td><a href="#motion-or-animate-style">To animate an element when something happens to it, or right now from my code</a></td>
+          <td>A named motion, <code>defineMotion()</code>, that a trigger starts. <code>animateStyle()</code> when your own code decides the moment.</td>
         </tr>
         <tr>
           <td><a href="#element-or-component">To put a motion on an element, or on a Udixio component</a></td>
@@ -199,10 +199,10 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
           <td><a href="#replay">To replay a motion on demand</a></td>
           <td>
             <ForFramework as="span">
-              <Fragment slot="html">A new <code>data-motion-change-watch</code>, or <code>getBinding(element, 'change')?.replay()</code> from a control.</Fragment>
+              <Fragment slot="html">A new <code>data-motion-change-watch</code>, or <code>attachmentsOf(element)[0]?.play(&#123; trigger: 'change' &#125;)</code> from a control.</Fragment>
               <Fragment slot="react">A new value of the <code>watch</code> of <code>change</code>, or <code>play(&#123; trigger: 'change' &#125;)</code> from <code>motionRef</code> (or <code>useMotion()</code>) for a control.</Fragment>
               <Fragment slot="angular">A new <code>[udxChangeWatch]</code>, or <code>play(&#123; trigger: 'change' &#125;)</code> on the directive (<code>#m="udxMotion"</code>) for a control.</Fragment>
-              <Fragment slot="svelte">A new value of the watch in the options of <code>change</code>, or <code>play(&#123; trigger: 'change' &#125;)</code> from the attachment for a control.</Fragment>
+              <Fragment slot="svelte">A new value of the watch in the options of <code>change</code>, or <code>attachmentsOf(element)[0]?.play(&#123; trigger: 'change' &#125;)</code> for a control.</Fragment>
             </ForFramework>
           </td>
         </tr>
@@ -214,22 +214,23 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
     </table>
   </div>
 
-  <h2 id="motion-or-animate-style">Animate a motion field, or any CSS property</h2>
+  <h2 id="motion-or-animate-style">A named motion, or a call from your code</h2>
   <p>
-    A named <DocLink href={glossaryHref('motion')}>motion</DocLink> animates nine fields: <code>opacity</code>, <code>x</code>,
-    <code>y</code>, <code>scale</code>, <code>scaleX</code>, <code>scaleY</code>, <code>rotate</code>, and
-    <code>draw</code> and <code>along</code> for SVG. That is its limit. <code>animateStyle()</code> animates any CSS
-    property: it is the way out when you need a colour, a radius, a size or a custom property.
+    Both animate any CSS property: <code>opacity</code>, the shorthands <code>x</code>, <code>y</code>, <code>scale</code>
+    and <code>rotate</code>, <code>draw</code> and <code>along</code> for SVG, a colour, a radius or a custom property.
+    What differs is who starts them. A named <DocLink href={glossaryHref('motion')}>motion</DocLink> is attached by its name,
+    and its trigger starts it: the element enters, leaves, changes, comes into view or follows the scroll.
+    <code>animateStyle()</code> plays when your code calls it, on an element you hold.
   </p>
   <Choices>
     <Choice href="/motion/presets" link="Define a motion">
       <Fragment slot="title">defineMotion()</Fragment>
-      <Fragment slot="when">the element fades, moves, scales or turns, and it enters, leaves, reacts to a change, reveals, loops or follows the scroll.</Fragment>
+      <Fragment slot="when">the element enters, leaves, reacts to a change, reveals, loops or follows the scroll.</Fragment>
       <Fragment slot="because">the motion gets a name that you attach in markup, and the runtime starts it, staggers it and reduces it for you.</Fragment>
     </Choice>
     <Choice href="/motion/animate" link="Animate now">
       <Fragment slot="title">animateStyle()</Fragment>
-      <Fragment slot="when">you animate another property, such as <code>backgroundColor</code>, <code>borderRadius</code>, <code>width</code> or <code>--x</code>, from your own code.</Fragment>
+      <Fragment slot="when">your own code decides the moment, such as a colour that follows a value you compute, on an element you hold.</Fragment>
       <Fragment slot="because">it takes any CSS, and the same timing tokens. You call it, and you get a <DocLink href={glossaryHref('handle')}>handle</DocLink> back.</Fragment>
     </Choice>
   </Choices>
@@ -238,7 +239,7 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
     <table class="min-w-[36rem]">
       <thead><tr><th class={th}><span class="sr-only">Aspect</span></th><th class={th}>A named motion</th><th class={th}><code>animateStyle()</code></th></tr></thead>
       <tbody>
-        <tr><td>Properties</td><td>The nine motion fields</td><td>Any CSS property. A custom property needs <code>@property</code></td></tr>
+        <tr><td>Properties</td><td>Any CSS property. A custom property needs <code>@property</code></td><td>Any CSS property. A custom property needs <code>@property</code></td></tr>
         <tr><td>How you attach it</td><td>By its name, in the markup of every framework</td><td>You call it on an element you hold</td></tr>
         <tr><td>What starts it</td><td>Its trigger: a presence, a change, the view, a state, the scroll, the layout</td><td>Your call</td></tr>
         <tr><td>Enter and leave</td><td>The exit plays before the element goes, and the element is <code>inert</code> meanwhile</td><td>No presence: it does not know if the element is shown</td></tr>
@@ -251,8 +252,8 @@ const parts = (text: string) => text.split('`').map((value, index) => ({ value, 
     </table>
   </div>
   <p>
-    If an element must enter with a colour change, give it a named motion for its entry, and call
-    <code>animateStyle()</code> for the colour: they do not compete, since a motion writes only its fields.
+    If an element enters, and later changes colour when your code decides, give it a named motion for its entry, and
+    call <code>animateStyle()</code> for the colour. They do not compete as long as they animate different properties.
   </p>
   <Code data-code={fieldOrStyle} data-language="ts" />
   <p>
@@ -327,15 +328,15 @@ defineMotion('nudge-up', &#123; keyframes: &#123; y: -8 &#125; &#125;);</code></
     <Fragment slot="svelte">
       <p>
         Svelte has one way: attach <code>motion()</code> to an element. An attachment returns no controls: play with the
-        <code>change</code> watch, or with <code>play(&#123; trigger &#125;)</code> on the attachment, which
-        <code>getBinding()</code> reaches from the element.
+        <code>change</code> watch, or with <code>play(&#123; trigger &#125;)</code> on the core attachment of the element, which
+        <code>attachmentsOf(element)</code>, from <code>@udixio/motion</code>, returns.
       </p>
       <p>
         On a Udixio component, attach <code>motion()</code> to the component:
         <code>&lt;Button &#123;&#64;attach motion(&#123; press: 'dip' &#125;)&#125; /&gt;</code>. The component passes the attachment on, with
         its other props, to its root element, which the motion moves: the <code>&lt;button&gt;</code> of a Button, the
         outlined box of a TextField. <code>bind:this</code> on a component gives the component, not its element: to reach
-        <code>getBinding()</code>, take the element with an attachment of your own, as the example does.
+        <code>attachmentsOf()</code>, take the element with an attachment of your own, such as <code>&#123;&#64;attach (node) =&gt; (element = node)&#125;</code>.
       </p>
       <p>
         The same on a Snackbar, with the motion defined once as in the React reading:
@@ -523,7 +524,7 @@ attach(panel, &#123; hover: 'grow' &#125;);       // refused: "grow" ignored: Sn
     </Choice>
   </Choices>
   <ForFramework>
-    <p slot="html">In HTML, <code>hidden</code> is the only trigger of a presence: removing an element plays no exit. To remove a transient element, play its exit with <code>getBinding(element, 'presence')?.setPresent(false)</code>, then remove it.</p>
+    <p slot="html">In HTML, <code>hidden</code> is the only trigger of a presence: removing an element plays no exit. To remove a transient element, play its exit with <code>await attachmentsOf(element)[0]?.setPresent(false)</code>, from <code>@udixio/motion</code>, then remove it.</p>
     <p slot="react">In React, <code>&lt;Presence&gt;</code> keeps a child that you stop rendering until its exit has played. <code>present</code> needs no <code>&lt;Presence&gt;</code>: the element is rendered <code>hidden</code> from the server render on.</p>
     <p slot="angular">In Angular, <code>&#64;if</code> removes the element once its exit has played. <code>[udxMotionPresent]</code> keeps it, and Angular sets <code>hidden</code> from the first render.</p>
     <p slot="svelte">In Svelte, <code>transition:presence</code> keeps the element until its exit has played, then <code>&#123;#if&#125;</code> removes it. With <code>present</code>, write <code>hidden=&#123;!open&#125;</code> as well: the server runs no attachment.</p>
@@ -562,7 +563,7 @@ attach(panel, &#123; hover: 'grow' &#125;);       // refused: "grow" ignored: Sn
   <Choices>
     <Choice href="/motion/loop" link="Loop">
       <Fragment slot="title">loop: 'spin'</Fragment>
-      <Fragment slot="when">an element spins, breathes or blinks with the motion fields: decoration, or a loop that is the content, such as an indeterminate bar.</Fragment>
+      <Fragment slot="when">an element spins, breathes or blinks: decoration, or a loop that is the content, such as an indeterminate bar.</Fragment>
       <Fragment slot="because">it pauses by itself out of view and in a hidden tab, and stays still under reduced motion. Its handle pauses and plays it from script.</Fragment>
     </Choice>
     <Choice href="/motion/animate" link="Animate now">
@@ -601,8 +602,8 @@ attach(panel, &#123; hover: 'grow' &#125;);       // refused: "grow" ignored: Sn
   </Choices>
   <p>
     If a box scrolls inside the page, a scroll value does not follow it: set a <code>state</code> value from the box's
-    own scroll handler. If an element must change a colour as it crosses the view, neither a scroll motion nor a scroll value
-    does it: a scroll motion moves motion fields only, and a scroll value follows the whole page.
+    own scroll handler. If an element must change a colour as it crosses the view, give it a scroll motion: its keyframes take any CSS
+    property, and it follows the element's own crossing, where a scroll value follows the whole page.
   </p>
 
   <h2 id="stagger">Stagger: the option, or the functions</h2>
@@ -658,13 +659,13 @@ attach(panel, &#123; hover: 'grow' &#125;);       // refused: "grow" ignored: Sn
     <Fragment slot="svelte">
       <p>
         Pass the value that changes in the live options of <code>motion()</code>, as <code>change: &#123; watch &#125;</code>: each new value replays the motion, once Svelte has updated the element. From a control, bind the element with
-        <code>bind:this</code> and call <code>getBinding(element, 'change')?.replay()</code>.
+        <code>bind:this</code> and call <code>attachmentsOf(element)[0]?.play(&#123; trigger: 'change' &#125;)</code>, from <code>@udixio/motion</code>.
       </p>
     </Fragment>
     <Fragment slot="html">
       <p>
         Change <code>data-motion-change-watch</code>: each new value replays the motion. From script, call
-        <code>getBinding(element, 'change')?.replay()</code>.
+        <code>attachmentsOf(element)[0]?.play(&#123; trigger: 'change' &#125;)</code>, from <code>@udixio/motion</code>.
       </p>
     </Fragment>
   </ForFramework>

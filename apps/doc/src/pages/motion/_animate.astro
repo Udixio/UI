@@ -82,15 +82,15 @@ animateStyle(card, [{ x: 0 }, { x: -6 }, { x: 0 }], { atEnd: 'release' });`;
       <Fragment slot="because">its exit plays before it is gone, which a style animation does not do for you.</Fragment>
     </Choice>
     <Choice code={false} title="Values" when="Prefer it when" href="/motion/values" link="Values">
-      <Fragment slot="when">a number follows the pointer, the scroll or the time, and your styles read it.</Fragment>
+      <Fragment slot="when">a number follows the pointer, the scroll or a state, and your styles read it.</Fragment>
       <Fragment slot="because">the value is written to a CSS variable, and your stylesheet decides what it drives.</Fragment>
     </Choice>
   </Choices>
 
   <h2 id="change-the-colour-of-the-player">Change the colour of the player</h2>
   <p>
-    The player changes its colour, its corners and its clip when the visitor goes to the next track. None of these is a
-    keyframe field, so <code>animateStyle()</code> animates them over a timing.
+    The player changes its colour, its corners and its clip when the visitor goes to the next track. No trigger starts
+    these changes: the player's code does, so <code>animateStyle()</code> animates them over a timing.
   </p>
   <ForFramework>
     <p slot="html">Call <code>animateStyle()</code> from the button's click listener, on the player found with <code>getElementById</code>.</p>

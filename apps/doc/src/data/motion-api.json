@@ -8545,7 +8545,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "How many times the motion plays: a finite number above 0. `Infinity` is refused until the loop trigger exists."
+          "description": "How many times the motion plays: a finite number above 0. `Infinity` is refused: the `loop` trigger repeats a motion forever."
         },
         {
           "name": "alternate",

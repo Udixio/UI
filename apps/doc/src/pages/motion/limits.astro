@@ -17,7 +17,7 @@ import MotionPage from '@/components/MotionPage.astro';
 
   <h2>Presence, emphasis and reveal</h2>
   <ul>
-    <li>If a class of yours sets <code>opacity</code>, <code>translate</code>, <code>scale</code> or <code>rotate</code> on an element after its presence, emphasis or reveal has ended, the class has no effect while those end values stay inline. Set those values with the motion instead, or destroy the binding when the class must win.</li>
+    <li>If a class of yours sets a property that a change, a reveal or a play from script ended on, the class has no effect while that last frame is kept. Give the trigger <code>atEnd: 'release'</code> when the class must win.</li>
     <li>If a loop or a scrub moves an element, its animation overrides the same property while it runs: do not animate that property with a class as well.</li>
   </ul>
 
@@ -48,7 +48,7 @@ import MotionPage from '@/components/MotionPage.astro';
 
   <h2>Scroll and scopes</h2>
   <ul>
-    <li>If the browser has no view timeline, a scroll link measures the scroll itself, one read per frame, so the element still follows the scroll. See <DocLink href="/motion/scrub">Scroll</DocLink>.</li>
+    <li>If the browser has no view timeline, a scroll link measures the scroll itself, one read per frame, so the element still follows the scroll. See <DocLink href="/motion/scrub">Scroll and pointer</DocLink>.</li>
   </ul>
 
   <h2>Layout and shared elements</h2>

@@ -102,11 +102,11 @@ import { glossaryHref } from '@/lib/motion-glossary';
     Use an app state when the name is one the app owns, and the motion is a set of keyframes the page keeps.
   </p>
 
-  <h2 id="two-senses-of-state">Two senses of state</h2>
+  <h2 id="replay-on-a-change">Replay on a change</h2>
   <p>
-    Until the old writing goes, <code>state</code> has two senses. On an element that has <code>states</code>, it lists the app states,
-    and a change of it replays nothing. On any other element, it is the value whose change replays the motion, as before. An element
-    with both <code>states</code> and a replaying <code>state</code> is not written: give it one of the two.
+    <code>state</code> only lists the app states: a change of it plays the motions of the names it adds or removes, and replays
+    nothing else. To replay a motion each time a value changes, use <code>change</code> and its <code>watch</code>: see
+    <DocLink href="/motion/emphasis">On change</DocLink>.
   </p>
 
   <h2 id="reduced-motion">Reduced motion</h2>
