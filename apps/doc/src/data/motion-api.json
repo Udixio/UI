@@ -2192,7 +2192,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "What reduced motion shows: the end, the start, a fade, nothing, or a given frame; the start for an infinite play, the end otherwise."
+          "description": "What reduced motion shows: the end, the start, a fade, nothing, or a given frame; the start for an infinite play, the end otherwise.\nA `fade` of a play that repeats (`iterations` above 1, or `Infinity`) repeats the opacity keyframes of the motion on its own timing,\nwith the same iterations and alternation, and sets the other properties at once to the frame the play ends on. A motion that names\nno opacity fades once, as a play that runs once does; under `--udx-motion: none` or a scale of 0 a fade is the end, with no fade."
         },
         {
           "name": "atEnd",
@@ -10212,7 +10212,7 @@
         "type ReducedForm = 'fade' | 'end' | 'start' | 'none' | StyleKeyframe"
       ],
       "type": "'fade' | 'end' | 'start' | 'none' | StyleKeyframe",
-      "description": "A reduced form (the model, §3.1.4): `fade` animates the opacity and sets the rest, `end` and `start` show the last or\nthe first keyframe at once, `none` writes nothing, and a keyframe is shown at once.",
+      "description": "A reduced form (the model, §3.1.4): `fade` animates the opacity and sets the rest, `end` and `start` show the last or\nthe first keyframe at once, `none` writes nothing, and a keyframe is shown at once. A `fade` of a play that repeats (more\nthan one iteration, or `Infinity`) repeats the opacity keyframes on the motion's own timing, and sets the rest to the frame\nthe play ends on (amended 2026-12-11); a motion that names no opacity keeps the one fade it has.",
       "tags": {},
       "examples": [],
       "group": "policy",
