@@ -15,7 +15,7 @@ import {
 } from '../capture';
 import { createFinding, firstLineOf, type Finding } from '../finding';
 import {
-  loadPage,
+  loadPageChecked,
   networkBusyFinding,
   openPage,
   type Viewport,
@@ -24,8 +24,20 @@ import { blocksToCrop, readOutline } from './outline';
 import { isNavigationError, retryOnNavigation } from './navigation';
 import { type BannerOutcome, refuseCookies } from './refusal';
 
-// The first HTTP status that is an error: the page is not a reference.
-const FIRST_ERROR_STATUS = 400;
+/** The name of the first screen of a viewport: first-screen-<width>x<height>.png. */
+export function firstScreenFileName({ width, height }: Viewport): string {
+  return 'first-screen-' + width + 'x' + height + '.png';
+}
+
+/** The name of the outline of a width: outline-<width>.json. */
+export function outlineFileName(width: number): string {
+  return 'outline-' + width + '.json';
+}
+
+/** The name of the full page at a width: page-<width>.png. */
+export function pageFileName(width: number): string {
+  return 'page-' + width + '.png';
+}
 
 /** What one width is captured with: the page, the directory the files go to, the width, and the blocks cut after the header. */
 export interface WidthRequest {
@@ -56,9 +68,7 @@ export async function captureWidth(
   const { context, page, viewport } = await openPage(browser, { width });
   const findings: Finding[] = [];
   try {
-    const load = await loadPage(page, url);
-    if (load.status !== null && load.status >= FIRST_ERROR_STATUS)
-      throw new Error(url + ' answers with HTTP ' + load.status);
+    const load = await loadPageChecked(page, url);
     if (!load.quiet) findings.push(networkBusyFinding(width + 'px'));
     const banner = await refuseCookies(page);
     const stills = await retryOnNavigation(page, () =>
@@ -99,8 +109,7 @@ async function captureStills(
   const files: string[] = [];
   const findings: Finding[] = [];
 
-  const firstScreen =
-    'first-screen-' + viewport.width + 'x' + viewport.height + '.png';
+  const firstScreen = firstScreenFileName(viewport);
   await page.screenshot({ path: join(outDir, firstScreen) });
   files.push(firstScreen);
 
@@ -108,14 +117,14 @@ async function captureStills(
   await page.evaluate(settleAnimations, ANIMATION_WAIT_MS);
 
   const outline = await readOutline(page);
-  const outlineFile = 'outline-' + width + '.json';
+  const outlineFile = outlineFileName(width);
   await writeFile(
     join(outDir, outlineFile),
     JSON.stringify(outline, null, 2) + '\n',
   );
   files.push(outlineFile);
 
-  const pageFile = 'page-' + width + '.png';
+  const pageFile = pageFileName(width);
   if (
     await shotOrSkip(page, join(outDir, pageFile), { fullPage: true }, findings)
   )

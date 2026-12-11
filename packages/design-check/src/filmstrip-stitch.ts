@@ -1,26 +1,50 @@
-// The stitching of the strips: the frames of a strip (the load strip's, or the scroll strip's) are laid out as a grid,
-// each frame labelled, and screenshotted by a second page of the same browser into one PNG. Also what taking a strip comes
-// to (StripOutcome, takeStrip), which is the same for both strips.
+// The stitching of the pictures: the frames of a strip (the load strip's, or the scroll strip's) are laid out as a grid,
+// each frame labelled, and screenshotted by a second page of the same browser into one PNG. beside lays its two pictures
+// out on the same grid (boardHtml, renderBoard), each labelled in a strip above it. Also what taking a strip comes to
+// (StripOutcome, takeStrip), which is the same for both strips.
 import { rm, writeFile } from 'node:fs/promises';
 import type { Page } from 'playwright-core';
 import { waitForImages } from './capture';
 import { MOBILE_MAX_WIDTH, type Viewport } from './page-session';
 import { firstLineOf } from './finding';
 
-// The stitched PNG is about this wide, in CSS pixels.
+// The stitched PNG of a strip is about this wide, in CSS pixels.
 const STRIP_WIDTH = 1920;
 const COLUMNS = 4;
 const PHONE_COLUMNS = 8;
-// The gap between two tiles of the grid, in CSS pixels.
+// The gap between two tiles of a strip's grid, in CSS pixels.
 const TILE_GAP = 4;
 const STITCH_HEIGHT = 400;
+/**
+ * The tallest board the stitcher makes, in CSS pixels: 16384, a texture side that most GPUs take. A picture taller than
+ * that is cut at the same height as the picture beside it (beside, see beside/beside-layout.ts).
+ */
+export const MAX_BOARD_HEIGHT = 16384;
+/** The strip a label is set in above its picture, in CSS pixels, and the size of its text. */
+export const LABEL_STRIP_HEIGHT = 32;
+const LABEL_FONT_PX = 18;
 
-/** One frame of the strip: its label (the time it was taken, or the scroll position it was taken at), and its PNG. */
+/**
+ * One frame of a board: its label (the time it was taken, the scroll position, or the name of a side), its PNG, and the
+ * height it is shown at, in CSS pixels, cut at its bottom: its own height when none is given.
+ */
 export interface Frame {
   label: string;
   png: Buffer;
+  height?: number;
 }
 
+/**
+ * How the pictures of a board are set: the CSS width of each column (a picture fills its column), the gap between two
+ * columns, and where a label sits: over the top left corner of its picture, or in a strip above it.
+ */
+export interface BoardLayout {
+  readonly columnWidths: readonly number[];
+  readonly gap: number;
+  readonly labels: 'over' | 'above';
+}
+
+/** The layout of a strip: a grid of equal columns, the labels over the pictures. */
 export interface StripLayout {
   columns: number;
   tileWidth: number;
@@ -30,42 +54,113 @@ export interface StripLayout {
 export type StripOutcome =
   { readonly file: string } | { readonly skipped: string };
 
-/** The HTML of the grid, one labelled tile per frame. */
-export function stripHtml(
-  frames: readonly Frame[],
-  { columns, tileWidth }: StripLayout,
-): string {
-  const tiles = frames
-    .map(
-      ({ label, png }) =>
-        '<figure><img src="data:image/png;base64,' +
-        png.toString('base64') +
-        '"><figcaption>' +
-        label +
-        '</figcaption></figure>',
-    )
-    .join('');
+// The columns of the grid: one repeat() when they are all alike, the width of each otherwise.
+function columnsOf(widths: readonly number[]): string {
+  const [first] = widths;
+  return widths.every((width) => width === first)
+    ? 'repeat(' + widths.length + ',' + first + 'px)'
+    : widths.map((width) => width + 'px').join(' ');
+}
+
+// The style of a board: its grid, its pictures and its labels, as its layout sets them.
+function boardStyle({ columnWidths, gap, labels }: BoardLayout): string {
+  const above = labels === 'above';
   return (
-    '<!doctype html><meta charset="utf-8"><style>' +
     'body{margin:0;background:#222;font:12px/1 monospace;color:#fff}' +
-    '.grid{display:grid;grid-template-columns:repeat(' +
-    columns +
-    ',' +
-    tileWidth +
-    'px);gap:' +
-    TILE_GAP +
-    'px}' +
+    '.grid{display:grid;grid-template-columns:' +
+    columnsOf(columnWidths) +
+    ';gap:' +
+    gap +
+    'px' +
+    (above ? ';align-items:start' : '') +
+    '}' +
     'figure{margin:0;position:relative;outline:1px solid #555}' +
     'img{display:block;width:100%}' +
-    'figcaption{position:absolute;left:0;top:0;padding:3px 5px;background:#000c}' +
+    '.picture{overflow:hidden}' +
+    (above
+      ? 'figcaption{display:block;height:' +
+        LABEL_STRIP_HEIGHT +
+        'px;padding:0 8px;background:#000;font:' +
+        LABEL_FONT_PX +
+        'px/' +
+        LABEL_STRIP_HEIGHT +
+        'px monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      : 'figcaption{position:absolute;left:0;top:0;padding:3px 5px;background:#000c}')
+  );
+}
+
+// The HTML of one frame: its label and its picture, in the order its layout sets them.
+function frameHtml(
+  { label, png, height }: Frame,
+  labels: BoardLayout['labels'],
+): string {
+  const image =
+    '<img src="data:image/png;base64,' + png.toString('base64') + '">';
+  const picture =
+    height === undefined
+      ? image
+      : '<div class="picture" style="height:' +
+        height +
+        'px">' +
+        image +
+        '</div>';
+  const caption = '<figcaption>' + label + '</figcaption>';
+  return (
+    '<figure>' +
+    (labels === 'above' ? caption + picture : picture + caption) +
+    '</figure>'
+  );
+}
+
+/** The HTML of a board: one figure per frame, in a grid of the columns its layout gives. */
+export function boardHtml(
+  frames: readonly Frame[],
+  layout: BoardLayout,
+): string {
+  return (
+    '<!doctype html><meta charset="utf-8"><style>' +
+    boardStyle(layout) +
     '</style><div class="grid">' +
-    tiles +
+    frames.map((frame) => frameHtml(frame, layout.labels)).join('') +
     '</div>'
   );
 }
 
-// Stitches the frames into the PNG of the strip, written to outFile: the grid of stripHtml, screenshotted by a page of
-// the same context. The columns follow the width of the viewport the frames were taken at.
+/** The HTML of the grid of a strip: one labelled tile per frame. */
+export function stripHtml(
+  frames: readonly Frame[],
+  { columns, tileWidth }: StripLayout,
+): string {
+  return boardHtml(frames, {
+    columnWidths: new Array<number>(columns).fill(tileWidth),
+    gap: TILE_GAP,
+    labels: 'over',
+  });
+}
+
+/**
+ * The PNG of a board: its HTML screenshotted, the whole page, by a second page of the page's context at the width given
+ * (CSS pixels). Its pictures are awaited first; a board whose pictures do not load in time throws.
+ */
+export async function renderBoard(
+  page: Page,
+  html: string,
+  width: number,
+): Promise<Buffer> {
+  const stitcher = await page.context().newPage();
+  try {
+    await stitcher.setViewportSize({ width, height: STITCH_HEIGHT });
+    await stitcher.setContent(html);
+    if (!(await waitForImages(stitcher)))
+      throw new Error('the pictures did not load in time');
+    return await stitcher.screenshot({ fullPage: true });
+  } finally {
+    await stitcher.close();
+  }
+}
+
+// Stitches the frames into the PNG of the strip, written to outFile: the grid of stripHtml, rendered at the strip's width.
+// The columns follow the width of the viewport the frames were taken at.
 export async function writeStrip(
   page: Page,
   frames: readonly Frame[],
@@ -74,19 +169,14 @@ export async function writeStrip(
 ): Promise<void> {
   const columns = viewport.width < MOBILE_MAX_WIDTH ? PHONE_COLUMNS : COLUMNS;
   const tileWidth = Math.floor(STRIP_WIDTH / columns) - TILE_GAP;
-  const stitcher = await page.context().newPage();
-  try {
-    await stitcher.setViewportSize({
-      width: STRIP_WIDTH,
-      height: STITCH_HEIGHT,
-    });
-    await stitcher.setContent(stripHtml(frames, { columns, tileWidth }));
-    if (!(await waitForImages(stitcher)))
-      throw new Error('the frames did not load in time');
-    await writeFile(outFile, await stitcher.screenshot({ fullPage: true }));
-  } finally {
-    await stitcher.close();
-  }
+  await writeFile(
+    outFile,
+    await renderBoard(
+      page,
+      stripHtml(frames, { columns, tileWidth }),
+      STRIP_WIDTH,
+    ),
+  );
 }
 
 /**

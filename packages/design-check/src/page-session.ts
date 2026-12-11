@@ -219,6 +219,23 @@ export async function loadPage(page: Page, url: string): Promise<PageLoad> {
   }
 }
 
+// The first HTTP status that is an error: a page that answers with one is not read, since its picture would be the error's.
+const FIRST_ERROR_STATUS = 400;
+
+/**
+ * Loads the page at url (loadPage), and throws when the page answers with an error status: a capture of it would be the
+ * error's picture. Resolves what the load came to.
+ */
+export async function loadPageChecked(
+  page: Page,
+  url: string,
+): Promise<PageLoad> {
+  const load = await loadPage(page, url);
+  if (load.status !== null && load.status >= FIRST_ERROR_STATUS)
+    throw new Error(url + ' answers with HTTP ' + load.status);
+  return load;
+}
+
 /** Loads the page at url and settles it (settlePage); resolves whether the network went quiet in time. */
 export async function gotoPage(page: Page, url: string): Promise<boolean> {
   return (await loadPage(page, url)).quiet;

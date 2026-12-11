@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { FIRST_SCREEN_VIEW_KIND, VIEWS_ALIKE_KIND } from './finding';
+import { isMissingFile } from './missing-file';
 
 /** Where a project records how its pages are served: relative to the project directory. */
 export const DESIGN_CONFIG_PATH = '.udixio/design.json';
@@ -211,7 +212,7 @@ export async function readDesignConfig(
   try {
     text = await readFile(join(projectDir, DESIGN_CONFIG_PATH), 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    if (isMissingFile(error)) return {};
     throw error;
   }
   let data: unknown;

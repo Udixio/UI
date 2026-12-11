@@ -123,6 +123,7 @@ describe('dispatch', () => {
 describe('COMMANDS', () => {
   it('registers every command of the package, each with a summary', () => {
     expect(Object.keys(COMMANDS).sort()).toEqual([
+      'beside',
       'check',
       'copy',
       'docs',
