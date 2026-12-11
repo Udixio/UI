@@ -384,6 +384,8 @@ export function startFrameOf(frames: readonly StyleKeyframe[]): StyleKeyframe {
  */
 export function offsetsOf(frames: readonly StyleKeyframe[]): number[] {
   if (frames.length === 0) return [];
+  // WAAPI gives a lone keyframe with no offset the offset 1.
+  if (frames.length === 1) return [frames[0].offset ?? 1];
   const last = frames.length - 1;
   const offsets: (number | undefined)[] = frames.map((frame) => frame.offset);
   offsets[0] ??= 0;
