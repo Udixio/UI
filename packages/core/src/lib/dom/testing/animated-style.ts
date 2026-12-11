@@ -65,6 +65,16 @@ const TIMING_KEYS = new Set([
 ]);
 
 /**
+ * The opacity of each keyframe of an animation, in order, as numbers: `getKeyframes()` gives the values as strings. A keyframe
+ * that writes no opacity reads as NaN.
+ * @param animation - An animation.
+ * @returns The opacities of its keyframes.
+ */
+export function opacitiesOf(animation: Animation): number[] {
+  return keyframesOf(animation).map((frame) => Number(frame.opacity));
+}
+
+/**
  * The keyframes of an animation, or none when it is not a keyframe effect.
  * @param animation - An animation.
  * @returns The keyframes the animation plays.

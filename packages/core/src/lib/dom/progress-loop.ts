@@ -1,3 +1,10 @@
+import {
+  animateStyle,
+  type MotionElement,
+  type MotionHandle,
+} from '@udixio/motion/animate';
+import { blink } from '@udixio/motion/presets';
+
 /** A keyframe of an indeterminate loop: its offset along the cycle (0 to 1) and the value of each property at it. */
 export type LoopKeyframe<Key extends string> = { offset: number } & Record<
   Key,
@@ -75,4 +82,23 @@ function keyframe<Key extends string>(
   const frame: Record<string, number> = { offset };
   for (const key of keys) frame[key] = valueOf(key);
   return frame as LoopKeyframe<Key>;
+}
+
+/**
+ * The pulse of an indeterminate indicator under the reduced policy: the element's opacity flashes once per cycle, forever, and
+ * nothing moves. The flash is the `blink` preset, read on the cycle. `reduced: 'fade'` keeps its opacity repeating under the policy
+ * (a repeating play would otherwise show only its end frame); under `--udx-motion: none` or a scale of 0 it holds its end frame.
+ * @param element - The element that pulses.
+ * @param cycle - The cycle in milliseconds.
+ * @returns The handle of the pulse, which the policy controller cancels on a change of the policy.
+ */
+export function playReducedPulse(
+  element: MotionElement,
+  cycle: number,
+): MotionHandle {
+  return animateStyle(element, blink, {
+    timing: { duration: cycle, easing: 'easing.standard' },
+    iterations: Infinity,
+    reduced: 'fade',
+  });
 }

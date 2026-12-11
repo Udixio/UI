@@ -3,6 +3,7 @@ import { createLinearIndeterminateController } from './linear-indeterminate.js';
 import {
   keptFramesOf,
   motionsOf,
+  opacitiesOf,
   propertiesWritten,
   sharedTiming,
   writersOf,
@@ -42,6 +43,22 @@ function seek(elements: HTMLElement[], time: number) {
 function expectPlay(element: Element, properties: string[]) {
   expect(propertiesWritten(motionsOf(element))).toEqual(properties);
   expect(sharedTiming(motionsOf(element))).toBe(true);
+}
+
+/**
+ * The pulse under the reduced policy: one motion that writes only the opacity, the blink preset's flash (1, 0.4, 1) once per
+ * cycle, forever.
+ */
+function expectPulse(element: HTMLElement, cycle = 1500) {
+  const pulses = motionsOf(element);
+  expect(pulses).toHaveLength(1);
+  expect(propertiesWritten(pulses)).toEqual(['opacity']);
+  expect(pulses[0].playState).toBe('running');
+  expect(pulses[0].effect!.getComputedTiming()).toMatchObject({
+    duration: cycle,
+    iterations: Infinity,
+  });
+  expect(opacitiesOf(pulses[0])).toEqual([1, 0.4, 1]);
 }
 
 /** Lets the policy observer run after a change of the document attribute. */
@@ -163,7 +180,7 @@ describe('createLinearIndeterminateController in the browser', () => {
     }
   });
 
-  it('shows the static frame under the reduced policy, and restarts when the policy lifts', async () => {
+  it('under the reduced policy shows one whole bar that pulses in opacity in place, and restarts when the policy lifts', async () => {
     const { leading, gap, trailing } = mount();
     cleanups.push(
       createLinearIndeterminateController({
@@ -174,24 +191,54 @@ describe('createLinearIndeterminateController in the browser', () => {
     );
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
-    for (const element of [leading, gap, trailing])
-      expect(element.getAnimations()).toHaveLength(0);
-    expect(leading.style.width).toBe('20%');
+    // Nothing moves: the gap and the trailing bar stop, and only the leading bar pulses.
+    expect(gap.getAnimations()).toHaveLength(0);
+    expect(trailing.getAnimations()).toHaveLength(0);
+    expectPulse(leading);
+    expect(leading.style.width).toBe('100%');
     expect(leading.style.marginLeft).toBe('0px');
-    expect(gap.style.width).toBe('20%');
-    expect(trailing.style.marginLeft).toBe('6px');
-    // The static frame as the bars show it: 20 % of the 300 px track.
-    expect(px(leading, 'width')).toBe(60);
+    expect(leading.style.marginRight).toBe('0px');
+    expect(gap.style.width).toBe('0%');
+    expect(trailing.style.width).toBe('0%');
+    expect(trailing.style.marginLeft).toBe('0px');
+    // The whole track, 300 px, is the leading bar; the gap and the trailing bar have no width.
+    expect(px(leading, 'width')).toBe(300);
     expect(px(leading, 'marginLeft')).toBe(0);
-    expect(px(gap, 'width')).toBe(60);
-    expect(px(trailing, 'width')).toBe(60);
-    expect(px(trailing, 'marginLeft')).toBe(6);
+    expect(px(leading, 'marginRight')).toBe(0);
+    expect(px(gap, 'width')).toBe(0);
+    expect(px(trailing, 'width')).toBe(0);
+    expect(px(trailing, 'marginLeft')).toBe(0);
 
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
     expectPlay(leading, LEADING);
     expectPlay(gap, GAP);
     expectPlay(trailing, TRAILING);
+    // The pulse is gone, and the opacity is the bar's own again.
+    expect(writersOf(leading, 'opacity')).toEqual([]);
+    expect(getComputedStyle(leading).opacity).toBe('1');
+  });
+
+  it('under the reduced policy the cleanup ends the pulse and gives the bars back as they were rendered', async () => {
+    const { leading, gap, trailing } = mount();
+    const styles = [leading, gap, trailing].map(
+      (element) => element.style.cssText,
+    );
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const cleanup = createLinearIndeterminateController({
+      leadingBar: leading,
+      gapTrack: gap,
+      trailingBar: trailing,
+    });
+    expectPulse(leading);
+    cleanup();
+    for (const element of [leading, gap, trailing])
+      expect(element.getAnimations()).toHaveLength(0);
+    expect(leading.style.cssText).toBe(styles[0]);
+    expect(gap.style.cssText).toBe(styles[1]);
+    expect(trailing.style.cssText).toBe(styles[2]);
+    expect(getComputedStyle(leading).opacity).toBe('1');
+    expect(() => cleanup()).not.toThrow();
   });
 
   it('a state set at once and then animated shows the animated value', async () => {
@@ -225,14 +272,15 @@ describe('createLinearIndeterminateController in the browser', () => {
     seek([leading, gap, trailing], 375);
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
-    for (const element of [leading, gap, trailing]) {
-      expect(motionsOf(element)).toEqual([]);
+    for (const element of [leading, gap, trailing])
       expect(keptFramesOf(element)).toEqual([]);
-    }
-    expect(leading.style.width).toBe('20%');
-    expect(px(leading, 'width')).toBe(60);
-    expect(px(gap, 'width')).toBe(60);
-    expect(px(trailing, 'width')).toBe(60);
+    expect(gap.getAnimations()).toHaveLength(0);
+    expect(trailing.getAnimations()).toHaveLength(0);
+    expectPulse(leading);
+    expect(leading.style.width).toBe('100%');
+    expect(px(leading, 'width')).toBe(300);
+    expect(px(gap, 'width')).toBe(0);
+    expect(px(trailing, 'width')).toBe(0);
   });
 
   it('a reduced loop keeps its end frame, and the static frame replaces it with none left', async () => {
@@ -251,21 +299,27 @@ describe('createLinearIndeterminateController in the browser', () => {
     expect(propertiesWritten(keptFramesOf(trailing))).toEqual(TRAILING_REDUCED);
     for (const property of LEADING)
       expect(writersOf(leading, property).length).toBeGreaterThan(0);
-    expect(px(leading, 'width')).toBe(60);
-    expect(px(trailing, 'marginLeft')).toBe(6);
+    // The reduced frame of the bars is one whole bar; under `--udx-motion: none` nothing pulses.
+    expect(px(leading, 'width')).toBe(300);
+    expect(px(trailing, 'marginLeft')).toBe(0);
+    expect(writersOf(leading, 'opacity')).toEqual([]);
 
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
+    // Under `--udx-motion: none` the pulse of the leading bar holds its end frame, its opacity (no change); no loop is left.
+    expect(propertiesWritten(keptFramesOf(leading))).toEqual(['opacity']);
+    expect(keptFramesOf(gap)).toEqual([]);
+    expect(keptFramesOf(trailing)).toEqual([]);
     for (const element of [leading, gap, trailing]) {
-      expect(keptFramesOf(element)).toEqual([]);
+      expect(motionsOf(element)).toEqual([]);
       expect(writersOf(element, 'width')).toEqual([]);
     }
-    expect(leading.style.width).toBe('20%');
-    expect(px(leading, 'width')).toBe(60);
+    expect(leading.style.width).toBe('100%');
+    expect(px(leading, 'width')).toBe(300);
     expect(px(leading, 'marginLeft')).toBe(0);
-    expect(px(gap, 'width')).toBe(60);
-    expect(px(trailing, 'width')).toBe(60);
-    expect(px(trailing, 'marginLeft')).toBe(6);
+    expect(px(gap, 'width')).toBe(0);
+    expect(px(trailing, 'width')).toBe(0);
+    expect(px(trailing, 'marginLeft')).toBe(0);
   });
 
   it('reduce, then lift: the loops restart, and no kept frame is left over or doubled', async () => {
@@ -280,8 +334,10 @@ describe('createLinearIndeterminateController in the browser', () => {
     );
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
     await settle();
-    for (const element of [leading, gap, trailing])
-      expect(keptFramesOf(element)).toEqual([]);
+    // Under `--udx-motion: none` the pulse of the leading bar holds its end frame, its opacity (no change); the others hold nothing.
+    expect(propertiesWritten(keptFramesOf(leading))).toEqual(['opacity']);
+    expect(keptFramesOf(gap)).toEqual([]);
+    expect(keptFramesOf(trailing)).toEqual([]);
 
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
@@ -294,8 +350,9 @@ describe('createLinearIndeterminateController in the browser', () => {
     expect(writersOf(gap, 'width')).toHaveLength(1);
     expect(writersOf(trailing, 'width')).toHaveLength(1);
     expect(writersOf(trailing, 'marginLeft')).toHaveLength(1);
-    expect(px(leading, 'width')).toBe(60);
-    expect(px(trailing, 'marginLeft')).toBe(6);
+    expect(px(leading, 'width')).toBe(300);
+    expect(px(trailing, 'marginLeft')).toBe(0);
+    expect(writersOf(leading, 'opacity')).toEqual([]);
   });
 
   it('after destroy the element keeps no animation the controller made and its inline values are those it had', () => {
