@@ -10,6 +10,7 @@ import type {
 import { BUILT_IN_FACTS } from './built-in-triggers.js';
 import { composeHandles } from './compose.js';
 import type { MotionElement, MotionHandle } from './contract.js';
+import { reportsIn } from './development.js';
 import type { MotionReading } from './define-motion.js';
 import {
   dispatchMotionEnd,
@@ -338,7 +339,7 @@ export function reportUnplayed(
   read: UnreadMotion,
   development: boolean,
 ): void {
-  if (!development) return;
+  if (!reportsIn(development)) return;
   let made = unplayedReports.get(element);
   if (made === undefined) {
     made = new Set();
