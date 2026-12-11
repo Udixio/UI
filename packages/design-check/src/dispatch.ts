@@ -1,4 +1,5 @@
 import { HelpRequest, UsageError } from './args';
+import { besideCommand } from './beside/beside-command';
 import { checkCommand } from './check';
 import { copyCommand } from './copy';
 import { docsCommand } from './docs';
@@ -28,6 +29,7 @@ export type CommandRegistry = Readonly<Record<string, Command>>;
 
 /** The commands of the CLI, one line each. */
 export const COMMANDS: CommandRegistry = {
+  beside: besideCommand,
   check: checkCommand,
   copy: copyCommand,
   docs: docsCommand,

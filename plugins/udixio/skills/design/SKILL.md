@@ -85,7 +85,7 @@ Use the `brand` skill: it writes `theme.config.ts`, the brand's motion, `DESIGN.
 Only with the step 4 gate open. Read [build.md](references/build.md) first. You build the whole page with a free hand, in page order, and you judge it as a visitor does: on what a browser shows, never on the code or on your intent. Its essentials, which hold even if the file is read late:
 
 - A round is: build a part with its real content, look at it (`probe`'s text first, then the captures of `look` and the strips of `probe --motion --filmstrip`), write in `plan.md` what the visitor who decides finds weaker than it should be, largest first, and rework the largest at its cause.
-- Reread beside what you hold of a higher level: the company's own pages and media, the sites the user named, the accepted still. What the company already has is the page's own manner; a named site sets a level, never a content or a structure to copy.
+- Reread beside what you hold of a higher level: the accepted still and, for each page `ref` captured (the company's own, the sites the user named), the pictures of `design-check beside`, where your page and theirs stand in one image. What the company already has is the page's own manner; a named site sets a level, never a content or a structure to copy.
 - Once the page is whole, stop after three rereads of the whole page in a row that name nothing worth reworking, or after five.
 - The wording of the content file and the form `plan.md` gives a section are kept: another wording or form waits for the user's yes (`user-gates.md`, a change of form).
 - A section whose `Motion` line says `led` is designed around its motion; a `none` section gets no motion of its own and keeps the states of its controls.

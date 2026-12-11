@@ -12,6 +12,7 @@
 // usage or no such section, 3 the capture could not run (no server, no browser).
 import { mkdir } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
+import type { Page } from 'playwright-core';
 import {
   BOOLEAN,
   UsageError,
@@ -165,6 +166,26 @@ export async function shotTabs(options: ShotOptions): Promise<string[]> {
   return value;
 }
 
+/**
+ * The PNG of one section of the page: the element that the section names, a number among the top-level header, section
+ * and footer elements, or a CSS selector. Written to path when one is given. A section the page does not have is a
+ * UsageError. beside takes its pictures of the page the same way.
+ */
+export async function screenshotSection(
+  page: Page,
+  section: SectionSpec,
+  path?: string,
+): Promise<Buffer> {
+  const handle = (
+    await page.evaluateHandle(
+      (spec) => ((window as ProbeWindow).__probe as PageProbe).scopeRoot(spec),
+      section,
+    )
+  ).asElement();
+  if (!handle) throw new UsageError('no section ' + section + ' in the page');
+  return handle.screenshot(path === undefined ? undefined : { path });
+}
+
 /** Takes the capture and resolves the path of the PNG. */
 export async function shot(options: ShotOptions): Promise<string> {
   const out = options.out ?? defaultOutFile(options);
@@ -178,16 +199,7 @@ export async function shot(options: ShotOptions): Promise<string> {
         await page.screenshot({ path: out, fullPage: true });
         return;
       }
-      const handle = (
-        await page.evaluateHandle(
-          (spec) =>
-            ((window as ProbeWindow).__probe as PageProbe).scopeRoot(spec),
-          options.section,
-        )
-      ).asElement();
-      if (!handle)
-        throw new UsageError('no section ' + options.section + ' in the page');
-      await handle.screenshot({ path: out });
+      await screenshotSection(page, options.section, out);
     },
   );
   return out;

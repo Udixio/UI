@@ -8,6 +8,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createFinding, type Finding } from './finding';
+import { isMissingFile } from './missing-file';
 
 /** The file of the plan, relative to the project directory. */
 export const MOTION_PLAN_PATH = 'plan.md';
@@ -153,8 +154,7 @@ export async function readMotionPlan(projectDir: string): Promise<MotionPlan> {
   try {
     text = await readFile(join(projectDir, MOTION_PLAN_PATH), 'utf8');
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT')
-      return parseMotionPlan('');
+    if (isMissingFile(error)) return parseMotionPlan('');
     throw error;
   }
   return parseMotionPlan(text);

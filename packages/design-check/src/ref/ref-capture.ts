@@ -17,6 +17,7 @@ import {
 import { join } from 'node:path';
 import { requireBrowser, withBrowser } from '../browser';
 import { createFinding, type Finding } from '../finding';
+import { isMissingFile } from '../missing-file';
 import { DEFAULT_WIDTH, MOBILE_WIDTH } from '../page-session';
 import { REFS_DIR } from '../paths';
 import { captureFilms } from './ref-films';
@@ -160,7 +161,7 @@ async function moveAside(folder: string, aside: string): Promise<boolean> {
     await rename(folder, aside);
     return true;
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+    if (isMissingFile(error)) return false;
     throw error;
   }
 }

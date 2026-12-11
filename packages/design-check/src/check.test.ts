@@ -72,11 +72,12 @@ function stageNamed(name: string): Stage {
 }
 
 describe('the stages', () => {
-  it('are, in order: lint, copy, theme, probe every width light, probe desktop dark with reduced motion, look (all widths)', () => {
+  it('are, in order: lint, copy, theme, reference comparison, probe every width light, probe desktop dark with reduced motion, look (all widths)', () => {
     expect(STAGES.map((stage) => stage.name)).toEqual([
       'lint',
       'copy',
       'theme',
+      'reference comparison',
       'probe every width light',
       'probe desktop dark with reduced motion',
       'look (all widths)',
@@ -144,11 +145,12 @@ describe('runGate', () => {
       'lint',
       'copy',
       'theme',
+      'beside-check',
       'probe',
       'probe',
       'look',
     ]);
-    expect(calls[3]).toEqual([
+    expect(calls[4]).toEqual([
       'probe',
       '--project',
       '/proj',
@@ -157,7 +159,7 @@ describe('runGate', () => {
       '--path',
       '/',
     ]);
-    expect(calls[4].slice(-4)).toEqual([
+    expect(calls[5].slice(-4)).toEqual([
       '--width',
       '1440',
       '--dark',
@@ -169,22 +171,22 @@ describe('runGate', () => {
       code: EXIT_OK,
     });
     expect(io.out.at(-1)).toBe(
-      '== check passed: 6 stages; widths read: light 390, 1024, 1280, 1440; dark 1440; look 390, 768, 1024, 1280, 1440 ==; full output: .udixio/check.log',
+      '== check passed: 7 stages; widths read: light 390, 1024, 1280, 1440; dark 1440; look 390, 768, 1024, 1280, 1440 ==; full output: .udixio/check.log',
     );
   });
 
   it('stops at the first failing stage, names it and exits 1', async () => {
-    const { run, calls } = recorder({ 4: EXIT_FINDINGS });
+    const { run, calls } = recorder({ 5: EXIT_FINDINGS });
     const io = recordIo();
     const result = await gate(CONTEXT, { run, io });
-    expect(calls).toHaveLength(4);
+    expect(calls).toHaveLength(5);
     expect(result).toEqual({
-      passed: ['lint', 'copy', 'theme'],
+      passed: ['lint', 'copy', 'theme', 'reference comparison'],
       failed: 'probe every width light',
       code: EXIT_FINDINGS,
     });
     expect(io.out.at(-1)).toBe(
-      '== check failed at stage 4/6: probe every width light (exit 1); widths read: light 390, 1024, 1280, 1440 ==; full output: .udixio/check.log',
+      '== check failed at stage 5/7: probe every width light (exit 1); widths read: light 390, 1024, 1280, 1440 ==; full output: .udixio/check.log',
     );
   });
 
@@ -257,7 +259,7 @@ describe('runGate', () => {
       .filter(([command]) => command === 'look')
       .map((argv) => argv[argv.indexOf('--path') + 1]);
     expect(paths).toEqual(['/', '/pricing']);
-    expect(io.out).toContain('== stage 2/6: copy / ==');
+    expect(io.out).toContain('== stage 2/7: copy / ==');
     expect(io.out).toContain('== stage 1/4: copy /pricing ==');
   });
 

@@ -25,6 +25,7 @@ import type { Finding } from './finding';
 import { findingDocsBase } from './finding-docs';
 import { consoleIo, type CommandIo } from './io';
 import { runCopy } from './copy';
+import { runBesideCheck } from './beside/beside-check';
 import { runLintCommand } from './lint/lint-command';
 import { lookWidths, runLook } from './look';
 import { CHECK_LOG } from './paths';
@@ -90,6 +91,13 @@ export const STAGES: readonly Stage[] = [
   { name: 'lint', command: 'lint', args: [], scope: 'project' },
   { name: 'copy', command: 'copy', args: [], scope: 'page' },
   { name: 'theme', command: 'theme', args: [], scope: 'project' },
+  // The references captured with ref, each put beside the page: a WARN, read from the files' times, no browser.
+  {
+    name: 'reference comparison',
+    command: 'beside-check',
+    args: [],
+    scope: 'project',
+  },
   // Light, at every width the probe reads by default: the same list probe reads when it is given no --width.
   {
     name: 'probe every width light',
@@ -118,6 +126,7 @@ export const STAGES: readonly Stage[] = [
 export const RUNNERS: Readonly<
   Record<string, (argv: readonly string[], io: CommandIo) => Promise<ExitCode>>
 > = {
+  'beside-check': runBesideCheck,
   copy: runCopy,
   lint: runLintCommand,
   look: runLook,
