@@ -12,7 +12,10 @@ const exit = { phase: 'exit', cause: 'policy' } as const;
 describe('reducedPlan', () => {
   it('presence fade animates only opacity, and sets the rest at its end on an enter', () => {
     expect(reducedPlan(rise, 'fade', { contract: 'event', ...enter })).toEqual({
-      fade: [{ opacity: 0 }, { opacity: 1 }],
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
       set: { y: 0 },
     });
   });
@@ -235,7 +238,10 @@ describe('reducedPlan: a fade that repeats (a play with more than one iteration)
     expect(
       reducedPlan(rise, 'fade', { ...enter, repeat: { iterations: Infinity } }),
     ).toEqual({
-      fade: [{ opacity: 0 }, { opacity: 1 }],
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
       set: { y: 0 },
     });
   });
@@ -247,7 +253,10 @@ describe('reducedPlan: a fade that repeats (a play with more than one iteration)
         repeat: { iterations: 2, alternate: true },
       }),
     ).toEqual({
-      fade: [{ opacity: 0 }, { opacity: 1 }],
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
       set: { y: 24 },
     });
   });
@@ -274,7 +283,10 @@ describe('reducedPlan: a fade that repeats (a play with more than one iteration)
     expect(
       reducedPlan(rise, 'fade', { ...exit, repeat: { iterations: Infinity } }),
     ).toEqual({
-      fade: [{ opacity: 0 }, { opacity: 1 }],
+      fade: [
+        { opacity: 0, offset: 0 },
+        { opacity: 1, offset: 1 },
+      ],
       set: null,
     });
   });

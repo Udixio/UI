@@ -242,13 +242,57 @@ describe('a reduced fade that repeats, under the reduced policy', () => {
     expect(running(el)).toHaveLength(1);
     handle.cancel();
     expect(await handle.finished).toBe('cancelled');
-    // The loop is gone and the opacity is the element's own again; x keeps the frame the play set at once (`keep`, as a reduced end does).
+    // Cancelling removes the loop, so the opacity is the element's own again. The frame that x was set to at once is not an
+    // animation: it stays on the element after the cancel, at the end frame of the motion (100 px), as a play keeps the frame it set.
     expect(
       el
         .getAnimations()
         .filter((animation) => writtenBy(animation).includes('opacity')),
     ).toEqual([]);
     expect(getComputedStyle(el).opacity).toBe('1');
+    expect(getComputedStyle(el).translate).toBe('100px');
+  });
+
+  it('keeps the offsets the motion writes on its opacity keyframes, though the frame without opacity is dropped', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const el = element();
+    animateStyle(
+      el,
+      [{ opacity: 1 }, { x: 5 }, { opacity: 0.4 }, { opacity: 1 }],
+      { timing, iterations: Infinity, reduced: 'fade' },
+    );
+    const [loop] = running(el);
+    const frames = (loop.effect as KeyframeEffect).getKeyframes();
+    // The frame without opacity still takes its third of the cycle, so the dimmed frame sits at 2/3 of it, not at the middle.
+    // `computedOffset` is where the engine places each frame, whether the motion wrote its offset or left it to the spacing.
+    expect(frames.map((frame) => Number(frame.opacity))).toEqual([1, 0.4, 1]);
+    [0, 2 / 3, 1].forEach((expected, index) =>
+      expect(frames[index].computedOffset).toBeCloseTo(expected, 6),
+    );
+  });
+
+  it('a finite repeat that alternates sets x to the frame its play ends on: the first when the count is even, the last when it is odd', () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    for (const [iterations, end] of [
+      [2, '0px'],
+      [3, '100px'],
+    ] as const) {
+      const el = element();
+      animateStyle(el, motion, {
+        timing,
+        iterations,
+        alternate: true,
+        reduced: 'fade',
+      });
+      const [loop] = running(el);
+      expect(loop.effect?.getComputedTiming()).toMatchObject({
+        duration: 300,
+        iterations,
+        direction: 'alternate',
+      });
+      expect(writtenBy(loop)).toEqual(['opacity']);
+      expect(getComputedStyle(el).translate).toBe(end);
+    }
   });
 
   it('a one-shot fade is unchanged: it plays once, on the effects spring, not on the motion timing', async () => {
