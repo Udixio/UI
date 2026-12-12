@@ -171,7 +171,8 @@
       "preVersionCommand": "npm run build",
       "conventionalCommits": true,
       "fallbackCurrentVersionResolver": "disk",
-      "preserveLocalDependencyProtocols": false
+      "preserveLocalDependencyProtocols": false,
+      "adjustSemverBumpsForZeroMajorVersion": false
     },
     "changelog": {
       "projectChangelogs": true,

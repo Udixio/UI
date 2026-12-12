@@ -34,8 +34,9 @@ To start a release:
 2. Select the "Release Process" workflow
 3. Click "Run workflow"
 4. Leave `tag` empty for a stable release, or pick `next` / `beta` for a prerelease
-5. Stable only: optionally give a `version` (such as `1.0.0`, applied to every released project; empty = computed
-   from conventional commits) and `projects` (comma-separated Nx projects; empty = every package)
+5. Stable only: optionally give a `version` (such as `1.0.0`, applied to every released project; or `major`, `minor`
+   or `patch`, which bumps each project from its own version, so `major` takes `0.x` to `1.0.0` and `5.x` to `6.0.0`;
+   empty = computed from conventional commits) and `projects` (comma-separated Nx projects; empty = every package)
 
 The workflow will:
 1. Update versions and generate changelogs on the selected source branch
