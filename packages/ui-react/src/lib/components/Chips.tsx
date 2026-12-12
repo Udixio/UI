@@ -1,10 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  chipsStyle,
-  type ChipItem,
-  type ChipsInterface,
-  type ReactProps,
-} from '@udixio/core';
+import { chipsStyle, type ChipItem, type ChipsInterface } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';
 import { Chip } from './Chip';
 import { Divider } from './Divider';

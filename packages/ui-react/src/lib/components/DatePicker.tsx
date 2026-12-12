@@ -16,8 +16,8 @@ import {
   getYearRange,
   isDateDisabled,
   resolveDatePickerSelection,
-  type ReactProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createMonthTransitionController } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';

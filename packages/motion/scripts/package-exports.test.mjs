@@ -190,18 +190,18 @@ test('the main entry reaches values and sequences only through dynamic imports, 
   }
 });
 
-test('a named runtime key import does not include the manifest', async () => {
+test('a named constant import does not include the manifest', async () => {
   const bundle = await rollup({
-    input: 'runtime-key-test',
+    input: 'constant-test',
     plugins: [
       {
         name: 'test-entry',
         resolveId(id) {
-          return id === 'runtime-key-test' ? id : null;
+          return id === 'constant-test' ? id : null;
         },
         load(id) {
-          return id === 'runtime-key-test'
-            ? `export { RUNTIME_KEY } from ${JSON.stringify(fileURLToPath(new URL('dist/index.js', root)))};`
+          return id === 'constant-test'
+            ? `export { MOTION_BOX } from ${JSON.stringify(fileURLToPath(new URL('dist/index.js', root)))};`
             : null;
         },
       },
@@ -212,7 +212,7 @@ test('a named runtime key import does not include the manifest', async () => {
   await bundle.close();
   // Every chunk of the bundle: the key may sit in a chunk that the entry re-exports from, and a lazy entry it reaches is a chunk too.
   const code = output.map((chunk) => chunk.code).join('\n');
-  assert.match(code, /udixio\.motion@1/);
+  assert.match(code, /udixio\.motion\.box/);
   assert.doesNotMatch(
     code,
     /Motion manifest|validateMotionDocument|motionManifest/,
@@ -324,9 +324,11 @@ test('the built package refuses an invalid definition when NODE_ENV is productio
   try {
     const esm = await import('@udixio/motion');
     const cjs = createRequire(import.meta.url)('@udixio/motion');
-    for (const [entry, name] of [
-      [esm, 'refused-esm'],
-      [cjs, 'refused-cjs'],
+    const esmScope = await import('@udixio/motion/scope');
+    const cjsScope = createRequire(import.meta.url)('@udixio/motion/scope');
+    for (const [entry, name, scope] of [
+      [esm, 'refused-esm', esmScope],
+      [cjs, 'refused-cjs', cjsScope],
     ]) {
       assert.throws(
         () => entry.defineMotion(name, { keyframes: [] }),
@@ -335,7 +337,7 @@ test('the built package refuses an invalid definition when NODE_ENV is productio
           error.message ===
             `Invalid motion spec "${name}": /spec/keyframes: empty`,
       );
-      assert.equal(entry.resolveMotion(name), undefined);
+      assert.equal(scope.resolveMotion(name), undefined);
     }
   } finally {
     if (previous === undefined) delete process.env.NODE_ENV;
@@ -386,8 +388,8 @@ test('the built package reads an invalid inline spec as unread when NODE_ENV is 
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    const esm = await import('@udixio/motion');
-    const cjs = createRequire(import.meta.url)('@udixio/motion');
+    const esm = await import('@udixio/motion/scope');
+    const cjs = createRequire(import.meta.url)('@udixio/motion/scope');
     for (const entry of [esm, cjs]) {
       let reading;
       assert.doesNotThrow(() => {
@@ -727,12 +729,12 @@ test('the text entry imports only shared chunks, and the core holds none of the 
   }
 });
 
-test('importing the text entry hands its functions to the main entry', async () => {
-  const main = await import('@udixio/motion');
-  assert.equal(main.textModule(), undefined);
+test('importing the text entry hands its functions to the loaders entry', async () => {
+  const loaders = await import('@udixio/motion/loaders');
+  assert.equal(loaders.textModule(), undefined);
   await import('@udixio/motion/text');
-  assert.equal(typeof main.textModule().splitText, 'function');
-  assert.equal(typeof main.textModule().getSplit, 'function');
+  assert.equal(typeof loaders.textModule().splitText, 'function');
+  assert.equal(typeof loaders.textModule().getSplit, 'function');
 });
 
 test('svg entry point is public in both export maps', () => {
@@ -1019,17 +1021,7 @@ test('the development build reads no process: a bundler development build has th
 
 /** The engine values that the main entry exports as well: the trigger and claim API a page reads from `@udixio/motion` (spec §3.1). */
 const MAIN_ENGINE_VALUES = [
-  'attachedViewsOf',
-  'BUILT_IN_FACTS',
-  'DEFINED_TRIGGER_FACTS',
-  'RESERVED_TRIGGER_PREFIXES',
-  'RESERVED_TRIGGER_WORDS',
   'defineTrigger',
-  'definedTriggers',
-  'onTriggerDefined',
-  'readMotion',
-  'registerBuiltInTrigger',
-  'resolveTrigger',
   'claimsOf',
   'setStateTween',
   'stateTween',
@@ -1086,17 +1078,73 @@ test('the main entry exports the trigger and claim API, and none of the old engi
   ]) {
     assert.equal(name in main, false, `the main entry still exports ${name}`);
   }
-  for (const name of [
-    'resolveWaapiTiming',
-    'waapiSupport',
-    'readKeyframes',
-    'isMotionFrames',
-    'endFrameOf',
-    'readReducedWord',
-    'triggerNamesOf',
-  ]) {
+  for (const name of ['resolveWaapiTiming', 'triggerNamesOf']) {
     assert.ok(name in main, `the main entry does not export ${name}`);
   }
+});
+
+// The 1.0 sort of the main entry: the registries and the trigger tables are read from the scope entry, the loaders of the
+// lazy entries from the loaders entry, and the runtime's internals from no entry.
+const SCOPE_VALUES = [
+  'BUILT_IN_FACTS',
+  'BUILT_IN_TRIGGERS',
+  'DEFINED_TRIGGER_FACTS',
+  'RESERVED_TRIGGER_PREFIXES',
+  'RESERVED_TRIGGER_WORDS',
+  'STARTING_TRIGGERS',
+  'definedMotions',
+  'definedTriggers',
+  'onMotionDefined',
+  'onTriggerDefined',
+];
+const LOADERS_VALUES = [
+  'loadLayoutEngine',
+  'loadValues',
+  'valuesModule',
+  'loadSequences',
+  'sequencesModule',
+  'loadGestures',
+  'gesturesModule',
+  'loadText',
+  'textModule',
+  'loadStates',
+  'statesModule',
+  'loadDrivers',
+  'driversModule',
+  'loadAttributes',
+  'attributesModule',
+  'loadAxisSplit',
+  'axisSplitModule',
+];
+
+test('the scope entry holds the registries and the trigger tables, the loaders entry the loaders, and the main entry neither', async () => {
+  const main = await import('@udixio/motion');
+  const scope = await import('@udixio/motion/scope');
+  const loaders = await import('@udixio/motion/loaders');
+  for (const name of SCOPE_VALUES) {
+    assert.ok(name in scope, `the scope entry does not export ${name}`);
+    assert.equal(name in main, false, `the main entry still exports ${name}`);
+  }
+  for (const name of LOADERS_VALUES) {
+    assert.equal(typeof loaders[name], 'function', `the loaders entry does not export ${name}`);
+    assert.equal(name in main, false, `the main entry still exports ${name}`);
+  }
+});
+
+test('loaders entry point is public in both export maps', () => {
+  assert.deepEqual(pkg.exports['./loaders'], {
+    development: './src/loaders-entry.ts',
+    types: './dist/loaders-entry.d.ts',
+    import: './dist/loaders-entry.js',
+    require: './dist/loaders-entry.cjs',
+    default: './dist/loaders-entry.js',
+  });
+  assert.deepEqual(defaultConditions('./loaders'), {
+    types: './dist/loaders-entry.d.ts',
+    import: './dist/loaders-entry.js',
+    require: './dist/loaders-entry.cjs',
+    default: './dist/loaders-entry.js',
+  });
 });
 
 test('the core-new line is the main entry as attach, defineMotion and getBinding, with the engine it holds', async () => {
@@ -1151,7 +1199,7 @@ test('the main entry reaches the states entry only through a dynamic import, and
   }
 });
 
-test('the states entry imports only shared chunks, never the main entry, and press reaches the main entry through statesModule', async () => {
+test('the states entry imports only shared chunks, never the main entry, and press reaches the main entry through statesModule of the loaders entry', async () => {
   const states = await readFile(new URL('dist/state-entry.js', root), 'utf8');
   const imports = [
     ...states.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
@@ -1173,7 +1221,8 @@ test('the states entry imports only shared chunks, never the main entry, and pre
   const entry = await import('@udixio/motion/states');
   const main = await import('@udixio/motion');
   assert.equal(typeof main.press, 'function');
-  assert.equal(main.statesModule().press, main.press);
+  const loaders = await import('@udixio/motion/loaders');
+  assert.equal(loaders.statesModule().press, main.press);
   assert.equal('press' in entry, false);
 });
 
@@ -1215,7 +1264,7 @@ test('the main entry reaches the drivers entry only through a dynamic import, an
   }
 });
 
-test('the drivers entry imports only shared chunks, never the main entry, and makes driversModule answer in the main entry', async () => {
+test('the drivers entry imports only shared chunks, never the main entry, and makes driversModule answer in the loaders entry', async () => {
   const drivers = await readFile(new URL('dist/driver-entry.js', root), 'utf8');
   const imports = [
     ...drivers.matchAll(/^import\s[^;]*?from "(\.\/[^"]+)";/gm),
@@ -1234,9 +1283,9 @@ test('the drivers entry imports only shared chunks, never the main entry, and ma
     );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
-  assert.equal((await import('@udixio/motion')).driversModule(), undefined);
+  assert.equal((await import('@udixio/motion/loaders')).driversModule(), undefined);
   await import('@udixio/motion/drivers');
-  assert.notEqual((await import('@udixio/motion')).driversModule(), undefined);
+  assert.notEqual((await import('@udixio/motion/loaders')).driversModule(), undefined);
 });
 
 /** The lines that add to the core: each bundles its entry with the files the core loads left out. */
@@ -1366,7 +1415,7 @@ test('the main entry reaches the attributes entry only through a dynamic import,
   }
 });
 
-test('the attributes entry imports only shared chunks, never the main entry, and makes attributesModule answer in the main entry', async () => {
+test('the attributes entry imports only shared chunks, never the main entry, and makes attributesModule answer in the loaders entry', async () => {
   const attributes = await readFile(
     new URL('dist/attributes-entry.js', root),
     'utf8',
@@ -1387,10 +1436,10 @@ test('the attributes entry imports only shared chunks, never the main entry, and
     );
     await readFile(new URL(file, new URL('dist/', root)), 'utf8');
   }
-  assert.equal((await import('@udixio/motion')).attributesModule(), undefined);
+  assert.equal((await import('@udixio/motion/loaders')).attributesModule(), undefined);
   await import('@udixio/motion/attributes');
   assert.notEqual(
-    (await import('@udixio/motion')).attributesModule(),
+    (await import('@udixio/motion/loaders')).attributesModule(),
     undefined,
   );
 });

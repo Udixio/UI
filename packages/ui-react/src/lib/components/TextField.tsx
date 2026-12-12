@@ -29,8 +29,8 @@ import {
   textFieldStyle,
   type TextFieldInterface,
   type TextFieldOption,
-  type ReactProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createTextFieldLabelController,
   createTextareaAutosizeController,

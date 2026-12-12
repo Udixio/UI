@@ -4,7 +4,7 @@ The animation runtime of the Udixio UI components. It is framework-agnostic: it 
 
 A motion is a named, validated description of keyframes and a timing. A trigger says when it plays: an element that is shown or hidden (`presence`), a value that changes (`change`), an element that enters the view (`inView`), the scroll or the pointer that drives it (`scroll`, `pointer`), a pointer, a press or a keyboard focus that holds it (`hover`, `press`, `focus`), a loop (`loop`), and the box of the element moving (`layout`). `attach(element, triggers)` binds the triggers of one element. The plays go through the Web Animations API; anime.js, a dependency installed with the package, is imported only for the SVG morph and the easings it provides.
 
-The package is under construction: [Current limits](#current-limits) lists what is not done yet. The root entry exports the runtime API. Each feature a page may not use (layout, values, sequences, gestures, text, SVG, scopes, the reduced-motion policy, the active state of an autoplay) has a subpath entry that the root entry does not bundle. Every entry, with its public exports, the presets, the triggers and the tokens is listed in the manifest: `motionManifest` from `@udixio/motion/manifest`, also published as `@udixio/motion/motion-manifest.json`. The manifest and its validator are experimental. `RUNTIME_KEY` (`Symbol.for('udixio.motion@1')`) is reserved for a future shared runtime; this release does not register one.
+The package is under construction: [Current limits](#current-limits) lists what is not done yet. The root entry exports the runtime API. Each feature a page may not use (layout, values, sequences, gestures, text, SVG, scopes, the reduced-motion policy, the active state of an autoplay) has a subpath entry that the root entry does not bundle. Every entry, with its public exports, the presets, the triggers and the tokens is listed in the manifest: `motionManifest` from `@udixio/motion/manifest`, also published as `@udixio/motion/motion-manifest.json`. The manifest and its validator are experimental.
 
 ## Writing a motion
 
@@ -110,8 +110,8 @@ breaks one is unread: it plays nothing, in every build, and development reports 
   `scaleY`, and when `scale` and `scaleX` are both given the narrower one wins. A key that no keyframe writes is refused, and
   two keys that name the same channels are refused, on each of them.
 - `iterations` is a whole number above 0 (`Infinity` only for a loop), and `alternate` is a boolean. A play ends on a keyframe,
-  never between two: `endFrameOf(frames, { iterations, alternate })`, exported from the main entry, gives the keyframe it ends
-  on, as written.
+  never between two: the play ends on the last keyframe, or on the first when `alternate` makes the last iteration run
+  backwards.
 - `offset` on a keyframe must not be lower than the one before it; two equal offsets are a cut.
 - `easing` on a keyframe applies to the interval that follows it. It needs a curve `timing`, and every `timingBy` entry must be a
   curve too. An `easing.*` token gives its CSS value; anything else is read as a CSS easing.
@@ -253,7 +253,7 @@ A layout trigger has no motion. The element moves from where it was to its new p
 <div data-motion-layout>…</div>
 ```
 
-`layout: true`, or `layout: { timing, watch, interrupt }`, where `watch` is a value whose change makes the engine compare the box again, and `timing` is the spring of the flight. The layout engine is not in the main entry: it is asked for as soon as the first element with a layout trigger is attached, in that call. A change made while it downloads is shown with no flight; a page that cannot accept that calls `await loadLayoutEngine()` (from `@udixio/motion`) when it loads. If the engine does not load, a flight is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
+`layout: true`, or `layout: { timing, watch, interrupt }`, where `watch` is a value whose change makes the engine compare the box again, and `timing` is the spring of the flight. The layout engine is not in the main entry: it is asked for as soon as the first element with a layout trigger is attached, in that call. A change made while it downloads is shown with no flight; a page that cannot accept that calls `await loadLayoutEngine()` (from `@udixio/motion/loaders`) when it loads. If the engine does not load, a flight is not followed, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
 
 Under reduced motion, or with `--udx-motion: none`, the new layout applies at once. A move caused by something outside the scope of the layout is not animated.
 
@@ -632,7 +632,7 @@ defineGesture('dismiss', { type: 'swipe' });
     Space or Enter drops it, and Escape puts it back where it was.
 
 The gestures module is not in the main entry: the scanner of `connectMotion()` loads it the first time a page
-meets a `data-motion-gesture`, and `loadGestures()`, exported from `@udixio/motion`, loads it ahead of time.
+meets a `data-motion-gesture`, and `loadGestures()`, exported from `@udixio/motion/loaders`, loads it ahead of time.
 
 A gesture reports through events that bubble from the element:
 
@@ -649,7 +649,7 @@ or a function that gives one when the fly-out starts; a function that gives none
 where it is. A listener that prevents the `motion-swipe` keeps the element, and focus with it. In HTML,
 `data-motion-restore-focus="<selector>"` names the target, as it does for an exit; in the frameworks, `restoreFocus` on
 `<Motion>` and `useMotionGesture`, the Angular `restoreFocus` input and the `restoreFocus` option of `motionGesture`. The move is
-`moveFocusTo(element)`, exported from `@udixio/motion`, which an exit's `restoreFocus` uses too.
+the one an exit's `restoreFocus` makes.
 
 - `motion-reorder`, with `detail: { from, to }` (positions among the siblings that carry the gesture), before
   each step of a reorder, by pointer or by keyboard, Escape included. It is cancelable: `preventDefault()` means you
@@ -717,7 +717,7 @@ text is cut again. An element that holds an interactive descendant (`a[href]`, `
 Under reduced motion, or with `--udx-motion: none`, the text is not split: the element plays whole, with the reduced form of its trigger.
 
 The split lives in `@udixio/motion/text`, which the main entry loads the first time a split definition is bound.
-`loadText()`, exported from `@udixio/motion`, loads it ahead of time. `splitText(element, { by })` cuts an element by
+`loadText()`, exported from `@udixio/motion/loaders`, loads it ahead of time. `splitText(element, { by })` cuts an element by
 hand and returns `undefined` when it has no text or an interactive descendant; `getSplit(element)` returns its split,
 and `revert()` puts the original nodes back in place. Both come from `@udixio/motion/text`. If the text module does not load, a split motion plays its element whole, and in development a warning says so once per page; the next bind tries again once two seconds have passed since the failure.
 
@@ -909,8 +909,7 @@ Hydrated server content: React treats it as already in place, so it plays no ent
 
 An element declared with no box gives its motion to its box, `motionBox(element)`: its direct child marked
 `data-motion-box`, else its first element child, by the same rule again. That is how a component takes a motion with no
-wrapper box. An element is declared with no box by one of three signals, all read without the computed style
-(`hasNoBox(element)`):
+wrapper box. An element is declared with no box by one of three signals, all read without the computed style:
 
 - its own style says `display: contents` (`style="display: contents"`);
 - the binding says so: `attach(element, { presence: 'fade' }, { boxless: true })` (and `gesture(element, name, { boxless: true })`), what an
@@ -1081,10 +1080,15 @@ Here the element rises in below `md`, and fades in from `md` up; its exit plays 
 
 ### Scope: inspect and revert
 
-`@udixio/motion/scope` holds two functions that the main entry does not load:
+`@udixio/motion/scope` holds two functions that the main entry does not load, and the registries a tool reads to list what a page defined:
 
 - `revert(root = document.documentElement)` destroys every motion under `root`, the root included: presence, change, layout, inView, scroll, loop, pointer, app states, values, gestures and sequences. Each element is left in its stylesheet state. A connection that covers `root` stops observing it, and a connection made afterwards binds it again. Use it to tear down a section of a page, or in a test.
 - `inspect(root = document.documentElement)` returns a plain report for development: the reduced-motion policy (and its source), each attachment with its element (a short CSS path), its bindings per trigger (trigger, contract, active, and the motion's name or inline), its claims per channel (channel, level, source and top), the values, gestures, sequences and reservations (with their owner), and the defined motions. It changes nothing. Importing the entry also sets it as `udixio.motion.inspect` in development builds.
+- `definedMotions()` and `definedTriggers()` list the names defined so far; `onMotionDefined(listener)` and `onTriggerDefined(listener)` call `listener` with each name defined after them and return the function that stops them. `BUILT_IN_TRIGGERS`, `BUILT_IN_FACTS`, `DEFINED_TRIGGER_FACTS`, `STARTING_TRIGGERS`, `RESERVED_TRIGGER_WORDS` and `RESERVED_TRIGGER_PREFIXES` are the trigger tables the validator reads. `resolveMotion(name)` and `resolveTrigger(name)` give the definition under a name (undefined while none is defined), and `readMotion(source)` gives the reading of a motion as the runtime plays it, or the reason it cannot be read.
+
+### Loaders
+
+`@udixio/motion/loaders` holds the loaders of the entries a page loads on demand: `loadLayoutEngine`, `loadValues`, `loadSequences`, `loadGestures`, `loadText`, `loadStates`, `loadDrivers`, `loadAttributes` and `loadAxisSplit`; each but `loadLayoutEngine` has its `…Module()` reader (the module once loaded, or `undefined`). The main entry calls them itself when a page first needs a feature; a page imports them only to load a feature ahead of its first use.
 
 ### Current limits
 

@@ -9,8 +9,8 @@ import {
   carouselStyle,
   type CarouselInterface,
   type CarouselItemInterface,
-  type ReactProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createCarouselController,
   type CarouselController,

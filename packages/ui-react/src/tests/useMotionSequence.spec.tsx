@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { MotionHandle } from '@udixio/motion';
-import { sequencesModule } from '@udixio/motion';
+import { sequencesModule } from '@udixio/motion/loaders';
 import { defineSequence } from '@udixio/motion/sequence';
 import type { SequenceBinding } from '@udixio/motion';
 import {

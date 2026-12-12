@@ -9,13 +9,12 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import {
-  loadValues,
   onValueDefined,
   resolveValue,
-  valuesModule,
   type ValueBinding,
   type ValueRef,
 } from '@udixio/motion';
+import { loadValues, valuesModule } from '@udixio/motion/loaders';
 
 /**
  * Binds a value now, or as soon as the named value is defined, once the values module is loaded: until then the element is

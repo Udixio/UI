@@ -15,7 +15,7 @@ import {
   type StyleKeyframe,
 } from './keyframes.js';
 import { frameToKeyframe } from './providers/waapi.js';
-import { endFrameOf as endFrameOfEntry } from './index.js';
+import * as mainEntry from './index.js';
 
 describe('readKeyframes', () => {
   it('takes one keyframe or a list', () => {
@@ -392,8 +392,8 @@ describe('endFrameOf', () => {
     expect(endFrameOf(fade, {})).toEqual({ opacity: 1, x: null });
   });
 
-  it('the main entry exports endFrameOf, the same function', () => {
-    expect(endFrameOfEntry).toBe(endFrameOf);
+  it('stays out of the main entry: it is a reading of the runtime', () => {
+    expect('endFrameOf' in mainEntry).toBe(false);
   });
 });
 

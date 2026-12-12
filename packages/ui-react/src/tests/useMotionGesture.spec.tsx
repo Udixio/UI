@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { GestureBinding, GestureRef } from '@udixio/motion';
-import { gesturesModule } from '@udixio/motion';
+import { gesturesModule } from '@udixio/motion/loaders';
 import { defineGesture } from '@udixio/motion/gesture';
 import {
   useMotionGesture,

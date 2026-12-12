@@ -6,14 +6,13 @@ import {
   type RefCallback,
 } from 'react';
 import {
-  loadSequences,
   onSequenceDefined,
   resolveSequence,
-  sequencesModule,
   type MotionHandle,
   type SequenceBinding,
   type SequenceRef,
 } from '@udixio/motion';
+import { loadSequences, sequencesModule } from '@udixio/motion/loaders';
 
 /** The options of `useMotionSequence`. */
 export interface UseMotionSequenceOptions {

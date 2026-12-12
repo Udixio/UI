@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import type { MotionHandle, SequenceBinding, SequenceRef } from '@udixio/motion';
-import { sequencesModule } from '@udixio/motion';
+import { sequencesModule } from '@udixio/motion/loaders';
 import { defineSequence } from '@udixio/motion/sequence';
 import { MotionSequence } from './motion-sequence';
 

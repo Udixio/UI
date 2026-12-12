@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import {
-  type ReactProps,
   type SnackbarInterface,
   snackbarStyle,
   resolveSnackbarCloseLabel,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createSnackbarAutoDismissController,
   createSnackbarTransitionController,

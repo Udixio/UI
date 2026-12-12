@@ -1,9 +1,6 @@
 import type { ReactNode, Ref } from 'react';
-import {
-  type ReactProps,
-  type TabPanelInterface,
-  tabPanelStyle,
-} from '@udixio/core';
+import { type TabPanelInterface, tabPanelStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';
 
 export type ReactTabPanelProps = Omit<ReactProps<TabPanelInterface>, 'ref'> & {

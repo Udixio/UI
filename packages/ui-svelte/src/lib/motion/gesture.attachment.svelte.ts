@@ -1,12 +1,11 @@
 import {
-  gesturesModule,
-  loadGestures,
   onGestureDefined,
   resolveGesture,
   type GestureBinding,
   type GestureOptions,
   type GestureRef,
 } from '@udixio/motion';
+import { gesturesModule, loadGestures } from '@udixio/motion/loaders';
 import type { Attachment } from 'svelte/attachments';
 import type { MotionGestureAttachmentOptions } from './motion.types';
 

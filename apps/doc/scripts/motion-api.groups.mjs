@@ -19,7 +19,6 @@ export const GROUPS = [
           defineMotion: 'presets',
           defineShared: 'shared-elements',
           validateMotionSpec: 'presets',
-          assertMotionName: null,
           resolveMotion: 'presets',
           onMotionDefined: 'presets',
           definedMotions: 'presets',
@@ -68,7 +67,6 @@ export const GROUPS = [
           resolveSpring: 'tokens',
           resolveCurve: 'tokens',
           springParams: 'tokens',
-          schemeOf: 'tokens',
           SpringRef: 'tokens',
           SpringToken: 'tokens',
           DurationToken: 'tokens',
@@ -105,7 +103,6 @@ export const GROUPS = [
           connectMotion: 'getting-started',
           ConnectOptions: 'getting-started',
           motionBox: 'choosing-an-api',
-          hasNoBox: 'choosing-an-api',
           MOTION_BOX: 'choosing-an-api',
           MotionBoxDeclaration: 'choosing-an-api',
           reserveMotion: 'how-it-works',
@@ -114,10 +111,8 @@ export const GROUPS = [
           MotionSource: 'presence',
           MotionElement: 'presence',
           setPresentByHidden: 'presence',
-          releaseHiddenHold: 'presence',
           PresenceTaker: 'presence',
           isMotionDevelopment: 'troubleshooting',
-          moveFocusTo: null,
         },
       },
     ],
@@ -157,7 +152,6 @@ export const GROUPS = [
           resolveTrigger: null,
           onTriggerDefined: null,
           definedTriggers: null,
-          registerBuiltInTrigger: null,
           Trigger: null,
           EventTrigger: null,
           StateTrigger: null,
@@ -199,11 +193,7 @@ export const GROUPS = [
           PresenceRuntime: null,
           PresenceOptions: null,
           PresencePhase: null,
-          presencePhaseOf: null,
-          writePhase: null,
-          holdInert: null,
           InertHold: null,
-          restoreTargetOf: null,
         },
       },
       {
@@ -256,7 +246,6 @@ export const GROUPS = [
       {
         title: 'Engine, states and drivers (entries)',
         symbols: {
-          attachedViewsOf: null,
           loadAxisSplit: null,
           axisSplitModule: null,
           AxisSplitApi: null,
@@ -321,10 +310,8 @@ export const GROUPS = [
         symbols: {
           MotionHandle: 'animate',
           composeHandles: 'animate',
-          endOf: 'animate',
           seekToEnd: 'animate',
           deferredHandle: null,
-          settledHandle: null,
         },
       },
       {
@@ -333,7 +320,6 @@ export const GROUPS = [
           getMotionRuntime: null,
           retainMotionRuntime: null,
           MotionRuntime: null,
-          RUNTIME_KEY: null,
           MotionProvider: null,
           MotionBackend: null,
           Capability: null,
@@ -348,7 +334,6 @@ export const GROUPS = [
         title: 'Frames (for adapters and engines)',
         symbols: {
           VisualFrame: null,
-          splitFrames: null,
           resolveWaapiTiming: null,
         },
       },
@@ -470,13 +455,11 @@ export const GROUPS = [
         title: 'Engine',
         symbols: {
           loadLayoutEngine: 'layout',
-          layoutEngine: 'layout',
           flushLayoutAround: 'layout',
           layoutScopeOf: 'layout',
           retarget: 'layout',
           isFlying: 'layout',
           hasLayout: 'layout',
-          pinOutOfFlow: 'lists',
           LayoutTracking: 'layout',
           LayoutMeasure: 'layout',
           trackLayout: 'layout',
@@ -574,7 +557,6 @@ export const GROUPS = [
           watchActive: 'loop',
           ActiveOptions: 'loop',
           ActiveState: 'loop',
-          timeScaleIn: 'accessibility',
         },
       },
       {
@@ -583,7 +565,6 @@ export const GROUPS = [
           ReducedForm: 'accessibility',
           ReducedCause: 'accessibility',
           ReducedPlan: 'accessibility',
-          readReducedWord: 'accessibility',
         },
       },
     ],
@@ -661,10 +642,7 @@ export const GROUPS = [
         title: 'Keyframes',
         symbols: {
           Channel: null,
-          readKeyframes: null,
-          endFrameOf: null,
           MotionFrames: null,
-          isMotionFrames: null,
         },
       },
       {
@@ -679,7 +657,6 @@ export const GROUPS = [
           Contract: null,
           TimingGroup: null,
           TimingPlan: null,
-          waapiSupport: null,
         },
       },
       {
@@ -716,7 +693,6 @@ export const GROUPS = [
           MotionReading: null,
           UnreadMotion: null,
           readMotion: null,
-          contentKeyOf: null,
         },
       },
     ],
@@ -928,7 +904,7 @@ export const HTML_GROUP = {
       value: 'enter · rest · exit',
       description:
         'Written by the runtime while the element enters, rests and leaves; authors do not set it. Style it with data-[motion-phase=exit]:… variants.',
-      equivalent: ['api-writePhase'],
+      equivalent: [],
       need: 'presence',
     },
     {
@@ -960,7 +936,7 @@ export const HTML_GROUP = {
       default: '1',
       description:
         'Scales the durations and the delays, never the distances of the keyframes; 0 is the reduced form, and stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.',
-      equivalent: ['api-timeScaleIn'],
+      equivalent: [],
       need: 'tokens',
     },
     {

@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import type { ValueBinding, ValueRef } from '@udixio/motion';
-import { valuesModule } from '@udixio/motion';
+import { valuesModule } from '@udixio/motion/loaders';
 import { defineValue } from '@udixio/motion/value';
 import { MotionValue } from './motion-value';
 

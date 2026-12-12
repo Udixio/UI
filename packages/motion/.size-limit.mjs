@@ -230,4 +230,12 @@ export default [
     ignore: leftOut('scope-entry'),
     modifyEsbuildConfig: leavingOut(coreFiles),
   },
+  {
+    name: 'loaders',
+    path: 'dist/loaders-entry.js',
+    import: '*',
+    gzip: true,
+    ignore: leftOut('loaders-entry'),
+    modifyEsbuildConfig: leavingOut(coreFiles),
+  },
 ];

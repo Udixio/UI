@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: write
+  # The packages declare publishConfig.provenance: npm signs the provenance with the job's OIDC token.
+  id-token: write
 
 concurrency:
   group: publish-${{ github.ref }}
@@ -42,9 +44,21 @@ jobs:
       - name: Update npm
         run: npm install -g npm@latest
 
+      # The checkout holds no node_modules and no dist: Nx and the published files come from these two steps.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: npm run build
+
+      # Only the packages the release moved to a stable version get `latest`: a prerelease never becomes `latest`.
       - name: Publish packages
-        run: npx nx release publish --tag latest --verbose
+        run: |
+          PROJECTS=$(node .github/scripts/stable-projects.mjs)
+          echo "Tagging latest: $PROJECTS"
+          npx nx release publish --tag latest --projects="$PROJECTS" --verbose
         env:
+          NPM_CONFIG_PROVENANCE: true
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Merge back to develop

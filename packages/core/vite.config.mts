@@ -54,8 +54,6 @@ export default defineConfig(() => ({
         '@udixio/motion/policy',
         '@udixio/motion/animate',
         '@udixio/motion/preset-specs',
-        'react',
-        'react/jsx-runtime',
         'clsx',
         'tailwind-merge',
         '@fortawesome/fontawesome-svg-core',

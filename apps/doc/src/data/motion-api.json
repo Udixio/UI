@@ -6,24 +6,16 @@
       "entry": "@udixio/motion",
       "source": "packages/motion/src/index.ts",
       "exports": [
-        "assertMotionName",
         "attach",
         "Attached",
         "AttachedView",
-        "attachedViewsOf",
         "Attachment",
         "attachmentsOf",
         "AttachOptions",
-        "AttributesApi",
-        "attributesModule",
         "AxisBase",
         "AxisProgress",
-        "AxisSplitApi",
-        "axisSplitModule",
         "Binding",
         "Box",
-        "BUILT_IN_FACTS",
-        "BUILT_IN_TRIGGERS",
         "BuiltInTrigger",
         "Capability",
         "ChangeOptions",
@@ -37,62 +29,37 @@
         "composeHandles",
         "connectMotion",
         "ConnectOptions",
-        "contentKeyOf",
         "ContentPlan",
         "Contract",
         "CurveTiming",
         "deferredHandle",
-        "DEFINED_TRIGGER_FACTS",
-        "definedMotions",
-        "definedTriggers",
         "defineMotion",
         "defineShared",
         "defineTokens",
         "defineTrigger",
         "DrivenClaim",
-        "DriversApi",
-        "driversModule",
         "DriverTrigger",
         "DurationToken",
         "EasingToken",
-        "endFrameOf",
-        "endOf",
         "EventTrigger",
-        "flushLayoutAround",
         "FocusOptions",
-        "GestureApi",
         "GestureBinding",
         "GestureOptions",
         "GestureRef",
-        "gesturesModule",
         "GestureSpec",
         "GestureType",
         "getBinding",
         "getMotionRuntime",
         "HandBackAim",
-        "hasNoBox",
         "HeldClaim",
-        "holdInert",
         "IgnoredReason",
         "InertHold",
         "InViewOptions",
         "isMotionDevelopment",
-        "isMotionFrames",
         "isMotionSource",
-        "layoutEngine",
         "LayoutOptions",
-        "layoutScopeOf",
         "LayoutTracking",
         "Live",
-        "loadAttributes",
-        "loadAxisSplit",
-        "loadDrivers",
-        "loadGestures",
-        "loadLayoutEngine",
-        "loadSequences",
-        "loadStates",
-        "loadText",
-        "loadValues",
         "LoopHandle",
         "LoopOptions",
         "ManualPlayOptions",
@@ -121,68 +88,47 @@
         "MotionStartEvent",
         "MotionTiming",
         "MotionTokens",
-        "moveFocusTo",
         "Of",
         "onGestureDefined",
-        "onMotionDefined",
         "onSequenceDefined",
-        "onTriggerDefined",
         "onValueDefined",
         "OwnTransform",
-        "pinOutOfFlow",
         "PlayedAnimations",
         "PlayedClaim",
         "PointerOptions",
         "PresenceOptions",
         "PresencePhase",
-        "presencePhaseOf",
         "PresenceRuntime",
         "PresenceTaker",
         "press",
         "PressOptions",
         "PressStart",
-        "readKeyframes",
-        "readMotion",
-        "readReducedWord",
         "ReducedCause",
         "ReducedForm",
         "ReducedPlan",
         "ReducedRender",
-        "registerBuiltInTrigger",
-        "releaseHiddenHold",
-        "RESERVED_TRIGGER_PREFIXES",
-        "RESERVED_TRIGGER_WORDS",
         "ReservedParts",
         "reserveMotion",
         "resolveCurve",
         "ResolvedCurve",
         "ResolvedSpring",
         "resolveGesture",
-        "resolveMotion",
         "resolveSequence",
         "resolveSpring",
-        "resolveTrigger",
         "resolveValue",
         "resolveWaapiTiming",
-        "restoreTargetOf",
         "retainMotionRuntime",
-        "RUNTIME_KEY",
-        "schemeOf",
         "ScrollCommon",
         "ScrollOptions",
         "seekToEnd",
-        "SequenceApi",
         "SequenceBinding",
         "SequenceRef",
-        "sequencesModule",
         "SequenceSpec",
         "SequenceStep",
         "SequenceStepName",
         "SequenceStepRegistry",
         "setPresentByHidden",
         "setStateTween",
-        "settledHandle",
-        "splitFrames",
         "springParams",
         "SpringParams",
         "SpringRef",
@@ -192,19 +138,13 @@
         "staggered",
         "StaggerOptions",
         "StaggerStep",
-        "STARTING_TRIGGERS",
         "StateOptions",
-        "StatesApi",
-        "statesModule",
         "StateTrigger",
         "stateTween",
         "StateTween",
         "Stretch",
         "StyleKeyframe",
         "Target",
-        "TextApi",
-        "textModule",
-        "timeScaleIn",
         "Timing",
         "TimingGroup",
         "TimingPlan",
@@ -217,12 +157,10 @@
         "Triggers",
         "UnreadMotion",
         "validateMotionSpec",
-        "ValueApi",
         "ValueAxis",
         "ValueBinding",
         "ValueFormat",
         "ValueRef",
-        "valuesModule",
         "ValueSource",
         "ValueSpec",
         "ValueUnit",
@@ -231,9 +169,7 @@
         "ViewRangeName",
         "VisualFrame",
         "visualRanks",
-        "waapiSupport",
-        "watchView",
-        "writePhase"
+        "watchView"
       ]
     },
     {
@@ -478,11 +414,55 @@
       "entry": "@udixio/motion/scope",
       "source": "packages/motion/src/scope-entry.ts",
       "exports": [
+        "BUILT_IN_FACTS",
+        "BUILT_IN_TRIGGERS",
+        "DEFINED_TRIGGER_FACTS",
+        "definedMotions",
+        "definedTriggers",
         "inspect",
         "MotionInspection",
         "MotionInspectionAttachment",
         "MotionInspectionBinding",
-        "revert"
+        "onMotionDefined",
+        "onTriggerDefined",
+        "readMotion",
+        "RESERVED_TRIGGER_PREFIXES",
+        "RESERVED_TRIGGER_WORDS",
+        "resolveMotion",
+        "resolveTrigger",
+        "revert",
+        "STARTING_TRIGGERS"
+      ]
+    },
+    {
+      "entry": "@udixio/motion/loaders",
+      "source": "packages/motion/src/loaders-entry.ts",
+      "exports": [
+        "AttributesApi",
+        "attributesModule",
+        "AxisSplitApi",
+        "axisSplitModule",
+        "DriversApi",
+        "driversModule",
+        "GestureApi",
+        "gesturesModule",
+        "loadAttributes",
+        "loadAxisSplit",
+        "loadDrivers",
+        "loadGestures",
+        "loadLayoutEngine",
+        "loadSequences",
+        "loadStates",
+        "loadText",
+        "loadValues",
+        "SequenceApi",
+        "sequencesModule",
+        "StatesApi",
+        "statesModule",
+        "TextApi",
+        "textModule",
+        "ValueApi",
+        "valuesModule"
       ]
     },
     {
@@ -655,7 +635,6 @@
             "api-defineMotion",
             "api-defineShared",
             "api-validateMotionSpec",
-            "api-assertMotionName",
             "api-resolveMotion",
             "api-onMotionDefined",
             "api-definedMotions",
@@ -704,7 +683,6 @@
             "api-resolveSpring",
             "api-resolveCurve",
             "api-springParams",
-            "api-schemeOf",
             "api-SpringRef",
             "api-SpringToken",
             "api-DurationToken",
@@ -732,7 +710,6 @@
             "api-connectMotion",
             "api-ConnectOptions",
             "api-motionBox",
-            "api-hasNoBox",
             "api-MOTION_BOX",
             "api-MotionBoxDeclaration",
             "api-reserveMotion",
@@ -741,10 +718,8 @@
             "api-MotionSource",
             "api-MotionElement",
             "api-setPresentByHidden",
-            "api-releaseHiddenHold",
             "api-PresenceTaker",
-            "api-isMotionDevelopment",
-            "api-moveFocusTo"
+            "api-isMotionDevelopment"
           ]
         }
       ],
@@ -791,7 +766,6 @@
             "api-resolveTrigger",
             "api-onTriggerDefined",
             "api-definedTriggers",
-            "api-registerBuiltInTrigger",
             "api-Trigger",
             "api-EventTrigger",
             "api-StateTrigger",
@@ -833,11 +807,7 @@
             "api-PresenceRuntime",
             "api-PresenceOptions",
             "api-PresencePhase",
-            "api-presencePhaseOf",
-            "api-writePhase",
-            "api-holdInert",
-            "api-InertHold",
-            "api-restoreTargetOf"
+            "api-InertHold"
           ]
         },
         {
@@ -890,7 +860,6 @@
         {
           "title": "Engine, states and drivers (entries)",
           "symbols": [
-            "api-attachedViewsOf",
             "api-loadAxisSplit",
             "api-axisSplitModule",
             "api-AxisSplitApi",
@@ -954,10 +923,8 @@
           "symbols": [
             "api-MotionHandle",
             "api-composeHandles",
-            "api-endOf",
             "api-seekToEnd",
-            "api-deferredHandle",
-            "api-settledHandle"
+            "api-deferredHandle"
           ]
         },
         {
@@ -966,7 +933,6 @@
             "api-getMotionRuntime",
             "api-retainMotionRuntime",
             "api-MotionRuntime",
-            "api-RUNTIME_KEY",
             "api-MotionProvider",
             "api-MotionBackend",
             "api-Capability",
@@ -981,7 +947,6 @@
           "title": "Frames (for adapters and engines)",
           "symbols": [
             "api-VisualFrame",
-            "api-splitFrames",
             "api-resolveWaapiTiming"
           ]
         }
@@ -1100,13 +1065,11 @@
           "title": "Engine",
           "symbols": [
             "api-loadLayoutEngine",
-            "api-layoutEngine",
             "api-flushLayoutAround",
             "api-layoutScopeOf",
             "api-retarget",
             "api-isFlying",
             "api-hasLayout",
-            "api-pinOutOfFlow",
             "api-LayoutTracking",
             "api-LayoutMeasure",
             "api-trackLayout",
@@ -1201,8 +1164,7 @@
             "api-MotionPolicy",
             "api-watchActive",
             "api-ActiveOptions",
-            "api-ActiveState",
-            "api-timeScaleIn"
+            "api-ActiveState"
           ]
         },
         {
@@ -1210,8 +1172,7 @@
           "symbols": [
             "api-ReducedForm",
             "api-ReducedCause",
-            "api-ReducedPlan",
-            "api-readReducedWord"
+            "api-ReducedPlan"
           ]
         }
       ]
@@ -1287,10 +1248,7 @@
           "title": "Keyframes",
           "symbols": [
             "api-Channel",
-            "api-readKeyframes",
-            "api-endFrameOf",
-            "api-MotionFrames",
-            "api-isMotionFrames"
+            "api-MotionFrames"
           ]
         },
         {
@@ -1304,8 +1262,7 @@
           "symbols": [
             "api-Contract",
             "api-TimingGroup",
-            "api-TimingPlan",
-            "api-waapiSupport"
+            "api-TimingPlan"
           ]
         },
         {
@@ -1341,8 +1298,7 @@
           "symbols": [
             "api-MotionReading",
             "api-UnreadMotion",
-            "api-readMotion",
-            "api-contentKeyOf"
+            "api-readMotion"
           ]
         }
       ]
@@ -1561,9 +1517,7 @@
         "on": "an element with a presence motion",
         "value": "enter · rest · exit",
         "description": "Written by the runtime while the element enters, rests and leaves; authors do not set it. Style it with data-[motion-phase=exit]:… variants.",
-        "equivalent": [
-          "api-writePhase"
-        ],
+        "equivalent": [],
         "need": "/motion/presence",
         "tier": "advanced"
       },
@@ -1596,9 +1550,7 @@
         "value": "a number",
         "default": "1",
         "description": "Scales the durations and the delays, never the distances of the keyframes; 0 is the reduced form, and stops the motion. motion.css registers it and sets it to 0 under the reduced-motion policy.",
-        "equivalent": [
-          "api-timeScaleIn"
-        ],
+        "equivalent": [],
         "need": "/motion/tokens",
         "tier": "advanced"
       },
@@ -2277,38 +2229,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-assertMotionName": {
-      "id": "api-assertMotionName",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "assertMotionName",
-      "source": "packages/motion/src/definition-store.ts",
-      "kind": "function",
-      "signatures": [
-        "assertMotionName(name: string): void"
-      ],
-      "params": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": "The name to check."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Throw a `TypeError` when `name` cannot name a motion: `assertName`, then the words a trigger or a kind reads, which only a\nmotion name refuses (`reserved.motionNames`). A shared identity or a sequence checks `assertName` alone.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-attach": {
       "id": "api-attach",
       "package": "@udixio/motion",
@@ -2430,38 +2350,6 @@
         }
       ],
       "description": "An attachment the engine has bound, as `attachedViewsOf` reports it: the attachment, its triggers, and the element that holds its claims.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-attachedViewsOf": {
-      "id": "api-attachedViewsOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "attachedViewsOf",
-      "source": "packages/motion/src/attached-views.ts",
-      "kind": "function",
-      "signatures": [
-        "attachedViewsOf(element: Element): readonly AttachedView[]"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element the attachments were made on."
-        }
-      ],
-      "returns": {
-        "type": "readonly AttachedView[]",
-        "description": "The views: a copy, which the caller may keep."
-      },
-      "description": "The attachments bound on an element, in the order they were bound. Nothing is listed for an attachment whose box is marked none.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -2650,7 +2538,7 @@
       "id": "api-AttributesApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "AttributesApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -2688,7 +2576,7 @@
       "id": "api-attributesModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "attributesModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -2951,7 +2839,7 @@
       "id": "api-AxisSplitApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "AxisSplitApi",
       "source": "packages/motion/src/axis-split-loader.ts",
@@ -3029,7 +2917,7 @@
       "id": "api-axisSplitModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "axisSplitModule",
       "source": "packages/motion/src/axis-split-loader.ts",
@@ -3287,7 +3175,7 @@
       "id": "api-BUILT_IN_FACTS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "BUILT_IN_FACTS",
       "source": "packages/motion/src/built-in-triggers.ts",
@@ -3327,7 +3215,7 @@
       "id": "api-BUILT_IN_TRIGGERS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "BUILT_IN_TRIGGERS",
       "source": "packages/motion/src/built-in-triggers.ts",
@@ -3992,38 +3880,6 @@
       "need": "/motion/getting-started",
       "tier": "advanced"
     },
-    "api-contentKeyOf": {
-      "id": "api-contentKeyOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "contentKeyOf",
-      "source": "packages/motion/src/define-motion.ts",
-      "kind": "function",
-      "signatures": [
-        "contentKeyOf(spec: Readonly<MotionSpec>): string"
-      ],
-      "params": [
-        {
-          "name": "spec",
-          "type": "Readonly<MotionSpec>",
-          "optional": false,
-          "default": null,
-          "description": "A motion spec."
-        }
-      ],
-      "returns": {
-        "type": "string",
-        "description": "The key."
-      },
-      "description": "The content key of a spec: the JSON of its canonical copy, so that equal motions have equal keys, whatever the order of\ntheir keys and the form of their keyframes (one frame, or a list of one).",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-ContentPlan": {
       "id": "api-ContentPlan",
       "package": "@udixio/motion",
@@ -4339,7 +4195,7 @@
       "id": "api-DEFINED_TRIGGER_FACTS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "DEFINED_TRIGGER_FACTS",
       "source": "packages/motion/src/trigger.ts",
@@ -4359,7 +4215,7 @@
       "id": "api-definedMotions",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "definedMotions",
       "source": "packages/motion/src/definition-store.ts",
@@ -4383,7 +4239,7 @@
       "id": "api-definedTriggers",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "definedTriggers",
       "source": "packages/motion/src/trigger.ts",
@@ -4847,7 +4703,7 @@
       "id": "api-DriversApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "DriversApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -4867,7 +4723,7 @@
       "id": "api-driversModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "driversModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -5019,95 +4875,6 @@
       "examples": [],
       "group": "define",
       "need": "/motion/tokens",
-      "tier": "advanced"
-    },
-    "api-endFrameOf": {
-      "id": "api-endFrameOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "endFrameOf",
-      "source": "packages/motion/src/keyframes.ts",
-      "kind": "function",
-      "signatures": [
-        "endFrameOf(frames: readonly StyleKeyframe[], repeat: { iterations?: number; alternate?: boolean }): StyleKeyframe"
-      ],
-      "params": [
-        {
-          "name": "frames",
-          "type": "readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": "The keyframes of the play."
-        },
-        {
-          "name": "repeat",
-          "type": "{ iterations?: number; alternate?: boolean }",
-          "optional": false,
-          "default": null,
-          "description": "The whole number of iterations of the play, and whether each iteration alternates.",
-          "fields": [
-            {
-              "name": "iterations",
-              "type": "number",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            },
-            {
-              "name": "alternate",
-              "type": "boolean",
-              "optional": true,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "StyleKeyframe",
-        "description": "The keyframe the play ends on."
-      },
-      "description": "The keyframe a play ends on: the first one when the play alternates over an even number of iterations, which brings it back\nto its start, and the last one otherwise. A play with no `iterations` runs once. Whole iterations only. The keyframe is returned\nas written: a channel it leaves out ends on what is under the play, and a `null` clears what was kept. A single keyframe that\nalternates back starts from the current values and ends on them, so its end frame is `{}`, which writes nothing.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-endOf": {
-      "id": "api-endOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "endOf",
-      "source": "packages/motion/src/compose.ts",
-      "kind": "function",
-      "signatures": [
-        "endOf(handle: MotionHandle): number"
-      ],
-      "params": [
-        {
-          "name": "handle",
-          "type": "MotionHandle",
-          "optional": false,
-          "default": null,
-          "description": "The handle of the motion."
-        }
-      ],
-      "returns": {
-        "type": "number",
-        "description": "The end of the motion."
-      },
-      "description": "The milliseconds at which a motion ends, its delay and every iteration included: the `end` of its handle when it has one, else its\ndelay and its duration. `Infinity` for a play that never ends.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": "/motion/animate",
       "tier": "advanced"
     },
     "api-EventTrigger": {
@@ -5265,11 +5032,10 @@
       "id": "api-flushLayoutAround",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
         "@udixio/motion/layout"
       ],
       "name": "flushLayoutAround",
-      "source": "packages/motion/src/layout-loader.ts",
+      "source": "packages/motion/src/layout.ts",
       "kind": "function",
       "signatures": [
         "flushLayoutAround(element: HTMLElement): void"
@@ -5287,16 +5053,9 @@
         "type": "void",
         "description": ""
       },
-      "description": "Compare now the scope that follows the neighbours of `element`; nothing to do while no layout motion was ever bound.",
+      "description": "Compare now the scope that follows the neighbours of `element`, as its observer would after a mutation it can see.",
       "tags": {},
       "examples": [],
-      "variants": [
-        {
-          "entry": "@udixio/motion/layout",
-          "source": "packages/motion/src/layout.ts",
-          "description": "Compare now the scope that follows the neighbours of `element`, as its observer would after a mutation it can see."
-        }
-      ],
       "group": "layout",
       "need": "/motion/layout",
       "tier": "advanced"
@@ -5432,7 +5191,7 @@
       "id": "api-GestureApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "GestureApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -5624,7 +5383,7 @@
       "id": "api-gesturesModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "gesturesModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -5994,45 +5753,6 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
-    "api-hasNoBox": {
-      "id": "api-hasNoBox",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "hasNoBox",
-      "source": "packages/motion/src/box.ts",
-      "kind": "function",
-      "signatures": [
-        "hasNoBox(element: Element, boxless?: boolean): boolean"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element a motion is bound to."
-        },
-        {
-          "name": "boxless",
-          "type": "boolean",
-          "optional": true,
-          "default": "false",
-          "description": "The `boxless` option of the binding."
-        }
-      ],
-      "returns": {
-        "type": "boolean",
-        "description": "True when the element is declared with no box."
-      },
-      "description": "Whether an element is declared with no box, so that its motion goes to its box. Three signals, all read without the\ncomputed style: its own style says `display: contents` (`style=\"display: contents\"`); the binding says so\n(`boxless: true`, what an adapter passes for a host it knows); or it carries `data-motion-box=\"child\"` (React's\n`<Motion as={Component}>` wrapper, a Udixio Angular host, HTML, a third-party wrapper). An element that is\n`display: contents` by a stylesheet only is not declared: it is its own box, and development says to declare it. A\ndeclared element carries the state (`hidden`, the presence phase in `data-motion-phase` or the legacy\n`data-motion-presence`, `inert`); its box carries the pixels.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/choosing-an-api",
-      "tier": "advanced"
-    },
     "api-HeldClaim": {
       "id": "api-HeldClaim",
       "package": "@udixio/motion",
@@ -6064,52 +5784,6 @@
         }
       ],
       "description": "A state held on an element.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-holdInert": {
-      "id": "api-holdInert",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "holdInert",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "function",
-      "signatures": [
-        "holdInert(element: Element, restoreFocus: Element | (() => Element | null | undefined) | undefined, development: boolean): InertHold"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element that exits."
-        },
-        {
-          "name": "restoreFocus",
-          "type": "Element | (() => Element | null | undefined) | undefined",
-          "optional": false,
-          "default": null,
-          "description": "Where focus goes when it is inside the element: an element, or a function that gives one."
-        },
-        {
-          "name": "development",
-          "type": "boolean",
-          "optional": false,
-          "default": null,
-          "description": "Whether to warn, once per element, when focus stays inside with no target outside it."
-        }
-      ],
-      "returns": {
-        "type": "InertHold",
-        "description": "The hold: `settle` when the exit ends, `release` when the element is shown again or removed."
-      },
-      "description": "Hold an exiting element. Focus inside it moves to `restoreFocus` first, before `inert` is set (a function is read then);\nthen `inert` is set at once, or, while focus stays inside, once focus leaves the element. An element that already has\n`inert` keeps it. A target that cannot take focus gets `tabindex=\"-1\"` for the move only (`moveFocusTo`).",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -6390,38 +6064,6 @@
       "need": "/motion/troubleshooting",
       "tier": "advanced"
     },
-    "api-isMotionFrames": {
-      "id": "api-isMotionFrames",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "isMotionFrames",
-      "source": "packages/motion/src/keyframes.ts",
-      "kind": "function",
-      "signatures": [
-        "isMotionFrames(frames: readonly StyleKeyframe[]): frames is MotionFrames"
-      ],
-      "params": [
-        {
-          "name": "frames",
-          "type": "readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": "The keyframes, as a list."
-        }
-      ],
-      "returns": {
-        "type": "frames is MotionFrames",
-        "description": "Whether the list is `MotionFrames`."
-      },
-      "description": "Whether a list is the frames of a motion: at least one keyframe, and each one holds a property the reader reads.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-isMotionSource": {
       "id": "api-isMotionSource",
       "package": "@udixio/motion",
@@ -6480,30 +6122,6 @@
         "description": ""
       },
       "description": "Whether a stretch changes a size by more than 3 % on one axis.",
-      "tags": {},
-      "examples": [],
-      "group": "layout",
-      "need": "/motion/layout",
-      "tier": "advanced"
-    },
-    "api-layoutEngine": {
-      "id": "api-layoutEngine",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "layoutEngine",
-      "source": "packages/motion/src/layout-loader.ts",
-      "kind": "function",
-      "signatures": [
-        "layoutEngine(): LayoutEngine | undefined"
-      ],
-      "params": [],
-      "returns": {
-        "type": "LayoutEngine | undefined",
-        "description": ""
-      },
-      "description": "The layout engine, when it is loaded.",
       "tags": {},
       "examples": [],
       "group": "layout",
@@ -6649,7 +6267,6 @@
       "id": "api-layoutScopeOf",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion",
         "@udixio/motion/layout"
       ],
       "name": "layoutScopeOf",
@@ -6866,7 +6483,7 @@
       "id": "api-loadAttributes",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadAttributes",
       "source": "packages/motion/src/feature-loader.ts",
@@ -6890,7 +6507,7 @@
       "id": "api-loadAxisSplit",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadAxisSplit",
       "source": "packages/motion/src/axis-split-loader.ts",
@@ -6914,7 +6531,7 @@
       "id": "api-loadDrivers",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadDrivers",
       "source": "packages/motion/src/feature-loader.ts",
@@ -6938,7 +6555,7 @@
       "id": "api-loadGestures",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadGestures",
       "source": "packages/motion/src/feature-loader.ts",
@@ -6962,7 +6579,7 @@
       "id": "api-loadLayoutEngine",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadLayoutEngine",
       "source": "packages/motion/src/layout-loader.ts",
@@ -6986,7 +6603,7 @@
       "id": "api-loadSequences",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadSequences",
       "source": "packages/motion/src/feature-loader.ts",
@@ -7010,7 +6627,7 @@
       "id": "api-loadStates",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadStates",
       "source": "packages/motion/src/feature-loader.ts",
@@ -7034,7 +6651,7 @@
       "id": "api-loadText",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadText",
       "source": "packages/motion/src/feature-loader.ts",
@@ -7058,7 +6675,7 @@
       "id": "api-loadValues",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "loadValues",
       "source": "packages/motion/src/feature-loader.ts",
@@ -7209,7 +6826,7 @@
         "type ManifestReduced = (typeof motionManifestBase.spec.reducedValues)[number]"
       ],
       "type": "(typeof motionManifestBase.spec.reducedValues)[number]",
-      "resolved": "\"fade\" | \"end\" | \"start\" | \"none\"",
+      "resolved": "\"fade\" | \"none\" | \"end\" | \"start\"",
       "description": "",
       "tags": {},
       "examples": [],
@@ -8977,38 +8594,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-moveFocusTo": {
-      "id": "api-moveFocusTo",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "moveFocusTo",
-      "source": "packages/motion/src/focus.ts",
-      "kind": "function",
-      "signatures": [
-        "moveFocusTo(to: Element): void"
-      ],
-      "params": [
-        {
-          "name": "to",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element focus moves to: an HTML or SVG element; anything else is left alone."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Move focus to an element without scrolling. An element that cannot take focus gets `tabindex=\"-1\"` for the move only: it\ngoes back when focus leaves the element, or at once when focus did not land on it. A presence exit's `restoreFocus` and a\nswipe's fly-out move focus with it.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-NAME_PATTERN": {
       "id": "api-NAME_PATTERN",
       "package": "@udixio/motion",
@@ -9086,7 +8671,7 @@
       "id": "api-onMotionDefined",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "onMotionDefined",
       "source": "packages/motion/src/definition-store.ts",
@@ -9151,7 +8736,7 @@
       "id": "api-onTriggerDefined",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "onTriggerDefined",
       "source": "packages/motion/src/trigger.ts",
@@ -9473,38 +9058,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-pinOutOfFlow": {
-      "id": "api-pinOutOfFlow",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "pinOutOfFlow",
-      "source": "packages/motion/src/pin.ts",
-      "kind": "function",
-      "signatures": [
-        "pinOutOfFlow(element: HTMLElement): () => void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "HTMLElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "() => void",
-        "description": ""
-      },
-      "description": "Take `element` out of the flow where it stands. The returned function puts its inline styles back.",
-      "tags": {},
-      "examples": [],
-      "group": "layout",
-      "need": "/motion/lists",
-      "tier": "advanced"
-    },
     "api-PlayedAnimations": {
       "id": "api-PlayedAnimations",
       "package": "@udixio/motion",
@@ -9695,38 +9248,6 @@
       ],
       "type": "'enter' | 'rest' | 'exit'",
       "description": "The phase of a presence: `data-motion-phase` holds one of these on an element while it is in a presence.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-presencePhaseOf": {
-      "id": "api-presencePhaseOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "presencePhaseOf",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "function",
-      "signatures": [
-        "presencePhaseOf(element: Element): PresencePhase | undefined"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element that may carry the phase."
-        }
-      ],
-      "returns": {
-        "type": "PresencePhase | undefined",
-        "description": ""
-      },
-      "description": "The phase of an element in a presence: `data-motion-phase` when it holds one. Undefined for an element in no presence.",
       "tags": {},
       "examples": [],
       "group": "triggers",
@@ -10073,43 +9594,11 @@
       "need": "/motion/layout",
       "tier": "advanced"
     },
-    "api-readKeyframes": {
-      "id": "api-readKeyframes",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "readKeyframes",
-      "source": "packages/motion/src/keyframes.ts",
-      "kind": "function",
-      "signatures": [
-        "readKeyframes(keyframes: StyleKeyframe | readonly StyleKeyframe[]): MotionFrames"
-      ],
-      "params": [
-        {
-          "name": "keyframes",
-          "type": "StyleKeyframe | readonly StyleKeyframe[]",
-          "optional": false,
-          "default": null,
-          "description": "One keyframe, or a list of them."
-        }
-      ],
-      "returns": {
-        "type": "MotionFrames",
-        "description": "The frames."
-      },
-      "description": "The frames of a motion, as a list, shorthands kept. Throws on an empty list, on a keyframe that holds no property, and,\ndeliberately, on a frame that writes `translate` (or `scale`) together with `x` or `y` (or `scaleX` or `scaleY`):\nboth would set one property twice.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-readMotion": {
       "id": "api-readMotion",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "readMotion",
       "source": "packages/motion/src/read-motion.ts",
@@ -10179,38 +9668,6 @@
       "examples": [],
       "group": "triggers",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-readReducedWord": {
-      "id": "api-readReducedWord",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "readReducedWord",
-      "source": "packages/motion/src/reduced-form.ts",
-      "kind": "function",
-      "signatures": [
-        "readReducedWord(word: string): ReducedForm | undefined"
-      ],
-      "params": [
-        {
-          "name": "word",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "ReducedForm | undefined",
-        "description": ""
-      },
-      "description": "The reduced form a word names (the old words `instant` and `static` included), or undefined.",
-      "tags": {},
-      "examples": [],
-      "group": "policy",
-      "need": "/motion/accessibility",
       "tier": "advanced"
     },
     "api-readSpringValue": {
@@ -10420,7 +9877,7 @@
         "type ReducedRender = ManifestReduced"
       ],
       "type": "ManifestReduced",
-      "resolved": "\"fade\" | \"end\" | \"start\" | \"none\"",
+      "resolved": "\"fade\" | \"none\" | \"end\" | \"start\"",
       "description": "Visual result used when reduced motion is requested.",
       "tags": {},
       "examples": [],
@@ -10460,82 +9917,11 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-registerBuiltInTrigger": {
-      "id": "api-registerBuiltInTrigger",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "registerBuiltInTrigger",
-      "source": "packages/motion/src/attachment-waiting.ts",
-      "kind": "function",
-      "signatures": [
-        "registerBuiltInTrigger(name: string, trigger: StateTrigger | DriverTrigger): void"
-      ],
-      "params": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": "The built-in trigger."
-        },
-        {
-          "name": "trigger",
-          "type": "StateTrigger | DriverTrigger",
-          "optional": false,
-          "default": null,
-          "description": "Its trigger: a state or a driver."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined\ntrigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be\ndefined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-releaseHiddenHold": {
-      "id": "api-releaseHiddenHold",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "releaseHiddenHold",
-      "source": "packages/motion/src/hidden-presence.ts",
-      "kind": "function",
-      "signatures": [
-        "releaseHiddenHold(target: MotionElement): void"
-      ],
-      "params": [
-        {
-          "name": "target",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": "The element."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Give back the inline display that `setPresentByHidden` holds on an element while its exit plays, or once the exit of an\nelement with no box has ended, if it holds one: the element is then displayed as its `hidden` attribute and its own style\nsay. Call it when the element stops being followed.",
-      "tags": {},
-      "examples": [],
-      "group": "attach",
-      "need": "/motion/presence",
-      "tier": "advanced"
-    },
     "api-RESERVED_TRIGGER_PREFIXES": {
       "id": "api-RESERVED_TRIGGER_PREFIXES",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "RESERVED_TRIGGER_PREFIXES",
       "source": "packages/motion/src/trigger.ts",
@@ -10555,7 +9941,7 @@
       "id": "api-RESERVED_TRIGGER_WORDS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "RESERVED_TRIGGER_WORDS",
       "source": "packages/motion/src/trigger.ts",
@@ -10819,7 +10205,7 @@
       "id": "api-resolveMotion",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "resolveMotion",
       "source": "packages/motion/src/definition-store.ts",
@@ -10941,7 +10327,7 @@
       "id": "api-resolveTrigger",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "resolveTrigger",
       "source": "packages/motion/src/trigger.ts",
@@ -11045,45 +10431,6 @@
       "tags": {},
       "examples": [],
       "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-restoreTargetOf": {
-      "id": "api-restoreTargetOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "restoreTargetOf",
-      "source": "packages/motion/src/focus.ts",
-      "kind": "function",
-      "signatures": [
-        "restoreTargetOf(element: Element, report: (message: string) => void): () => Element | null"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element whose exit moves focus."
-        },
-        {
-          "name": "report",
-          "type": "(message: string) => void",
-          "optional": false,
-          "default": null,
-          "description": "Receives the message of an invalid selector."
-        }
-      ],
-      "returns": {
-        "type": "() => Element | null",
-        "description": "A function that gives the target, read each time it is called."
-      },
-      "description": "The focus target of an exit: the element `data-motion-restore-focus` selects, looked up in the document when the exit starts. A\nselector that matches nothing, or an element inside `element`, gives no target; an invalid selector is reported.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
       "need": null,
       "tier": "advanced"
     },
@@ -11266,26 +10613,6 @@
       "tags": {},
       "examples": [],
       "group": "tooling",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-RUNTIME_KEY": {
-      "id": "api-RUNTIME_KEY",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "RUNTIME_KEY",
-      "source": "packages/motion/src/runtime-key.ts",
-      "kind": "constant",
-      "signatures": [
-        "const RUNTIME_KEY: symbol"
-      ],
-      "type": "symbol",
-      "description": "Key of the motion runtime shared through `globalThis`, one per page.\n\nEvery copy of `@udixio/motion` on the page (for example one per island)\nresolves the same symbol through `Symbol.for`, so they reuse a single\nruntime instead of each installing its own.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
       "need": null,
       "tier": "advanced"
     },
@@ -11514,38 +10841,6 @@
       "examples": [],
       "group": "tooling",
       "need": null,
-      "tier": "advanced"
-    },
-    "api-schemeOf": {
-      "id": "api-schemeOf",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "schemeOf",
-      "source": "packages/motion/src/tokens.ts",
-      "kind": "function",
-      "signatures": [
-        "schemeOf(element: MotionElement): MotionScheme"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "MotionScheme",
-        "description": ""
-      },
-      "description": "The motion scheme of the document, as the player reads it: `standard` when the root element says so, else `expressive`.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
-      "need": "/motion/tokens",
       "tier": "advanced"
     },
     "api-ScrollAxis": {
@@ -11914,7 +11209,7 @@
       "id": "api-SequenceApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "SequenceApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -12036,7 +11331,7 @@
       "id": "api-sequencesModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "sequencesModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -12282,30 +11577,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-settledHandle": {
-      "id": "api-settledHandle",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "settledHandle",
-      "source": "packages/motion/src/compose.ts",
-      "kind": "function",
-      "signatures": [
-        "settledHandle(): MotionHandle"
-      ],
-      "params": [],
-      "returns": {
-        "type": "MotionHandle",
-        "description": ""
-      },
-      "description": "A handle that is already finished: no duration, no effect.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-shake": {
       "id": "api-shake",
       "package": "@udixio/motion",
@@ -12456,38 +11727,6 @@
       "examples": [],
       "group": "text-svg",
       "need": "/motion/text",
-      "tier": "advanced"
-    },
-    "api-splitFrames": {
-      "id": "api-splitFrames",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "splitFrames",
-      "source": "packages/motion/src/compose.ts",
-      "kind": "function",
-      "signatures": [
-        "splitFrames(keyframes: VisualFrame[]): { effects: VisualFrame[]; spatial: VisualFrame[]; }"
-      ],
-      "params": [
-        {
-          "name": "keyframes",
-          "type": "VisualFrame[]",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "{ effects: VisualFrame[]; spatial: VisualFrame[]; }",
-        "description": ""
-      },
-      "description": "Split keyframes into effects (opacity, and the stroke drawn: both follow the critically damped spring, which never\novershoots past 1 and so never opens a gap at the end of a stroke) and the remaining spatial fields.\nFrames keep their index so both lists share the same offsets.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
-      "need": null,
       "tier": "advanced"
     },
     "api-splitNeeded": {
@@ -13616,7 +12855,7 @@
       "id": "api-STARTING_TRIGGERS",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "STARTING_TRIGGERS",
       "source": "packages/motion/src/connect.ts",
@@ -13711,7 +12950,7 @@
       "id": "api-StatesApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "StatesApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -13741,7 +12980,7 @@
       "id": "api-statesModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "statesModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -14068,7 +13307,7 @@
       "id": "api-TextApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "TextApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -14106,7 +13345,7 @@
       "id": "api-textModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "textModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -14169,38 +13408,6 @@
       "examples": [],
       "group": "text-svg",
       "need": "/motion/text",
-      "tier": "advanced"
-    },
-    "api-timeScaleIn": {
-      "id": "api-timeScaleIn",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "timeScaleIn",
-      "source": "packages/motion/src/motion-style.ts",
-      "kind": "function",
-      "signatures": [
-        "timeScaleIn(style: CSSStyleDeclaration): number"
-      ],
-      "params": [
-        {
-          "name": "style",
-          "type": "CSSStyleDeclaration",
-          "optional": false,
-          "default": null,
-          "description": ""
-        }
-      ],
-      "returns": {
-        "type": "number",
-        "description": ""
-      },
-      "description": "`--udx-motion-scale` as a time factor: 0 and above, no upper bound; a negative value is 0, absent or non-numeric is 1.",
-      "tags": {},
-      "examples": [],
-      "group": "policy",
-      "need": "/motion/accessibility",
       "tier": "advanced"
     },
     "api-Timing": {
@@ -15291,7 +14498,7 @@
       "id": "api-ValueApi",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "ValueApi",
       "source": "packages/motion/src/feature-loader.ts",
@@ -15479,7 +14686,7 @@
       "id": "api-valuesModule",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/loaders"
       ],
       "name": "valuesModule",
       "source": "packages/motion/src/feature-loader.ts",
@@ -16039,55 +15246,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-waapiSupport": {
-      "id": "api-waapiSupport",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "waapiSupport",
-      "source": "packages/motion/src/timing-plan.ts",
-      "kind": "function",
-      "signatures": [
-        "waapiSupport(element: MotionElement, candidate: { easing: string }): TimingSupport"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "MotionElement",
-          "optional": false,
-          "default": null,
-          "description": ""
-        },
-        {
-          "name": "candidate",
-          "type": "{ easing: string }",
-          "optional": false,
-          "default": null,
-          "description": "",
-          "fields": [
-            {
-              "name": "easing",
-              "type": "string",
-              "optional": false,
-              "readonly": false,
-              "default": null,
-              "description": ""
-            }
-          ]
-        }
-      ],
-      "returns": {
-        "type": "TimingSupport",
-        "description": ""
-      },
-      "description": "The support of a candidate easing on the WAAPI provider, as the probe of this element reports it.",
-      "tags": {},
-      "examples": [],
-      "group": "model",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-watchActive": {
       "id": "api-watchActive",
       "package": "@udixio/motion",
@@ -16249,45 +15407,6 @@
       "examples": [],
       "group": "scroll-pages",
       "need": "/motion/reveal",
-      "tier": "advanced"
-    },
-    "api-writePhase": {
-      "id": "api-writePhase",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "writePhase",
-      "source": "packages/motion/src/presence-state.ts",
-      "kind": "function",
-      "signatures": [
-        "writePhase(element: Element, phase: PresencePhase | null): void"
-      ],
-      "params": [
-        {
-          "name": "element",
-          "type": "Element",
-          "optional": false,
-          "default": null,
-          "description": "The element in the presence."
-        },
-        {
-          "name": "phase",
-          "type": "PresencePhase | null",
-          "optional": false,
-          "default": null,
-          "description": "The phase to write, or `null` to remove it."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Write the phase of a presence element to `data-motion-phase`, or remove the attribute with `null`.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
       "tier": "advanced"
     },
     "react-Motion": {

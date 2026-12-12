@@ -5,13 +5,12 @@ import {
   type RefCallback,
 } from 'react';
 import {
-  loadValues,
   onValueDefined,
   resolveValue,
-  valuesModule,
   type ValueBinding,
   type ValueRef,
 } from '@udixio/motion';
+import { loadValues, valuesModule } from '@udixio/motion/loaders';
 
 /** What `useMotionValue` returns: the ref of the element, and the number it holds, read without a render. */
 export interface UseMotionValueReturn<T extends HTMLElement> {

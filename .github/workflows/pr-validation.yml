@@ -20,7 +20,6 @@ jobs:
       NX_BASE: ${{ github.event.pull_request.base.sha }}
       NX_HEAD: ${{ github.sha }}
     outputs:
-      motion: ${{ steps.affected.outputs.motion }}
       motion_benchmark: ${{ steps.affected.outputs.motion_benchmark }}
       search_motion: ${{ steps.affected.outputs.search_motion }}
     steps:
@@ -37,7 +36,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Test report validation
-        run: node --test .github/scripts/validate-motion-report.test.mjs .github/scripts/select-motion.test.mjs .github/scripts/motion-browsers.test.mjs .github/scripts/tailwind-motion-discovery.test.mjs
+        run: node --test .github/scripts/validate-motion-report.test.mjs .github/scripts/select-motion.test.mjs .github/scripts/motion-browsers.test.mjs .github/scripts/tailwind-motion-discovery.test.mjs .github/scripts/stable-projects.test.mjs
       - name: Verify comparison commits
         run: |
           echo "NX_BASE=$NX_BASE NX_HEAD=$NX_HEAD"
@@ -93,8 +92,9 @@ jobs:
         run: npx nx affected --target=size
       - name: Lint
         run: npx nx affected --target=lint
-      - name: Install motion test browsers
-        if: needs.select.outputs.motion == 'true'
+      # The browser specs of core, ui-react, tailwind and motion run in Chromium, Firefox and WebKit, and any of these
+      # packages can be affected without motion: the engines are installed for every PR.
+      - name: Install test browsers
         run: pnpm --filter @udixio/motion exec playwright install --with-deps chromium firefox webkit
       - name: Test
         run: npx nx affected --target=test --skip-nx-cache

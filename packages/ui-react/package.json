@@ -18,8 +18,8 @@
     }
   },
   "peerDependencies": {
-    "react": ">19.0.0",
-    "react-dom": ">19.0.0"
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "dependencies": {
     "@udixio/core": "0.2.2-next.17",
@@ -52,5 +52,19 @@
   "publishConfig": {
     "provenance": true,
     "access": "public"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/ui-react",
+          "command": "vitest run"
+        }
+      }
+    }
   }
 }

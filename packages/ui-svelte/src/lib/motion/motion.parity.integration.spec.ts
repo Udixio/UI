@@ -17,11 +17,11 @@ import {
   defineMotion,
   defineTrigger,
   getBinding,
-  loadLayoutEngine,
   triggerNamesOf,
   type Target,
   type Triggers,
 } from '@udixio/motion';
+import { loadLayoutEngine } from '@udixio/motion/loaders';
 import { motion } from './motion.attachment.svelte';
 import Extras from './motion.parity.extras.fixture.svelte';
 import Fixture from './motion.parity.fixture.svelte';

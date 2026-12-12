@@ -208,7 +208,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <strong>Fix.</strong> Change a class or a <code>data-*</code> attribute instead of the inline style. When you must write
     the style, give the element the value that changes with it as its watch: each new value re-plans the layout, which
     compares the layout once the style is applied. Widen the scope with <code>data-motion-scope</code> on an ancestor that
-    holds the change. Call <code>await loadLayoutEngine()</code> to load the engine ahead of the first change.
+    holds the change. Call <code>await loadLayoutEngine()</code>, from <code>@udixio/motion/loaders</code>, to load the engine ahead of the first change.
   </p>
   <ForFramework>
     <p slot="html">The watched value is <code>data-motion-layout-watch</code>, set on the element.</p>

@@ -9,14 +9,13 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import {
-  loadSequences,
   onSequenceDefined,
   resolveSequence,
-  sequencesModule,
   type MotionHandle,
   type SequenceBinding,
   type SequenceRef,
 } from '@udixio/motion';
+import { loadSequences, sequencesModule } from '@udixio/motion/loaders';
 
 /**
  * Binds a sequence to a root now, or as soon as the named sequence is defined, settled, once the sequences module is loaded:

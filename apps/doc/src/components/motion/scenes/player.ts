@@ -13,7 +13,7 @@
  * it also holds while the visitor's pointer or focus is on the stage, and resumes once both have left. It never moves the
  * focus. The stage's `data-player-autoplay` tells which: `on`, `held` or `off`.
  */
-import { loadLayoutEngine } from '@udixio/motion';
+import { loadLayoutEngine } from '@udixio/motion/loaders';
 import { watchActive } from '@udixio/motion/active';
 import { motionPolicy } from '@udixio/motion/policy';
 import { createSceneState } from './sceneState';

@@ -19,6 +19,24 @@ import {
 } from './feature-loader.js';
 import { reservationsOf } from './reservations.js';
 
+// The registries and the trigger tables, for tools that list what a page defined: they are read here, not from the main entry.
+export { BUILT_IN_FACTS, BUILT_IN_TRIGGERS } from './built-in-triggers.js';
+export { STARTING_TRIGGERS } from './connect.js';
+export {
+  definedMotions,
+  onMotionDefined,
+  resolveMotion,
+} from './define-motion.js';
+export { readMotion } from './read-motion.js';
+export {
+  DEFINED_TRIGGER_FACTS,
+  RESERVED_TRIGGER_PREFIXES,
+  RESERVED_TRIGGER_WORDS,
+  definedTriggers,
+  onTriggerDefined,
+  resolveTrigger,
+} from './trigger.js';
+
 /** A plain report of the motions under a root, for development. */
 export interface MotionInspection {
   /** Whether motion is reduced, and what reduces it: the `data-motion-policy` attribute, the system setting, or nothing. */

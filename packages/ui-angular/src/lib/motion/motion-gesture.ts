@@ -10,14 +10,13 @@ import {
   type OnDestroy,
 } from '@angular/core';
 import {
-  gesturesModule,
-  loadGestures,
   onGestureDefined,
   resolveGesture,
   type GestureBinding,
   type GestureOptions,
   type GestureRef,
 } from '@udixio/motion';
+import { gesturesModule, loadGestures } from '@udixio/motion/loaders';
 
 /**
  * Binds a gesture to an element now, or as soon as the named gesture is defined, once the gestures module is loaded: until

@@ -1,14 +1,4 @@
-import { JSX } from 'react/jsx-runtime';
-import React from 'react';
-import { ComponentClassName, HTMLElements } from './component-helper';
-
-export type ReactProps<T extends ComponentInterface> = Omit<
-  JSX.IntrinsicElements[T['type']],
-  keyof T['props'] | 'className' | 'children'
-> &
-  ComponentClassName<T> & {
-    ref?: React.RefObject<HTMLElements[T['type']] | null>;
-  } & T['props'];
+import { HTMLElements } from './component-helper';
 
 export interface LinkInterface<Props> {
   type: 'a';

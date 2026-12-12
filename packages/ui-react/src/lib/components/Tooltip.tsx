@@ -10,10 +10,10 @@ import {
 } from 'react';
 import {
   type AnchorPositionAxis,
-  type ReactProps,
   type TooltipInterface,
   tooltipStyle,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createTooltipTransitionController,
   type TooltipTransitionController,
