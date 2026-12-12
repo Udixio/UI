@@ -1,6 +1,5 @@
 import { onMotionDefined } from './definition-store.js';
 import { requestForDefinition } from './axis-split-request.js';
-export { RUNTIME_KEY } from './runtime-key.js';
 export type {
   LoopHandle,
   VisualFrame,
@@ -35,8 +34,6 @@ export type { SpringRef, ReducedRender } from './motion-spec.js';
 export {
   defineMotion,
   defineShared,
-  assertMotionName,
-  resolveMotion,
   validateMotionSpec,
 } from './define-motion.js';
 export type {
@@ -124,9 +121,7 @@ export type {
 export type { AttachedView } from './attached-views.js';
 // The engine is in the main entry (spec §3.1): its claims, its trigger tables and its player's state tween are here at once.
 export { claimsOf } from './claims.js';
-export { registerBuiltInTrigger } from './attachment-waiting.js';
-export { defineTrigger, resolveTrigger } from './trigger.js';
-export { readMotion } from './read-motion.js';
+export { defineTrigger } from './trigger.js';
 export { setStateTween, stateTween } from './player.js';
 export { motionBox, MOTION_BOX } from './box.js';
 export { reserveMotion } from './reservations.js';

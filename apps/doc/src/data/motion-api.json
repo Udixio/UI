@@ -6,7 +6,6 @@
       "entry": "@udixio/motion",
       "source": "packages/motion/src/index.ts",
       "exports": [
-        "assertMotionName",
         "attach",
         "Attached",
         "AttachedView",
@@ -104,26 +103,21 @@
         "press",
         "PressOptions",
         "PressStart",
-        "readMotion",
         "ReducedCause",
         "ReducedForm",
         "ReducedPlan",
         "ReducedRender",
-        "registerBuiltInTrigger",
         "ReservedParts",
         "reserveMotion",
         "resolveCurve",
         "ResolvedCurve",
         "ResolvedSpring",
         "resolveGesture",
-        "resolveMotion",
         "resolveSequence",
         "resolveSpring",
-        "resolveTrigger",
         "resolveValue",
         "resolveWaapiTiming",
         "retainMotionRuntime",
-        "RUNTIME_KEY",
         "ScrollCommon",
         "ScrollOptions",
         "seekToEnd",
@@ -431,8 +425,11 @@
         "MotionInspectionBinding",
         "onMotionDefined",
         "onTriggerDefined",
+        "readMotion",
         "RESERVED_TRIGGER_PREFIXES",
         "RESERVED_TRIGGER_WORDS",
+        "resolveMotion",
+        "resolveTrigger",
         "revert",
         "STARTING_TRIGGERS"
       ]
@@ -638,7 +635,6 @@
             "api-defineMotion",
             "api-defineShared",
             "api-validateMotionSpec",
-            "api-assertMotionName",
             "api-resolveMotion",
             "api-onMotionDefined",
             "api-definedMotions",
@@ -770,7 +766,6 @@
             "api-resolveTrigger",
             "api-onTriggerDefined",
             "api-definedTriggers",
-            "api-registerBuiltInTrigger",
             "api-Trigger",
             "api-EventTrigger",
             "api-StateTrigger",
@@ -938,7 +933,6 @@
             "api-getMotionRuntime",
             "api-retainMotionRuntime",
             "api-MotionRuntime",
-            "api-RUNTIME_KEY",
             "api-MotionProvider",
             "api-MotionBackend",
             "api-Capability",
@@ -2232,38 +2226,6 @@
       "tags": {},
       "examples": [],
       "group": "play",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-assertMotionName": {
-      "id": "api-assertMotionName",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "assertMotionName",
-      "source": "packages/motion/src/definition-store.ts",
-      "kind": "function",
-      "signatures": [
-        "assertMotionName(name: string): void"
-      ],
-      "params": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": "The name to check."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Throw a `TypeError` when `name` cannot name a motion: `assertName`, then the words a trigger or a kind reads, which only a\nmotion name refuses (`reserved.motionNames`). A shared identity or a sequence checks `assertName` alone.",
-      "tags": {},
-      "examples": [],
-      "group": "define",
       "need": null,
       "tier": "advanced"
     },
@@ -9636,7 +9598,7 @@
       "id": "api-readMotion",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "readMotion",
       "source": "packages/motion/src/read-motion.ts",
@@ -9955,45 +9917,6 @@
       "need": null,
       "tier": "advanced"
     },
-    "api-registerBuiltInTrigger": {
-      "id": "api-registerBuiltInTrigger",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "registerBuiltInTrigger",
-      "source": "packages/motion/src/attachment-waiting.ts",
-      "kind": "function",
-      "signatures": [
-        "registerBuiltInTrigger(name: string, trigger: StateTrigger | DriverTrigger): void"
-      ],
-      "params": [
-        {
-          "name": "name",
-          "type": "string",
-          "optional": false,
-          "default": null,
-          "description": "The built-in trigger."
-        },
-        {
-          "name": "trigger",
-          "type": "StateTrigger | DriverTrigger",
-          "optional": false,
-          "default": null,
-          "description": "Its trigger: a state or a driver."
-        }
-      ],
-      "returns": {
-        "type": "void",
-        "description": ""
-      },
-      "description": "Registers a built-in trigger of the `states` or `drivers` entry: a state or a driver, bound by the binder of its contract as a defined\ntrigger is, at the level its name gives. The name must be one the model reserves for a built-in trigger, and no trigger of the app may be\ndefined under it. An attachment that names the trigger binds once it is registered, and the attachments waiting for it bind now.",
-      "tags": {},
-      "examples": [],
-      "group": "triggers",
-      "need": null,
-      "tier": "advanced"
-    },
     "api-RESERVED_TRIGGER_PREFIXES": {
       "id": "api-RESERVED_TRIGGER_PREFIXES",
       "package": "@udixio/motion",
@@ -10282,7 +10205,7 @@
       "id": "api-resolveMotion",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "resolveMotion",
       "source": "packages/motion/src/definition-store.ts",
@@ -10404,7 +10327,7 @@
       "id": "api-resolveTrigger",
       "package": "@udixio/motion",
       "entries": [
-        "@udixio/motion"
+        "@udixio/motion/scope"
       ],
       "name": "resolveTrigger",
       "source": "packages/motion/src/trigger.ts",
@@ -10690,26 +10613,6 @@
       "tags": {},
       "examples": [],
       "group": "tooling",
-      "need": null,
-      "tier": "advanced"
-    },
-    "api-RUNTIME_KEY": {
-      "id": "api-RUNTIME_KEY",
-      "package": "@udixio/motion",
-      "entries": [
-        "@udixio/motion"
-      ],
-      "name": "RUNTIME_KEY",
-      "source": "packages/motion/src/runtime-key.ts",
-      "kind": "constant",
-      "signatures": [
-        "const RUNTIME_KEY: symbol"
-      ],
-      "type": "symbol",
-      "description": "Key of the motion runtime shared through `globalThis`, one per page.\n\nEvery copy of `@udixio/motion` on the page (for example one per island)\nresolves the same symbol through `Symbol.for`, so they reuse a single\nruntime instead of each installing its own.",
-      "tags": {},
-      "examples": [],
-      "group": "play",
       "need": null,
       "tier": "advanced"
     },

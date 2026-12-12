@@ -3,9 +3,9 @@
 // then T1 and T3 of the attach suite, then RF2, then RF3 (a preset is defined once its entry is imported), then the mark that orders the
 // requests for the axis-split chunk, which is asked for once the clock has moved past the mark. The results go to window.result,
 // window.done is set at the end, and a thrown error goes to window.failure. window.axisSplitModule lets the test wait for the entry.
-import { attach, defineMotion, getBinding, resolveMotion } from '@udixio/motion';
+import { attach, defineMotion, getBinding } from '@udixio/motion';
 import { axisSplitModule } from '@udixio/motion/loaders';
-import { onMotionDefined } from '@udixio/motion/scope';
+import { onMotionDefined, resolveMotion } from '@udixio/motion/scope';
 import { fade } from '@udixio/motion/presets';
 
 const element = () => {

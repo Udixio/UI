@@ -869,10 +869,18 @@ describe('the issues of a motion spec', () => {
 });
 
 describe('the main entry of the engine', () => {
-  it('exports defineTrigger, resolveTrigger and readMotion', () => {
+  it('exports defineTrigger, and leaves resolveTrigger, resolveMotion and readMotion to the scope entry', () => {
     expect(mainEntry.defineTrigger).toBe(defineTrigger);
-    expect(typeof mainEntry.resolveTrigger).toBe('function');
-    expect(mainEntry.readMotion).toBe(readMotion);
+    for (const name of ['resolveTrigger', 'resolveMotion', 'readMotion'])
+      expect(name in mainEntry).toBe(false);
+    expect(typeof scopeEntry.resolveTrigger).toBe('function');
+    expect(scopeEntry.resolveMotion).toBe(resolveMotion);
+    expect(scopeEntry.readMotion).toBe(readMotion);
+  });
+
+  it('keeps assertMotionName, registerBuiltInTrigger and RUNTIME_KEY private', () => {
+    for (const name of ['assertMotionName', 'registerBuiltInTrigger', 'RUNTIME_KEY'])
+      expect(name in mainEntry).toBe(false);
   });
 
   it('leaves onTriggerDefined and the trigger tables to the scope entry', () => {

@@ -2,12 +2,12 @@
   "generatedBy": "scripts/size-report.mjs",
   "node": "v22.23.5",
   "entries": {
-    "core": 44502,
+    "core": 44400,
     "states": 2981,
     "drivers": 3905,
     "attributes": 3606,
     "axis-split": 5469,
-    "core-new": 40110,
+    "core-new": 40088,
     "inserted": 467,
     "layout": 14726,
     "value": 10787,
@@ -25,7 +25,7 @@
     "waapi": 1135,
     "animejs": 14221,
     "testing": 1542,
-    "scope": 1184,
+    "scope": 1220,
     "loaders": 279
   },
   "adapters": {
@@ -36,40 +36,40 @@
   "treeShaking": {
     "rollup": {
       "bare": 810,
-      "RUNTIME_KEY": 828,
+      "MOTION_BOX": 925,
       "resolveCurve": 3639,
       "defineMotion": 8766,
-      "attach": 41548,
-      "connectMotion": 44878
+      "attach": 41526,
+      "connectMotion": 44873
     },
     "rolldown": {
       "bare": 4579,
-      "RUNTIME_KEY": 4596,
+      "MOTION_BOX": 5210,
       "resolveCurve": 5467,
       "defineMotion": 9275,
-      "attach": 43829,
-      "connectMotion": 46738
+      "attach": 43838,
+      "connectMotion": 46746
     },
     "webpack": {
       "bare": 1770,
-      "RUNTIME_KEY": 1790,
+      "MOTION_BOX": 2328,
       "resolveCurve": 5250,
       "defineMotion": 10455,
       "attach": 50205,
       "connectMotion": 53186
     },
     "esbuild": {
-      "bare": 28967,
-      "RUNTIME_KEY": 29002,
-      "resolveCurve": 28985,
-      "defineMotion": 29251,
-      "attach": 44608,
-      "connectMotion": 47342
+      "bare": 28303,
+      "MOTION_BOX": 28343,
+      "resolveCurve": 28323,
+      "defineMotion": 28616,
+      "attach": 44617,
+      "connectMotion": 47356
     }
   },
   "plainPage": {
-    "requests": 117,
-    "bytes": 259657,
-    "gzipBytes": 107179
+    "requests": 116,
+    "bytes": 259140,
+    "gzipBytes": 106921
   }
 }

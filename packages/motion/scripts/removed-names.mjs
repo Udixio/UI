@@ -116,4 +116,7 @@ export const REMOVED_NAMES = Object.freeze([
   'timeScaleIn',
   'waapiSupport',
   'writePhase',
+  'assertMotionName',
+  'registerBuiltInTrigger',
+  'RUNTIME_KEY',
 ]);

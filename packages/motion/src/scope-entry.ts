@@ -22,13 +22,19 @@ import { reservationsOf } from './reservations.js';
 // The registries and the trigger tables, for tools that list what a page defined: they are read here, not from the main entry.
 export { BUILT_IN_FACTS, BUILT_IN_TRIGGERS } from './built-in-triggers.js';
 export { STARTING_TRIGGERS } from './connect.js';
-export { definedMotions, onMotionDefined } from './define-motion.js';
+export {
+  definedMotions,
+  onMotionDefined,
+  resolveMotion,
+} from './define-motion.js';
+export { readMotion } from './read-motion.js';
 export {
   DEFINED_TRIGGER_FACTS,
   RESERVED_TRIGGER_PREFIXES,
   RESERVED_TRIGGER_WORDS,
   definedTriggers,
   onTriggerDefined,
+  resolveTrigger,
 } from './trigger.js';
 
 /** A plain report of the motions under a root, for development. */

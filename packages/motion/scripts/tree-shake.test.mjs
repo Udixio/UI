@@ -203,7 +203,7 @@ declareReading('S1: a bare import', {
 
 declareReading('S2: one constant or one resolver', {
   keeps: 'keeps what a bare import keeps at once',
-  scenarios: ['RUNTIME_KEY', 'resolveCurve', 'isMotionDevelopment'],
+  scenarios: ['MOTION_BOX', 'resolveCurve', 'isMotionDevelopment'],
   mustKeep: RULING_23_FLOOR,
   mustNotKeep: NOT_BY_A_BARE_IMPORT,
 });

@@ -51,7 +51,7 @@ const named = (name) =>
 /** The module sources of the measure: each imports what it names, and the last statement uses it. */
 export const SCENARIOS = {
   bare: `import '${PACKAGE}';\n`,
-  RUNTIME_KEY: named('RUNTIME_KEY'),
+  MOTION_BOX: named('MOTION_BOX'),
   resolveCurve: named('resolveCurve'),
   isMotionDevelopment: named('isMotionDevelopment'),
   defineMotion: named('defineMotion'),
@@ -70,7 +70,7 @@ export const RULING_23_FLOOR = [
 /** The scenarios of the report (M1): the seven of the research but `motion`, an export step 5c removed (Task 25). */
 export const MEASURED = [
   'bare',
-  'RUNTIME_KEY',
+  'MOTION_BOX',
   'resolveCurve',
   'defineMotion',
   'attach',

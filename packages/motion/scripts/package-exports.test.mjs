@@ -190,18 +190,18 @@ test('the main entry reaches values and sequences only through dynamic imports, 
   }
 });
 
-test('a named runtime key import does not include the manifest', async () => {
+test('a named constant import does not include the manifest', async () => {
   const bundle = await rollup({
-    input: 'runtime-key-test',
+    input: 'constant-test',
     plugins: [
       {
         name: 'test-entry',
         resolveId(id) {
-          return id === 'runtime-key-test' ? id : null;
+          return id === 'constant-test' ? id : null;
         },
         load(id) {
-          return id === 'runtime-key-test'
-            ? `export { RUNTIME_KEY } from ${JSON.stringify(fileURLToPath(new URL('dist/index.js', root)))};`
+          return id === 'constant-test'
+            ? `export { MOTION_BOX } from ${JSON.stringify(fileURLToPath(new URL('dist/index.js', root)))};`
             : null;
         },
       },
@@ -212,7 +212,7 @@ test('a named runtime key import does not include the manifest', async () => {
   await bundle.close();
   // Every chunk of the bundle: the key may sit in a chunk that the entry re-exports from, and a lazy entry it reaches is a chunk too.
   const code = output.map((chunk) => chunk.code).join('\n');
-  assert.match(code, /udixio\.motion@1/);
+  assert.match(code, /udixio\.motion\.box/);
   assert.doesNotMatch(
     code,
     /Motion manifest|validateMotionDocument|motionManifest/,
@@ -324,9 +324,11 @@ test('the built package refuses an invalid definition when NODE_ENV is productio
   try {
     const esm = await import('@udixio/motion');
     const cjs = createRequire(import.meta.url)('@udixio/motion');
-    for (const [entry, name] of [
-      [esm, 'refused-esm'],
-      [cjs, 'refused-cjs'],
+    const esmScope = await import('@udixio/motion/scope');
+    const cjsScope = createRequire(import.meta.url)('@udixio/motion/scope');
+    for (const [entry, name, scope] of [
+      [esm, 'refused-esm', esmScope],
+      [cjs, 'refused-cjs', cjsScope],
     ]) {
       assert.throws(
         () => entry.defineMotion(name, { keyframes: [] }),
@@ -335,7 +337,7 @@ test('the built package refuses an invalid definition when NODE_ENV is productio
           error.message ===
             `Invalid motion spec "${name}": /spec/keyframes: empty`,
       );
-      assert.equal(entry.resolveMotion(name), undefined);
+      assert.equal(scope.resolveMotion(name), undefined);
     }
   } finally {
     if (previous === undefined) delete process.env.NODE_ENV;
@@ -386,8 +388,8 @@ test('the built package reads an invalid inline spec as unread when NODE_ENV is 
   const previous = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
   try {
-    const esm = await import('@udixio/motion');
-    const cjs = createRequire(import.meta.url)('@udixio/motion');
+    const esm = await import('@udixio/motion/scope');
+    const cjs = createRequire(import.meta.url)('@udixio/motion/scope');
     for (const entry of [esm, cjs]) {
       let reading;
       assert.doesNotThrow(() => {
@@ -1020,9 +1022,6 @@ test('the development build reads no process: a bundler development build has th
 /** The engine values that the main entry exports as well: the trigger and claim API a page reads from `@udixio/motion` (spec §3.1). */
 const MAIN_ENGINE_VALUES = [
   'defineTrigger',
-  'readMotion',
-  'registerBuiltInTrigger',
-  'resolveTrigger',
   'claimsOf',
   'setStateTween',
   'stateTween',
