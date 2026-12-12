@@ -91,6 +91,9 @@
     },
     {
       "path": "./packages/ui-svelte"
+    },
+    {
+      "path": "./packages/cli"
     }
   ],
   "ts-node": {

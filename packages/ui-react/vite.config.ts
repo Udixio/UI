@@ -16,7 +16,25 @@ const getUdixioVite = async () => {
   }
 };
 
-export default defineConfig(async () => ({
+// The components an app can copy with `udixio add <name>`: their sources become templates in `dist/registry`.
+// Only a build writes them, so the tests and Nx's graph never need the CLI built.
+const getUdixioRegistry = async (command: string) => {
+  // @ts-expect-error - NX_GRAPH_CREATION is a global variable set by Nx
+  if (global.NX_GRAPH_CREATION || command !== 'build') {
+    return;
+  }
+  const dynamicPath = '@udixio/cli/registry';
+  const { udixioRegistry } = (await import(
+    dynamicPath
+  )) as typeof import('@udixio/cli/registry');
+  return udixioRegistry({
+    packageRoot: __dirname,
+    framework: 'react',
+    items: [{ name: 'button', source: 'src/lib/components/Button.tsx' }],
+  });
+};
+
+export default defineConfig(async ({ command }) => ({
   root: __dirname,
   base: './',
   cacheDir: '../../node_modules/.vite/packages/ui-react',
@@ -34,6 +52,7 @@ export default defineConfig(async () => ({
   plugins: [
     await getUdixioVite(),
     react(),
+    await getUdixioRegistry(command),
     dts({
       entryRoot: 'src',
       tsconfigPath: path.join(__dirname, 'tsconfig.lib.json'),

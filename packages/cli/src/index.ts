@@ -1,0 +1,17 @@
+export { run, HELP } from './lib/cli';
+export { add, DEFAULT_COMPONENTS_DIR } from './lib/commands/add';
+export type { AddOptions } from './lib/commands/add';
+export { status, componentStatus } from './lib/commands/status';
+export type { ComponentStatus, StatusOptions } from './lib/commands/status';
+export { diff } from './lib/commands/diff';
+export type { DiffOptions } from './lib/commands/diff';
+export { update } from './lib/commands/update';
+export type { UpdateOptions } from './lib/commands/update';
+export type { CommandContext, ExitCode } from './lib/context';
+export { loadFormatter } from './lib/format';
+export type { Formatter } from './lib/format';
+export { mergeThreeWay, unifiedDiff, hasConflictMarkers } from './lib/merge';
+export type { MergeInput, MergeResult } from './lib/merge';
+export { BASE_DIR, LOCKFILE_NAME, readLockfile } from './lib/lockfile';
+export type { LockEntry, Lockfile } from './lib/lockfile';
+export * from './lib/manifest';
