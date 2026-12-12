@@ -19,7 +19,8 @@ import {
   type TooltipTransitionController,
 } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
-import { Button, type ReactButtonProps } from './Button';
+import { Button } from './Button';
+import type { ReactButtonProps } from '../hooks/useButton';
 import { AnchorPositioner } from './AnchorPositioner';
 import { useTooltipTrigger } from '../hooks';
 

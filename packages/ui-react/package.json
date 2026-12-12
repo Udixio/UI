@@ -36,6 +36,7 @@
     "uuid": "^11.0.3"
   },
   "devDependencies": {
+    "@udixio/cli": "0.0.0",
     "@types/jest-axe": "^3.5.9",
     "@vitest/browser-playwright": "4.1.11",
     "jest-axe": "^10.0.0",
