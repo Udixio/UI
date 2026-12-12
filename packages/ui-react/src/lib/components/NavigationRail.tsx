@@ -15,8 +15,8 @@ import {
   getNextNavigationRailExtended,
   type NavigationRailInterface,
   navigationRailStyle,
-  type ReactProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createNavigationRailWidthController,
   getNavigationRailRestStyle,

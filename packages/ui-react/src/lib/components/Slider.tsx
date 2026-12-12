@@ -3,10 +3,10 @@ import {
   getSliderKeyboardTransition,
   getSliderPercentFromValue,
   SLIDER_KEYBOARD_INDICATOR_TIMEOUT_MS,
-  type ReactProps,
   type SliderInterface,
   sliderStyle,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createSliderIndicatorController,
   createSliderPointerController,

@@ -5,7 +5,8 @@ import React, {
   useRef,
   type ReactNode,
 } from 'react';
-import { type MenuInterface, menuStyle, type ReactProps } from '@udixio/core';
+import { type MenuInterface, menuStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createMenuController } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
 import { MenuGroup } from './MenuGroup';

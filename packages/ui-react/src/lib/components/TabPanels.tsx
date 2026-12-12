@@ -6,11 +6,8 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  type ReactProps,
-  type TabPanelsInterface,
-  tabPanelsStyle,
-} from '@udixio/core';
+import { type TabPanelsInterface, tabPanelsStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createTabPanelsController } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
 import { TabGroupContext } from './TabGroupContext';

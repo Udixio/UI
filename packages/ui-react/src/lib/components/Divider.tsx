@@ -1,8 +1,5 @@
-import {
-  type DividerInterface,
-  dividerStyle,
-  type ReactProps,
-} from '@udixio/core';
+import { type DividerInterface, dividerStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';
 
 export type ReactDividerProps = ReactProps<DividerInterface>;

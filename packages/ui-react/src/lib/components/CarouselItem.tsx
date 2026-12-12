@@ -1,9 +1,6 @@
 import React, { useRef, type ReactNode } from 'react';
-import {
-  carouselItemStyle,
-  type CarouselItemInterface,
-  type ReactProps,
-} from '@udixio/core';
+import { carouselItemStyle, type CarouselItemInterface } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';
 
 // CarouselItem renders a plain <div>; it does not use Motion, so its public

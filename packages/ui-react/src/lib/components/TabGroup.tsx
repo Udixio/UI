@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useMemo } from 'react';
-import type { ReactProps, TabGroupInterface } from '@udixio/core';
+import type { TabGroupInterface } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { useControllableState } from '../utils/use-controllable-state';
 import { TabGroupContext, type TabGroupContextValue } from './TabGroupContext';
 

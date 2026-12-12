@@ -3,11 +3,8 @@ import {
   createCustomScrollController,
   type CustomScrollController,
 } from '@udixio/core/dom';
-import {
-  customScrollStyle,
-  type CustomScrollInterface,
-  type ReactProps,
-} from '@udixio/core';
+import { customScrollStyle, type CustomScrollInterface } from '@udixio/core';
+import type { ReactProps } from '../../utils/react-props';
 
 export type ReactCustomScrollProps = ReactProps<CustomScrollInterface> & {
   children?: ReactNode;

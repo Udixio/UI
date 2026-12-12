@@ -6,12 +6,8 @@ import React, {
   useLayoutEffect,
   useRef,
 } from 'react';
-import {
-  getNextTabIndex,
-  type ReactProps,
-  type TabsInterface,
-  tabsStyle,
-} from '@udixio/core';
+import { getNextTabIndex, type TabsInterface, tabsStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createTabsIndicatorController,
   createTabsScrollController,

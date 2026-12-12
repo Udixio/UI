@@ -3,11 +3,11 @@ import {
   splitToolbarActions,
   toolbarStyle,
   type AnchorPosition,
-  type ReactProps,
   type ToolbarAction,
   type ToolbarInterface,
   type ToolbarMoreProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
 import { createUseStyle } from '../utils/create-use-style';
 import { AnchorPositioner } from './AnchorPositioner';

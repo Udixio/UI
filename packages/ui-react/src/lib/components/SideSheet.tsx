@@ -3,11 +3,11 @@ import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import {
-  type ReactProps,
   type SideSheetInterface,
   sideSheetStyle,
   resolveSideSheetCloseLabel,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createSideSheetController,
   createSideSheetTransitionController,

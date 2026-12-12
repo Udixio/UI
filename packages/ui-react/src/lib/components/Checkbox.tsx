@@ -3,8 +3,8 @@ import {
   checkboxStyle,
   getCheckboxChangeTransition,
   type CheckboxInterface,
-  type ReactProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { iCheck } from '@udixio/icons-rounded-400/check';
 import { iRemove } from '@udixio/icons-rounded-400/remove';
 import { StateLayer } from './StateLayer';

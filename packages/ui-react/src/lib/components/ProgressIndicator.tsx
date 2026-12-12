@@ -4,8 +4,8 @@ import {
   isDeterminateVariant,
   type ProgressIndicatorInterface,
   progressIndicatorStyle,
-  type ReactProps,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 
 import {
   createCircularProgressController,

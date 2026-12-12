@@ -15,9 +15,9 @@ import {
   getSearchExpansionTransition,
   getSearchKeyboardTransition,
   searchStyle,
-  type ReactProps,
   type SearchInterface,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createMenuController,
   createSearchOutsideDismissController,

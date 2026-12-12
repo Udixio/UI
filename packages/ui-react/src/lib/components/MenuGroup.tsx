@@ -1,9 +1,6 @@
 import { useId, type ReactNode } from 'react';
-import {
-  type MenuGroupInterface,
-  menuGroupStyle,
-  type ReactProps,
-} from '@udixio/core';
+import { type MenuGroupInterface, menuGroupStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';
 import { useMenuContext } from './menu-context';
 

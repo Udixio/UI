@@ -3,9 +3,9 @@ import {
   getSwitchChangeTransition,
   getSwitchHandleOffset,
   switchStyle,
-  type ReactProps,
   type SwitchInterface,
 } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
 import {
   createSwitchThumbController,
   type SwitchThumbController,
