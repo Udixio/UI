@@ -55,6 +55,12 @@ function keepOwnOutput(development: boolean) {
  */
 const POINTER_CAPTURE_SPECS = ['src/gesture-binding.browser.spec.ts'];
 
+/**
+ * The specs that measure the whole page in a trace (main-thread animation frames, compositor layers): the trace counts the frames of
+ * every spec file the browser runs at the same time, so they run in their own group, last, each engine with no other page animating.
+ */
+const PAGE_MEASURE_SPECS = ['src/compositor.browser.spec.ts'];
+
 /** The routes that fail the loads of a module in the browser specs, by pattern: see src/test-utils/module-loads.ts. */
 interface WatchedLoads {
   readonly url: RegExp;
@@ -212,6 +218,7 @@ export default defineConfig(({ mode }) => {
                   exclude: [
                     ...configDefaults.exclude,
                     ...POINTER_CAPTURE_SPECS,
+                    ...PAGE_MEASURE_SPECS,
                   ],
                 },
                 {
@@ -219,6 +226,12 @@ export default defineConfig(({ mode }) => {
                   name: `browser (${browser}, pointer capture)`,
                   include: POINTER_CAPTURE_SPECS,
                   sequence: { groupOrder: 1 },
+                },
+                {
+                  browser,
+                  name: `browser (${browser}, page measures)`,
+                  include: PAGE_MEASURE_SPECS,
+                  sequence: { groupOrder: 2 },
                 },
               ]),
               commands: moduleLoadCommands(),
