@@ -126,8 +126,10 @@ jobs:
       - name: Install test browsers
         run: pnpm --filter @udixio/motion exec playwright install --with-deps chromium firefox webkit
 
+      # One project at a time: the browser specs of core, ui-react and motion measure timings in three engines, and the
+      # load of the other projects on the runner's CPU makes some of them time out.
       - name: Run package tests
-        run: npx nx run-many --target=test --all --parallel=3
+        run: npx nx run-many --target=test --all --parallel=1
 
       - name: Version stable packages
         if: env.TAG == ''
