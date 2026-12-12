@@ -12,3 +12,10 @@ export type {
   UseTooltipTriggerOptions,
   UseTooltipTriggerReturn,
 } from './useTooltipTrigger';
+export { useButton, useButtonStyle } from './useButton';
+export type {
+  ReactButtonChildren,
+  ReactButtonProps,
+  UseButtonReturn,
+  UseButtonRoot,
+} from './useButton';
