@@ -7,7 +7,8 @@ import {
 } from '@/stores/themeConfigStore.ts';
 import type { Color } from '@udixio/theme';
 import { Card, Icon, TextField, useMotion } from '@udixio/ui-react';
-import { defineMotion, loadLayoutEngine } from '@udixio/motion';
+import { defineMotion } from '@udixio/motion';
+import { loadLayoutEngine } from '@udixio/motion/loaders';
 import PaletteToneRow from './PaletteToneRow';
 import ColorTokenCard from './ColorTokenCard';
 import { Collapsible } from './Collapsible';

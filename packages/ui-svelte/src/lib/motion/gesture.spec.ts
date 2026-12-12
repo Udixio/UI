@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import type { GestureBinding } from '@udixio/motion';
-import { gesturesModule } from '@udixio/motion';
+import { gesturesModule } from '@udixio/motion/loaders';
 import { defineGesture } from '@udixio/motion/gesture';
 import Fixture from './gesture.fixture.svelte';
 import SwapFixture from './gesture-swap.fixture.svelte';

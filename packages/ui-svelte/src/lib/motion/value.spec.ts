@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import type { ValueBinding } from '@udixio/motion';
-import { valuesModule } from '@udixio/motion';
+import { valuesModule } from '@udixio/motion/loaders';
 import { defineValue } from '@udixio/motion/value';
 import Fixture from './value.fixture.svelte';
 

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { render } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ValueBinding } from '@udixio/motion';
-import { valuesModule } from '@udixio/motion';
+import { valuesModule } from '@udixio/motion/loaders';
 import { defineValue } from '@udixio/motion/value';
 import {
   useMotionValue,

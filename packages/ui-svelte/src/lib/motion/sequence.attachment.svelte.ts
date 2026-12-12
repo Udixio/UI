@@ -1,11 +1,10 @@
 import {
-  loadSequences,
   onSequenceDefined,
   resolveSequence,
-  sequencesModule,
   type SequenceBinding,
   type SequenceRef,
 } from '@udixio/motion';
+import { loadSequences, sequencesModule } from '@udixio/motion/loaders';
 import { untrack } from 'svelte';
 import type { Attachment } from 'svelte/attachments';
 import type { MotionSequenceAttachmentOptions } from './motion.types';

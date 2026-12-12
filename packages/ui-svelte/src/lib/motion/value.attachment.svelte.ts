@@ -1,11 +1,10 @@
 import {
-  loadValues,
   onValueDefined,
   resolveValue,
-  valuesModule,
   type ValueBinding,
   type ValueRef,
 } from '@udixio/motion';
+import { loadValues, valuesModule } from '@udixio/motion/loaders';
 import type { Attachment } from 'svelte/attachments';
 import type { MotionValueAttachmentOptions } from './motion.types';
 

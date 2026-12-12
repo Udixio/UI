@@ -13,6 +13,7 @@ import {
 } from './define-motion.js';
 import { registerBuiltInTrigger } from './attachment-waiting.js';
 import * as mainEntry from './index.js';
+import * as scopeEntry from './scope-entry.js';
 import { readMotion } from './read-motion.js';
 import { defineTrigger } from './trigger.js';
 import { backwardsOf } from './keyframes.js';
@@ -868,15 +869,26 @@ describe('the issues of a motion spec', () => {
 });
 
 describe('the main entry of the engine', () => {
-  it('exports defineTrigger, resolveTrigger, onTriggerDefined, the trigger tables and readMotion', () => {
+  it('exports defineTrigger, resolveTrigger and readMotion', () => {
     expect(mainEntry.defineTrigger).toBe(defineTrigger);
     expect(typeof mainEntry.resolveTrigger).toBe('function');
-    expect(typeof mainEntry.onTriggerDefined).toBe('function');
-    expect(mainEntry.BUILT_IN_FACTS).toBeDefined();
-    expect(mainEntry.DEFINED_TRIGGER_FACTS).toBeDefined();
-    expect(mainEntry.RESERVED_TRIGGER_WORDS).toBeDefined();
-    expect(mainEntry.RESERVED_TRIGGER_PREFIXES).toBeDefined();
     expect(mainEntry.readMotion).toBe(readMotion);
+  });
+
+  it('leaves onTriggerDefined and the trigger tables to the scope entry', () => {
+    for (const name of [
+      'onTriggerDefined',
+      'BUILT_IN_FACTS',
+      'DEFINED_TRIGGER_FACTS',
+      'RESERVED_TRIGGER_WORDS',
+      'RESERVED_TRIGGER_PREFIXES',
+    ])
+      expect(name in mainEntry).toBe(false);
+    expect(typeof scopeEntry.onTriggerDefined).toBe('function');
+    expect(scopeEntry.BUILT_IN_FACTS).toBeDefined();
+    expect(scopeEntry.DEFINED_TRIGGER_FACTS).toBeDefined();
+    expect(scopeEntry.RESERVED_TRIGGER_WORDS).toBeDefined();
+    expect(scopeEntry.RESERVED_TRIGGER_PREFIXES).toBeDefined();
   });
 });
 

@@ -195,6 +195,17 @@
         "require": "./dist/scope-entry.cjs",
         "default": "./dist/scope-entry.js"
       },
+      "./loaders": {
+        "types": "./dist/loaders-entry.d.ts",
+        "development": {
+          "import": "./dist/development/loaders-entry.js",
+          "require": "./dist/development/loaders-entry.cjs",
+          "default": "./dist/development/loaders-entry.js"
+        },
+        "import": "./dist/loaders-entry.js",
+        "require": "./dist/loaders-entry.cjs",
+        "default": "./dist/loaders-entry.js"
+      },
       "./states": {
         "types": "./dist/state-entry.d.ts",
         "development": {
@@ -447,6 +458,13 @@
       "import": "./dist/scope-entry.js",
       "require": "./dist/scope-entry.cjs",
       "default": "./dist/scope-entry.js"
+    },
+    "./loaders": {
+      "development": "./src/loaders-entry.ts",
+      "types": "./dist/loaders-entry.d.ts",
+      "import": "./dist/loaders-entry.js",
+      "require": "./dist/loaders-entry.cjs",
+      "default": "./dist/loaders-entry.js"
     },
     "./states": {
       "development": "./src/state-entry.ts",

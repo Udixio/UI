@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import type { GestureBinding, GestureRef } from '@udixio/motion';
-import { gesturesModule } from '@udixio/motion';
+import { gesturesModule } from '@udixio/motion/loaders';
 import { defineGesture } from '@udixio/motion/gesture';
 import { MotionGesture } from './motion-gesture';
 

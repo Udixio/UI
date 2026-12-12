@@ -92,6 +92,7 @@ export default defineConfig(async () => ({
         '@udixio/motion/value',
         '@udixio/motion/sequence',
         '@udixio/motion/gesture',
+        '@udixio/motion/loaders',
         '@udixio/theme',
         '@udixio/tailwind',
       ],

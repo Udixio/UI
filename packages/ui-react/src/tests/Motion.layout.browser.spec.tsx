@@ -1,7 +1,8 @@
 import { act, useEffect, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getBinding, loadLayoutEngine } from '@udixio/motion';
+import { getBinding } from '@udixio/motion';
+import { loadLayoutEngine } from '@udixio/motion/loaders';
 import { Motion } from '../lib/index.js';
 
 /**

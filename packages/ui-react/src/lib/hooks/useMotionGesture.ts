@@ -1,13 +1,12 @@
 import { useCallback, useRef, type RefCallback } from 'react';
 import {
-  gesturesModule,
-  loadGestures,
   onGestureDefined,
   resolveGesture,
   type GestureBinding,
   type GestureOptions,
   type GestureRef,
 } from '@udixio/motion';
+import { gesturesModule, loadGestures } from '@udixio/motion/loaders';
 
 /** The events of a gesture, as `useMotionGesture` and the `onMotion*` props of `Motion` take them. */
 export interface UseMotionGestureHandlers {

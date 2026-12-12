@@ -156,6 +156,7 @@ export default defineConfig(({ mode }) => {
           'svg-entry': 'src/svg-entry.ts',
           'animate-entry': 'src/animate-entry.ts',
           'scope-entry': 'src/scope-entry.ts',
+          'loaders-entry': 'src/loaders-entry.ts',
           inserted: 'src/inserted.ts',
           'attributes-entry': 'src/attributes-entry.ts',
           manifest: 'src/manifest.ts',
