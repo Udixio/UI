@@ -33,8 +33,9 @@ To start a release:
 1. Go to the "Actions" tab in GitHub
 2. Select the "Release Process" workflow
 3. Click "Run workflow"
-4. Optionally specify a version (if left empty, it will be determined from conventional commits)
-5. Choose whether to run in dry-run mode
+4. Leave `tag` empty for a stable release, or pick `next` / `beta` for a prerelease
+5. Stable only: optionally give a `version` (such as `1.0.0`, applied to every released project; empty = computed
+   from conventional commits) and `projects` (comma-separated Nx projects; empty = every package)
 
 The workflow will:
 1. Update versions and generate changelogs on the selected source branch
@@ -52,8 +53,9 @@ be rerun without leaving a tag detached from its release commit.
 This workflow runs automatically when a release pull request is merged to `main`.
 
 It performs:
-1. Creating a GitHub release with the changelog
-2. Publishing packages to npm
+1. Installing and building the packages
+2. Publishing them to npm with provenance, tagged `latest`: only the packages with a stable version get the tag, so
+   `latest` never points at a prerelease
 3. Merging changes back to `develop`
 
 ## Development Workflow
@@ -77,4 +79,5 @@ We use conventional commits to automatically determine version numbers and gener
 
 ## Manual Release
 
-If you need to manually specify a version instead of using conventional commits, you can provide the version when running the Release Process workflow.
+To give a version instead of computing it from conventional commits (for example `1.0.0` for a first stable
+release), fill the `version` input of the Release Process workflow, and `projects` to limit it to some packages.
