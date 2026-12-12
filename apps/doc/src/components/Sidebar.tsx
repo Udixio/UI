@@ -406,6 +406,7 @@ export const GETSTARTED_SECTIONS: NavSection[] = [
       { slug: 'introduction', label: 'Introduction' },
       { slug: 'react', label: 'React' },
       { slug: 'angular', label: 'Angular' },
+      { slug: 'copy-components', label: 'Copy a component' },
     ],
   },
   {

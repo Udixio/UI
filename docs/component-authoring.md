@@ -95,6 +95,20 @@ export interface SvelteXxxProps extends XxxProps {
 
 `className` accepts `string | (state) => Partial<Record<element, string>>`. The function receives the full state (resolved `isSelected` plus external `variant`, …), hence the importance of the "no hollow prop" rule.
 
+## 4 bis. Copyable components (template + hook)
+
+A component an app can copy with `udixio add <name>` (`@udixio/cli`) is split in two. Its hook, in `hooks/` and in the
+public API (`useButton`), holds the state, the styles, the interaction rules and the props of the native root, and
+returns them. Its component file holds only the markup over that hook: it is the template the package's build writes
+to `dist/registry` (the `udixioRegistry` plugin in `vite.config.ts` lists the copyable components). So:
+
+- the component file imports nothing a copy could not import from the package's entry: every relative import must name
+  a public export, or the build fails;
+- a fix to behaviour goes in the hook or the core, never in the markup, so it reaches copies without a merge;
+- a change to the markup is a change to every copy: keep it small, and say so in the changelog.
+
+Spec: `docs/superpowers/specs/2026-12-12-component-copy-design.md`.
+
 ## 5. Type checking (mandatory per component)
 
 The "declared == wired" guarantee (via `RequiredNullable`) is only worth something if the type checker runs. **`nx build`/`nx test` of `ui-react` do NOT check types** (Vite + vitest). Each converted component must therefore pass:

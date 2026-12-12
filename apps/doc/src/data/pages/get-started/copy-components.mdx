@@ -1,0 +1,73 @@
+---
+title: Copy a component
+description: Copy a component's markup into your app with the udixio CLI, rearrange it freely, and keep bringing in the package's fixes with a three-way merge.
+---
+
+# Copy a component
+
+`className` restyles every part of a component for each of its states. When you need more, such as the icon after the
+label, a badge of your own, or another order of the parts, copy the component's markup into your app and edit it
+freely. The copy does not go stale: `udixio update` merges the package's later changes into your edits, as `git merge`
+does.
+
+> **Preview.** Copying works for `Button` in React. The other components and the Angular and Svelte adapters follow.
+
+## What is copied
+
+Only the markup. A copied `Button` calls `useButton` from `@udixio/ui-react`, which holds its state, its styles, its
+keyboard and accessibility rules and the props of its native root. A fix to that behaviour reaches your copy with a
+plain `npm update`, without touching your file.
+
+```tsx
+import { Icon, type ReactButtonProps, useButton } from '@udixio/ui-react';
+
+export const Button = (props: ReactButtonProps) => {
+  const button = useButton(props);
+  if (!button.hasVisibleLabel || button.root.element !== 'button') return null;
+  return (
+    <button {...button.root.props}>
+      <span className={button.styles.label}>{button.content}</span>
+      {button.icon && (
+        <Icon icon={button.icon} className={button.styles.icon} />
+      )}
+    </button>
+  );
+};
+```
+
+## Copy
+
+```bash
+npx @udixio/cli add button
+```
+
+The CLI writes `src/components/udixio/Button.tsx` (choose another folder with `--dir`), formatted with your Prettier
+settings when the app has Prettier. It also writes two files to commit with the copy:
+
+- `udixio.lock.json`, the package version each copy comes from;
+- `.udixio/base/`, the markup as it was copied: the base of the next merge.
+
+## Update
+
+Update the package first, then merge its changes into your copies:
+
+```bash
+npm install @udixio/ui-react@latest
+npx @udixio/cli status   # which copies you edited, which ones the package changed
+npx @udixio/cli diff     # your changes and the package's changes, apart
+npx @udixio/cli update   # the three-way merge
+```
+
+- When the package and you changed different lines, both changes are kept.
+- When you both changed the same lines, the copy is left with `<<<<<<<` markers, as `git merge` leaves them. Resolve
+  them, then commit. `udixio update` refuses to run again while markers remain.
+- A copy you never edited is replaced by the new markup.
+
+`npx @udixio/cli status --check` exits with 1 when a copy has an update to merge or a conflict to resolve: run it in CI
+so that no copy falls behind the package unnoticed.
+
+## Limits
+
+- The merge works line by line: the more of the markup you rewrite, the more often an update stops on conflicts.
+- Other components keep using the package's `Button`: a `SplitButton` does not render your copy.
+- `git` must be installed: the CLI uses `git merge-file` and `git diff`.
