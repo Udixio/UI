@@ -36,7 +36,7 @@ jobs:
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - name: Test report validation
-        run: node --test .github/scripts/validate-motion-report.test.mjs .github/scripts/select-motion.test.mjs .github/scripts/motion-browsers.test.mjs .github/scripts/tailwind-motion-discovery.test.mjs
+        run: node --test .github/scripts/validate-motion-report.test.mjs .github/scripts/select-motion.test.mjs .github/scripts/motion-browsers.test.mjs .github/scripts/tailwind-motion-discovery.test.mjs .github/scripts/stable-projects.test.mjs
       - name: Verify comparison commits
         run: |
           echo "NX_BASE=$NX_BASE NX_HEAD=$NX_HEAD"

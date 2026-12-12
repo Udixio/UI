@@ -12,6 +12,16 @@ on:
           - ""
           - next
           - beta
+      version:
+        description: "Stable only. Version given to every released package, such as 1.0.0. Empty = each version computed from Conventional Commits."
+        required: false
+        default: ""
+        type: string
+      projects:
+        description: "Stable only. Comma-separated Nx projects to release, such as @udixio/core,@udixio/ui-react. Empty = every package."
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   # Every branch publishes the same packages and therefore shares the same
@@ -29,7 +39,20 @@ jobs:
       pull-requests: write
     env:
       TAG: ${{ github.event.inputs.tag }}
+      VERSION: ${{ github.event.inputs.version }}
+      PROJECTS: ${{ github.event.inputs.projects }}
     steps:
+      - name: Check the inputs
+        run: |
+          if [ -n "$TAG" ] && { [ -n "$VERSION" ] || [ -n "$PROJECTS" ]; }; then
+            echo "version and projects apply to a stable release only: leave tag empty." >&2
+            exit 1
+          fi
+          if [ -n "$VERSION" ] && ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "version must be a stable version such as 1.0.0, not \"$VERSION\"." >&2
+            exit 1
+          fi
+
       - name: Get Token
         uses: actions/create-github-app-token@v1
         id: app-token
@@ -108,8 +131,12 @@ jobs:
 
       - name: Version stable packages
         if: env.TAG == ''
+        # A given version applies to every selected project; without one, each project's bump comes from its commits.
         run: |
-          npx nx release --skip-publish --verbose
+          args=()
+          if [ -n "$VERSION" ]; then args+=("$VERSION"); fi
+          if [ -n "$PROJECTS" ]; then args+=("--projects=$PROJECTS"); fi
+          npx nx release "${args[@]}" --skip-publish --verbose
         env:
           NPM_CONFIG_PROVENANCE: true
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
@@ -131,12 +158,12 @@ jobs:
         id: release-branch
         if: env.TAG == ''
         run: |
-          VERSION=$(node -p "require('./packages/ui-react/package.json').version")
+          RELEASE_VERSION="${VERSION:-$(node -p "require('./packages/ui-react/package.json').version")}"
           # Keep the release commit and its tags inseparable. If the source
           # branch moved while tests/builds ran, neither ref is pushed and a
           # rerun can safely recompute the release from the new branch head.
           git push --atomic origin "HEAD:refs/heads/${{ github.ref_name }}" --follow-tags
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version=$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Create release branch for the PR (stable only)
         if: env.TAG == ''

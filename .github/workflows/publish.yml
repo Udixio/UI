@@ -51,8 +51,12 @@ jobs:
       - name: Build packages
         run: npm run build
 
+      # Only the packages the release moved to a stable version get `latest`: a prerelease never becomes `latest`.
       - name: Publish packages
-        run: npx nx release publish --tag latest --verbose
+        run: |
+          PROJECTS=$(node .github/scripts/stable-projects.mjs)
+          echo "Tagging latest: $PROJECTS"
+          npx nx release publish --tag latest --projects="$PROJECTS" --verbose
         env:
           NPM_CONFIG_PROVENANCE: true
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
