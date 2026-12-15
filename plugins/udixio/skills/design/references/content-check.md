@@ -18,10 +18,11 @@ For each line of the content file, the reader checks:
    theirs could give one, is a finding. What the visitor needs to act (hours, address, price, delay, what happens
    next) comes before the action, not after it.
 4. **Repetition.** A figure, a view or a sentence that a section repeats from another is a finding.
-5. **The actions and links.** Each leads to something that exists: a section of the page, a page in the site's
+5. **The actions and links.** Each label promises only what its target holds, and each leads to something that exists: a section of the page, a page in the site's
    inventory, an address or a number the user gave.
-6. **The headings.** Each says what the visitor gets or learns, in words of this site: a slogan, a topic name or a
-   heading that would fit another site of the same kind is a finding.
+6. **The headings.** Each says what the visitor gets or learns, in words of this site: a slogan, a topic name, a
+   heading that describes the visitor instead of what they get, or one that would fit another site of the same kind
+   is a finding.
 7. **The record.** A choice the user did not make (a missing-facts option, a heading among three) is labelled
    `chosen for you`, never recorded as theirs.
 
