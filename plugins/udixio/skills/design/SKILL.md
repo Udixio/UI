@@ -41,6 +41,7 @@ Ask in rounds as [user-gates.md](references/user-gates.md) describes: a precise 
 **Exit.** `plan.md` holds each item below, in the user's words or picks, or under a label as `user-gates.md` defines it:
 
 - the page's goal: each kind of visitor, what they come with and what they come for, and the one thing the page must let them do;
+- what they offer and what it is like, in their words (its style, its contents, what it does);
 - for each thing offered (a product, a service, a dish, a work, an article), what the visitor gets from it, what shows it and the media the user holds of it (`none yet` when they hold none);
 - what could stop the visitor before they act, their first two doubts or obstacles, and what the user holds that answers each, or `none yet`; why someone who compared chose them, where others offer the same, or `none yet`;
 - the voice they would sign, and the words to avoid, if any;

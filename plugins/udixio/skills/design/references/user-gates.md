@@ -20,6 +20,7 @@ What step 1 must find:
 
 - **What the user already has comes first.** When they mention a site, an app or a visual of their own, ask for it before anything else: a link, which you capture with `design-check ref`, or a capture of the part they like. It is reproduced first (place, scale, colours, shape, movement), then improved; it is never reinterpreted from a description.
 - What they offer, in one plain sentence, its name, and to whom: who visits, who decides (to buy, to book, to hire, to read on), who uses it.
+- **What it is like**, in their words: what makes what they offer recognisable (the style of the work, the cuisine and its dishes, what the product holds and does). A visitor chooses on it, and only they can say it.
 - **The page's goal**: what each kind of visitor comes for, and the one thing the page must let them do. It sets every question below.
 - **What the visitor comes with**: what they live with, need or look for before they arrive, for each kind of visitor.
 - **What they get** from each thing offered, in their words ("with it I no longer ...", "I came for ...").
