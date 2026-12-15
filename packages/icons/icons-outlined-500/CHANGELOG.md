@@ -1,3 +1,15 @@
+# 1.0.0 (2026-12-15)
+
+### 🩹 Fixes
+
+- **icons:** align workspace versions with published 0.2.2-next.7 ([b1225056](https://github.com/Udixio/UI/commit/b1225056))
+- **icons:** package generated export files ([278806c3](https://github.com/Udixio/UI/commit/278806c3))
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Joël VIGREUX
+
 ## 0.2.2-next.8 (2026-10-25)
 
 ### 🩹 Fixes

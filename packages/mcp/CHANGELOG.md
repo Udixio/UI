@@ -1,3 +1,33 @@
+# 1.0.0 (2026-12-15)
+
+### 🚀 Features
+
+- ⚠️  **mcp:** the motion sections and tools follow manifest version 2 ([27713678](https://github.com/Udixio/UI/commit/27713678))
+- **mcp:** expose the motion manifest as a tool and a resource ([e2eaaf7d](https://github.com/Udixio/UI/commit/e2eaaf7d))
+
+### 🩹 Fixes
+
+- **mcp:** the theme snapshot reads the 3.0 Color API ([d77e3ab8](https://github.com/Udixio/UI/commit/d77e3ab8))
+- **mcp:** purge the bundled doc before copying it ([867bad79](https://github.com/Udixio/UI/commit/867bad79))
+- **release:** strip development condition from published exports ([ff7ef462](https://github.com/Udixio/UI/commit/ff7ef462))
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+- **mcp:** stop the spec config from resolving a second SDK copy ([88b99efd](https://github.com/Udixio/UI/commit/88b99efd))
+
+### ⚠️  Breaking Changes
+
+- **mcp:** the motion sections and tools follow manifest version 2  ([27713678](https://github.com/Udixio/UI/commit/27713678))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 6.0.0
+
+### ❤️ Thank You
+
+- Claude Haiku 5.5
+- Claude Opus 5
+- Claude Opus 5.5
+- Joël VIGREUX
+
 ## 0.7.1-next.12 (2026-10-25)
 
 ### 🩹 Fixes

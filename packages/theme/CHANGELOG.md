@@ -1,3 +1,46 @@
+# 6.0.0 (2026-12-15)
+
+### 🚀 Features
+
+- **tailwind:** add generateStaticThemeCss, shebang on udixio-theme bin ([e2cbfe9f](https://github.com/Udixio/UI/commit/e2cbfe9f))
+- ⚠️  **theme:** start the udixio on-colors from the inverse tone of their accent ([d7031013](https://github.com/Udixio/UI/commit/d7031013))
+- ⚠️  **theme:** mirror the udixio accent's contrast across modes instead of projecting its tone ([e9fc8fdb](https://github.com/Udixio/UI/commit/e9fc8fdb))
+- ⚠️  **theme:** let a value Color keep the HCT it was asked for, and sync configured colors ([bdd0f7b3](https://github.com/Udixio/UI/commit/bdd0f7b3))
+- ⚠️  **theme:** judge the udixio neutral chroma at the source colour's own tone ([7bbe1fa7](https://github.com/Udixio/UI/commit/7bbe1fa7))
+- ⚠️  **theme:** scale the udixio neutral chroma to the source, against the gamut ([3323d86d](https://github.com/Udixio/UI/commit/3323d86d))
+- **theme:** refine surfaces and pair on-color tokens ([e7416358](https://github.com/Udixio/UI/commit/e7416358))
+- **theme:** add compositional palette overrides with inherited base ([8bafa2ea](https://github.com/Udixio/UI/commit/8bafa2ea))
+
+### 🩹 Fixes
+
+- **ci:** run the tests of core, ui-react, theme and tailwind ([b6ffd63f](https://github.com/Udixio/UI/commit/b6ffd63f))
+- **theme:** restore the outer temporary options after a nested temp ([f5ff5938](https://github.com/Udixio/UI/commit/f5ff5938))
+- **theme:** add a mono font family for code ([811f2b98](https://github.com/Udixio/UI/commit/811f2b98))
+- **angular:** resolve shared theme build ([4bcdb7b6](https://github.com/Udixio/UI/commit/4bcdb7b6))
+- **theme:** reuse generated CSS before loading theme ([fd4ea61a](https://github.com/Udixio/UI/commit/fd4ea61a))
+- **theme:** defer bundler theme loading ([a94ed4fc](https://github.com/Udixio/UI/commit/a94ed4fc))
+- **theme,tailwind:** no identifier mangling in the node build ([ec9582db](https://github.com/Udixio/UI/commit/ec9582db))
+- **theme,tailwind:** correct the types pointer, copy LICENSE from the package build ([b44eb4cf](https://github.com/Udixio/UI/commit/b44eb4cf))
+- **theme:** keep real surfaces for a black or white source ([#000000](https://github.com/Udixio/UI/issues/000000))
+- **theme:** synchronize dynamic palette overrides ([3072edb1](https://github.com/Udixio/UI/commit/3072edb1))
+- **theme:** drop the Scheme-based half of DynamicColor ([4ad095dd](https://github.com/Udixio/UI/commit/4ad095dd))
+
+### ⚠️  Breaking Changes
+
+- **theme:** start the udixio on-colors from the inverse tone of their accent  ([d7031013](https://github.com/Udixio/UI/commit/d7031013))
+- **theme:** mirror the udixio accent's contrast across modes instead of projecting its tone  ([e9fc8fdb](https://github.com/Udixio/UI/commit/e9fc8fdb))
+- **theme:** let a value Color keep the HCT it was asked for, and sync configured colors  ([bdd0f7b3](https://github.com/Udixio/UI/commit/bdd0f7b3))
+- **theme:** judge the udixio neutral chroma at the source colour's own tone  ([7bbe1fa7](https://github.com/Udixio/UI/commit/7bbe1fa7))
+- **theme:** scale the udixio neutral chroma to the source, against the gamut  ([3323d86d](https://github.com/Udixio/UI/commit/3323d86d))
+
+### ❤️ Thank You
+
+- Claude
+- Claude Haiku 5.5
+- Claude Opus 5
+- Claude Opus 5.5
+- Joël VIGREUX
+
 ## 5.0.1-next.12 (2026-10-25)
 
 This was a version bump only for @udixio/theme to align it with other projects, there were no code changes.
