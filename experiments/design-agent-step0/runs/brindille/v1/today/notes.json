@@ -1,0 +1,120 @@
+{
+  "reads": [
+    "experiments/design-agent-step0/.superpowers/sdd/2026-12-01-design-agent-step0/subject-build-brindille-v1-today.md",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/fab.react.md",
+    "http://localhost:4321/motion/getting-started",
+    "http://localhost:4321/components/snackbar.react.md",
+    "http://localhost:4321/motion-manifest.json",
+    "http://localhost:4321/motion/getting-started.react.md",
+    "http://localhost:4321/react/motion/getting-started",
+    "http://localhost:4321/react/motion/how-it-works",
+    "http://localhost:4321/react/motion/choosing-an-api",
+    "http://localhost:4321/components/divider.react.md",
+    "experiments/design-agent-step0/runs/brindille/v1/today/package.json",
+    "experiments/design-agent-step0/runs/brindille/v1/today/theme.config.ts",
+    "experiments/design-agent-step0/runs/brindille/v1/today/vite.config.ts",
+    "experiments/design-agent-step0/runs/brindille/v1/today/index.html",
+    "experiments/design-agent-step0/runs/brindille/v1/today/src/udixio.generated.css",
+    "experiments/design-agent-step0/runs/brindille/v1/today/node_modules/@udixio/ui-react/dist/lib/motion/Motion.d.ts",
+    "experiments/design-agent-step0/runs/brindille/v1/today/node_modules/@udixio/ui-react/dist/lib/motion/Presence.d.ts",
+    "experiments/design-agent-step0/runs/brindille/v1/today/node_modules/@udixio/ui-react/dist/lib/icon/icon.d.ts",
+    "experiments/design-agent-step0/runs/brindille/v1/today/node_modules/@udixio/icons-rounded-400/package.json",
+    "experiments/design-agent-step0/runs/brindille/v1/today/node_modules/@udixio/icons-rounded-400/dist/check.d.ts"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v1/today",
+      "category": "docs",
+      "summary": "The framework-neutral motion pages linked from llms.txt (for example /motion/getting-started) render only a title and a framework picker; the content is under /react/motion/..., which llms.txt does not link.",
+      "evidence": "http://localhost:4321/motion/getting-started (no body) versus http://localhost:4321/react/motion/getting-started",
+      "workaround": "Fetched the /react/motion/ variant of each page and read the motion manifest."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "docs",
+      "summary": "The Fab prose says the default size is medium, while its props table says the default is small.",
+      "evidence": "http://localhost:4321/components/fab.react.md (\"small, medium (the default) and large\" versus the size row, default small)",
+      "workaround": "Set size=\"medium\" explicitly."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "component",
+      "summary": "Udixio has no static tag or status label; Chip is interactive, Badge is for counts on anchors. The \"was due Monday 13 April\" tag is a styled span.",
+      "evidence": "http://localhost:4321/components.md; src/TaskCard.tsx",
+      "workaround": "Built a rounded span on the tertiary-container tokens."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "component",
+      "summary": "Udixio has no list or list-item component (Material 3 has Lists): the plants panel and the upcoming list are built from ul, li and Divider.",
+      "evidence": "http://localhost:4321/components.md; src/PlantsPanel.tsx, src/UpcomingList.tsx",
+      "workaround": "Composed ul, li, Divider and type tokens."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "component",
+      "summary": "Udixio has no top app bar or page header component: the wordmark and date row is plain markup.",
+      "evidence": "http://localhost:4321/components.md; src/App.tsx",
+      "workaround": "Built a flex row with the headline-medium type token."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "component",
+      "summary": "Udixio has no avatar or leading-icon container: the round icon holder on each task card is a span on the secondary-container and primary-container tokens.",
+      "evidence": "http://localhost:4321/components.md; src/TaskCard.tsx",
+      "workaround": "Built a rounded-full span around the Icon component."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "component",
+      "summary": "Divider is announced as a separator by assistive technology and has no decorative option, so a divider between every row of a list adds noise; the lists use one Divider between rows only.",
+      "evidence": "http://localhost:4321/components/divider.react.md (Accessibility, Limitations)",
+      "workaround": "Used Divider between rows and not around them."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "docs",
+      "summary": "The Icon component, needed to draw an icon inside my own markup, is exported by @udixio/ui-react but is not in the components catalogue or documented; I found its props in the shipped type declarations.",
+      "evidence": "node_modules/@udixio/ui-react/dist/lib/icon/icon.d.ts; http://localhost:4321/components.md",
+      "workaround": "Read the declaration file and used Icon with icon and className."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "engine",
+      "summary": "The project package.json does not list @udixio/motion, but the motion documentation imports @udixio/motion/presets; it resolves only through the hoisted dependency of @udixio/ui-react.",
+      "evidence": "package.json; http://localhost:4321/react/motion/getting-started (\"naming @udixio/motion is optional\")",
+      "workaround": "Imported @udixio/motion/presets and left package.json alone."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "agent-habit",
+      "summary": "Without a browser I could not look at the screen at 390 px and 1440 px: the layout (single column to a two-column grid at lg, the fab below md, the sticky-free side panel) rests on the build, the type check and the generated classes, not on a visual check.",
+      "evidence": "npx vite build (exit 0), npx tsc --noEmit (no output), class presence checked in dist CSS",
+      "workaround": "Chose conventional breakpoints and token classes; none of it has been seen rendered."
+    },
+    {
+      "run": "brindille/v1/today",
+      "category": "agent-habit",
+      "summary": "I read the d.ts of the Motion and Presence components in node_modules to confirm the props (as, name, state, key) because the documentation shows only the usage; node_modules is an allowed source.",
+      "evidence": "node_modules/@udixio/ui-react/dist/lib/motion/Motion.d.ts",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no banner, only a handwritten date row and a one-line headline (\"Three small jobs today\") with a calm sentence under it, then the task list starts at once, because the one job is to do the day's tasks.",
+    "Navigation: none beyond the screen itself, since today is the home; the only way out is \"Add a plant\", a fab on a phone and a tonal button in the plants panel from md up, both going nowhere.",
+    "Density: one task per card with a single large action, the \"Mark done\" button, in reach of a thumb; the late task, done tasks and upcoming ones are visually quieter in that order of attention (late and open are cards, done is outlined, upcoming is a plain list).",
+    "Signature: the care label. Each plant name, section title and the headline are in the theme's handwritten Caveat face, the task itself is in plain Figtree, so a card reads like a friend's label tied to the pot.",
+    "Lateness is said kindly: a warm tertiary-container tag \"Was due Monday 13 April\" and a handwritten \"A day late, that happens.\", never the error colour or a counter.",
+    "Marking a task done moves it to \"Already done\" with \"Done just now\" and an Undo, so a slip is cheap; the change is announced in a polite live region and focus moves to the counterpart button.",
+    "Motion: only the cascade and reflow presets from @udixio/motion (items enter in a cascade and the others settle when a task leaves), inside Presence, with the components' own motion otherwise.",
+    "No photographs or illustrations: the screen does not need one, so no placeholder was shown; each task has a small icon (water drop, turn, scissors) instead of a picture.",
+    "The sidebar \"Your plants\" repeats the five plants and where they live, so the owner sees what they have; on a phone it falls below the lists.",
+    "Wording avoids counters and urgency: \"Three small jobs today\", \"Take them one at a time\", \"That is everything for today. Nice and easy.\""
+  ]
+}

@@ -1,12 +1,12 @@
 import { sanitizeDegreesDouble } from '@material/material-color-utilities';
-import { Hct } from '../material-color-utilities/htc';
+import type { Color } from '../color/color.base';
 import { Palette } from '../palette/palette';
-import { AddColorsOptions } from '../color';
+import type { ColorsConfig } from '../color/color.types';
 import { Context } from '../context';
 import { AddPaletteOptions } from '../palette/palette.api';
 
 export const getPiecewiseHue = (
-  sourceColor: Hct,
+  sourceColor: Color,
   hueBreakpoints: number[],
   hues: number[],
 ): number => {
@@ -21,7 +21,7 @@ export const getPiecewiseHue = (
 };
 
 export const getRotatedHue = (
-  sourceColor: Hct,
+  sourceColor: Color,
   hueBreakpoints: number[],
   rotations: number[],
 ): number => {
@@ -37,47 +37,76 @@ export interface VariantOptions {
   palettes: AddPaletteOptions;
   customPalettes: (
     args: Context,
-    color: Hct,
+    color: Color,
   ) => {
     hue: number;
     chroma: number;
   };
-  colorsFromCustomPalette?: (key: string) => AddColorsOptions;
-  colors?: AddColorsOptions;
+  colorsFromCustomPalette?: (key: string) => ColorsConfig;
+  colors?: ColorsConfig;
 }
 
 export class Variant {
-  public _palettes?: Record<string, Palette>;
-  public readonly customPalettes: VariantOptions['customPalettes'];
-  public readonly colorsFromCustomPalette?: (key: string) => AddColorsOptions;
-  public readonly colors: AddColorsOptions;
   public readonly name: string;
-  private context?: Context;
+  public readonly customPalettes: VariantOptions['customPalettes'];
+  public readonly colorsFromCustomPalette?: (key: string) => ColorsConfig;
+  public readonly colors: ColorsConfig;
 
-  constructor(private options: VariantOptions) {
-    this.customPalettes = options.customPalettes;
-    this.colors = options.colors || {};
+  /**
+   * The palette callbacks as declared.
+   *
+   * This is the starting point for building on an existing variant:
+   *
+   * ```ts
+   * variant({
+   *   name: 'warmer',
+   *   palettes: {
+   *     ...Variants.TonalSpot.paletteCallbacks,
+   *     neutral: ({ sourceColor }) => sourceColor.rotate(20).withChroma(8),
+   *   },
+   *   customPalettes: Variants.TonalSpot.customPalettes,
+   *   colors: Variants.TonalSpot.colors,
+   * });
+   * ```
+   */
+  public readonly paletteCallbacks: AddPaletteOptions;
+
+  /**
+   * The instantiated palettes, one set per context.
+   *
+   * A variant is a shared description — `Variants.TonalSpot` is a module
+   * singleton. Two themes built in the same process therefore both use it,
+   * and each must have its own `Palette`s, otherwise the second would
+   * overwrite the first's.
+   */
+  private readonly byContext = new WeakMap<Context, Record<string, Palette>>();
+
+  constructor(options: VariantOptions) {
     this.name = options.name;
+    this.customPalettes = options.customPalettes;
     this.colorsFromCustomPalette = options.colorsFromCustomPalette;
+    this.colors = options.colors ?? {};
+    this.paletteCallbacks = options.palettes;
   }
 
-  get palettes() {
-    if (!this._palettes) {
-      throw new Error('Variant not initialized');
+  /** This variant's palettes for this context, instantiated on demand. */
+  palettesFor(context: Context): Record<string, Palette> {
+    let palettes = this.byContext.get(context);
+    if (!palettes) {
+      palettes = Object.fromEntries(
+        Object.entries(this.paletteCallbacks).map(([key, callback]) => [
+          key,
+          new Palette(key, callback, context),
+        ]),
+      );
+      this.byContext.set(context, palettes);
     }
-    return this._palettes;
+    return palettes;
   }
 
+  /** Prepares a context's palettes. `palettesFor` also does it, on demand. */
   init(context: Context) {
-    if (this.context) return;
-    this.context = context;
-    this._palettes = Object.entries(this.options.palettes).reduce(
-      (acc, [key, callback]) => ({
-        ...acc,
-        [key]: new Palette(key, callback, context),
-      }),
-      {},
-    );
+    this.palettesFor(context);
   }
 }
 

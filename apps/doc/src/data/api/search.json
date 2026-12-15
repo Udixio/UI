@@ -1,0 +1,968 @@
+{
+  "schemaVersion": 5,
+  "displayName": "Search",
+  "description": "Search lets people enter a keyword or phrase to get relevant information.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Search.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Input",
+        "devx": "- `query` is controlled; `defaultQuery` initializes uncontrolled usage.\n- `expanded` is controlled; `defaultExpanded` initializes uncontrolled usage.\n- Search renders the inline contained variant. Use a `SideSheet`, dialog, or another surface\n  primitive when the surrounding feature needs a modal presentation; those primitives own the\n  docked/full-screen composition.\n- `leadingIcon` is decorative and is not a button. Navigation or dismissal belongs to the\n  surrounding `SideSheet` or surface; use `trailingActions` for interactive Search actions.\n- The inline results surface uses one shared height/opacity transition on `@udixio/motion`. Reduced\n  motion applies the final state immediately.\n- When projected results are expanded, a pointer outside Search closes the local results surface;\n  surrounding modal dismissal remains owned by `SideSheet` or the parent surface.\n- Use `trailingActions` for one or two interactive trailing controls, normally `IconButton`\n  instances. Do not pass a bare `Icon`; a trailing icon shown in the Search bar is an action.\n- Use `avatar` for the optional non-interactive avatar slot. It occupies the same trailing\n  area as an action, counts as one trailing slot, and should not be used for an interactive\n  account control.\n- When the built-in clear action is visible, it occupies one of Material 3's two trailing\n  action slots; provide at most one additional trailing action in that state.\n- Project suggestions or results as children. For listbox semantics, give each selectable child\n  `role=\"option\"` and a `tabIndex` of `-1`.\n- `onSearch` receives the current query when the user presses Enter or the search IME action.",
+        "a11y": "- Uses a `search` landmark and `input[type=\"search\"]` with a required accessible name.\n- When projected content exists, the input becomes a WAI-ARIA combobox linked to the results\n  surface; Arrow Up/Down, Enter, and Escape preserve the shared focus model.\n- The leading icon is hidden from assistive technology because it is decorative. The clear and\n  trailing controls remain native actions with explicit accessible names and 48 px targets;\n  the optional avatar slot is non-interactive.",
+        "limitations": "- The component does not filter or render result data itself; consumers own the projected result\n  content and should provide `role=\"option\"` children when using the default listbox role.\n- The component does not own modal layout or responsive presentation. Compose it with `SideSheet`\n  or another surface when the surrounding feature must block and inert the rest of the application."
+      },
+      "methods": [],
+      "props": {
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Decorative icon shown in the leading 48 px slot; the search icon is used by default.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"container\" | \"search\" | \"input\" | \"stateLayer\" | \"inputField\" | \"leadingIcon\" | \"trailingActions\" | \"avatarSlot\" | \"clearButton\" | \"results\", string>> | ClassNameComponent<...>"
+          },
+          "defaultValue": null
+        },
+        "autoFocus": {
+          "name": "autoFocus",
+          "description": "Focuses the input once, on mount.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the search input. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "spellCheck": {
+          "name": "spellCheck",
+          "description": "Native spell-check preference.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "true"
+          }
+        },
+        "inputMode": {
+          "name": "inputMode",
+          "description": "Native input mode hint.",
+          "required": false,
+          "type": {
+            "name": "SearchInputMode"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Accessible name for the native search input.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "query": {
+          "name": "query",
+          "description": "Controlled query. Providing it makes the search controlled for its lifetime.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "defaultQuery": {
+          "name": "defaultQuery",
+          "description": "Initial query for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "onQueryChange": {
+          "name": "onQueryChange",
+          "description": "Called once for each accepted query transition.",
+          "required": false,
+          "type": {
+            "name": "(query: string) => void"
+          },
+          "defaultValue": null
+        },
+        "expanded": {
+          "name": "expanded",
+          "description": "Controlled expanded state. Providing it makes the state controlled for its lifetime.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "defaultExpanded": {
+          "name": "defaultExpanded",
+          "description": "Initial expanded state for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "onExpandedChange": {
+          "name": "onExpandedChange",
+          "description": "Called once for each accepted expanded-state transition.",
+          "required": false,
+          "type": {
+            "name": "(expanded: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "onSearch": {
+          "name": "onSearch",
+          "description": "Called when the user submits the current query with the search action.",
+          "required": false,
+          "type": {
+            "name": "(query: string) => void"
+          },
+          "defaultValue": null
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Hint displayed while the query is empty.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Search'"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents query editing and activation.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "clearable": {
+          "name": "clearable",
+          "description": "Clears the query when the clear action is activated.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "true"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Native form name forwarded to the search input.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "autoComplete": {
+          "name": "autoComplete",
+          "description": "Native autocomplete hint.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'off'"
+          }
+        },
+        "maxLength": {
+          "name": "maxLength",
+          "description": "Native maximum query length.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "minLength": {
+          "name": "minLength",
+          "description": "Native minimum query length.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires a non-empty query when the input participates in a form.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "readOnly": {
+          "name": "readOnly",
+          "description": "Prevents editing while preserving the search value and semantics.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "resultsRole": {
+          "name": "resultsRole",
+          "description": "Role used by the projected results surface.",
+          "required": false,
+          "type": {
+            "name": "SearchResultsRole"
+          },
+          "defaultValue": {
+            "value": "'listbox'"
+          }
+        },
+        "resultsLabel": {
+          "name": "resultsLabel",
+          "description": "Accessible name for the projected results surface.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Search suggestions'"
+          }
+        },
+        "clearLabel": {
+          "name": "clearLabel",
+          "description": "Accessible name of the clear action.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Clear search'"
+          }
+        },
+        "trailingActions": {
+          "name": "trailingActions",
+          "description": "Interactive trailing controls, normally one or two `IconButton` instances.",
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "defaultValue": null
+        },
+        "avatar": {
+          "name": "avatar",
+          "description": "Optional non-interactive avatar rendered in the trailing avatar slot.",
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/search/search.ts",
+      "selector": "udx-search",
+      "tags": {
+        "status": "beta",
+        "category": "Input",
+        "devx": "`query`/`defaultQuery` and `expanded`/`defaultExpanded` mirror the React adapter; use the\n`queryChange`, `expandedChange`, and `searchSubmit` outputs for Angular bindings. Search renders\nthe inline contained variant; compose it with `SideSheet`, a dialog, or another surface primitive\nwhen the surrounding feature owns modal presentation and docked/full-screen composition. Project\none or two interactive trailing controls, normally `udx-icon-button[search-trailing]`; do not\nproject a bare icon. `leadingIcon` is decorative; navigation and dismissal belong to the\nsurrounding `SideSheet` or surface. Project an optional non-interactive avatar with\n`[search-avatar]`. The built-in clear action occupies one of Material 3's two trailing action\nslots while it is visible, and the avatar slot counts as one as well. Project selectable results with `role=\"option\"` when using the\ndefault listbox results role. The inline results surface uses one shared height/opacity transition\non `@udixio/motion`; reduced motion applies the final state immediately. A pointer outside Search closes\nthe local results surface when expanded; surrounding modal dismissal remains owned by `SideSheet`\nor the parent surface.",
+        "a11y": "Renders a `search` landmark and a named `input[type=\"search\"]`; the leading icon is\ndecorative and hidden from assistive technology, while projected listbox results share\nArrow Up/Down, Enter, and Escape focus behavior with React. The avatar slot is non-interactive.",
+        "limitations": "- Search does not filter or render result data itself and does not own modal layout\n  or responsive presentation.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+      },
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name for the native search input.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "query": {
+          "name": "query",
+          "description": "Controlled query. Providing it makes the search controlled for its lifetime.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null
+        },
+        "defaultQuery": {
+          "name": "defaultQuery",
+          "description": "Initial query for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "expanded": {
+          "name": "expanded",
+          "description": "Controlled expanded state. Providing it makes the state controlled for its lifetime.",
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "defaultValue": null
+        },
+        "defaultExpanded": {
+          "name": "defaultExpanded",
+          "description": "Initial expanded state for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Hint displayed while the query is empty.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Search'"
+          }
+        },
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Decorative icon shown in the leading 48 px slot; the search icon is used by default.",
+          "required": false,
+          "type": {
+            "name": "Icon | undefined"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents query editing and activation.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "clearable": {
+          "name": "clearable",
+          "description": "Clears the query when the clear action is activated.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "true"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Native form name forwarded to the search input.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the search input. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "autoComplete": {
+          "name": "autoComplete",
+          "description": "Native autocomplete hint.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'off'"
+          }
+        },
+        "autoFocus": {
+          "name": "autoFocus",
+          "description": "Focuses the input once, on mount.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "inputMode": {
+          "name": "inputMode",
+          "description": "Native input mode hint.",
+          "required": false,
+          "type": {
+            "name": "SearchInputMode | undefined"
+          },
+          "defaultValue": null
+        },
+        "maxLength": {
+          "name": "maxLength",
+          "description": "Native maximum query length.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "minLength": {
+          "name": "minLength",
+          "description": "Native minimum query length.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires a non-empty query when the input participates in a form.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "readOnly": {
+          "name": "readOnly",
+          "description": "Prevents editing while preserving the search value and semantics.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "spellCheck": {
+          "name": "spellCheck",
+          "description": "Native spell-check preference.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "true"
+          }
+        },
+        "resultsRole": {
+          "name": "resultsRole",
+          "description": "Role used by the projected results surface.",
+          "required": false,
+          "type": {
+            "name": "SearchResultsRole | undefined"
+          },
+          "defaultValue": {
+            "value": "'listbox'"
+          }
+        },
+        "resultsLabel": {
+          "name": "resultsLabel",
+          "description": "Accessible name for the projected results surface.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Search suggestions'"
+          }
+        },
+        "clearLabel": {
+          "name": "clearLabel",
+          "description": "Accessible name of the clear action.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Clear search'"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"container\" | \"stateLayer\" | \"input\" | \"leadingIcon\" | \"search\" | \"inputField\" | \"trailingActions\" | \"avatarSlot\" | \"clearButton\" | \"results\", string>> | ClassNameComponent<SearchInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {
+        "queryChange": {
+          "name": "queryChange",
+          "description": "Emits each accepted query transition and supports `[(query)]`.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "expandedChange": {
+          "name": "expandedChange",
+          "description": "Emits each accepted expanded-state transition and supports `[(expanded)]`.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "searchSubmit": {
+          "name": "searchSubmit",
+          "description": "Emits the current query when the user submits the search action.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "focused": {
+          "name": "focused",
+          "description": "Emits when the search input gains focus.",
+          "required": false,
+          "type": {
+            "name": "void"
+          },
+          "defaultValue": null
+        },
+        "blurred": {
+          "name": "blurred",
+          "description": "Emits when the search input loses focus.",
+          "required": false,
+          "type": {
+            "name": "void"
+          },
+          "defaultValue": null
+        }
+      },
+      "content": {
+        "slot1": {
+          "name": "slot1",
+          "selector": "[search-trailing]",
+          "description": "Projected content matching `[search-trailing]`."
+        },
+        "slot2": {
+          "name": "slot2",
+          "selector": "[search-avatar]",
+          "description": "Projected content matching `[search-avatar]`."
+        },
+        "default": {
+          "name": "default",
+          "selector": "*",
+          "description": "Default projected content."
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/search/Search.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Input",
+        "devx": "- `query` and `expanded` are bindable; `defaultQuery` and `defaultExpanded` initialize uncontrolled use.\n- Render result content as a snippet; give selectable children `role=\"option\"` for the default listbox.",
+        "a11y": "Renders a named search landmark and exposes combobox keyboard behavior when results exist.",
+        "limitations": "Search does not filter data or own modal layout."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the search root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "style": {
+          "name": "style",
+          "description": "Inline style merged onto the search root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the search elements.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"results\" | \"container\" | \"search\" | \"stateLayer\" | \"input\" | \"leadingIcon\" | \"inputField\" | \"trailingActions\" | \"avatarSlot\" | \"clearButton\", string>> | ClassNameComponent<SearchInterface>"
+          },
+          "defaultValue": null
+        },
+        "query": {
+          "name": "query",
+          "description": "Controlled query. Providing it makes the search controlled for its lifetime.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "expanded": {
+          "name": "expanded",
+          "description": "Controlled expanded state. Providing it makes the state controlled for its lifetime.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "onQueryChange": {
+          "name": "onQueryChange",
+          "description": "Called once for each accepted query transition.",
+          "required": false,
+          "type": {
+            "name": "(query: string) => void"
+          },
+          "defaultValue": null
+        },
+        "onExpandedChange": {
+          "name": "onExpandedChange",
+          "description": "Called once for each accepted expanded-state transition.",
+          "required": false,
+          "type": {
+            "name": "(expanded: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "onSearch": {
+          "name": "onSearch",
+          "description": "Called when the user submits the current query with the search action.",
+          "required": false,
+          "type": {
+            "name": "(query: string) => void"
+          },
+          "defaultValue": null
+        },
+        "onFocus": {
+          "name": "onFocus",
+          "description": "Fires when the input gains focus.",
+          "required": false,
+          "type": {
+            "name": "() => void"
+          },
+          "defaultValue": null
+        },
+        "onBlur": {
+          "name": "onBlur",
+          "description": "Fires when the input loses focus.",
+          "required": false,
+          "type": {
+            "name": "() => void"
+          },
+          "defaultValue": null
+        },
+        "onclick": {
+          "name": "onclick",
+          "description": "Native click handler for the search host.",
+          "required": false,
+          "type": {
+            "name": "(event: MouseEvent) => void"
+          },
+          "defaultValue": null
+        },
+        "onkeydown": {
+          "name": "onkeydown",
+          "description": "Native keydown handler for the search host.",
+          "required": false,
+          "type": {
+            "name": "(event: KeyboardEvent) => void"
+          },
+          "defaultValue": null
+        },
+        "aria-describedby": {
+          "name": "aria-describedby",
+          "description": "Identifies the element (or elements) that describes the object.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Accessible name for the native search input.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "defaultQuery": {
+          "name": "defaultQuery",
+          "description": "Initial query for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "defaultExpanded": {
+          "name": "defaultExpanded",
+          "description": "Initial expanded state for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Hint displayed while the query is empty.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Search'"
+          }
+        },
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Decorative icon shown in the leading 48 px slot; the search icon is used by default.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents query editing and activation.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "clearable": {
+          "name": "clearable",
+          "description": "Clears the query when the clear action is activated.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "true"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Native form name forwarded to the search input.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the search input. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "autoComplete": {
+          "name": "autoComplete",
+          "description": "Native autocomplete hint.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'off'"
+          }
+        },
+        "autoFocus": {
+          "name": "autoFocus",
+          "description": "Focuses the input once, on mount.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "inputMode": {
+          "name": "inputMode",
+          "description": "Native input mode hint.",
+          "required": false,
+          "type": {
+            "name": "SearchInputMode"
+          },
+          "defaultValue": null
+        },
+        "maxLength": {
+          "name": "maxLength",
+          "description": "Native maximum query length.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "minLength": {
+          "name": "minLength",
+          "description": "Native minimum query length.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires a non-empty query when the input participates in a form.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "readOnly": {
+          "name": "readOnly",
+          "description": "Prevents editing while preserving the search value and semantics.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "spellCheck": {
+          "name": "spellCheck",
+          "description": "Native spell-check preference.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "true"
+          }
+        },
+        "resultsRole": {
+          "name": "resultsRole",
+          "description": "Role used by the projected results surface.",
+          "required": false,
+          "type": {
+            "name": "SearchResultsRole"
+          },
+          "defaultValue": {
+            "value": "'listbox'"
+          }
+        },
+        "resultsLabel": {
+          "name": "resultsLabel",
+          "description": "Accessible name for the projected results surface.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Search suggestions'"
+          }
+        },
+        "clearLabel": {
+          "name": "clearLabel",
+          "description": "Accessible name of the clear action.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'Clear search'"
+          }
+        }
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
+        },
+        "trailingActions": {
+          "name": "trailingActions",
+          "description": "Additional content rendered at the trailing edge of the input."
+        },
+        "avatar": {
+          "name": "avatar",
+          "description": "Optional non-interactive avatar rendered in one of the two trailing slots."
+        }
+      }
+    }
+  }
+}

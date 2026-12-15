@@ -1,0 +1,90 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "src/App.tsx",
+    "src/index.css",
+    "src/main.tsx",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "package.json",
+    "theme.config.ts",
+    "src/udixio.generated.css",
+    "node_modules/@udixio/icons-rounded-400/package.json",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/chips.react.md"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "docs",
+      "summary": "The brief gives the scheduled care for one sample entry only, so the care label cannot state a real instruction or date for any other plant, light, pot or watering choice.",
+      "evidence": "brief, \"Screen: add-plant\", sample entry",
+      "workaround": "The care label shows \"Water, 250 ml\" and \"Wednesday 15 April\" only for the sample entry (Peace lily, low light, medium pot, watered a few days ago); every other entry shows \"[placeholder] first care\" and \"[placeholder] date\"."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "component",
+      "summary": "Chip has no single-choice group (radio-like) mode: Chip is toggleable and Chips only supports an input list, so \"exactly one selected\" had to be written by hand.",
+      "evidence": "http://localhost:4321/components/chip.react.md; http://localhost:4321/components/chips.react.md",
+      "workaround": "A ChoiceChips wrapper in src/ChoiceChips.tsx renders controlled filter Chips in a role=\"group\" labelled by the question and ignores the deselect request, so one chip always stays selected."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "docs",
+      "summary": "The TextField select documentation does not say whether onChange receives the option value or its label, nor what the field shows for a controlled value.",
+      "evidence": "http://localhost:4321/components/text-field.react.md, \"Select mode\"",
+      "workaround": "Option value and label are the same string for every catalogue plant, so either reading works."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "docs",
+      "summary": "The kit asks for \"optional\" in the nickname supporting text but gives no case rule, and gives no wording for the three questions or the \"not known\" watering choice.",
+      "evidence": "DESIGN.md, Layout, add-plant lines",
+      "workaround": "Supporting text \"Optional\"; questions written in the brand voice; the unknown choice is labelled \"Not sure\"."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "agent-habit",
+      "summary": "The brief and kit do not say which chip is selected before the owner chooses, but the kit requires exactly one selected.",
+      "evidence": "DESIGN.md, Components, Chip (filter) \"exactly one selected\"",
+      "workaround": "Defaults are medium light, medium pot and \"Not sure\" for last watered, so no watering fact is asserted until the owner states it."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "docs",
+      "summary": "The kit does not say how the date line of the care label is typeset, only that the instruction is in the hand.",
+      "evidence": "DESIGN.md, Layout, add-plant, last line",
+      "workaround": "The date is body-lg in the neutral type under the instruction, so the hand stays on the heading and the instruction only."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "docs",
+      "summary": "The kit gives no behaviour for the \"Back to today\" Button and the brief says the link goes nowhere, and does not say whether the form resets after Add.",
+      "evidence": "DESIGN.md, Layout, add-plant; brief, \"Your screen\"",
+      "workaround": "The back Button has no href or handler; after Add the form keeps its values and the care label replaces any earlier one."
+    },
+    {
+      "run": "brindille/v2/add-plant",
+      "category": "agent-habit",
+      "summary": "I did not look at the screen in a browser or at 390 px and 1440 px, as the task allows only a build; the layout is checked by reading, not by sight.",
+      "evidence": "task: \"Do not start a dev server or a browser\"",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is a text Button \"Back to today\" with a back icon, then the one hand heading \"Add a plant\" at headline-md.",
+    "Navigation: only the back Button; no tab bar, drawer or top bar.",
+    "Density: one column, max-w-2xl centred, px-6 margins, gap-8 between question blocks and p-5 inside the care label, one question per block.",
+    "Signature: the care label (filled Card with the plant and place in neutral type, the instruction in the hand, the date under it), shown under the Add button only after a plant has been added.",
+    "Which plant is an outlined TextField type=\"select\" over the ten catalogue plants; nickname and place are outlined TextFields, with \"Optional\" only on the nickname.",
+    "Light, pot size and last watered are three always-visible filter Chips each, exactly one selected, pot chips showing their ranges.",
+    "The one filled Button reads \"Add\", then the nickname, else the plant name; it is never disabled and a missing plant shows the kit error sentence under the select.",
+    "No Snackbar and no custom motion: the care label appears in a polite status region and is scrolled into view with the default, non-animated scroll."
+  ]
+}

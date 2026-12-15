@@ -1,0 +1,121 @@
+{
+  "reads": [
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/menu.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "http://localhost:4321/components/badge.react.md",
+    "http://localhost:4321/components/divider.react.md",
+    "http://localhost:4321/components/side-sheet.react.md (fetched, not needed)",
+    "http://localhost:4321/components/card.react.md (fetched, not needed)",
+    "http://localhost:4321/components/icon-button.react.md (fetched, not needed)",
+    "http://localhost:4321/components/tooltip.react.md (fetched, not needed)",
+    "http://localhost:4321/components/search.react.md (fetched, not needed)",
+    "theme.config.ts",
+    "package.json",
+    "vite.config.ts",
+    "tsconfig.json",
+    "index.html",
+    "node_modules/@udixio/ui-react/package.json",
+    "node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/components/Button.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/components/Tab.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/icon/ (type declarations)",
+    "node_modules/@udixio/icons-rounded-400/package.json",
+    "node_modules/@udixio/icons-rounded-400/dist/add.d.ts (directory listing)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v1/dispatch",
+      "category": "component",
+      "summary": "Button shape=\"squared\" is not square: it still renders a 16px radius (12px for xSmall), and its press feedback morphs the radius.",
+      "evidence": "Server render of <Button shape=\"squared\" label=\"New delivery\"> gave class \"rounded-[16px]\"; xSmall gave \"rounded-[12px]\"",
+      "workaround": "Passed className={{ button: 'rounded-none' }} and shapeFeedback=\"none\" on every Button."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "engine",
+      "summary": "The theme has no shape or radius option, so square corners cannot be set once; every component must be overridden one by one.",
+      "evidence": "theme.config.ts has no shape key; src/udixio.generated.css defines colours, shadows and type only",
+      "workaround": "Overrode the rounding per component with rounded-none through className, and used square boxes everywhere else."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "component",
+      "summary": "A Chip carries its rounding on two elements (chip and stateLayer); overriding the chip alone leaves a rounded-lg state layer inside a square chip.",
+      "evidence": "Server render of <Chip className={{ chip: 'rounded-none' }}>: the state-layer span kept \"rounded-lg\"",
+      "workaround": "Passed className={{ chip: 'rounded-none', stateLayer: 'rounded-none' }}."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "docs",
+      "summary": "The Chip API table has no className row, so the element names to override (chip, label, stateLayer, leadingIcon, trailingIcon) are only found in the type declarations.",
+      "evidence": "http://localhost:4321/components/chip.react.md (API table); node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts useChipStyle",
+      "workaround": "Read Chip.d.ts to get the element names."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "engine",
+      "summary": "The type scale gives the monospaced face only to the display and headline roles; body, label and title are fixed to the condensed sans, so small figures need an important override to be set in mono.",
+      "evidence": "src/udixio.generated.css: @utility text-body-medium sets font-family IBM Plex Sans Condensed; no per-role font option in fontStyles usage",
+      "workaround": "A Mono helper with font-expressive! and tabular-nums for times, job ids and counts."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "component",
+      "summary": "Udixio has no table or data-grid component, so the dense job timetable and its rows are plain elements with ARIA table roles on the theme's tokens.",
+      "evidence": "http://localhost:4321/components.md lists no table, list-row or data-grid component",
+      "workaround": "Built JobRow (desktop grid) and JobCard (phone waybill) in src/JobView.tsx with role=table/row/cell."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "component",
+      "summary": "Udixio has no status tag or stamp component for text states such as Express, Late or Problem (Badge only marks icons with a dot or count).",
+      "evidence": "http://localhost:4321/components/badge.react.md: badge wraps an icon",
+      "workaround": "Built ServiceTag, ZoneBox and the late/problem boxes in src/marks.tsx and src/JobView.tsx on the colour tokens."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "docs",
+      "summary": "The icons package is imported in every docs example but is not a dependency of the project template, so the import only resolves through hoisting.",
+      "evidence": "package.json dependencies lack @udixio/icons-rounded-400; the Button docs import @udixio/icons-rounded-400/add",
+      "workaround": "Imported iAdd from @udixio/icons-rounded-400/add and relied on it resolving."
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "agent-habit",
+      "summary": "The brief does not define 'at risk of being late', so I guessed not to invent a threshold and show the minutes left on every open job, with only past-due jobs and problems called out.",
+      "evidence": "src/marks.tsx TimeLeft; src/board.ts sectionOf",
+      "workaround": null
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "agent-habit",
+      "summary": "I guessed three rules the brief does not state: a rider on a break can still be offered a job (shown with the break end), a free rider who is assigned a job reads 'On a job', and an assigned job can be handed back until it is picked up.",
+      "evidence": "src/board.ts canTake, stateLabel, assignJob; src/AssignControl.tsx",
+      "workaround": null
+    },
+    {
+      "run": "halde/v1/dispatch",
+      "category": "agent-habit",
+      "summary": "I could not look at the result: the kit forbids a browser, so the 390 px and 1440 px layouts were checked only by build, type check and a server render of the components.",
+      "evidence": "npx vite build exit 0; npx tsc --noEmit exit 0",
+      "workaround": "Used fixed column templates and wrapping rules chosen to fit both widths on paper."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero at all; the top is a sticky bar with the Halde name, the sample moment 10:42, tallies of what needs the dispatcher (unassigned, late, problem) and the New delivery button.",
+    "Navigation: none beyond the tallies, which jump to the sections, and the New delivery button that goes nowhere; the board is the whole screen.",
+    "Density: one ruled timetable of every job at 1440 px, about 45 px a line, with the unassigned jobs first and the delivered ones last, nothing hidden behind a click.",
+    "Signature: waybill boxes and ruled lines, with every figure (times, job numbers, counts, minutes left) in mono, the zone boxed in a corner, Express as a solid stamp and a late job as a solid red box.",
+    "Sections follow what needs attention first: Unassigned, Late and problems, Assigned, Picked up, Delivered; each opens with a solid band carrying its count, amber for unassigned and red for trouble.",
+    "Assignment is one press: each unassigned job lists the riders who can take it (not off, cargo bike for a cargo load), least loaded first, with their open jobs, and the job moves to Assigned at once.",
+    "The six riders sit in a boxed strip above the board like names on a workshop board; pressing one shows only that rider's jobs plus everything unassigned.",
+    "At 390 px each job becomes a waybill card (number in the corner, pickup and drop-off, ready, deliver by, minutes left, assign) and the riders become a three-by-two grid; from 1024 px the cards become table rows.",
+    "Square corners, no shadow and no transition of my own: every Udixio component is overridden to rounded-none, hover states are instant fills, and motion comes only from the components themselves.",
+    "Colour is held to the theme's three signals: amber tertiary for what needs a rider, red error for late or trouble, and inverse ink for emphasis; the rest is cream surface and ink."
+  ]
+}

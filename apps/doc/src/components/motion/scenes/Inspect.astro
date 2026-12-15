@@ -1,0 +1,20 @@
+---
+/**
+ * The markup of the "Inspect a section" scene (`inspect.ts`): three cards, one trigger each. Each card is named by its trigger
+ * and by its attribute, so that the report of `inspect()` can be read against them: a view (rise), a presence (fade) and a
+ * change (dip).
+ */
+const cards = [
+  { label: 'View', attr: 'data-motion-in-view', motion: 'rise' },
+  { label: 'Presence', attr: 'data-motion-presence', motion: 'fade' },
+  { label: 'Change', attr: 'data-motion-change', motion: 'dip' },
+];
+---
+<div class="flex w-full max-w-[36rem] flex-col gap-3" data-inspect-section>
+  {cards.map(({ label, attr, motion }) => (
+    <article class="flex min-w-0 flex-col gap-3 rounded-3xl bg-surface-container-high p-5" {...{ [attr]: motion }}>
+      <p class="text-title-medium text-on-surface">{label}</p>
+      <code class="block w-0 min-w-full break-words rounded-lg bg-surface-container-highest px-2 py-0.5 font-mono text-label-medium text-on-surface-variant">{`${attr}="${motion}"`}</code>
+    </article>
+  ))}
+</div>

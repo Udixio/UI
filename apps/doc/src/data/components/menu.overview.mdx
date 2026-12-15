@@ -1,296 +1,267 @@
-import { CodePreview } from '@/components/CodePreview.js';
-import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
-import { iContentCopy } from '@udixio/icons-rounded-400/content_copy';
-import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
-import { iContentPaste } from '@udixio/icons-rounded-400/content_paste';
-import { iContentCut } from '@udixio/icons-rounded-400/content_cut';
-import React from 'react';
+---
+---
 
-Menus display a list of choices on a temporary surface. They appear when users interact with a button, action, or other control.
+import Code from '@/components/Code.astro';
+import MenuFamilySvelte from '@/examples/svelte/menu-family.svelte';
+import MenuVariantsSvelte from '@/examples/svelte/menu-variants.svelte';
+import MenuSelectionSvelte from '@/examples/svelte/menu-selection.svelte';
+import MenuLinksScrollSvelte from '@/examples/svelte/menu-links-scroll.svelte';
+import MenuSelectFieldSvelte from '@/examples/svelte/menu-select-field.svelte';
+import MenuSubmenusSvelte from '@/examples/svelte/menu-submenus.svelte';
+import ContextMenuSvelte from '@/examples/svelte/context-menu.svelte';
+import MenuFamilyReact from '@/examples/react/menu-family.tsx';
+import { MenuFamilyAngular } from '@/examples/angular/menu-family.ts';
+import menuFamilyReactSource from '@/examples/react/menu-family.tsx?raw';
+import menuFamilyAngularSource from '@/examples/angular/menu-family.ts?raw';
+import MenuVariantsReact from '@/examples/react/menu-variants.tsx';
+import { MenuVariantsAngular } from '@/examples/angular/menu-variants.ts';
+import menuVariantsReactSource from '@/examples/react/menu-variants.tsx?raw';
+import menuVariantsAngularSource from '@/examples/angular/menu-variants.ts?raw';
+import MenuSelectionReact from '@/examples/react/menu-selection.tsx';
+import { MenuSelectionAngular } from '@/examples/angular/menu-selection.ts';
+import menuSelectionReactSource from '@/examples/react/menu-selection.tsx?raw';
+import menuSelectionAngularSource from '@/examples/angular/menu-selection.ts?raw';
+import MenuLinksScrollReact from '@/examples/react/menu-links-scroll.tsx';
+import { MenuLinksScrollAngular } from '@/examples/angular/menu-links-scroll.ts';
+import menuLinksScrollReactSource from '@/examples/react/menu-links-scroll.tsx?raw';
+import menuLinksScrollAngularSource from '@/examples/angular/menu-links-scroll.ts?raw';
+import MenuSelectFieldReact from '@/examples/react/menu-select-field.tsx';
+import MenuSubmenusReact from '@/examples/react/menu-submenus.tsx';
+import { MenuSelectFieldAngular } from '@/examples/angular/menu-select-field.ts';
+import { MenuSubmenusAngular } from '@/examples/angular/menu-submenus.ts';
+import menuSelectFieldReactSource from '@/examples/react/menu-select-field.tsx?raw';
+import menuSelectFieldAngularSource from '@/examples/angular/menu-select-field.ts?raw';
+import menuSubmenusReactSource from '@/examples/react/menu-submenus.tsx?raw';
+import menuSubmenusAngularSource from '@/examples/angular/menu-submenus.ts?raw';
+import ContextMenuReact from '@/examples/react/context-menu.tsx';
+import { ContextMenuAngular } from '@/examples/angular/context-menu.ts';
+import contextMenuReactSource from '@/examples/react/context-menu.tsx?raw';
+import contextMenuAngularSource from '@/examples/angular/context-menu.ts?raw';
+import menuFamilySvelteSource from '@/examples/svelte/menu-family.svelte?raw';
+import menuVariantsSvelteSource from '@/examples/svelte/menu-variants.svelte?raw';
+import menuSelectionSvelteSource from '@/examples/svelte/menu-selection.svelte?raw';
+import menuLinksScrollSvelteSource from '@/examples/svelte/menu-links-scroll.svelte?raw';
+import menuSelectFieldSvelteSource from '@/examples/svelte/menu-select-field.svelte?raw';
+import menuSubmenusSvelteSource from '@/examples/svelte/menu-submenus.svelte?raw';
+import contextMenuSvelteSource from '@/examples/svelte/context-menu.svelte?raw';
 
-One common use case for Menus is the **Exposed Dropdown Menu**, integrated into `TextField` (often called a "Select").
+## One family, one documentation
 
-### Exposed Dropdown Menu (Select)
+`Menu`, `MenuItem`, `MenuSubmenu`, `MenuGroup`, `MenuHeadline` and `ContextMenu` form a
+single family. This page is their shared documentation; each component keeps
+a dedicated API reference:
 
-Use `TextField` with `type="select"` to create a dropdown menu. Pass `MenuItem` components as children to define the options.
+- [`Menu`](/components/menu/api)
+- [`MenuItem`](/components/menu-item/api)
+- [`MenuSubmenu`](/components/menu-submenu/api)
+- [`MenuGroup`](/components/menu-group/api)
+- [`MenuHeadline`](/components/menu-headline/api)
+- [`ContextMenu`](/components/context-menu/api)
 
-<CodePreview
-  client:load
-  code={`
-  <div className="flex flex-col gap-4 max-w-sm">
-      <TextField
-        type="select"
-        label="Favorite Fruit"
-      >
-        <MenuItem value="apple">Apple</MenuItem>
-        <MenuItem value="banana">Banana</MenuItem>
-        <MenuItem value="orange">Orange</MenuItem>
-      </TextField>
-  </div>
-`}
-/>
+All adapters use the same core contract, the same styles and the same
+keyboard navigation engine.
 
-## Color options
+## Choosing the right semantics
 
-Menus have two color mappings:
+Use `purpose="actions"` (the default) for commands. The container then
+exposes `menu` and its items expose `menuitem`, `menuitemradio` or
+`menuitemcheckbox`.
 
-- **Standard**: Surface-based, lower visual emphasis.
-- **Vibrant**: Tertiary-based, higher visual emphasis.
+Use `purpose="selection"` for a list of options. The container becomes a
+`listbox`, the items become `option`s and their state is announced with
+`aria-selected`.
 
-<CodePreview
-  client:load
-  code={`
-  <div className="flex flex-col gap-4 max-w-sm">
-    <TextField
-        type="select"
-        label="Standard Menu"
-    >
-        <MenuItem >Standard Option</MenuItem>
-        <MenuItem variant="vibrant">Vibrant Option</MenuItem>
-    </TextField>
-  </div>
-`}
-/>
+`accessibleLabel` names the menu when no external label is linked to it.
 
-## Menu Dividers
+## Composition
 
-Vertical menu items can be grouped by adding a divider or small gap. Use groups to bundle similar actions together.
+- `MenuItem` represents a command or a choice.
+- `MenuSubmenu` represents a command that opens another actions menu.
+- `MenuGroup` groups items and its `label` names the group.
+- `MenuHeadline` is a non-interactive visual marker. It does not replace the
+  semantic label of a `MenuGroup`. In a menu made of groups, place it inside
+  the relevant `MenuGroup` so it stays within its surface.
+- `ContextMenu` opens an actions menu at the pointer position or via
+  `Shift+F10`.
 
-<CodePreview
-  client:load
-  code={`
-  <TextField
-    type="select"
-    label="Edit Actions"
-  >
-      <MenuItem value="cut" leadingIcon={iContentCut}>Cut</MenuItem>
-      <MenuItem value="copy" leadingIcon={iContentCopy}>Copy</MenuItem>
-      <MenuItem value="paste" leadingIcon={iContentPaste}>Paste</MenuItem>
-      <Divider />
-      <MenuItem value="all">Select All</MenuItem>
-  </TextField>
-`}
-  scope={{ iContentCut, iContentCopy, iContentPaste }}
-/>
-
-### Grouped Menu Items
-
-Use `MenuGroup` to visually divide menu items into distinct groups with a gap and separator.
-
-<CodePreview
-  client:load
-  code={`
-  <Menu>
-       <MenuGroup label="Edit">
-        <MenuItem value="cut" leadingIcon={iContentCut}>Cut</MenuItem>
-        <MenuItem value="copy" leadingIcon={iContentCopy}>Copy</MenuItem>
-        <MenuItem value="paste" leadingIcon={iContentPaste}>Paste</MenuItem>
-      </MenuGroup>
-      <MenuGroup label="Selection">
-        <MenuItem value="all">Select All</MenuItem>
-        <MenuItem value="none">Select None</MenuItem>
-      </MenuGroup>
-  </Menu>
-
-`}
-scope={{ iContentCut, iContentCopy, iContentPaste,  }}
-/>
-
-## Link Menu Items
-
-Menu items can be used as navigation links using the `href` prop.
-
-```jsx
-  <Menu>
-    <MenuItem href="/docs/components/button">Button Component</MenuItem>
-    <MenuItem href="/docs/components/card">Card Component</MenuItem>
-    <MenuItem href="https://google.com" target="_blank">External Link</MenuItem>
-    <MenuItem>No link</MenuItem>
-  </Menu>
-```
-
-## Toggle Menu Items
-
-Menu items can be used as toggle buttons using the `onToggle` prop.
-
-<CodePreview
-  client:load
-  code={`
-  <Menu>
-    <MenuItem onToggle={(activated) => console.log(activated)}>Toggle Item</MenuItem>
-    <MenuItem onToggle={(activated) => console.log(activated)} activated>Activated Item</MenuItem>
-  </Menu>
-`}
-/>
-
-## Scrollable Menu
-
-Menus can scroll when all menu items can’t display at once.
-
-<CodePreview
-  client:load
-  code={`
-  <TextField
-    type="select"
-    label="So many options"
-  >
-    {Array.from({ length: 20 }, (_, i) => (
-      <MenuItem key={i} value={i}>Option {i + 1}</MenuItem>
-    ))}
-  </TextField>
-`}
-/>
-
-## Filter Chip Menu
-
-A menu can be triggered by a Filter Chip.
-
-<CodePreview
-  client:load
-  code={`
-function ChipMenu() {
-  const [open, setOpen] = React.useState(false);
-  const chipRef = React.useRef(null);
-  const [selected, setSelected] = React.useState('DATE_ASC');
-
-return (
-
-<div className="relative">
-  <div ref={chipRef} className="inline-block">
-    <Chip
-      label="Sort by"
-      variant="filter"
-      selected={open}
-      trailingIcon={iKeyboardArrowDown}
-      onClick={() => setOpen(!open)}
-    />
-  </div>
-  {open && (
-    <AnchorPositioner
-      anchorRef={chipRef}
-      position="bottom left"
-      className="mt-1"
-    >
-      <Menu
-        selected={selected}
-        onItemSelect={(val) => {
-          setSelected(val);
-          setOpen(false);
-        }}
-      >
-        <MenuItem value="DATE_DESC">Date (Newest first)</MenuItem>
-        <MenuItem value="DATE_ASC">Date (Oldest first)</MenuItem>
-        <Divider />
-        <MenuItem value="NAME_ASC">Name (A-Z)</MenuItem>
-        <MenuItem value="NAME_DESC">Name (Z-A)</MenuItem>
-      </Menu>
-    </AnchorPositioner>
-  )}
-</div>
-
-);
-}
-`}
-scope={{ iKeyboardArrowDown }}
-/>
-
-## Submenus
-
-Submenus can be created by passing a `Menu` component to the `subMenu` prop of a `MenuItem`.
-
-<CodePreview
-  client:load
-  code={`
-  <div className="relative h-[200px]">
-      <Menu>
-        <MenuItem value="copy">Copy</MenuItem>
-        <MenuItem value="paste">Paste</MenuItem>
-        <Divider />
-        <MenuItem value="more">
-            More Actions
-            <Menu>
-                <MenuItem value="share">Share</MenuItem>
-                <MenuItem value="export">
-                    Export
-                    <Menu>
-                        <MenuItem value="pdf">PDF</MenuItem>
-                        <MenuItem value="csv">CSV</MenuItem>
-                        <MenuItem value="excel">Excel</MenuItem>
-                    </Menu>
-                </MenuItem>
-            </Menu>
-        </MenuItem>
-      </Menu>
-  </div>
-`}
-/>
-
-## Icon Button Menu
-
-Menus are often triggered by an icon button, such as the "kebab" menu (three vertical dots).
-
-<CodePreview
-  client:load
-  code={`
-function IconMenu() {
-  const [open, setOpen] = React.useState(false);
-  const btnRef = React.useRef(null);
-
-return (
-
-<div className="relative h-[200px] flex justify-center items-center">
-  <div ref={btnRef}>
-    <IconButton
-      icon={iMoreVert}
-      label="Options"
-      onClick={() => setOpen(!open)}
-    />
-  </div>
-  {open && (
-    <AnchorPositioner anchorRef={btnRef} position="bottom left">
-      <Menu onItemSelect={() => setOpen(false)}>
-        <MenuItem value="edit">Edit</MenuItem>
-        <MenuItem value="duplicate">Duplicate</MenuItem>
-        <Divider />
-        <MenuItem value="delete">Delete</MenuItem>
-      </Menu>
-    </AnchorPositioner>
-  )}
-</div>
-); } `} scope={{ iMoreVert }}
-/>
-
-## Context Menu
-
-Menus can be opened via right-click interaction (context menu).
-
-```jsx
-<ContextMenu
-  trigger={
-    <Card className="p-8 flex items-center justify-center bg-surface-container-low border-dashed border-2 border-outline-variant cursor-context-menu">
-        <span className="text-on-surface-variant">Right click here</span>
-    </Card>
-  }
+<Code
+  codes={{
+    react: menuFamilyReactSource,
+    angular: menuFamilyAngularSource,
+    svelte: menuFamilySvelteSource,
+  }}
 >
-    <MenuItem value="view">View Details</MenuItem>
-    <MenuItem value="open">Open in new tab</MenuItem>
-    <Divider />
-    <MenuItem value="properties">Properties</MenuItem>
-</ContextMenu>
-```
+  <MenuFamilyReact slot="react" client:load />
+  <MenuFamilyAngular slot="angular" client:load />
+  <MenuFamilySvelte slot="svelte" client:load />
+</Code>
 
-## Anatomy
+## Variants, icons and states
 
-![Diagram outlining 11 elements of a menu’s anatomy.](https://lh3.googleusercontent.com/23G6to4Ij-HsQF2iAQsFg737t4f1InY3ANqqt-NYDrCj4ajmDFHSL7o3BTM7CHvUGdR8bTgcGg-OWPY5sp5qepK-LfRRWNZg8b1gwuq3gjU=s0)
+`variant="standard"` uses the neutral surface. `variant="vibrant"` applies
+the family color to the whole composition. Leading and trailing icons remain
+optional; a disabled item keeps its structure but receives no interaction or
+state layer. In an actions menu, a leading icon on any command aligns the
+labels of the other action rows to the same icon column. Selection toggles
+keep their own checkmark column. `MenuItem.trailingIcon` stays decorative;
+it can mark a link such as “Open API reference” with an open-in-new icon.
+Use `MenuSubmenu` when the row should open another menu.
 
-1.  Menu item
-2.  Leading icon (optional)
-3.  Menu item text
-4.  Trailing icon (optional)
-5.  Badge (optional)
-6.  Trailing text (optional)
-7.  Container
-8.  Supporting text (optional)
-9.  Label text (optional)
-10. Gap (optional)
-11. Divider (optional)
+When there is no `MenuGroup`, a `MenuHeadline` can be placed directly inside
+`Menu`.
+
+<Code
+  codes={{
+    react: menuVariantsReactSource,
+    angular: menuVariantsAngularSource,
+    svelte: menuVariantsSvelteSource,
+  }}
+>
+  <MenuVariantsReact slot="react" client:load />
+  <MenuVariantsAngular slot="angular" client:load />
+  <MenuVariantsSvelte slot="svelte" client:load />
+</Code>
+
+## Nested action menus
+
+Use `MenuSubmenu` for a row that opens another actions menu. It inherits the
+parent variant, opens on pointer hover or click, and supports Arrow Right to
+open and focus the first child (Arrow Left in RTL). The opposite arrow or
+Escape closes it and returns focus to the trigger. A child command closes its
+submenu; a checkbox toggle keeps it open.
+
+The nested menu stays in the page while it is closed: it renders right after
+its trigger, `hidden` and `inert`, so its items are part of the HTML that
+servers and crawlers read. It is not moved to `document.body`; it is
+positioned against its trigger only while open.
+
+Pass `lazy` to render the nested menu only while it is open. Use it for heavy
+content that does not need to be indexed. In Angular, `lazy` is a boolean
+input, so `lazy` and `[lazy]="true"` both work.
+
+<Code
+  codes={{
+    react: menuSubmenusReactSource,
+    angular: menuSubmenusAngularSource,
+    svelte: menuSubmenusSvelteSource,
+  }}
+>
+  <MenuSubmenusReact slot="react" client:load />
+  <MenuSubmenusAngular slot="angular" client:load />
+  <MenuSubmenusSvelte slot="svelte" client:load />
+</Code>
+
+## Controlled and uncontrolled selection
+
+A selectable item declares `selectionType="single"` or
+`selectionType="multiple"`.
+
+- In React, control it with `selected` and `onSelectedChange`.
+- In Angular, use `selected` and `selectedChange`, including with
+  `[(selected)]`.
+- In Svelte, use `bind:selected` or `selected` with `onSelectedChange`.
+- `defaultSelected` initializes an uncontrolled item.
+- An already selected `single` item does not deselect itself; the group's
+  owner picks the new value.
+
+The former names `activated` and `onToggle` were removed: they mixed resolved
+state with the event, and did not distinguish single from multiple selection.
+
+The following example brings both models together:
+
+- an actions menu with radio choices (`single`) and checkboxes
+  (`multiple`);
+- a list of options with `purpose="selection"`;
+- controlled states and one state initialized with `defaultSelected`.
+
+<Code
+  codes={{
+    react: menuSelectionReactSource,
+    angular: menuSelectionAngularSource,
+    svelte: menuSelectionSvelteSource,
+  }}
+>
+  <MenuSelectionReact slot="react" client:load />
+  <MenuSelectionAngular slot="angular" client:load />
+  <MenuSelectionSvelte slot="svelte" client:load />
+</Code>
+
+## Links and scrollable content
+
+With `href`, a `MenuItem` becomes a native link. A disabled link loses its
+destination and leaves the tab order. When the content exceeds the menu's
+maximum height, the surface becomes scrollable without changing keyboard
+navigation.
+
+<Code
+  codes={{
+    react: menuLinksScrollReactSource,
+    angular: menuLinksScrollAngularSource,
+    svelte: menuLinksScrollSvelteSource,
+  }}
+>
+  <MenuLinksScrollReact slot="react" client:load />
+  <MenuLinksScrollAngular slot="angular" client:load />
+  <MenuLinksScrollSvelte slot="svelte" client:load />
+</Code>
+
+## Menu exposed in a select field
+
+`TextField` with `type="select"` opens a `purpose="selection"` surface,
+controls the selected value and closes the menu after the choice. Both
+adapters share this behavior; only the way options are declared differs:
+
+- in React, compose `MenuItem` children directly, or pass `options`;
+- in Angular, `options` is the only way to populate the menu: the adapter does
+  not project custom `MenuItem`s.
+- in Svelte, `options` is also the select-field model; custom `MenuItem`
+  children are not projected by this mode.
+
+<Code
+  codes={{
+    react: menuSelectFieldReactSource,
+    angular: menuSelectFieldAngularSource,
+    svelte: menuSelectFieldSvelteSource,
+  }}
+>
+  <MenuSelectFieldReact slot="react" client:load />
+  <MenuSelectFieldAngular slot="angular" client:load />
+  <MenuSelectFieldSvelte slot="svelte" client:load />
+</Code>
+
+## Context menu
+
+The context menu opens on secondary click or with `Shift+F10`. It moves
+focus to the first available item. `Escape` closes the popup and restores
+focus to the trigger; an outside click or a scroll also closes it.
+
+<Code
+  codes={{
+    react: contextMenuReactSource,
+    angular: contextMenuAngularSource,
+    svelte: contextMenuSvelteSource,
+  }}
+>
+  <ContextMenuReact slot="react" client:load />
+  <ContextMenuAngular slot="angular" client:load />
+  <ContextMenuSvelte slot="svelte" client:load />
+</Code>
+
+## Keyboard navigation
+
+In an open menu:
+
+- Arrow down/up moves focus and wraps at both ends.
+- Arrow Right opens a focused submenu trigger and Arrow Left returns to its
+  parent (the directions reverse in RTL).
+- Home/End goes to the first/last available item.
+- Typing a character searches for the next matching label.
+- Disabled items are skipped.
+- Keys pressed inside a nested menu belong to that menu; its parent ignores them.
+
+## Motion
+
+A `Menu` holds no motion itself. A `MenuSubmenu` and a `ContextMenu` animate
+the menu they open, and reserve its presence, its opacity and its scale: a
+presence motion on that menu, or a motion that writes one of those channels, is
+refused, and development names `Menu` as the owner. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).

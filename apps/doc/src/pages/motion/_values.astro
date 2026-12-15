@@ -1,0 +1,231 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import Code from '@/components/Code.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import Steps from '@/components/motion/Steps.astro';
+import Step from '@/components/motion/Step.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionOptions from '@/components/motion/MotionOptions.astro';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { MotionValuesProgressReact } from '@/examples/react/motion-values-progress.tsx';
+import { MotionValuesProgressAngular } from '@/examples/angular/motion-values-progress.ts';
+import MotionValuesProgressSvelte from '@/examples/svelte/motion-values-progress.svelte';
+import { MotionCountersPlaysReact } from '@/examples/react/motion-counters-plays.tsx';
+import { MotionCountersPlaysAngular } from '@/examples/angular/motion-counters-plays.ts';
+import MotionCountersPlaysSvelte from '@/examples/svelte/motion-counters-plays.svelte';
+import { glossaryHref } from '@/lib/motion-glossary';
+
+const tiltCss = `/* The vertical channel is negated: the card sinks under the pointer on both axes. */
+transform: perspective(600px) rotateY(var(--udx-motion-value-tilt-x-deg, 0deg))
+  rotateX(calc(var(--udx-motion-value-tilt-y-deg, 0deg) * -1));`;
+
+const readingBar = `import { defineValue } from '@udixio/motion/value';
+
+// The progress of the window's scroll, from 0 at the top of the page to 1 at its end.
+defineValue('reading', { source: 'scroll', axis: 'block' });`;
+
+const readingCss = `/* The bar grows with the scroll: its scale follows the variable. */
+transform-origin: left;
+scale: var(--udx-motion-value-reading, 0) 1;`;
+
+const setProgress = `import { defineValue, value } from '@udixio/motion/value';
+
+defineValue('progress', { source: 'state', range: [0, 1] });
+
+// The bar's CSS scales it with --udx-motion-value-progress, so the bar follows the number.
+const bar = value(document.getElementById('bar') as HTMLElement, 'progress');
+bar.set(0.8); // moves to 0.8, clamped to the range
+// Called on each frame while the value moves, with the number it writes.
+const unsubscribe = bar.subscribe((number) => console.log(number));
+// When the bar leaves the page, stop the listener, then stop writing the variable.
+unsubscribe();
+bar.destroy();`;
+---
+<MotionPage
+  slug="values"
+  title="Motion: follow pointer or state"
+  description="A continuous value, from the pointer, the scroll or a state, is written to a CSS variable; a counter is a value with a format, which counts to each new number. In HTML, React, Angular and Svelte."
+>
+  <Fragment slot="summary">
+    A number that follows the pointer, the scroll or a state is written to a CSS variable, and your CSS decides what it moves.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead href="#how-it-behaves" link="How it behaves">
+      <Fragment slot="title">defineValue</Fragment>
+      <Fragment slot="when">
+        a number must follow the pointer, the scroll or a slider, and drive what CSS draws: a tilt, a bar, a hue.
+      </Fragment>
+      <Fragment slot="because">
+        a <DocLink href={glossaryHref('value')}>value</DocLink> writes a CSS variable and animates nothing itself: the number is smoothed on a
+        <DocLink href={glossaryHref('spring')}>spring</DocLink>, and your CSS does the rest.
+      </Fragment>
+    </Choice>
+    <Choice when="Prefer it when" code={false} title="Scroll" href="/motion/scrub" link="Scroll">
+      <Fragment slot="when">an element's own keyframes must follow the scroll: a parallax, a fade on entry.</Fragment>
+      <Fragment slot="because">a scrub plays the motion itself; a value only writes a number for your CSS.</Fragment>
+    </Choice>
+    <Choice when="Prefer it when" code={false} title="Loop" href="/motion/loop" link="Loop">
+      <Fragment slot="when">a motion repeats: a spinner, a beat, a blink.</Fragment>
+      <Fragment slot="because">a loop plays its keyframes forever, and rests by itself out of view.</Fragment>
+    </Choice>
+    <Choice when="Prefer it when" code={false} title="Counters" href="#counters" link="Counters">
+      <Fragment slot="when">a number is shown as text, and counts to each new value.</Fragment>
+      <Fragment slot="because">it is a value with a format, and a screen reader gets the final number.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="follow-the-progress-of-a-track">Follow the progress of a track</h2>
+  <p>
+    The cover tilts with the pointer on both axes, and the bar is the progress of the track: the slider sets it, and the bar follows
+    it on the spring of its value.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-value</code> on the cover, and bind the bar from script with <code>value()</code>.</p>
+    <p slot="react">Call <code>useMotionValue()</code> with each name, and put its <code>ref</code> on the element.</p>
+    <p slot="angular">Put <code>udxMotionValue</code> on the cover and on the bar, with the name of each value.</p>
+    <p slot="svelte">Attach <code>motionValue()</code> to the cover and to the bar, with the name of each value.</p>
+  </ForFramework>
+  <MotionUsage name="motion-values-progress" layout="split" previewHeight={240}>
+    <HtmlExample slot="html" name="motion-values-progress" />
+    <MotionValuesProgressReact slot="react" client:visible />
+    <MotionValuesProgressAngular slot="angular" client:visible />
+    <MotionValuesProgressSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="how-it-behaves">How it behaves</h2>
+  <h3 id="what-starts-it">What starts it</h3>
+  <p>The source of a value starts it. A value follows one source:</p>
+  <ul>
+    <li><code>pointer</code>: the place of the pointer across the element, on the <code>axis</code> <code>x</code>, <code>y</code> or <code>both</code>. It returns to the middle when the pointer leaves.</li>
+    <li><code>scroll</code>: the progress of the window's scroll, on the <code>axis</code> <code>block</code> or <code>inline</code>.</li>
+    <li><code>state</code>: a number your code sets, with <code>set()</code> or by changing the <code>value</code> attribute of its element. It is clamped to its <code>range</code>.</li>
+  </ul>
+
+  <h3 id="the-life-of-a-value">The life of a value</h3>
+  <Steps label="The life of a value">
+    <Step title="Bound">The runtime writes the number on the element as <code>--udx-motion-value-&lt;name&gt;</code>, at once.</Step>
+    <Step title="Following">The number moves to its source. A smoothed value keeps its velocity when its target moves again.</Step>
+    <Step title="Unbound">When the element is removed or its binding is destroyed, the runtime stops writing the variable.</Step>
+  </Steps>
+
+  <h3 id="rules">Rules</h3>
+  <ul>
+    <li>A pointer value reads only the element it is bound to: bind it to a larger element that contains the area the pointer crosses.</li>
+    <li>A scroll value follows the window's scroll: a box that scrolls inside the page needs a state value, set from its own scroll handler.</li>
+    <li>A value is clamped to its range, and a state value is clamped when your code sets it.</li>
+    <li>A value on both axes writes two channels, <code>-x</code> and <code>-y</code>; a unit writes the number with it too, as <code>-deg</code>.</li>
+  </ul>
+
+  <h2 id="variants">Variants</h2>
+  <h3 id="tilt-a-card-with-the-pointer">Tilt a card with the pointer</h3>
+  <p>
+    The cover of the demo is turned by two variables. The vertical channel is negated, so the card sinks under the pointer on both
+    axes. Keep <code>perspective()</code> in the transform, or the turn looks flat. The cover stops turning under the reduced-motion policy, with
+    <code>motion-reduce:[transform:none]</code>: keep that class on your own tilted element.
+  </p>
+  <Code data-code={tiltCss} data-language="css" />
+
+  <h3 id="follow-the-scroll-with-a-bar">Follow the scroll with a bar</h3>
+  <p>A scroll value writes the progress of the window's scroll: a reading bar is one of its uses, and your CSS draws the bar.</p>
+  <Code data-code={readingBar} data-language="ts" />
+  <Code data-code={readingCss} data-language="css" />
+
+  <h3 id="set-a-value-from-code">Set a value from code</h3>
+  <p>
+    Outside the framework bindings, <code>value()</code> from <code>@udixio/motion/value</code> binds a value to any element and
+    returns its binding. Call <code>set()</code> on a state value to move it, and <code>subscribe()</code> to be called with each
+    number.
+  </p>
+  <Code data-code={setProgress} data-language="ts" />
+  <ForFramework>
+    <p slot="html">In HTML, <code>value()</code> returns the binding: the example's bar is bound this way, in its script.</p>
+    <p slot="react">The ref of <code>useMotionValue()</code> comes with the same methods: <code>set()</code> moves a state value, <code>get()</code> reads its number without a render, and <code>subscribe()</code> calls a listener with each number.</p>
+    <p slot="angular">Take the directive in a template reference, <code>#progress="udxMotionValue"</code>, and call its <code>set()</code>, <code>get()</code> or <code>subscribe()</code>.</p>
+    <p slot="svelte"><code>getMotionValue()</code> from <code>@udixio/ui-svelte</code> returns the binding of an element, with <code>set()</code> and <code>subscribe()</code>. To receive each number in your markup, pass <code>onChange</code> to <code>motionValue()</code>.</p>
+  </ForFramework>
+
+  <h2 id="counters">Counters</h2>
+  <p>
+    A counter is a value with a <code>format</code>: it counts to each new number, in the language of the page. While it counts, its
+    moving number is <code>aria-hidden</code>, and the final number is in a visually hidden text, so a screen reader reads it once.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-value</code> on a <code>&lt;data&gt;</code> element: when its <code>value</code> attribute changes, the runtime counts to the new number.</p>
+    <p slot="react">Call <code>useMotionValue()</code> on a <code>&lt;data&gt;</code> element, and pass the number from your state as its <code>value</code>: the element counts to each new number.</p>
+    <p slot="angular">Put <code>udxMotionValue</code> on a <code>&lt;data&gt;</code> element, and bind its <code>[attr.value]</code> to your number: the element counts to each new number.</p>
+    <p slot="svelte">Attach <code>motionValue()</code> to a <code>&lt;data&gt;</code> element, and bind its <code>value</code> to your number: the element counts to each new number.</p>
+  </ForFramework>
+  <MotionUsage name="motion-counters-plays" layout="split" previewHeight={168}>
+    <HtmlExample slot="html" name="motion-counters-plays" />
+    <MotionCountersPlaysReact slot="react" client:visible />
+    <MotionCountersPlaysAngular slot="angular" client:visible />
+    <MotionCountersPlaysSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>The formats are the ones of the options below:</p>
+  <ul>
+    <li><code>integer</code>: whole numbers.</li>
+    <li><code>decimal</code>: at least one decimal, and as many as the <code>value</code> attribute has when the element is bound: <code>4.8</code> has one.</li>
+    <li><code>percent</code>: a fraction shown as a percentage, with no decimals: <code>0.42</code> shows as 42%.</li>
+    <li><code>currency</code>: an amount in the currency named by <code>currency</code>, which this format requires.</li>
+  </ul>
+  <p>
+    A counter that is out of view when the page loads starts at the start of its range, 0 here, and counts up when it scrolls into
+    view. A counter that is in view when the page loads keeps the number its server rendered, until its value changes.
+  </p>
+
+  <h2 id="options">Options</h2>
+  <p>A value takes these options. A counter is a state value with a <code>format</code>, so it takes <code>format</code>, <code>currency</code>, <code>range</code> and <code>timing</code>.</p>
+  <MotionOptions
+    rows={[
+      { name: 'source', values: 'pointer · scroll · state', description: 'Where the number comes from.' },
+      { name: 'axis', values: 'x · y · both, or block · inline', default: 'x, or block', description: 'The axis a pointer or a scroll follows. both, for a pointer, writes two channels: -x and -y.' },
+      { name: 'unit', values: 'deg · px · rem · %', description: 'Also writes the number with its unit, in a variable of its own: -deg, -px, -rem or -percent.' },
+      { name: 'range', values: '[from, to]', default: '[0, 1]', description: 'The two ends of the number. A state value is clamped to them.' },
+      { name: 'timing', values: 'spring.* · none', default: 'spring.default.spatial', description: 'A pointer, a scroll or a state value follows a moving target: a spring, which keeps its velocity, or none, which writes the number at once. A state value with a format uses spring.default.effects.' },
+      { name: 'format', values: 'integer · decimal · percent · currency', description: 'Also writes a state value as text, in the language of the page: a counter, in Counters.' },
+      { name: 'currency', values: 'an ISO 4217 code, such as EUR', description: 'Required with the currency format. A definition without it is refused.' },
+    ]}
+  />
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Reduced motion">
+      <p>
+        Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), a smoothed value is written at once, with no spring.
+        <code>--udx-motion: none</code> on the element does the same.
+        A counter writes its number at once, with no count. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+      </p>
+    </Fact>
+    <Fact label="Timing">
+      <p>
+        A smoothed value moves on the default spatial spring, and keeps its velocity when its target moves again. A counter, which is a
+        state value with a format, moves on the effects spring, so that it never overshoots.
+      </p>
+      <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects']} />
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>If the pointer must move a value across the page, bind the value to a larger element that contains the area: a pointer value reads only the element it is bound to.</li>
+        <li>If the content scrolls inside an element, a scroll value does not follow it: it follows the scroll of the window. Set a state value from the element's own scroll handler instead.</li>
+        <ForFramework as="li">
+          <Fragment slot="html">If the script runs before the element is in the page, <code>getElementById()</code> returns <code>null</code>: load the script after the markup.</Fragment>
+          <Fragment slot="react">If you read <code>get()</code> before the element is attached, it returns <code>undefined</code>: read the number in a handler, or in a subscription.</Fragment>
+          <Fragment slot="angular">If the element is rendered on the server, nothing is written there: the directive binds once the page runs in the browser.</Fragment>
+          <Fragment slot="svelte">If you need each number in your markup, pass <code>onChange</code> to <code>motionValue()</code>: it is not called with the number the value starts from.</Fragment>
+        </ForFramework>
+        <li>If the element of a counter needs other text, put it in a sibling element: once the counter moves, its number replaces the content of the element.</li>
+        <li>If you change the language or the decimals, bind the counter again: both are read when it is bound.</li>
+        <li>If you use the currency format, write its ISO 4217 code in <code>currency</code>: a definition without it is refused in every build.</li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

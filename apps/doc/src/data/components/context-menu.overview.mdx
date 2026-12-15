@@ -1,0 +1,69 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import ContextMenuReact from '@/examples/react/context-menu.tsx';
+import { ContextMenuAngular } from '@/examples/angular/context-menu.ts';
+import ContextMenuSvelte from '@/examples/svelte/context-menu.svelte';
+import contextMenuReactSource from '@/examples/react/context-menu.tsx?raw';
+import contextMenuAngularSource from '@/examples/angular/context-menu.ts?raw';
+import contextMenuSvelteSource from '@/examples/svelte/context-menu.svelte?raw';
+
+## Usage
+
+`ContextMenu` opens the Menu family at the pointer position after a native
+context-menu event. It also supports `Shift+F10`, focuses the first available
+item without scrolling the page, and restores focus after dismissal. The
+popup adjusts its position to stay within the viewport. The example below
+shows direct actions, grouped actions, and a long action list that exercises
+menu scrolling. A regular left click keeps the trigger's own behavior; use
+`type="button"` for button triggers, especially inside a form.
+
+React:
+
+```tsx
+import { ContextMenu, MenuGroup, MenuHeadline, MenuItem } from '@udixio/ui-react';
+```
+
+Angular:
+
+```ts
+import { ContextMenu, MenuGroup, MenuHeadline, MenuItem } from '@udixio/ui-angular';
+```
+
+Svelte:
+
+```svelte
+import { ContextMenu, MenuGroup, MenuHeadline, MenuItem } from '@udixio/ui-svelte';
+```
+
+## Trigger and actions
+
+Each trigger is a normal focusable element. React passes it through `trigger`,
+Angular marks it with `contextMenuTrigger`, and Svelte supplies it with a
+`trigger` snippet. The popup content uses the same Menu family composition in
+each framework: direct `MenuItem`s, `MenuGroup` with `MenuHeadline`, or a long
+list of `MenuItem`s.
+
+<Code
+  codes={{
+    react: contextMenuReactSource,
+    angular: contextMenuAngularSource,
+    svelte: contextMenuSvelteSource,
+  }}
+>
+  <ContextMenuReact slot="react" client:load />
+  <ContextMenuAngular slot="angular" client:load />
+  <ContextMenuSvelte slot="svelte" client:load />
+</Code>
+
+The popup position and dismissal controller are internally owned. Use
+`accessibleLabel`, `variant`, and `disabled` to configure the public behavior;
+use `onOpenChange` only to observe visibility changes.
+
+## Motion
+
+The menu opens in the top layer and the trigger is yours, so a ContextMenu has
+no box to give in React, Angular and Svelte (`data-motion-box="none"`): a
+motion on it binds nothing rather than moving the trigger. Put the motion on
+your trigger element instead; the menu animates its own opening. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).

@@ -1,0 +1,38 @@
+<!-- A refusal shakes the sentence once: data-motion-change-watch holds the count. -->
+<div id="change-demo" class="flex flex-col items-start gap-4">
+  <p
+    data-motion-change="refuse"
+    data-motion-change-watch="0"
+    class="text-body-large text-on-surface"
+  >
+    Refused 0 times
+  </p>
+  <button
+    type="button"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Refuse
+  </button>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // A refusal shakes the sentence once, and the shake ends where it starts.
+  defineMotion('refuse', {
+    keyframes: [{ x: 0 }, { x: -6 }, { x: 6 }, { x: -6 }, { x: 6 }, { x: 0 }],
+    timing: { duration: 400, easing: 'easing.linear' },
+  });
+  connectMotion();
+
+  // The script finds its elements from its own root: the page has other examples.
+  const root = document.getElementById('change-demo');
+  const sentence = root.querySelector('p');
+  let count = 0;
+  root.querySelector('button').addEventListener('click', () => {
+    count += 1;
+    // A new count is a new value of the watched attribute: it plays the shake.
+    sentence.dataset.motionChangeWatch = String(count);
+    sentence.textContent = `Refused ${count} ${count === 1 ? 'time' : 'times'}`;
+  });
+</script>

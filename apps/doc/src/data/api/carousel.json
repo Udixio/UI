@@ -1,130 +1,393 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Layout",
-    "devx": "- Only `CarouselItem` children are rendered; other children are ignored.\n- Use `index` for controlled positioning; otherwise relies on internal scroll state.",
-    "limitations": "- Responsive behavior on mobile is not supported.\n- Only the default (hero) variant is supported.\n- No keyboard navigation or focus management."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/Carousel.tsx",
-  "description": "Carousels show a collection of items that can be scrolled on and off the screen",
+  "schemaVersion": 5,
   "displayName": "Carousel",
-  "methods": [],
-  "props": {
-    "marginPourcent": {
-      "defaultValue": {
-        "value": 0
+  "description": "Carousels show a collection of items that can be scrolled on and off the screen.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Carousel.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Layout",
+        "devx": "- Only `CarouselItem` children are rendered; other children are ignored.\n- Use `index`/`onIndexChange` for controlled positioning, or `defaultIndex`\n  to seed the initial position of an uncontrolled carousel.",
+        "a11y": "- The root is a `region` with `aria-roledescription=\"carousel\"`; provide an\n  accessible name via `aria-label` on the component.\n- Each item is a `group` with `aria-roledescription=\"slide\"` and an\n  `aria-label` of the form `\"n / total\"`.\n- Roving `tabIndex` keeps a single item in the tab order; Arrow/Home/End move\n  the selection and center the focused slide.",
+        "limitations": "- Responsive behavior on mobile is not supported.\n- Only the `hero` variant is implemented. `center-aligned`, `multi-browse`,\n  `un-contained`, and `full-screen` are reserved in the type for future\n  Material 3 layout support and currently render as `hero`."
       },
-      "description": "",
-      "name": "marginPourcent",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"track\" | \"carousel\", string>> | ClassNameComponent<CarouselInterface>"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Carousel layout variant. Only `hero` is implemented today; the other\nMaterial 3 arrangements are reserved and will be supported in the future.",
+          "required": false,
+          "type": {
+            "name": "\"hero\" | \"center-aligned\" | \"multi-browse\" | \"un-contained\" | \"full-screen\""
+          },
+          "defaultValue": {
+            "value": "'hero'"
+          }
+        },
+        "gap": {
+          "name": "gap",
+          "description": "Gap between items, in pixels.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "8"
+          }
+        },
+        "scrollSensitivity": {
+          "name": "scrollSensitivity",
+          "description": "Adjusts scroll/drag responsiveness.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "1.25"
+          }
+        },
+        "outputRange": {
+          "name": "outputRange",
+          "description": "Min/max item width, in pixels.",
+          "required": false,
+          "type": {
+            "name": "[number, number]"
+          },
+          "defaultValue": {
+            "value": "[42, 300]"
+          }
+        },
+        "index": {
+          "name": "index",
+          "description": "Index of the centered item. A value other than `undefined` makes the\ncarousel controlled: it becomes the single source of truth and user\ninteraction only notifies via `onIndexChange` instead of moving the\ncarousel locally.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "defaultIndex": {
+          "name": "defaultIndex",
+          "description": "Initial centered index for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "onIndexChange": {
+          "name": "onIndexChange",
+          "description": "Called once for each accepted centered-index transition.",
+          "required": false,
+          "type": {
+            "name": "(index: number) => void"
+          },
+          "defaultValue": null
+        },
+        "onMetricsChange": {
+          "name": "onMetricsChange",
+          "description": "Receive live metrics to better control the carousel externally",
+          "required": false,
+          "type": {
+            "name": "(metrics: CarouselMetrics) => void"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
       }
     },
-    "onMetricsChange": {
-      "defaultValue": null,
-      "description": "Receive live metrics to better control the carousel externally",
-      "name": "onMetricsChange",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/carousel/carousel.ts",
+      "selector": "udx-carousel",
+      "tags": {
+        "status": "beta",
+        "category": "Layout",
+        "devx": "Project `udx-carousel-item` children; use `index`/`indexChange` for controlled positioning, or `defaultIndex` to seed the initial position of an uncontrolled carousel.",
+        "a11y": "The root is a `region` with `aria-roledescription=\"carousel\"` (set `accessibleLabel` for a name); each slide is a `group` with `aria-roledescription=\"slide\"` and an `\"n / total\"` label. Roving `tabindex` keeps a single slide in the tab order; Arrow/Home/End move the selection.",
+        "limitations": "- Responsive behavior on mobile is not supported. Only the `hero` variant is implemented; `center-aligned`, `multi-browse`, `un-contained`, and `full-screen` are reserved in the type for future Material 3 layout support and currently render as `hero`.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+      },
+      "inputs": {
+        "variant": {
+          "name": "variant",
+          "description": "Carousel layout variant. Only `hero` is implemented today; the other\nMaterial 3 arrangements are reserved and will be supported in the future.",
+          "required": false,
+          "type": {
+            "name": "\"hero\" | \"center-aligned\" | \"multi-browse\" | \"un-contained\" | \"full-screen\" | undefined"
+          },
+          "defaultValue": {
+            "value": "'hero'"
+          }
+        },
+        "gap": {
+          "name": "gap",
+          "description": "Gap between items, in pixels.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "8"
+          }
+        },
+        "scrollSensitivity": {
+          "name": "scrollSensitivity",
+          "description": "Adjusts scroll/drag responsiveness.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "1.25"
+          }
+        },
+        "outputRange": {
+          "name": "outputRange",
+          "description": "Min/max item width, in pixels.",
+          "required": false,
+          "type": {
+            "name": "[number, number]"
+          },
+          "defaultValue": {
+            "value": "[42, 300]"
+          }
+        },
+        "index": {
+          "name": "index",
+          "description": "Index of the centered item. A value other than `undefined` makes the\ncarousel controlled: it becomes the single source of truth and user\ninteraction only notifies via `onIndexChange` instead of moving the\ncarousel locally.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "defaultIndex": {
+          "name": "defaultIndex",
+          "description": "Initial centered index for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "accessibleLabel": {
+          "name": "accessibleLabel",
+          "description": "Accessible name for the carousel region.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"carousel\" | \"track\", string>> | ClassNameComponent<CarouselInterface>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "(metrics: CarouselMetrics) => void"
+      },
+      "outputs": {
+        "indexChange": {
+          "name": "indexChange",
+          "description": "Emits an accepted centered-index transition.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "metricsChange": {
+          "name": "metricsChange",
+          "description": "Receives live metrics to better control the carousel externally.",
+          "required": false,
+          "type": {
+            "name": "CarouselMetrics"
+          },
+          "defaultValue": null
+        }
+      },
+      "content": {
+        "slot1": {
+          "name": "slot1",
+          "selector": "udx-carousel-item",
+          "description": "Projected content matching `udx-carousel-item`."
+        }
       }
     },
-    "variant": {
-      "defaultValue": {
-        "value": "hero"
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/carousel/Carousel.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Layout",
+        "devx": "Render `CarouselItem` children; `index` is bindable and `defaultIndex` seeds uncontrolled use.",
+        "a11y": "The region and each slide expose carousel/slide role descriptions and roving tabindex.",
+        "limitations": "Only the hero layout is implemented; other variant names are reserved."
       },
-      "description": "",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the carousel root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "style": {
+          "name": "style",
+          "description": "Inline style merged onto the carousel root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the carousel and its track.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"carousel\" | \"track\", string>> | ClassNameComponent<CarouselInterface>"
+          },
+          "defaultValue": null
+        },
+        "accessibleLabel": {
+          "name": "accessibleLabel",
+          "description": "Accessible name for the carousel region.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "index": {
+          "name": "index",
+          "description": "Index of the centered item. A value other than `undefined` makes the\ncarousel controlled: it becomes the single source of truth and user\ninteraction only notifies via `onIndexChange` instead of moving the\ncarousel locally.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultIndex": {
+          "name": "defaultIndex",
+          "description": "Initial centered index for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "onIndexChange": {
+          "name": "onIndexChange",
+          "description": "Called once for each accepted centered-index transition.",
+          "required": false,
+          "type": {
+            "name": "(index: number) => void"
+          },
+          "defaultValue": null
+        },
+        "onMetricsChange": {
+          "name": "onMetricsChange",
+          "description": "Receive live metrics to better control the carousel externally",
+          "required": false,
+          "type": {
+            "name": "(metrics: CarouselMetrics) => void"
+          },
+          "defaultValue": null
+        },
+        "onkeydown": {
+          "name": "onkeydown",
+          "description": "Native keydown handler for the carousel region.",
+          "required": false,
+          "type": {
+            "name": "(event: KeyboardEvent) => void"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Carousel layout variant. Only `hero` is implemented today; the other\nMaterial 3 arrangements are reserved and will be supported in the future.",
+          "required": false,
+          "type": {
+            "name": "\"hero\" | \"center-aligned\" | \"multi-browse\" | \"un-contained\" | \"full-screen\""
+          },
+          "defaultValue": {
+            "value": "'hero'"
+          }
+        },
+        "gap": {
+          "name": "gap",
+          "description": "Gap between items, in pixels.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "8"
+          }
+        },
+        "scrollSensitivity": {
+          "name": "scrollSensitivity",
+          "description": "Adjusts scroll/drag responsiveness.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "1.25"
+          }
+        },
+        "outputRange": {
+          "name": "outputRange",
+          "description": "Min/max item width, in pixels.",
+          "required": false,
+          "type": {
+            "name": "[number, number]"
+          },
+          "defaultValue": {
+            "value": "[42, 300]"
+          }
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"hero\" | \"center-aligned\" | \"multi-browse\" | \"un-contained\" | \"full-screen\""
-      }
-    },
-    "scrollSensitivity": {
-      "defaultValue": {
-        "value": 1.25
       },
-      "description": "",
-      "name": "scrollSensitivity",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
-      }
-    },
-    "gap": {
-      "defaultValue": {
-        "value": 8
-      },
-      "description": "",
-      "name": "gap",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
-      }
-    },
-    "inputRange": {
-      "defaultValue": {
-        "value": "[0.21, 0.65]"
-      },
-      "description": "",
-      "name": "inputRange",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "[number, number]"
-      }
-    },
-    "outputRange": {
-      "defaultValue": {
-        "value": "[42, 300]"
-      },
-      "description": "",
-      "name": "outputRange",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/carousel.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "[number, number]"
       }
     }
   }

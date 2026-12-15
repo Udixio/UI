@@ -1,0 +1,373 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import SearchBasicSvelte from '@/examples/svelte/search-basic.svelte';
+import SearchCompositionSvelte from '@/examples/svelte/search-composition.svelte';
+import SearchUncontrolledSvelte from '@/examples/svelte/search-uncontrolled.svelte';
+import SearchStatesSvelte from '@/examples/svelte/search-states.svelte';
+import SearchIconsSvelte from '@/examples/svelte/search-icons.svelte';
+import SearchAvatarSvelte from '@/examples/svelte/search-avatar.svelte';
+import SearchResultsSvelte from '@/examples/svelte/search-results.svelte';
+import SearchDialogSvelte from '@/examples/svelte/search-dialog.svelte';
+import SearchFormSvelte from '@/examples/svelte/search-form.svelte';
+import SearchAutofocusSvelte from '@/examples/svelte/search-autofocus.svelte';
+import SearchBasicReact from '@/examples/react/search-basic.tsx';
+import { SearchBasicAngular } from '@/examples/angular/search-basic.ts';
+import searchBasicReactSource from '@/examples/react/search-basic.tsx?raw';
+import searchBasicAngularSource from '@/examples/angular/search-basic.ts?raw';
+import SearchCompositionReact from '@/examples/react/search-composition.tsx';
+import { SearchCompositionAngular } from '@/examples/angular/search-composition.ts';
+import searchCompositionReactSource from '@/examples/react/search-composition.tsx?raw';
+import searchCompositionAngularSource from '@/examples/angular/search-composition.ts?raw';
+import SearchUncontrolledReact from '@/examples/react/search-uncontrolled.tsx';
+import { SearchUncontrolledAngular } from '@/examples/angular/search-uncontrolled.ts';
+import searchUncontrolledReactSource from '@/examples/react/search-uncontrolled.tsx?raw';
+import searchUncontrolledAngularSource from '@/examples/angular/search-uncontrolled.ts?raw';
+import SearchStatesReact from '@/examples/react/search-states.tsx';
+import { SearchStatesAngular } from '@/examples/angular/search-states.ts';
+import searchStatesReactSource from '@/examples/react/search-states.tsx?raw';
+import searchStatesAngularSource from '@/examples/angular/search-states.ts?raw';
+import SearchIconsReact from '@/examples/react/search-icons.tsx';
+import { SearchIconsAngular } from '@/examples/angular/search-icons.ts';
+import searchIconsReactSource from '@/examples/react/search-icons.tsx?raw';
+import searchIconsAngularSource from '@/examples/angular/search-icons.ts?raw';
+import SearchAvatarReact from '@/examples/react/search-avatar.tsx';
+import { SearchAvatarAngular } from '@/examples/angular/search-avatar.ts';
+import searchAvatarReactSource from '@/examples/react/search-avatar.tsx?raw';
+import searchAvatarAngularSource from '@/examples/angular/search-avatar.ts?raw';
+import SearchResultsReact from '@/examples/react/search-results.tsx';
+import { SearchResultsAngular } from '@/examples/angular/search-results.ts';
+import searchResultsReactSource from '@/examples/react/search-results.tsx?raw';
+import searchResultsAngularSource from '@/examples/angular/search-results.ts?raw';
+import SearchDialogReact from '@/examples/react/search-dialog.tsx';
+import { SearchDialogAngular } from '@/examples/angular/search-dialog.ts';
+import searchDialogReactSource from '@/examples/react/search-dialog.tsx?raw';
+import searchDialogAngularSource from '@/examples/angular/search-dialog.ts?raw';
+import SearchFormReact from '@/examples/react/search-form.tsx';
+import { SearchFormAngular } from '@/examples/angular/search-form.ts';
+import searchFormReactSource from '@/examples/react/search-form.tsx?raw';
+import searchFormAngularSource from '@/examples/angular/search-form.ts?raw';
+import SearchAutofocusReact from '@/examples/react/search-autofocus.tsx';
+import { SearchAutofocusAngular } from '@/examples/angular/search-autofocus.ts';
+import searchAutofocusReactSource from '@/examples/react/search-autofocus.tsx?raw';
+import searchAutofocusAngularSource from '@/examples/angular/search-autofocus.ts?raw';
+import searchBasicSvelteSource from '@/examples/svelte/search-basic.svelte?raw';
+import searchCompositionSvelteSource from '@/examples/svelte/search-composition.svelte?raw';
+import searchUncontrolledSvelteSource from '@/examples/svelte/search-uncontrolled.svelte?raw';
+import searchStatesSvelteSource from '@/examples/svelte/search-states.svelte?raw';
+import searchIconsSvelteSource from '@/examples/svelte/search-icons.svelte?raw';
+import searchAvatarSvelteSource from '@/examples/svelte/search-avatar.svelte?raw';
+import searchResultsSvelteSource from '@/examples/svelte/search-results.svelte?raw';
+import searchDialogSvelteSource from '@/examples/svelte/search-dialog.svelte?raw';
+import searchFormSvelteSource from '@/examples/svelte/search-form.svelte?raw';
+import searchAutofocusSvelteSource from '@/examples/svelte/search-autofocus.svelte?raw';
+
+## Usage
+
+Search is an inline Material 3 contained search field with an optional projected
+results surface. Use it when users need to find content, navigate documentation,
+or filter a known collection. The implementation follows the contained Search bar
+[specification](https://m3.material.io/components/search/specs) and its
+[interaction guidelines](https://m3.material.io/components/search/guidelines).
+
+Search owns the query, clear action, submit event, input semantics, and inline
+results visibility. It does not implement docked or full-screen presentation.
+Compose it with `SideSheet` or another surface primitive when search should become
+modal; results are still projected by the consumer, so filtering and selection
+remain in application code.
+
+<Code
+  codes={{
+    react: searchBasicReactSource,
+    angular: searchBasicAngularSource,
+    svelte: searchBasicSvelteSource,
+  }}
+>
+  <SearchBasicReact slot="react" client:load />
+  <SearchBasicAngular slot="angular" client:load />
+  <SearchBasicSvelte slot="svelte" client:load />
+</Code>
+
+## Material 3 anatomy
+
+The component exposes the Material 3 contained Search bar anatomy through its
+public props: the decorative leading icon, supporting placeholder text, interactive
+trailing actions, an optional avatar slot, and a clear action when the query is
+non-empty. The contained Search bar is capped at 360&nbsp;px wide and 56&nbsp;px
+high; its leading and trailing slots are 48&nbsp;px with a 4&nbsp;px inset. The
+container uses the Search bar's persistent filled surface, rounded shape, and
+touch-sized action buttons without a default shadow. When expanded, it reuses the same input and
+exposes a labeled projected results surface below the header without a baseline
+divider. Its focus indicator fades in briefly instead of appearing abruptly, and
+the results surface uses a restrained height/opacity reveal.
+
+The inline results stay in normal page flow. A modal search can place the same
+`Search` inside `SideSheet` or another dialog/surface primitive; that surrounding
+primitive owns the modal presentation.
+
+The result content is deliberately consumer-owned. This keeps the component
+usable with local filtering, remote search, recent searches, command palettes,
+and custom result designs while leaving loading, errors, empty states, and
+selection behavior in the feature that owns the data.
+
+## Compose Search with `SideSheet`
+
+`Search` does not import or control `SideSheet`. The owning feature composes the
+two primitives when search needs a modal presentation. `SideSheet` owns the
+scrim, anchoring and width policy, portal, focus trap, inert background, scroll
+lock, and dismissal behavior; `Search` remains responsible for the field and
+its local results surface. Adapt the side sheet's position and width classes
+for compact or expanded windows; Search does not need a breakpoint prop.
+The example uses a full-width compact panel and a constrained `sm` width to
+make that composition explicit.
+
+The example shows both usages: an inline search and the same kind of search
+embedded in a modal side sheet.
+
+<Code
+  codes={{
+    react: searchCompositionReactSource,
+    angular: searchCompositionAngularSource,
+    svelte: searchCompositionSvelteSource,
+  }}
+>
+  <SearchCompositionReact slot="react" client:load />
+  <SearchCompositionAngular slot="angular" client:load />
+  <SearchCompositionSvelte slot="svelte" client:load />
+</Code>
+
+## Uncontrolled defaults
+
+Use `defaultQuery` and `defaultExpanded` when the Search component should own
+its state. `defaultExpanded` controls the initial visibility of the projected
+local results surface; it does not open or close a surrounding `SideSheet` or
+dialog. This example still observes `onQueryChange` and `onSearch` so an
+application can react to user input without turning the field into a fully
+controlled component.
+
+<Code
+  codes={{
+    react: searchUncontrolledReactSource,
+    angular: searchUncontrolledAngularSource,
+    svelte: searchUncontrolledSvelteSource,
+  }}
+>
+  <SearchUncontrolledReact slot="react" client:load />
+  <SearchUncontrolledAngular slot="angular" client:load />
+  <SearchUncontrolledSvelte slot="svelte" client:load />
+</Code>
+
+## Controlled and uncontrolled state
+
+Use `query` with `onQueryChange` in React, `[(query)]` in Angular, or
+`bind:query` in Svelte, when the
+owning feature controls the query. `defaultQuery` initializes uncontrolled
+usage. The same pattern applies to `expanded`/`onExpandedChange` and
+`defaultExpanded`; those callbacks control only Search's local results
+visibility. If Search is inside a modal surface, control that surface with its
+own `open` API.
+
+Svelte renders projected results and trailing actions as snippets.
+
+`onSearch` (React) or `(searchSubmit)` (Angular) receives the current query when the
+user presses Enter or invokes the search action from an input method editor.
+
+## Disabled, read-only, and clearable states
+
+`disabled` prevents interaction and native input focus. `readOnly` keeps the
+value visible while preventing edits, and `clearable={false}` removes the
+automatic clear action without preventing the user from editing the query.
+The focus and blur callbacks remain available for integrating surrounding
+feature state.
+
+<Code
+  codes={{
+    react: searchStatesReactSource,
+    angular: searchStatesAngularSource,
+    svelte: searchStatesSvelteSource,
+  }}
+>
+  <SearchStatesReact slot="react" client:load />
+  <SearchStatesAngular slot="angular" client:load />
+  <SearchStatesSvelte slot="svelte" client:load />
+</Code>
+
+## Leading icon and trailing actions
+
+`leadingIcon` accepts the search icon, or another decorative icon, shown at the
+start of the field. It is not a button: clicking the field still focuses the
+input, while navigation/back/close belongs to the surrounding `SideSheet` or
+surface. For the right side, use `trailingActions` in React or project one or two
+`udx-icon-button[search-trailing]` controls in Angular. These are real
+interactive actions, not bare `Icon` definitions. Use them for additional
+search modes such as voice search, filters, settings, or another high-level
+action.
+
+In Material 3 terminology, "icon" describes the visual element; when it
+triggers an interaction, its container is an `IconButton`. `Search` therefore
+receives action controls and leaves their inner `Icon` to `IconButton`.
+
+Material 3 allows one or two trailing icons or icon buttons. Search's built-in
+clear action counts as one while it is visible, and the avatar slot also counts
+as one. Combine them with at most two total trailing slots; set
+`clearable={false}` when two custom trailing actions must remain visible. Modal
+or side-sheet close actions remain owned by the surrounding surface.
+
+<Code
+  codes={{
+    react: searchIconsReactSource,
+    angular: searchIconsAngularSource,
+    svelte: searchIconsSvelteSource,
+  }}
+>
+  <SearchIconsReact slot="react" client:load />
+  <SearchIconsAngular slot="angular" client:load />
+  <SearchIconsSvelte slot="svelte" client:load />
+</Code>
+
+## Avatar slot
+
+Use the optional `avatar` slot when the Search bar needs to identify the active
+user or workspace. The slot is intentionally non-interactive and reserves a
+50&nbsp;px trailing area around the 30&nbsp;px avatar shown in the Material 3
+variant. If the avatar needs to open an account menu, keep that action outside
+Search or provide it as an explicit trailing `IconButton`.
+
+<Code
+  codes={{
+    react: searchAvatarReactSource,
+    angular: searchAvatarAngularSource,
+    svelte: searchAvatarSvelteSource,
+  }}
+>
+  <SearchAvatarReact slot="react" client:load />
+  <SearchAvatarAngular slot="angular" client:load />
+  <SearchAvatarSvelte slot="svelte" client:load />
+</Code>
+
+## Results, empty, loading, and error states
+
+Search does not fetch or filter data itself. Update the projected content from
+the owning feature and expose an appropriate empty, loading, or error state.
+When the expanded state changes, Search animates this inline surface with a
+short height/opacity transition on `@udixio/motion`; the transition is skipped
+when reduced motion is requested.
+Search holds the presence and the layout of that results surface, and its
+height and opacity, so a motion of those cannot replace it there; a motion you
+put on Search itself moves its root.
+When the local results surface is expanded, a pointer outside Search closes it;
+modal dismissal remains owned by the surrounding `SideSheet` or surface.
+When Search is inside a `SideSheet`, the side sheet owns the modal surface while
+Search continues to own the labeled local results surface inside it.
+Selectable results should use `role="option"`, `aria-selected`, and
+`tabIndex={-1}` (or `tabindex="-1"` in Angular); a status message can use
+`aria-live` when its content changes.
+
+<Code
+  codes={{
+    react: searchResultsReactSource,
+    angular: searchResultsAngularSource,
+    svelte: searchResultsSvelteSource,
+  }}
+>
+  <SearchResultsReact slot="react" client:load />
+  <SearchResultsAngular slot="angular" client:load />
+  <SearchResultsSvelte slot="svelte" client:load />
+</Code>
+
+## Rich result content with `resultsRole="dialog"`
+
+Use `resultsRole="dialog"` when the expanded surface contains actions or a
+rich layout rather than a list of selectable options. The component provides
+the labeled results surface, but the consumer remains responsible for the
+dialog content's focus order, keyboard behavior, and action semantics.
+
+<Code
+  codes={{
+    react: searchDialogReactSource,
+    angular: searchDialogAngularSource,
+    svelte: searchDialogSvelteSource,
+  }}
+>
+  <SearchDialogReact slot="react" client:load />
+  <SearchDialogAngular slot="angular" client:load />
+  <SearchDialogSvelte slot="svelte" client:load />
+</Code>
+
+## Native form integration and input attributes
+
+The native search input forwards `id`, `name`, `required`, `maxLength`,
+`autoComplete`, `inputMode`, `spellCheck`, and the other standard input
+attributes. `onSearch`/`(searchSubmit)` handles Enter from the search field;
+the surrounding form can still be submitted with a separate `Button` set to
+`type="submit"`.
+
+<Code
+  codes={{
+    react: searchFormReactSource,
+    angular: searchFormAngularSource,
+    svelte: searchFormSvelteSource,
+  }}
+>
+  <SearchFormReact slot="react" client:load />
+  <SearchFormAngular slot="angular" client:load />
+  <SearchFormSvelte slot="svelte" client:load />
+</Code>
+
+## Auto-focus and focus events
+
+Set `autoFocus` only when the feature intentionally owns the initial focus,
+such as after opening a search panel. `onFocus`/`onBlur` in React and
+`(focused)`/`(blurred)` in Angular expose native focus transitions for status
+or surrounding UI updates. When a modal surface is used, let that surface own
+the panel focus lifecycle and use `autoFocus` only when it is compatible with
+that lifecycle. The example mounts the component from a button so the focus
+behavior can be tested without stealing focus on page load.
+
+<Code
+  codes={{
+    react: searchAutofocusReactSource,
+    angular: searchAutofocusAngularSource,
+    svelte: searchAutofocusSvelteSource,
+  }}
+>
+  <SearchAutofocusReact slot="react" client:load />
+  <SearchAutofocusAngular slot="angular" client:load />
+  <SearchAutofocusSvelte slot="svelte" client:load />
+</Code>
+
+## Results and keyboard behavior
+
+Project suggestions or results as children. With the default
+`resultsRole="listbox"`, give selectable children `role="option"`,
+`aria-selected`, and `tabIndex={-1}` (or `tabindex="-1"` in Angular). Search shares the menu
+navigation model: Arrow Down/Up opens the local results surface and moves focus
+to the first or last option, Enter submits the query, and Escape closes the
+expanded local results surface and restores focus to the input. A surrounding
+modal surface handles its own Escape and dismissal behavior.
+
+Set `resultsRole="dialog"` when the projected content is a richer search view
+rather than a list of options. In that mode, the consumer owns the dialog
+content semantics and focus management inside it.
+
+## Accessibility
+
+`label` is required and names the native `input[type="search"]`. The leading
+icon is decorative and hidden from assistive technology; interactive actions
+belong to the clear control or trailing buttons. When results are present, the input exposes the combobox relationship to the labeled
+results surface. The clear action has a configurable accessible name through
+`clearLabel`, and Search keeps the Material 3 48&nbsp;px touch target for its
+field actions. If Search is composed inside `SideSheet`, the side sheet owns
+the modal dialog semantics, close action, focus trap, and background inertness.
+
+The input forwards native form attributes such as `name`, `required`,
+`readOnly`, `autoComplete`, and `inputMode`. The component does not filter or
+announce result data itself: applications should update the projected content
+and provide an appropriate empty state when no match exists.
+
+### Motion
+
+The container and clear button animate only their outline color. Search works without a motion stylesheet: the duration is 200 ms, the easing is `cubic-bezier(0, 0, 0.2, 1)`, and the scale is 1. To use the shared motion tokens, explicitly import `@udixio/motion/motion.css` at the document level. It supplies `--udx-motion-duration-short4`, `--udx-motion-easing-standard-decelerate`, and `--udx-motion-scale`; the token easing differs from the fallback. Valid local CSS values can override these inherited variables, and custom classes can replace the transition.
+
+System reduced motion disables the transition, including in shadow roots, without the stylesheet. `html[data-motion-policy="reduce"]` also disables it in ordinary DOM. In a shadow root, that selector cannot cross the boundary: load motion.css in the document to inherit a zero scale. A local scale override can bypass that inherited policy, so avoid it where reduction must be enforced. `auto`, an absent attribute, and unknown values follow the system preference.

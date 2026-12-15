@@ -1,0 +1,27 @@
+<!-- A card wiggles once for each hover: hold false
+     gives the motion back at its end, while the
+     pointer is still over the card. -->
+<article
+  tabindex="0"
+  data-motion-hover="wiggle"
+  data-motion-hover-hold="false"
+  class="grid h-24 w-40 place-items-center rounded-2xl bg-primary-container text-label-large text-on-primary-container"
+>
+  Hover me
+</article>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  // A wiggle that ends where it starts.
+  defineMotion('wiggle', {
+    keyframes: [{ rotate: 0 }, { rotate: -4 }, { rotate: 4 }, { rotate: 0 }],
+    timing: {
+      duration: 'duration.short4',
+      easing: 'easing.standard',
+    },
+  });
+
+  connectMotion();
+</script>

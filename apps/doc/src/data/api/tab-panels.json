@@ -1,14 +1,113 @@
 {
-  "tags": {
-    "status": "beta",
-    "parent": "Tabs",
-    "category": "Navigation",
-    "devx": "- Requires `TabGroup` context; otherwise it renders nothing.",
-    "limitations": "- Only renders the active panel (no offscreen preservation)."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/TabPanels.tsx",
-  "description": "TabPanels renders the content panels with slide animation\nMust be used within a TabGroup",
+  "schemaVersion": 5,
   "displayName": "TabPanels",
-  "methods": [],
-  "props": {}
+  "description": "A tab panel set shows the content of the selected tab.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/TabPanels.tsx",
+      "tags": {
+        "status": "beta",
+        "parent": "Tabs",
+        "category": "Navigation",
+        "devx": "- Requires a `TabGroup` ancestor; otherwise it renders nothing (and warns).\n- Every panel stays in the DOM, hidden while inactive, so its content is in the server HTML. A `lazy` panel renders only while it is selected or leaving.",
+        "a11y": "- Renders a plain wrapper `div`; the `tabpanel` role and its `id`/\n  `aria-labelledby` pair live on the connected `TabPanel`.",
+        "limitations": "- An inactive panel that is not `lazy` keeps its state, but it is not rendered to the reader while hidden."
+      },
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"tabPanels\", string>> | ClassNameComponent<TabPanelsInterface>"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/tabs/tab-panels.ts",
+      "selector": "udx-tab-panels",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "parent": "Tabs",
+        "devx": "- Requires a `udx-tab-group` ancestor; otherwise it warns and every panel\n  stays hidden.",
+        "a11y": "- Renders a plain wrapper `div`; the `tabpanel` role and its `id`/\n  `aria-labelledby` pair live on the connected `udx-tab-panel`.",
+        "limitations": "- Unlike React, every projected `udx-tab-panel` keeps its component\n  instance alive; inactive panels are hidden with the native `hidden`\n  attribute instead of being unmounted.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+      },
+      "inputs": {
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"tabPanels\", string>> | ClassNameComponent<TabPanelsInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {},
+      "content": {
+        "slot1": {
+          "name": "slot1",
+          "selector": "udx-tab-panel",
+          "description": "Projected content matching `udx-tab-panel`."
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/tabs/TabPanels.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "parent": "Tabs",
+        "devx": "Wrap `TabPanel` children in the same order as the parent `Tabs`.",
+        "a11y": "Provides the panel region's structural container without adding a competing role.",
+        "limitations": "It must be used inside a `TabGroup` to connect panels to tabs."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the panels root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the panels container.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"tabPanels\", string>> | ClassNameComponent<TabPanelsInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
+        }
+      }
+    }
+  }
 }

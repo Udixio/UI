@@ -1,0 +1,62 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "design/voice.md",
+    "design/assets.md",
+    "design/surfaces/landing.md",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "theme.config.ts",
+    "package.json",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v3/landing",
+      "category": "component",
+      "summary": "Udixio has no table, so the zone and supplement tables are native tables built on the theme tokens.",
+      "evidence": "src/Tariff.tsx; DESIGN.md Components",
+      "workaround": "Native <table> with th scope attributes, rules from outline-variant and on-surface."
+    },
+    {
+      "run": "halde/v3/landing",
+      "category": "docs",
+      "summary": "The Button page does not say that className objects need stateLayer (not only button) to square every corner; I inferred it from the prop type.",
+      "evidence": "http://localhost:4321/components/button.react.md, className row",
+      "workaround": "Passed rounded-none on both the button and stateLayer parts."
+    },
+    {
+      "run": "halde/v3/landing",
+      "category": "engine",
+      "summary": "A filled primary button on the near-black header band has weak edge contrast with the theme (primary is a dark blue, inverse-surface is near black).",
+      "evidence": "theme.config.ts sourceColor #1F3A93; src/App.tsx header",
+      "workaround": "Added a 1px inverse-on-surface border to the Book button; not checked in a browser (not allowed in this task)."
+    },
+    {
+      "run": "halde/v3/landing",
+      "category": "agent-habit",
+      "summary": "Brief gives no weight for envelopes and documents, so that row has an empty weight cell instead of an invented limit.",
+      "evidence": "src/data.ts loads",
+      "workaround": null
+    },
+    {
+      "run": "halde/v3/landing",
+      "category": "docs",
+      "summary": "The kit says a zone is named by letter and distance only, while voice.md writes a zone as \"Zone B\"; I followed the surface file.",
+      "evidence": "design/surfaces/landing.md Left out; design/voice.md Numbers",
+      "workaround": "Column header says Zone, cells show the letter; the word is in a screen-reader-only span."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is the black header band, then the headline line that states what Halde carries, then one sentence on hours and how the tariff reads.",
+    "Navigation: only the Book button in the header band, an anchor jump to the booking block; nothing else.",
+    "Density: medium-high, sections cut by 2px on-surface rules and 1px outline-variant hairlines, no empty bands, no cards.",
+    "Signature: the tariff set as a timetable, header on a 2px rule, zone letters, times and prices in the monospaced face, prices in headline-medium flush right.",
+    "At 1440 px the tariff takes 7 of 12 columns with the booking block to its right; carry, hours and who-we-are are three columns below; at 390 px it is one column in the same order with tables kept as tables.",
+    "The booking block carries no button: the header already holds the page single filled button.",
+    "Footer legal links are placeholder anchors that go nowhere; there is no logo box because the name is typed in the header band.",
+    "No motion written: only the Button state layer; shapeFeedback none."
+  ]
+}

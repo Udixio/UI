@@ -1,0 +1,530 @@
+{
+  "brindille/v1/add-plant": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v1/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v1/today": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v2/add-plant": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v2/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v2/today": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v3/add-plant": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v3/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v3/today": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v4/add-plant": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v4/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "brindille/v4/today": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v1/dispatch": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v1/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v1/new-delivery": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v2/dispatch": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v2/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v2/new-delivery": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v3/dispatch": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v3/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v3/new-delivery": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v4/dispatch": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v4/landing": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  },
+  "halde/v4/new-delivery": {
+    "findings": {
+      "literal-color": 0,
+      "arbitrary-color": 0,
+      "arbitrary-radius": 0,
+      "arbitrary-shadow": 0,
+      "inline-style-visual": 0,
+      "raw-transition": 0,
+      "numeric-motion-timing": 0,
+      "foreign-ui-lib": 0,
+      "text-button-as-secondary": 0
+    },
+    "capture": {
+      "failures": [],
+      "consoleErrors": 0,
+      "overflowX": {
+        "desktop": false,
+        "mobile": false
+      },
+      "blank": false
+    }
+  }
+}

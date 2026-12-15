@@ -1,0 +1,76 @@
+{
+  "reads": [
+    "theme.config.ts",
+    "package.json",
+    "index.html",
+    "vite.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/divider.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/badge.react.md"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v1/landing",
+      "category": "component",
+      "summary": "Udixio has no table component, and the tariff is two tables (zone by price, supplement by price).",
+      "evidence": "http://localhost:4321/components.md lists no Table",
+      "workaround": "Built semantic <table> elements (caption, thead, th scope) on theme tokens in src/App.tsx; figures set in font-expressive with tabular-nums."
+    },
+    {
+      "run": "halde/v1/landing",
+      "category": "component",
+      "summary": "Button shape=\"squared\" and Card still render rounded corners (rounded-[16px] for medium buttons, rounded-xl for cards); the brand asks for square corners.",
+      "evidence": "server render of <Button shape=\"squared\"> in a temporary src/probe.tsx (removed) gave class rounded-[16px]; Card gave rounded-xl",
+      "workaround": "Passed className=\"rounded-none\" on every Button and Card (it replaces the built-in radius) and shapeFeedback=\"none\" so the press morph does not bring a radius back."
+    },
+    {
+      "run": "halde/v1/landing",
+      "category": "engine",
+      "summary": "theme.config.ts offers no corner-radius or shape scale, so a square-cornered brand cannot be expressed in the theme and each component needs a per-instance override.",
+      "evidence": "src/udixio.generated.css has colour, font and shadow tokens but no radius or shape token",
+      "workaround": "rounded-none via className on each Udixio component; plain elements are square by default."
+    },
+    {
+      "run": "halde/v1/landing",
+      "category": "docs",
+      "summary": "The component pages do not say that a className utility such as rounded-none replaces the built-in class of the same property, nor how Button/Card radii are chosen.",
+      "evidence": "http://localhost:4321/components/button.react.md and card.react.md (no mention of overrides)",
+      "workaround": "Verified the override by server-rendering the components and reading the emitted class attribute (probe file deleted)."
+    },
+    {
+      "run": "halde/v1/landing",
+      "category": "docs",
+      "summary": "No page reachable from llms.txt lists the theme's utility names (text-headline-*, font-expressive, font-neutral, bg-inverse-surface, state-*).",
+      "evidence": "http://localhost:4321/llms.txt has only Motion and Components sections",
+      "workaround": "Read the names from src/udixio.generated.css in my own project."
+    },
+    {
+      "run": "halde/v1/landing",
+      "category": "engine",
+      "summary": "The production build warns that the main chunk is over 500 kB (@udixio/ui-react and motion engine); the page itself is small.",
+      "evidence": "npx vite build: '(!) Some chunks are larger than 500 kB after minification'",
+      "workaround": null
+    },
+    {
+      "run": "halde/v1/landing",
+      "category": "agent-habit",
+      "summary": "The 390 px and 1440 px layouts could not be looked at (no browser or dev server allowed); widths were checked by estimating column widths of the tables and the mono headline.",
+      "evidence": "npx vite build exits 0 and npx tsc --noEmit is clean; no visual check",
+      "workaround": "Mobile-first classes with a single lg breakpoint, tables kept to 3 and 4 short columns, mono headline at 32 px on phone."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no image and no pitch, a plain two-block header: the headline 'What we carry, by when, for how much.' with two buttons on the left, and a ruled 'The short answer' box (carry, where, by when, price, hours) on the right, so the three questions of the business owner are answered above the fold.",
+    "Navigation: one thin ruled bar with the wordmark 'Halde' and four in-page text buttons (Carry, Tariffs, Book, Who); on a phone the four links become an equal four-cell row under the wordmark so nothing scrolls sideways.",
+    "Density: sections are numbered ruled bars (01 to 04) followed by tight boxes and tables; at 1440 px the zone table sits beside the supplement table and the worked example, and the booking section is three boxes in one row.",
+    "Signature: the page is set like a waybill and a railway timetable, with numbered black section bars, ruled boxes, square zone letters in black blocks and all figures (times, prices, limits, example sum) in the mono face, right-aligned in columns.",
+    "Shape and colour: square corners (rounded-none), no shadows, 1 to 2 px ruled lines in on-surface; the primary colour is used only for the filled button, the black inverse-surface for section bars and zone letters.",
+    "Content: only the brief's data is shown; the only derived figures are 'up to 12 km' (largest zone), 'from €6.50' (smallest price) and the worked example €9.00 + €4.00 = €13.00, which the brief gives.",
+    "Placeholders: phone number, email address, a photograph of the riders and the three legal links are visible [placeholder] labels; no logo is drawn, the name is the wordmark 'Halde' set in the mono face.",
+    "Calls to action: 'Phone the dispatch desk' (filled) and 'Ask for a business account' (outlined) appear in the hero and again in the booking section; they link to the booking section and lead nowhere else.",
+    "Motion: none added; only the components' own state layers and press feedback (shapeFeedback set to none to keep the corners square)."
+  ]
+}

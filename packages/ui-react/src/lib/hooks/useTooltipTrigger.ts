@@ -1,12 +1,24 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type RefObject } from 'react';
+import type {
+  TooltipInteractionState,
+  TooltipTriggerKind,
+} from '@udixio/core';
+import {
+  createTooltipTriggerController,
+  type TooltipTriggerController,
+} from '@udixio/core/dom';
 
-type Trigger = 'hover' | 'click' | 'focus' | null;
-
-type TooltipState = 'hidden' | 'hovered' | 'focused' | 'clicked';
+type Trigger = TooltipTriggerKind | null;
 
 export interface UseTooltipTriggerOptions {
+  /**
+   * The trigger element, when the caller already owns a ref to it. Omitted,
+   * the hook creates its own and returns it as `triggerRef`.
+   */
+  targetRef?: RefObject<HTMLElement | null>;
   trigger?: Trigger | Trigger[];
-  isOpen?: boolean;
+  describeTarget?: boolean;
+  open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   openDelay?: number;
@@ -15,15 +27,8 @@ export interface UseTooltipTriggerOptions {
 }
 
 export interface UseTooltipTriggerReturn {
-  triggerProps: {
-    'aria-describedby': string | undefined;
-    onMouseEnter: () => void;
-    onMouseLeave: () => void;
-    onFocus: () => void;
-    onBlur: () => void;
-    onClick: () => void;
-    onKeyDown: (event: React.KeyboardEvent) => void;
-  };
+  /** Put this on the trigger element. Equals `targetRef` when one was given. */
+  triggerRef: RefObject<HTMLElement | null>;
   tooltipProps: {
     id: string;
     role: 'tooltip';
@@ -32,22 +37,28 @@ export interface UseTooltipTriggerReturn {
     onMouseLeave: () => void;
   };
   isOpen: boolean;
-  state: TooltipState;
+  state: TooltipInteractionState;
 }
 
 /**
- * Hook to manage tooltip trigger state machine, events, and accessibility props.
+ * Reactive React adapter over `createTooltipTriggerController`.
  *
- * State Machine:
- * - States: hidden | hovered | focused | clicked
- * - Priority: clicked > focused > hovered > hidden
- * - Focus takes priority over hover (don't close on mouse leave if focused)
- * - Escape key closes tooltip from any open state
- * - Click toggles for 'click' trigger
+ * The orchestration -- timers, pointer/keyboard/touch wiring, the touch long
+ * press, `aria-describedby`, and cross-tooltip arbitration -- lives once in
+ * `@udixio/core/dom` and is shared with the Angular adapter. This hook only
+ * mirrors the controller's state into React and hands back a ref to attach.
+ *
+ * @remarks
+ * Since `@udixio/ui-react@5.2.0` this hook returns `triggerRef` instead of the
+ * former `triggerProps` handler bag: the controller attaches native listeners
+ * itself, so there are no props to spread. Move `{...triggerProps}` on your
+ * trigger to `ref={triggerRef}`.
  */
 export function useTooltipTrigger({
+  targetRef,
   trigger = ['hover', 'focus'],
-  isOpen: isOpenProp,
+  describeTarget = true,
+  open: openProp,
   defaultOpen = false,
   onOpenChange,
   openDelay = 400,
@@ -57,212 +68,86 @@ export function useTooltipTrigger({
   const generatedId = useId();
   const tooltipId = idProp ?? `tooltip-${generatedId}`;
 
-  // Normalize trigger to array
-  const triggers = Array.isArray(trigger) ? trigger : [trigger];
+  const internalRef = useRef<HTMLElement | null>(null);
+  const triggerRef = targetRef ?? internalRef;
 
-  // Controlled vs uncontrolled state
-  const isControlled = typeof isOpenProp === 'boolean';
-  const [internalState, setInternalState] = useState<TooltipState>(
+  const isControlled = typeof openProp === 'boolean';
+  const [internalState, setInternalState] = useState<TooltipInteractionState>(
     defaultOpen ? 'hovered' : 'hidden',
   );
+  const [suppressedByPeer, setSuppressedByPeer] = useState(false);
 
-  // Track if tooltip content is being hovered (for pointer intent)
-  const [isTooltipHovered, setIsTooltipHovered] = useState(false);
-
-  // Timeout refs for delayed open/close
-  const openTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Clear all timeouts
-  const clearTimeouts = useCallback(() => {
-    if (openTimeoutRef.current) {
-      clearTimeout(openTimeoutRef.current);
-      openTimeoutRef.current = null;
-    }
-    if (closeTimeoutRef.current) {
-      clearTimeout(closeTimeoutRef.current);
-      closeTimeoutRef.current = null;
-    }
-  }, []);
-
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => clearTimeouts();
-  }, [clearTimeouts]);
-
-  // State transition function
-  const transition = useCallback(
-    (newState: TooltipState) => {
-      if (isControlled) {
-        // In controlled mode, notify parent of desired state change
-        const shouldBeOpen = newState !== 'hidden';
-        onOpenChange?.(shouldBeOpen);
-      } else {
-        setInternalState(newState);
-        const shouldBeOpen = newState !== 'hidden';
-        onOpenChange?.(shouldBeOpen);
-      }
-    },
-    [isControlled, onOpenChange],
-  );
-
-  // Compute actual state and isOpen
-  const state = isControlled
-    ? isOpenProp
-      ? 'hovered' // Simplified: in controlled mode, we just track open/closed
+  const state: TooltipInteractionState = isControlled
+    ? openProp
+      ? 'hovered'
       : 'hidden'
     : internalState;
+  const isOpen = state !== 'hidden' && !suppressedByPeer;
 
-  const isOpen = state !== 'hidden';
-
-  // Get state priority for comparison
-  const getStatePriority = (s: TooltipState): number => {
-    switch (s) {
-      case 'hidden':
-        return 0;
-      case 'hovered':
-        return 1;
-      case 'focused':
-        return 2;
-      case 'clicked':
-        return 3;
-      default:
-        return 0;
-    }
+  // The controller reads its options lazily, so every changing value goes
+  // through one ref instead of tearing the listeners down on each render.
+  const latest = useRef({
+    triggers: [] as TooltipTriggerKind[],
+    describeTarget,
+    isControlled,
+    openDelay,
+    closeDelay,
+    onOpenChange,
+  });
+  latest.current = {
+    triggers: (Array.isArray(trigger) ? trigger : [trigger]).filter(
+      (value): value is TooltipTriggerKind => value != null,
+    ),
+    describeTarget,
+    isControlled,
+    openDelay,
+    closeDelay,
+    onOpenChange,
   };
 
-  // Schedule opening with delay
-  const scheduleOpen = useCallback(
-    (targetState: TooltipState) => {
-      clearTimeouts();
+  const controllerRef = useRef<TooltipTriggerController | null>(null);
 
-      // Only transition if new state has higher priority
-      if (getStatePriority(targetState) <= getStatePriority(state)) {
-        return;
-      }
+  useEffect(() => {
+    const element = triggerRef.current;
+    if (!element) return undefined;
 
-      openTimeoutRef.current = setTimeout(() => {
-        transition(targetState);
-      }, openDelay);
-    },
-    [clearTimeouts, openDelay, state, transition],
-  );
+    const controller = createTooltipTriggerController({
+      target: element,
+      tooltipId,
+      triggers: () => latest.current.triggers,
+      openDelay: () => latest.current.openDelay,
+      closeDelay: () => latest.current.closeDelay,
+      describeTarget: () => latest.current.describeTarget,
+      isControlled: () => latest.current.isControlled,
+      onStateChange: (next, suppressed) => {
+        if (!latest.current.isControlled) setInternalState(next);
+        setSuppressedByPeer(suppressed);
+        latest.current.onOpenChange?.(next !== 'hidden');
+      },
+    });
+    controllerRef.current = controller;
 
-  // Schedule closing with delay
-  const scheduleClose = useCallback(
-    (fromState: TooltipState) => {
-      clearTimeouts();
+    return () => {
+      controller.destroy();
+      controllerRef.current = null;
+    };
+  }, [tooltipId, triggerRef]);
 
-      closeTimeoutRef.current = setTimeout(() => {
-        // Only close if we're still in the same state (or lower priority)
-        if (
-          !isControlled &&
-          getStatePriority(internalState) <= getStatePriority(fromState)
-        ) {
-          transition('hidden');
-        } else if (isControlled) {
-          transition('hidden');
-        }
-      }, closeDelay);
-    },
-    [clearTimeouts, closeDelay, internalState, isControlled, transition],
-  );
-
-  // Event handlers for trigger element
-  const handleMouseEnter = useCallback(() => {
-    if (!triggers.includes('hover')) return;
-    scheduleOpen('hovered');
-  }, [triggers, scheduleOpen]);
-
-  const handleMouseLeave = useCallback(() => {
-    if (!triggers.includes('hover')) return;
-
-    // Don't close if focused (focus has higher priority)
-    if (state === 'focused' || state === 'clicked') return;
-
-    // Don't close immediately if tooltip itself is hovered
-    if (isTooltipHovered) return;
-
-    scheduleClose('hovered');
-  }, [triggers, state, isTooltipHovered, scheduleClose]);
-
-  const handleFocus = useCallback(() => {
-    if (!triggers.includes('focus')) return;
-    clearTimeouts();
-    transition('focused');
-  }, [triggers, clearTimeouts, transition]);
-
-  const handleBlur = useCallback(() => {
-    if (!triggers.includes('focus')) return;
-
-    // Don't close if clicked (clicked has higher priority)
-    if (state === 'clicked') return;
-
-    // If also hovering, transition to hovered state
-    if (triggers.includes('hover') && isTooltipHovered) {
-      transition('hovered');
-      return;
-    }
-
-    scheduleClose('focused');
-  }, [triggers, state, isTooltipHovered, scheduleClose, transition]);
-
-  const handleClick = useCallback(() => {
-    if (!triggers.includes('click')) return;
-
-    clearTimeouts();
-
-    // Toggle behavior for click trigger
-    if (state === 'clicked') {
-      transition('hidden');
-    } else {
-      transition('clicked');
-    }
-  }, [triggers, state, clearTimeouts, transition]);
-
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent) => {
-      // Escape closes tooltip from any open state
-      if (event.key === 'Escape' && isOpen) {
-        clearTimeouts();
-        transition('hidden');
-        event.preventDefault();
-      }
-    },
-    [isOpen, clearTimeouts, transition],
-  );
-
-  // Event handlers for tooltip element (pointer intent)
-  const handleTooltipMouseEnter = useCallback(() => {
-    setIsTooltipHovered(true);
-    clearTimeouts();
-  }, [clearTimeouts]);
-
-  const handleTooltipMouseLeave = useCallback(() => {
-    setIsTooltipHovered(false);
-
-    // If trigger includes hover and we're in hover state, schedule close
-    if (triggers.includes('hover') && state === 'hovered') {
-      scheduleClose('hovered');
-    }
-  }, [triggers, state, scheduleClose]);
+  // Mirror the resolved state back into the controller. In controlled mode
+  // this is how the machine learns the adapter's answer; uncontrolled it is a
+  // no-op echo of what the controller just decided.
+  useEffect(() => {
+    controllerRef.current?.setControlledState(state);
+  }, [state]);
 
   return {
-    triggerProps: {
-      'aria-describedby': isOpen ? tooltipId : undefined,
-      onMouseEnter: handleMouseEnter,
-      onMouseLeave: handleMouseLeave,
-      onFocus: handleFocus,
-      onBlur: handleBlur,
-      onClick: handleClick,
-      onKeyDown: handleKeyDown,
-    },
+    triggerRef,
     tooltipProps: {
       id: tooltipId,
       role: 'tooltip',
       'aria-hidden': !isOpen,
-      onMouseEnter: handleTooltipMouseEnter,
-      onMouseLeave: handleTooltipMouseLeave,
+      onMouseEnter: () => controllerRef.current?.setSurfaceHovered(true),
+      onMouseLeave: () => controllerRef.current?.setSurfaceHovered(false),
     },
     isOpen,
     state,

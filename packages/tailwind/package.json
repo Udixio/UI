@@ -1,14 +1,24 @@
 {
   "name": "@udixio/tailwind",
-  "version": "2.4.16",
+  "version": "6.0.0",
   "type": "module",
   "main": "./dist/node.js",
   "module": "./dist/node.js",
-  "types": "./dist/node.d.ts",
+  "types": "./dist/index.node.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "development": "./src/index.node.ts",
+      "development": {
+        "browser": "./src/index.browser.ts",
+        "node": "./src/index.node.ts",
+        "default": "./src/index.browser.ts"
+      },
       "types": "./dist/index.node.d.ts",
       "browser": {
         "import": "./dist/browser.js",
@@ -23,14 +33,41 @@
       "import": "./dist/node.js",
       "require": "./dist/node.cjs",
       "default": "./dist/node.js"
+    },
+    "./vite": {
+      "development": {
+        "browser": "./src/vite/index.browser.ts",
+        "node": "./src/vite/index.node.ts",
+        "default": "./src/vite/index.browser.ts"
+      },
+      "types": "./dist/vite/index.node.d.ts",
+      "browser": {
+        "import": "./dist/vite.browser.js",
+        "require": "./dist/vite.browser.cjs",
+        "default": "./dist/vite.browser.js"
+      },
+      "node": {
+        "import": "./dist/vite.node.js",
+        "require": "./dist/vite.node.cjs",
+        "default": "./dist/vite.node.js"
+      },
+      "import": "./dist/vite.node.js",
+      "require": "./dist/vite.node.cjs",
+      "default": "./dist/vite.node.js"
+    }
+  },
+  "peerDependencies": {
+    "vite": ">=5"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
     }
   },
   "dependencies": {
-    "text-case": "^1.2.9",
-    "tailwindcss": "^4.1.12",
-    "chalk": "^5.6.0",
+    "@udixio/theme": "6.0.0",
     "pathe": "^2.0.3",
-    "@udixio/theme": "workspace:*",
+    "tailwindcss": "^4.1.12",
     "tslib": "^2.3.0"
   },
   "repository": {
@@ -39,6 +76,67 @@
   },
   "publishConfig": {
     "provenance": true,
-    "access": "public"
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/index.node.d.ts",
+        "browser": {
+          "import": "./dist/browser.js",
+          "require": "./dist/browser.cjs",
+          "default": "./dist/browser.js"
+        },
+        "node": {
+          "import": "./dist/node.js",
+          "require": "./dist/node.cjs",
+          "default": "./dist/node.js"
+        },
+        "import": "./dist/node.js",
+        "require": "./dist/node.cjs",
+        "default": "./dist/node.js"
+      },
+      "./vite": {
+        "types": "./dist/vite/index.node.d.ts",
+        "browser": {
+          "import": "./dist/vite.browser.js",
+          "require": "./dist/vite.browser.cjs",
+          "default": "./dist/vite.browser.js"
+        },
+        "node": {
+          "import": "./dist/vite.node.js",
+          "require": "./dist/vite.node.cjs",
+          "default": "./dist/vite.node.js"
+        },
+        "import": "./dist/vite.node.js",
+        "require": "./dist/vite.node.cjs",
+        "default": "./dist/vite.node.js"
+      }
+    }
+  },
+  "devDependencies": {
+    "@tailwindcss/node": "^4.1.12",
+    "playwright": "^1.64.0"
+  },
+  "nx": {
+    "targets": {
+      "test-search-motion": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "cwd": "packages/tailwind",
+          "command": "vitest run --config search-motion.config.mts"
+        }
+      },
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/tailwind",
+          "command": "vitest run"
+        }
+      }
+    }
   }
 }

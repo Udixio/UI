@@ -1,0 +1,33 @@
+---
+// Test fixture, not linked from the navigation (motion-nav.ts), kept out of the search index and the sitemap (the /motion/fixtures/
+// filter of astro.config.ts, and noindex): the five figures of the motion at step 4/8 (spec §8.2), for the maintainer.
+import MotionPage from '@/components/MotionPage.astro';
+import {
+  AxesFigure,
+  IterationsFigure,
+  KeyframesFigure,
+  SpringFigure,
+  TimingByFigure,
+} from '@/components/motion/Step4Figures';
+---
+
+<MotionPage
+  title="Fixture: the motion, complete, step 4/8"
+  description="Test fixture, not linked from the navigation: the five figures of the motion at step 4/8, for the maintainer."
+  docSidebar={false}
+  noindex
+>
+  <div class="not-prose mx-auto max-w-7xl! pb-24" data-pagefind-ignore="all">
+    <header class="max-w-[60ch] pt-12 pb-8 md:pt-16">
+      <h1 class="text-headline-small text-on-surface">The motion, complete, step 4/8</h1>
+      <p class="mt-3 text-body-large text-on-surface-variant">Five figures, each replayed from its own button and drawn as it plays.</p>
+    </header>
+    <div class="flex flex-col gap-8">
+      <div class="rounded-3xl bg-surface-container-low p-6 md:p-8"><AxesFigure client:visible /></div>
+      <div class="rounded-3xl bg-surface-container-low p-6 md:p-8"><TimingByFigure client:visible /></div>
+      <div class="rounded-3xl bg-surface-container-low p-6 md:p-8"><KeyframesFigure client:visible /></div>
+      <div class="rounded-3xl bg-surface-container-low p-6 md:p-8"><IterationsFigure client:visible /></div>
+      <div class="rounded-3xl bg-surface-container-low p-6 md:p-8"><SpringFigure client:visible /></div>
+    </div>
+  </div>
+</MotionPage>

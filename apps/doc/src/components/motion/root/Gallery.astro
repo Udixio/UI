@@ -1,0 +1,62 @@
+---
+/**
+ * The gallery of the root page, "What it does": the blocks of `lib/motion-home.ts`, each a question with its sentence, its
+ * links and its cards (`NeedCard.astro`), rendered by `HomeBlock.astro`; the block with no card shows its example, the
+ * motion's sample (`root/define-sample.ts`), read as source. The heading and the blocks rise into view with the library's
+ * `rise` preset; each card's preview then plays once (`root/previews.ts`, imported when the gallery first nears the view).
+ */
+import HomeBlock from './HomeBlock.astro';
+import Code from '@/components/Code.astro';
+import { MOTION_HOME_BLOCKS, MOTION_HOME_LEAD } from '@/lib/motion-home';
+import sample from './define-sample.ts?raw';
+import { rootCodeSizeClass } from './codeStyle';
+
+const code = sample.trim();
+---
+<section class="grid gap-10" aria-labelledby="gallery-title" data-gallery>
+  <div class="grid max-w-[62ch] gap-2" data-motion-in-view="rise">
+    <h2 id="gallery-title" class="m-0 text-headline-medium text-on-surface">What it does</h2>
+    <p class="m-0 text-body-large text-on-surface-variant">{MOTION_HOME_LEAD}</p>
+  </div>
+  <div class="grid gap-14 @max-[560px]/motion-root:gap-10">
+    {MOTION_HOME_BLOCKS.map((block) => (
+      <HomeBlock block={block}>
+        {block.cards.length === 0 && (
+          <div class={`min-w-0 ${rootCodeSizeClass}`}>
+            <Code data-code={code} data-language="ts" />
+          </div>
+        )}
+      </HomeBlock>
+    ))}
+  </div>
+</section>
+
+<script>
+  // The previews' module (and its animate entry) loads when the gallery is half a viewport away, never with the shell.
+  let teardown: (() => void) | undefined;
+  let observer: IntersectionObserver | undefined;
+
+  document.addEventListener('astro:page-load', () => {
+    const gallery = document.querySelector<HTMLElement>('[data-gallery]');
+    if (!gallery) return;
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer?.disconnect();
+        observer = undefined;
+        void import('./previews').then(({ mountPreviews }) => {
+          if (gallery.isConnected) teardown = mountPreviews(gallery);
+        });
+      },
+      { rootMargin: '50% 0px' },
+    );
+    observer.observe(gallery);
+  });
+
+  document.addEventListener('astro:before-swap', () => {
+    observer?.disconnect();
+    observer = undefined;
+    teardown?.();
+    teardown = undefined;
+  });
+</script>

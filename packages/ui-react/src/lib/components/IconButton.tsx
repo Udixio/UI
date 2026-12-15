@@ -1,146 +1,378 @@
-import React, { useEffect, useRef } from 'react';
-
+import type {
+  AnchorHTMLAttributes,
+  ButtonHTMLAttributes,
+  MouseEventHandler,
+  Ref,
+  SyntheticEvent,
+} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  getIconButtonPressTransition,
+  getIconButtonShapeMotion,
+  getIconButtonStateColor,
+  iconButtonStyle,
+  type ComponentClassName,
+  type IconButtonInterface,
+  type IconButtonProps,
+} from '@udixio/core';
+import { createUseStyle } from '../utils/create-use-style';
+import { useControllableState } from '../utils/use-controllable-state';
 import { Icon } from '../icon';
-import { IconButtonInterface } from '../interfaces';
-import { useIconButtonStyle } from '../styles';
-import { classNames, ReactProps } from '../utils';
-import { State } from '../effects';
+import { StateLayer } from './StateLayer';
 import { Tooltip } from './Tooltip';
 
-export type IconButtonVariant = 'standard' | 'filled' | 'tonal' | 'outlined';
+export type {
+  IconButtonSize,
+  IconButtonVariant,
+  IconButtonWidth,
+} from '@udixio/core';
 
-/**
- * Icon buttons help people take minor actions with one tap
- * @status beta
- * @category Action
- * @devx
- * - Requires `label` or children to provide an aria-label.
- * - Uses `title` as tooltip text; native title attribute is suppressed.
- * @limitations
- * - Tooltip is always rendered (no explicit opt-out).
- */
-export const IconButton = ({
-  variant = 'standard',
-  href,
-  disabled = false,
-  title,
-  label,
-  onToggle,
-  activated = false,
-  onClick,
-  icon,
-  size = 'medium',
-  iconSelected,
-  className,
-  ref,
-  width = 'default',
-  shape = 'rounded',
-  allowShapeTransformation = true,
-  transition,
-  children,
-  ...restProps
-}: ReactProps<IconButtonInterface>) => {
-  if (children) label = children;
-  if (!label) {
-    throw new Error(
-      'IconButton component requires either a label prop or children content to provide an accessible aria-label',
-    );
-  }
-  if (!title && title !== null) {
-    title = label;
-  }
+type ReactIconButtonOwnProps = IconButtonProps & {
+  /** Classes or state-aware element classes applied through the shared style contract. */
+  className?: ComponentClassName<IconButtonInterface>['className'];
+  /** Notifies an accepted toggle-state request. */
+  onPressedChange?: (pressed: boolean) => void;
+};
 
-  const [isActive, setIsActive] = React.useState(activated);
-
-  const handleClick = (e: React.MouseEvent<any, MouseEvent>) => {
-    if (disabled) {
-      e.preventDefault();
-    }
-    if (onToggle) {
-      setIsActive(!isActive);
-      onToggle(!isActive);
-    } else if (onClick) {
-      onClick(e);
-    }
+type ReactIconButtonActionProps = ReactIconButtonOwnProps &
+  Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    keyof ReactIconButtonOwnProps | 'children' | 'className' | 'onClick'
+  > & {
+    href?: undefined;
+    ref?: Ref<HTMLButtonElement>;
+    onClick?: MouseEventHandler<HTMLButtonElement>;
   };
 
-  useEffect(() => {
-    setIsActive(activated);
-  }, [activated]);
+type ReactIconButtonLinkProps = ReactIconButtonOwnProps &
+  Omit<
+    AnchorHTMLAttributes<HTMLAnchorElement>,
+    | keyof ReactIconButtonOwnProps
+    | 'children'
+    | 'className'
+    | 'onClick'
+    | 'href'
+  > & {
+    href: string;
+    ref?: Ref<HTMLAnchorElement>;
+    onClick?: MouseEventHandler<HTMLAnchorElement>;
+  };
 
-  // Détermine le type de l'élément à rendre : un bouton ou un lien
-  const ElementType = href ? 'a' : 'button';
+export type ReactIconButtonProps =
+  ReactIconButtonActionProps | ReactIconButtonLinkProps;
 
-  const styles = useIconButtonStyle({
-    transition,
-    shape,
-    allowShapeTransformation,
-    width,
-    href,
-    activated: isActive,
+export const useIconButtonStyle = createUseStyle(iconButtonStyle);
+
+/**
+ * Icon buttons expose a frequent action through one unambiguous icon.
+ *
+ * @status stable
+ * @category Action
+ * @devx
+ * - Requires `label` and `icon`; arbitrary children are not accepted.
+ * - Shows `label` in a tooltip by default; `tooltip` overrides or disables it.
+ * - `stateColor` overrides the state-layer color when custom classes repaint the icon button.
+ * - `pressed` is controlled; `defaultPressed` initializes uncontrolled usage.
+ * - `toggleable` enables `aria-pressed` and `onPressedChange` on action buttons.
+ * @a11y
+ * - Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.
+ * @limitations
+ * - Disabled links are inert and removed from the tab order.
+ * - Navigation links ignore toggle state; use `aria-current` for the current destination.
+ */
+export const IconButton = (props: ReactIconButtonProps) => {
+  const {
+    variant = 'standard',
+    disabled = false,
     label,
-    iconSelected,
-    isActive,
-    onToggle,
-    disabled,
     icon,
-    variant,
+    tooltip,
+    pressedIcon,
+    size = 'medium',
+    width = 'default',
+    shape = 'rounded',
+    shapeFeedback = 'morph',
+    motion,
+    stateColor,
+    toggleable = false,
+    pressed,
+    defaultPressed = false,
+    onPressedChange,
     className,
-    size,
-    children: label,
-    ...restProps,
+  } = props;
+  const isToggleButton = toggleable && props.href === undefined;
+  const [pressedState, setPressedState] = useControllableState({
+    value: pressed,
+    defaultValue: defaultPressed,
+    onChange: onPressedChange,
+    componentName: 'IconButton',
+    stateName: 'pressed',
   });
+  const isPressed = isToggleButton && pressedState;
+  const tooltipText =
+    tooltip === false ? undefined : (tooltip ?? props.title ?? label);
+  const tooltipTargetRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
+  const [isFloatingToolbarButton, setIsFloatingToolbarButton] = useState(false);
+  useEffect(() => {
+    setIsFloatingToolbarButton(
+      tooltipTargetRef.current?.closest(
+        '[data-udx-toolbar-variant="floating"]',
+      ) !== null,
+    );
+  }, []);
+  const forwardedRef = props.ref;
+  const setTargetRef = useCallback(
+    (element: HTMLButtonElement | HTMLAnchorElement | null) => {
+      tooltipTargetRef.current = element;
+      if (typeof forwardedRef === 'function') {
+        forwardedRef(element as never);
+      } else if (forwardedRef) {
+        forwardedRef.current = element as never;
+      }
+    },
+    [forwardedRef],
+  );
+  const effectiveShapeFeedback = isFloatingToolbarButton
+    ? 'none'
+    : shapeFeedback;
+  const shapeMotion = useMemo(
+    () =>
+      getIconButtonShapeMotion({
+        size,
+        shape,
+        shapeFeedback: effectiveShapeFeedback,
+        isPressed,
+        disabled,
+        motion,
+      }),
+    [disabled, effectiveShapeFeedback, isPressed, shape, size, motion],
+  );
+  const styles = useIconButtonStyle({
+    label,
+    icon,
+    tooltip,
+    pressedIcon,
+    size,
+    width,
+    variant,
+    disabled,
+    shape,
+    shapeFeedback: effectiveShapeFeedback,
+    motion,
+    stateColor,
+    toggleable: isToggleButton,
+    pressed,
+    defaultPressed,
+    isPressed,
+    className,
+  });
+  const hasAccessibleLabel = label.trim() !== '';
 
-  const defaultRef = useRef<HTMLDivElement>(null);
-  const resolvedRef = ref || defaultRef;
+  const handlePress = (event: SyntheticEvent): boolean => {
+    const interaction = getIconButtonPressTransition({
+      disabled,
+      toggleable: isToggleButton,
+      isPressed,
+    });
 
-  transition = { duration: 0.3, ...transition };
+    if (interaction.blocked) {
+      event.preventDefault();
+      event.stopPropagation();
+      return false;
+    }
 
-  return (
-    <ElementType
+    if (interaction.nextPressed !== undefined) {
+      setPressedState(interaction.nextPressed);
+    }
+    return true;
+  };
+
+  const content = (
+    <>
+      <span className={styles.touchTarget} />
+      <StateLayer
+        shapeMotion={shapeMotion}
+        className={styles.stateLayer}
+        colorName={
+          stateColor ??
+          getIconButtonStateColor({
+            variant,
+            toggleable: isToggleButton,
+            isPressed,
+          })
+        }
+        stateClassName="state-ripple-group-[icon-button]"
+      />
+      <Icon
+        icon={isPressed && pressedIcon ? pressedIcon : icon}
+        className={styles.icon}
+      />
+    </>
+  );
+
+  if (!hasAccessibleLabel) {
+    if (
+      typeof process !== 'undefined' &&
+      process.env?.NODE_ENV !== 'production'
+    ) {
+      console.error(
+        'Udixio UI: <IconButton> requires a non-empty `label`. Rendering nothing.',
+      );
+    }
+    return null;
+  }
+
+  if (props.href !== undefined) {
+    const {
+      className: _className,
+      defaultPressed: _defaultPressed,
+      disabled: _disabled,
+      icon: _icon,
+      label: _label,
+      onClick,
+      onPressedChange: _onPressedChange,
+      pressed: _pressed,
+      pressedIcon: _pressedIcon,
+      tooltip: _tooltip,
+      ref,
+      shape: _shape,
+      shapeFeedback: _shapeFeedback,
+      size: _size,
+      stateColor: _stateColor,
+      toggleable: _toggleable,
+      motion: _motion,
+      variant: _variant,
+      width: _width,
+      title: _title,
+      ...nativeProps
+    } = props;
+    void {
+      _className,
+      _defaultPressed,
+      _disabled,
+      _icon,
+      _label,
+      _onPressedChange,
+      _pressed,
+      _pressedIcon,
+      _tooltip,
+      _shape,
+      _shapeFeedback,
+      _size,
+      _stateColor,
+      _toggleable,
+      _motion,
+      _variant,
+      _width,
+      _title,
+      ref,
+    };
+
+    const element = (
+      <a
+        {...nativeProps}
+        ref={setTargetRef}
+        className={styles.iconButton}
+        href={disabled ? undefined : props.href}
+        aria-label={label}
+        aria-disabled={disabled || undefined}
+        tabIndex={disabled ? -1 : nativeProps.tabIndex}
+        role={disabled ? 'link' : nativeProps.role}
+        onClick={(event) => {
+          if (handlePress(event)) onClick?.(event);
+        }}
+      >
+        {content}
+      </a>
+    );
+    return tooltipText ? (
+      <>
+        {element}
+        <Tooltip
+          targetRef={tooltipTargetRef}
+          text={tooltipText}
+          trigger={disabled ? null : undefined}
+          describeTarget={tooltipText !== label}
+        />
+      </>
+    ) : (
+      element
+    );
+  }
+
+  const {
+    className: _className,
+    defaultPressed: _defaultPressed,
+    disabled: _disabled,
+    icon: _icon,
+    label: _label,
+    onClick,
+    onPressedChange: _onPressedChange,
+    pressed: _pressed,
+    pressedIcon: _pressedIcon,
+    tooltip: _tooltip,
+    ref,
+    shape: _shape,
+    shapeFeedback: _shapeFeedback,
+    size: _size,
+    stateColor: _stateColor,
+    toggleable: _toggleable,
+    motion: _motion,
+    variant: _variant,
+    width: _width,
+    title: _title,
+    type = 'button',
+    ...nativeProps
+  } = props;
+  void {
+    _className,
+    _defaultPressed,
+    _disabled,
+    _icon,
+    _label,
+    _onPressedChange,
+    _pressed,
+    _pressedIcon,
+    _tooltip,
+    _shape,
+    _shapeFeedback,
+    _size,
+    _stateColor,
+    _toggleable,
+    _motion,
+    _variant,
+    _width,
+    _title,
+    ref,
+  };
+
+  const element = (
+    <button
+      {...nativeProps}
+      ref={setTargetRef}
+      type={type}
       disabled={disabled}
-      href={href}
-      style={{ transition: transition.duration + 's' }}
       className={styles.iconButton}
       aria-label={label}
-      {...(restProps as any)}
-      title={undefined}
-      onClick={handleClick}
-      ref={resolvedRef}
+      aria-pressed={isToggleButton ? isPressed : undefined}
+      onClick={(event) => {
+        if (handlePress(event)) onClick?.(event);
+      }}
     >
-      {title !== null && (
-        <Tooltip
-          targetRef={resolvedRef}
-          trigger={disabled ? null : undefined}
-          text={title}
-        ></Tooltip>
-      )}
-
-      <div className={styles.touchTarget} />
-      <State
-        style={{ transition: transition.duration + 's' }}
-        className={styles.stateLayer}
-        colorName={classNames(
-          variant === 'standard' && {
-            'on-surface-variant': !isActive,
-            'on-primary': isActive,
-          },
-          variant === 'filled' && {
-            'on-surface-variant': !isActive && Boolean(onToggle),
-            'on-primary': isActive || !onToggle,
-          },
-          variant === 'tonal' && {
-            'on-secondary': isActive && Boolean(onToggle),
-            'on-secondary-container': !isActive || !onToggle,
-          },
-          variant === 'outlined' && {
-            'inverse-on-surface': isActive && Boolean(onToggle),
-            'on-surface-variant': !isActive || !onToggle,
-          },
-        )}
-        stateClassName={'state-ripple-group-[icon-button]'}
+      {content}
+    </button>
+  );
+  return tooltipText ? (
+    <>
+      {element}
+      <Tooltip
+        targetRef={tooltipTargetRef}
+        text={tooltipText}
+        trigger={disabled ? null : undefined}
+        describeTarget={tooltipText !== label}
       />
-      {icon ? <Icon icon={icon} className={styles.icon} /> : children}
-    </ElementType>
+    </>
+  ) : (
+    element
   );
 };

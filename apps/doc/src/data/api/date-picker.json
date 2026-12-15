@@ -1,152 +1,372 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Selection"
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/DatePicker.tsx",
-  "description": "DatePickers let users select a date, or a range of dates.",
+  "schemaVersion": 5,
   "displayName": "DatePicker",
-  "methods": [],
-  "props": {
-    "mode": {
-      "defaultValue": {
-        "value": "single"
+  "description": "Date pickers let people select a date, or a range of dates.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/DatePicker.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- `mode=\"range\"` discriminates `value`/`defaultValue`/`onChange` to `DateRange` at the type level; `mode=\"single\"` (the default) discriminates them to `Date`.\n- `value`/`onChange` are controlled; `defaultValue` initializes uncontrolled usage.\n- `minDate`/`maxDate`/`shouldDisableDate` are compared at day granularity: a boundary carrying a time-of-day (e.g. `new Date()`) never disables its own day.",
+        "a11y": "- The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` per visible month; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).\n- The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current=\"date\"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.",
+        "limitations": "- Does not render its own text input or popup positioning; combine with `TextField`/`IconButton` and your own overlay for a popup picker.\n- The year picker view is a plain scrollable button list without virtualization."
       },
-      "description": "Selection mode: 'single' for one date, 'range' for start/end period.",
-      "name": "mode",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"header\" | \"datePicker\" | \"monthNav\" | \"monthLabel\" | \"weekDays\" | \"weekDay\" | \"daysGrid\" | \"dayCell\" | \"dayButton\", string>> | ClassNameComponent<...>"
+          },
+          "defaultValue": null
+        },
+        "minDate": {
+          "name": "minDate",
+          "description": "Minimum selectable date.",
+          "required": false,
+          "type": {
+            "name": "Date"
+          },
+          "defaultValue": null
+        },
+        "maxDate": {
+          "name": "maxDate",
+          "description": "Maximum selectable date.",
+          "required": false,
+          "type": {
+            "name": "Date"
+          },
+          "defaultValue": null
+        },
+        "shouldDisableDate": {
+          "name": "shouldDisableDate",
+          "description": "Disables specific dates.",
+          "required": false,
+          "type": {
+            "name": "(date: Date) => boolean"
+          },
+          "defaultValue": null
+        },
+        "locale": {
+          "name": "locale",
+          "description": "Locale for formatting dates.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'default'"
+          }
+        },
+        "weekStartDay": {
+          "name": "weekStartDay",
+          "description": "First day of the week (0=Sunday, 1=Monday).",
+          "required": false,
+          "type": {
+            "name": "0 | 2 | 1 | 3 | 4 | 5 | 6"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "mode": {
+          "name": "mode",
+          "description": "Selects one date.\nSelects a start/end date period.",
+          "required": false,
+          "type": {
+            "name": "\"single\" | \"range\""
+          },
+          "defaultValue": {
+            "value": "'single'"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "The currently selected date.\nThe currently selected [start, end] period.",
+          "required": false,
+          "type": {
+            "name": "Date | DateRange"
+          },
+          "defaultValue": null
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Default selected date for uncontrolled usage.\nDefault selected [start, end] period for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "Date | DateRange"
+          },
+          "defaultValue": null
+        },
+        "onChange": {
+          "name": "onChange",
+          "description": "Called once for each accepted selection transition.",
+          "required": false,
+          "type": {
+            "name": "((value: Date) => void) | ((value: DateRange) => void)"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"single\" | \"range\""
       }
     },
-    "value": {
-      "defaultValue": null,
-      "description": "The currently selected date(s).\nDate for single mode, [start, end] tuple for range mode.",
-      "name": "value",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "Date | DateRange"
-      }
-    },
-    "defaultValue": {
-      "defaultValue": null,
-      "description": "Default selected date(s) for uncontrolled usage.",
-      "name": "defaultValue",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "Date | DateRange"
-      }
-    },
-    "onChange": {
-      "defaultValue": null,
-      "description": "Callback fired when selection changes.\nReturns Date in single mode, DateRange in range mode.",
-      "name": "onChange",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "(value: any) => void"
-      }
-    },
-    "minDate": {
-      "defaultValue": null,
-      "description": "Minimum selectable date.",
-      "name": "minDate",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "Date"
-      }
-    },
-    "maxDate": {
-      "defaultValue": null,
-      "description": "Maximum selectable date.",
-      "name": "maxDate",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "Date"
-      }
-    },
-    "shouldDisableDate": {
-      "defaultValue": null,
-      "description": "Disables specific dates.",
-      "name": "shouldDisableDate",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "(date: Date) => boolean"
-      }
-    },
-    "locale": {
-      "defaultValue": {
-        "value": "default"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/date-picker/date-picker.ts",
+      "selector": "udx-date-picker",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- `mode=\"range\"` switches `value`/`defaultValue`/`valueChange` to `DateRange`; `mode=\"single\"` (the default) uses `Date`. Angular's independent `input()`/`output()` bindings cannot express the mode/value coupling at the type level the way React's discriminated props do; pass a value matching the current `mode`.\n- `value`/`valueChange` are controlled and support `[(value)]`; `defaultValue` initializes uncontrolled usage.\n- `minDate`/`maxDate`/`shouldDisableDate` are compared at day granularity: a boundary carrying a time-of-day never disables its own day.",
+        "a11y": "- The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` per visible month; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).\n- The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current=\"date\"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.",
+        "limitations": "- Does not render its own text input or popup positioning; combine with `Button`/`IconButton` and your own overlay for a popup picker.\n- The year picker view is a plain scrollable button list without virtualization.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "Locale for formatting dates.",
-      "name": "locale",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "mode": {
+          "name": "mode",
+          "description": "Selects one date.\nSelects a start/end date period.",
+          "required": false,
+          "type": {
+            "name": "\"single\" | \"range\""
+          },
+          "defaultValue": {
+            "value": "'single'"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "The currently selected date.\nThe currently selected [start, end] period.",
+          "required": false,
+          "type": {
+            "name": "DatePickerValue"
+          },
+          "defaultValue": null
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Default selected date for uncontrolled usage.\nDefault selected [start, end] period for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "DatePickerValue"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "minDate": {
+          "name": "minDate",
+          "description": "Minimum selectable date.",
+          "required": false,
+          "type": {
+            "name": "Date"
+          },
+          "defaultValue": null
+        },
+        "maxDate": {
+          "name": "maxDate",
+          "description": "Maximum selectable date.",
+          "required": false,
+          "type": {
+            "name": "Date"
+          },
+          "defaultValue": null
+        },
+        "shouldDisableDate": {
+          "name": "shouldDisableDate",
+          "description": "Disables specific dates.",
+          "required": false,
+          "type": {
+            "name": "(date: Date) => boolean"
+          },
+          "defaultValue": null
+        },
+        "locale": {
+          "name": "locale",
+          "description": "Locale for formatting dates.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'default'"
+          }
+        },
+        "weekStartDay": {
+          "name": "weekStartDay",
+          "description": "First day of the week (0=Sunday, 1=Monday).",
+          "required": false,
+          "type": {
+            "name": "0 | 4 | 5 | 2 | 1 | 3 | 6"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"datePicker\" | \"header\" | \"monthNav\" | \"monthLabel\" | \"weekDays\" | \"weekDay\" | \"daysGrid\" | \"dayCell\" | \"dayButton\", string>> | ClassNameComponent<DatePickerInterface>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "string"
+      },
+      "outputs": {
+        "valueChange": {
+          "name": "valueChange",
+          "description": "Emits an accepted selection request and supports `[(value)]`.",
+          "required": false,
+          "type": {
+            "name": "DatePickerValue"
+          },
+          "defaultValue": null
+        }
       }
     },
-    "weekStartDay": {
-      "defaultValue": {
-        "value": 0
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/date-picker/DatePicker.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "`value` is bindable; `defaultValue` initializes uncontrolled use. Use `mode=\"range\"` with a `[Date | null, Date | null]` value.",
+        "a11y": "The day grid uses roving tabindex, keyboard day/month navigation, and `aria-disabled` for unavailable dates.",
+        "limitations": "The picker does not render an input or popup; compose it with TextField and your own surface."
       },
-      "description": "First day of the week (0=Sunday, 1=Monday).",
-      "name": "weekStartDay",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/date-picker.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "mode": {
+          "name": "mode",
+          "description": "Selects one date.\nSelects a start/end date period.",
+          "required": false,
+          "type": {
+            "name": "\"single\" | \"range\""
+          },
+          "defaultValue": {
+            "value": "'single'"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "The currently selected date.\nThe currently selected [start, end] period.",
+          "required": false,
+          "type": {
+            "name": "Date | DateRange"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Default selected date for uncontrolled usage.\nDefault selected [start, end] period for uncontrolled usage.",
+          "required": false,
+          "type": {
+            "name": "Date | DateRange"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "minDate": {
+          "name": "minDate",
+          "description": "Minimum selectable date.",
+          "required": false,
+          "type": {
+            "name": "Date"
+          },
+          "defaultValue": null
+        },
+        "maxDate": {
+          "name": "maxDate",
+          "description": "Maximum selectable date.",
+          "required": false,
+          "type": {
+            "name": "Date"
+          },
+          "defaultValue": null
+        },
+        "shouldDisableDate": {
+          "name": "shouldDisableDate",
+          "description": "Disables specific dates.",
+          "required": false,
+          "type": {
+            "name": "(date: Date) => boolean"
+          },
+          "defaultValue": null
+        },
+        "locale": {
+          "name": "locale",
+          "description": "Locale for formatting dates.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "'default'"
+          }
+        },
+        "weekStartDay": {
+          "name": "weekStartDay",
+          "description": "First day of the week (0=Sunday, 1=Monday).",
+          "required": false,
+          "type": {
+            "name": "0 | 4 | 5 | 2 | 1 | 3 | 6"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the date-picker root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "style": {
+          "name": "style",
+          "description": "Inline style merged onto the date-picker root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the calendar elements.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"datePicker\" | \"header\" | \"monthNav\" | \"monthLabel\" | \"weekDays\" | \"weekDay\" | \"daysGrid\" | \"dayCell\" | \"dayButton\", string>> | ClassNameComponent<DatePickerInterface>"
+          },
+          "defaultValue": null
+        },
+        "onChange": {
+          "name": "onChange",
+          "description": "Called once for each accepted selection transition.",
+          "required": false,
+          "type": {
+            "name": "(value: DatePickerValue) => void"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "0 | 2 | 1 | 3 | 4 | 5 | 6"
       }
     }
   }

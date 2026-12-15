@@ -1,0 +1,4 @@
+/* Browser specs load the components with their utilities: the theme's tokens, and the classes that core's style functions emit. */
+@import 'tailwindcss';
+@import '../udixio.generated.css';
+@source "../../../core/src";

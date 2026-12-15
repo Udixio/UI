@@ -1,0 +1,27 @@
+<button type="button" id="widen" data-motion-press="dip">Widen</button>
+<div
+  id="card"
+  data-motion-layout
+  data-motion-layout-watch="narrow"
+  style="width: 50%"
+>
+  Now playing
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  connectMotion();
+
+  const button = document.getElementById('widen');
+  const card = document.getElementById('card');
+
+  button.addEventListener('click', () => {
+    const wide = card.style.width !== '100%';
+    card.style.width = wide ? '100%' : '50%';
+    button.textContent = wide ? 'Narrow' : 'Widen';
+    // The layout compares the box when its watched value changes: the card glides to its new width.
+    card.setAttribute('data-motion-layout-watch', wide ? 'wide' : 'narrow');
+  });
+</script>

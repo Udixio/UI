@@ -1,76 +1,102 @@
-import React, { useContext } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, {
+  type ReactNode,
+  useContext,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
+import { type TabPanelsInterface, tabPanelsStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+import { createTabPanelsController } from '@udixio/core/dom';
+import { createUseStyle } from '../utils/create-use-style';
 import { TabGroupContext } from './TabGroupContext';
-import { TabPanelsInterface } from '../interfaces/tab-panels.interface';
-import { ReactProps } from '../utils/component';
-import { useTabPanelsStyle } from '../styles/tab-panels.style';
-import { TabPanel } from './TabPanel';
+import { TabPanel, type ReactTabPanelProps } from './TabPanel';
+
+export type ReactTabPanelsProps = ReactProps<TabPanelsInterface> & {
+  children?: ReactNode;
+};
+
+export const useTabPanelsStyle = createUseStyle(tabPanelsStyle);
 
 /**
- * TabPanels renders the content panels with slide animation
- * Must be used within a TabGroup
+ * TabPanels renders every panel of the group and shows the selected one. When
+ * the selection moves, the outgoing panel slides out, then the incoming one
+ * slides in from the side it comes from. The motion is driven by a shared
+ * `@udixio/core/dom` controller on `@udixio/motion`, the same one the Angular
+ * and Svelte adapters use.
  * @status beta
  * @parent Tabs
  * @category Navigation
  * @devx
- * - Requires `TabGroup` context; otherwise it renders nothing.
+ * - Requires a `TabGroup` ancestor; otherwise it renders nothing (and warns).
+ * - Every panel stays in the DOM, hidden while inactive, so its content is in the server HTML. A `lazy` panel renders only while it is selected or leaving.
+ * @a11y
+ * - Renders a plain wrapper `div`; the `tabpanel` role and its `id`/
+ *   `aria-labelledby` pair live on the connected `TabPanel`.
  * @limitations
- * - Only renders the active panel (no offscreen preservation).
+ * - An inactive panel that is not `lazy` keeps its state, but it is not rendered to the reader while hidden.
  */
-export const TabPanels = ({
-  children,
-  className,
-}: ReactProps<TabPanelsInterface>) => {
+export const TabPanels = ({ children, className }: ReactTabPanelsProps) => {
   const context = useContext(TabGroupContext);
+  const selectedTab = context?.selectedTab ?? null;
+  const tabsId = context?.tabsId;
+
+  const panelChildren = React.Children.toArray(children).filter(
+    (child) => React.isValidElement(child) && child.type === TabPanel,
+  ) as React.ReactElement<ReactTabPanelProps>[];
+
+  const styles = useTabPanelsStyle({ className });
+
+  // The controller bumps this whenever the presence of a panel changes.
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const [panels] = useState(() =>
+    createTabPanelsController({
+      selectedIndex: selectedTab,
+      onChange: rerender,
+    }),
+  );
+
+  const panelRefs = useRef<Array<(element: HTMLElement | null) => void>>([]);
+  const panelRef = (index: number) => {
+    let ref = panelRefs.current[index];
+    if (!ref) {
+      ref = (element) => panels.attach(index, element);
+      panelRefs.current[index] = ref;
+    }
+    return ref;
+  };
+
+  // The selection moves the panels: the outgoing one leaves, then the incoming one enters.
+  useLayoutEffect(() => {
+    panels.select(selectedTab);
+  }, [panels, selectedTab]);
+
+  // After every commit, once the panels show their new presence: releases a finished exit and starts a pending enter.
+  useLayoutEffect(() => {
+    panels.flush();
+  });
+
+  useLayoutEffect(() => () => panels.destroy(), [panels]);
 
   if (!context) {
     console.warn('TabPanels must be used within a TabGroup');
     return null;
   }
 
-  const { selectedTab, direction, tabsId } = context;
-
-  const panelChildren = React.Children.toArray(children).filter(
-    (child) => React.isValidElement(child) && child.type === TabPanel,
-  ) as React.ReactElement[];
-
-  const styles = useTabPanelsStyle({
-    children,
-    className,
-  });
-
   return (
     <div className={styles.tabPanels}>
-      <AnimatePresence initial={false} custom={direction} mode="popLayout">
-        {panelChildren.map(
-          (child, index) =>
-            selectedTab === index && (
-              <motion.div
-                key={index}
-                custom={direction}
-                variants={{
-                  enter: (dir: number) => ({
-                    x: dir * 100 + '%',
-                    opacity: 1,
-                  }),
-                  center: { x: 0, opacity: 1 },
-                  exit: (dir: number) => ({
-                    x: dir * -100 + '%',
-                    opacity: 1,
-                  }),
-                }}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ type: 'spring', stiffness: 400, damping: 40 }}
-                role="tabpanel"
-                aria-labelledby={`tab-${tabsId}-${index}`}
-              >
-                {React.cloneElement(child, { isSelected: true })}
-              </motion.div>
-            ),
-        )}
-      </AnimatePresence>
+      {panelChildren.map((panel, index) => {
+        const presence = panels.presence(index);
+        if (panel.props.lazy && presence === 'hidden') return null;
+        return React.cloneElement(panel, {
+          index,
+          tabsId,
+          hidden: presence === 'hidden',
+          inert: presence === 'leaving',
+          ref: panelRef(index),
+        });
+      })}
     </div>
   );
 };

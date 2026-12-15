@@ -1,11 +1,176 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Selection"
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/MenuGroup.tsx",
-  "description": "MenuGroup renders a group of menu items with persistent styling.\nIt is primarily used to apply grouping logic or context to its children.",
+  "schemaVersion": 5,
   "displayName": "MenuGroup",
-  "methods": [],
-  "props": {}
+  "description": "Menu groups gather related choices under an optional label.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/MenuGroup.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "parent": "menu",
+        "devx": "Groups related MenuItem children and inherits the parent Menu variant.",
+        "a11y": "A visible `label` names the semantic group; an unlabeled group is presentational.",
+        "limitations": "Group labels are plain text."
+      },
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"menuGroup\" | \"groupLabel\", string>> | ClassNameComponent<MenuGroupInterface>"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Overrides the color treatment inherited from the parent Menu.",
+          "required": false,
+          "type": {
+            "name": "MenuVariant"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Visible and accessible label for the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "children": {
+          "name": "children",
+          "description": "Related MenuItem and MenuHeadline content.",
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/menu/menu-group.ts",
+      "selector": "udx-menu-group",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "parent": "menu",
+        "devx": "Projects MenuItem children and inherits the parent Menu variant.",
+        "a11y": "A visible `label` names the semantic group; an unlabeled group is presentational.",
+        "limitations": "Group labels are plain text."
+      },
+      "inputs": {
+        "variant": {
+          "name": "variant",
+          "description": "Overrides the color treatment inherited from the parent Menu.",
+          "required": false,
+          "type": {
+            "name": "MenuVariant | undefined"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Visible and accessible label for the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"menuGroup\" | \"groupLabel\", string>> | ClassNameComponent<MenuGroupInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {},
+      "content": {
+        "default": {
+          "name": "default",
+          "selector": "*",
+          "description": "Default projected content."
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/menu/MenuGroup.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "parent": "Menu",
+        "devx": "Use `label` for a visible group heading and place related `MenuItem` snippets inside.",
+        "a11y": "The group label is associated with the contained menu items when present.",
+        "limitations": "Groups do not provide nested submenu behavior."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the group root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the group.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"menuGroup\" | \"groupLabel\", string>> | ClassNameComponent<MenuGroupInterface>"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Overrides the color treatment inherited from the parent Menu.",
+          "required": false,
+          "type": {
+            "name": "MenuVariant"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Visible and accessible label for the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        }
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Content rendered inside the group."
+        }
+      }
+    }
+  }
 }

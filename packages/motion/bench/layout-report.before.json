@@ -1,0 +1,717 @@
+{
+  "generatedAt": "2026-11-15T05:21:43.007Z",
+  "browser": "156.0.8078.4",
+  "cpuThrottlingRate": 4,
+  "runsPerConfiguration": 3,
+  "aggregation": "median of the runs in one page; perRun keeps the raw values",
+  "timings": {
+    "udixio": "motionManifest layout timing: spring.default.spatial (WAAPI, compositor)",
+    "animejs": "createLayout defaults: duration 350 ms, ease inOut(3.5), no duration or ease passed"
+  },
+  "results": [
+    {
+      "engine": "udixio",
+      "scenario": "reorder",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 16.4,
+      "changeMs": 12.4,
+      "frames": 28,
+      "meanFrameMs": 16.67,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 16.8,
+      "longFrames": 0,
+      "durationMs": 467.5,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 22.5,
+          "frames": 29,
+          "meanFrameMs": 16.67,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 16.8,
+          "longFrames": 0,
+          "durationMs": 484.6,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 12.1,
+          "frames": 28,
+          "meanFrameMs": 16.67,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 16.8,
+          "longFrames": 0,
+          "durationMs": 467.5,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 12.4,
+          "frames": 28,
+          "meanFrameMs": 16.66,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 16.7,
+          "longFrames": 0,
+          "durationMs": 466.9,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "udixio",
+      "scenario": "reorder",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 29.4,
+      "changeMs": 43.4,
+      "frames": 28,
+      "meanFrameMs": 18.45,
+      "p95FrameMs": 16.7,
+      "maxFrameMs": 66.7,
+      "longFrames": 1,
+      "durationMs": 520.8,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 54.7,
+          "frames": 28,
+          "meanFrameMs": 19.05,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 83.3,
+          "longFrames": 1,
+          "durationMs": 536.5,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 42.9,
+          "frames": 28,
+          "meanFrameMs": 18.45,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 66.7,
+          "longFrames": 1,
+          "durationMs": 519.3,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 43.4,
+          "frames": 28,
+          "meanFrameMs": 18.45,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 66.5,
+          "longFrames": 1,
+          "durationMs": 520.8,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "animejs",
+      "scenario": "reorder",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 19.2,
+      "changeMs": 26.4,
+      "frames": 22,
+      "meanFrameMs": 16.67,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 16.8,
+      "longFrames": 0,
+      "durationMs": 369,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 45.3,
+          "frames": 21,
+          "meanFrameMs": 18.25,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 49.9,
+          "longFrames": 1,
+          "durationMs": 386.8,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 26.4,
+          "frames": 22,
+          "meanFrameMs": 16.66,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 16.7,
+          "longFrames": 0,
+          "durationMs": 369,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 21.7,
+          "frames": 22,
+          "meanFrameMs": 16.67,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 16.8,
+          "longFrames": 0,
+          "durationMs": 368.3,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "animejs",
+      "scenario": "reorder",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 38.5,
+      "changeMs": 88.9,
+      "frames": 21,
+      "meanFrameMs": 20.64,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 100,
+      "longFrames": 1,
+      "durationMs": 440.1,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 123.1,
+          "frames": 21,
+          "meanFrameMs": 22.22,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 133.4,
+          "longFrames": 1,
+          "durationMs": 478.1,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 88.9,
+          "frames": 21,
+          "meanFrameMs": 20.64,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 100,
+          "longFrames": 1,
+          "durationMs": 440.1,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 73.5,
+          "frames": 21,
+          "meanFrameMs": 19.84,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 83.3,
+          "longFrames": 1,
+          "durationMs": 422.5,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "udixio",
+      "scenario": "resize",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 15.1,
+      "changeMs": 12.9,
+      "frames": 28,
+      "meanFrameMs": 16.67,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 16.8,
+      "longFrames": 0,
+      "durationMs": 467.9,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 21,
+          "frames": 28,
+          "meanFrameMs": 17.26,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 33.3,
+          "longFrames": 1,
+          "durationMs": 485.2,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 12.9,
+          "frames": 28,
+          "meanFrameMs": 16.67,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 16.8,
+          "longFrames": 0,
+          "durationMs": 467.9,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 10.9,
+          "frames": 28,
+          "meanFrameMs": 16.67,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 16.8,
+          "longFrames": 0,
+          "durationMs": 467.4,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "udixio",
+      "scenario": "resize",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 30.7,
+      "changeMs": 41.3,
+      "frames": 28,
+      "meanFrameMs": 19.05,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 83.3,
+      "longFrames": 1,
+      "durationMs": 539.3,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 54.8,
+          "frames": 28,
+          "meanFrameMs": 19.64,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 100,
+          "longFrames": 1,
+          "durationMs": 554.2,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 41.3,
+          "frames": 28,
+          "meanFrameMs": 19.05,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 83.3,
+          "longFrames": 1,
+          "durationMs": 539.3,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 39.5,
+          "frames": 28,
+          "meanFrameMs": 18.45,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 66.7,
+          "longFrames": 1,
+          "durationMs": 520.2,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "animejs",
+      "scenario": "resize",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 20.2,
+      "changeMs": 29.3,
+      "frames": 22,
+      "meanFrameMs": 17.43,
+      "p95FrameMs": 16.7,
+      "maxFrameMs": 33.3,
+      "longFrames": 1,
+      "durationMs": 384.8,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 46.6,
+          "frames": 22,
+          "meanFrameMs": 18.18,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 49.9,
+          "longFrames": 1,
+          "durationMs": 403.8,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 29.3,
+          "frames": 22,
+          "meanFrameMs": 17.43,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 33.3,
+          "longFrames": 1,
+          "durationMs": 384.8,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 21.2,
+          "frames": 22,
+          "meanFrameMs": 16.66,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 16.7,
+          "longFrames": 0,
+          "durationMs": 369.1,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "animejs",
+      "scenario": "resize",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 39.2,
+      "changeMs": 87.5,
+      "frames": 22,
+      "meanFrameMs": 19.7,
+      "p95FrameMs": 16.8,
+      "maxFrameMs": 83.3,
+      "longFrames": 1,
+      "durationMs": 440.5,
+      "endCorrect": true,
+      "maxEndErrorPx": 0,
+      "residualInlineStyles": 0,
+      "residualInlineStyleSample": "",
+      "timedOut": false,
+      "perRun": [
+        {
+          "changeMs": 127.9,
+          "frames": 21,
+          "meanFrameMs": 22.22,
+          "p95FrameMs": 16.7,
+          "maxFrameMs": 133.3,
+          "longFrames": 1,
+          "durationMs": 477.4,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 87.5,
+          "frames": 22,
+          "meanFrameMs": 19.7,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 83.3,
+          "longFrames": 1,
+          "durationMs": 440.5,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        },
+        {
+          "changeMs": 71.4,
+          "frames": 22,
+          "meanFrameMs": 18.94,
+          "p95FrameMs": 16.8,
+          "maxFrameMs": 66.6,
+          "longFrames": 1,
+          "durationMs": 424.8,
+          "timedOut": false,
+          "endCorrect": true,
+          "maxEndErrorPx": 0,
+          "residualInlineStyles": 0,
+          "residualInlineStyleSample": ""
+        }
+      ]
+    },
+    {
+      "engine": "udixio",
+      "scenario": "idle",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 14.7,
+      "totalMs": 1338.2,
+      "perMutationMs": 4.46,
+      "scriptMs": 65.1,
+      "perMutationScriptMs": 0.22,
+      "perRun": [
+        {
+          "totalMs": 1330.2,
+          "perMutationMs": 4.43,
+          "scriptMs": 68.8,
+          "perMutationScriptMs": 0.23
+        },
+        {
+          "totalMs": 1338.2,
+          "perMutationMs": 4.46,
+          "scriptMs": 56.5,
+          "perMutationScriptMs": 0.19
+        },
+        {
+          "totalMs": 1359.6,
+          "perMutationMs": 4.53,
+          "scriptMs": 65.1,
+          "perMutationScriptMs": 0.22
+        }
+      ]
+    },
+    {
+      "engine": "udixio",
+      "scenario": "idle",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 29,
+      "totalMs": 1548.3,
+      "perMutationMs": 5.16,
+      "scriptMs": 260.8,
+      "perMutationScriptMs": 0.87,
+      "perRun": [
+        {
+          "totalMs": 1548.3,
+          "perMutationMs": 5.16,
+          "scriptMs": 279.7,
+          "perMutationScriptMs": 0.93
+        },
+        {
+          "totalMs": 1561.1,
+          "perMutationMs": 5.2,
+          "scriptMs": 260.8,
+          "perMutationScriptMs": 0.87
+        },
+        {
+          "totalMs": 1519.3,
+          "perMutationMs": 5.06,
+          "scriptMs": 228.4,
+          "perMutationScriptMs": 0.76
+        }
+      ]
+    },
+    {
+      "engine": "animejs",
+      "scenario": "idle",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 19.9,
+      "totalMs": 1296.7,
+      "perMutationMs": 4.32,
+      "scriptMs": 2.1,
+      "perMutationScriptMs": 0.01,
+      "perRun": [
+        {
+          "totalMs": 1260.9,
+          "perMutationMs": 4.2,
+          "scriptMs": 2.1,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1296.7,
+          "perMutationMs": 4.32,
+          "scriptMs": 1.9,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1299,
+          "perMutationMs": 4.33,
+          "scriptMs": 2.5,
+          "perMutationScriptMs": 0.01
+        }
+      ]
+    },
+    {
+      "engine": "animejs",
+      "scenario": "idle",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 40.9,
+      "totalMs": 1289.6,
+      "perMutationMs": 4.3,
+      "scriptMs": 1.7,
+      "perMutationScriptMs": 0.01,
+      "perRun": [
+        {
+          "totalMs": 1274.9,
+          "perMutationMs": 4.25,
+          "scriptMs": 1.7,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1290.3,
+          "perMutationMs": 4.3,
+          "scriptMs": 3,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1289.6,
+          "perMutationMs": 4.3,
+          "scriptMs": 1.3,
+          "perMutationScriptMs": 0
+        }
+      ]
+    },
+    {
+      "engine": "none",
+      "scenario": "idle",
+      "count": 50,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 0,
+      "totalMs": 1285.8,
+      "perMutationMs": 4.29,
+      "scriptMs": 1.5,
+      "perMutationScriptMs": 0.01,
+      "perRun": [
+        {
+          "totalMs": 1264.4,
+          "perMutationMs": 4.21,
+          "scriptMs": 1.9,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1285.8,
+          "perMutationMs": 4.29,
+          "scriptMs": 1.2,
+          "perMutationScriptMs": 0
+        },
+        {
+          "totalMs": 1294.2,
+          "perMutationMs": 4.31,
+          "scriptMs": 1.5,
+          "perMutationScriptMs": 0.01
+        }
+      ]
+    },
+    {
+      "engine": "none",
+      "scenario": "idle",
+      "count": 200,
+      "runs": 3,
+      "aggregation": "median",
+      "setupMs": 0,
+      "totalMs": 1289.6,
+      "perMutationMs": 4.3,
+      "scriptMs": 1.8,
+      "perMutationScriptMs": 0.01,
+      "perRun": [
+        {
+          "totalMs": 1271.4,
+          "perMutationMs": 4.24,
+          "scriptMs": 2.3,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1293.1,
+          "perMutationMs": 4.31,
+          "scriptMs": 1.8,
+          "perMutationScriptMs": 0.01
+        },
+        {
+          "totalMs": 1289.6,
+          "perMutationMs": 4.3,
+          "scriptMs": 1,
+          "perMutationScriptMs": 0
+        }
+      ]
+    }
+  ]
+}

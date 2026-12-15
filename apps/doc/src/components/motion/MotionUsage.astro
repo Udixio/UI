@@ -1,0 +1,69 @@
+---
+import Code from '@/components/Code.astro';
+import { readingFramework } from '@/lib/framework-url';
+import { EXAMPLE_FRAMEWORKS, FRAMEWORK_LANGUAGE, type ExampleFramework } from '@/stores/exampleFrameworkStore';
+
+type Props = {
+  /** The example's base name, as in `examples/<framework>/<name>.<extension>`, e.g. `motion-list`. */
+  name: string;
+  /** False for a code-only example: the live previews given in the slots are then left out. */
+  live?: boolean;
+  /**
+   * The reserved height of the live previews in px, or `[wide, narrow]` (DemoSurface), from the example's largest state
+   * in any framework: what enters, leaves or resizes in the preview never pushes the page.
+   */
+  previewHeight?: number | readonly [number, number];
+  /**
+   * `split`: the code and the live preview side by side on a wide card (code on the left), stacked on a narrow one (the
+   * preview first), with no Preview / Code switch; a long code is folded. The main demo of a motion page
+   * (task-template.md) uses it.
+   */
+  layout?: 'tabs' | 'split';
+};
+
+const { name, live = true, previewHeight, layout = 'tabs' } = Astro.props;
+
+/** Every motion example, read as raw text at build time. The tabs show the frameworks that have a file for `name`. */
+const sources = import.meta.glob<string>('/src/examples/*/motion-*.*', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const codes: Partial<Record<ExampleFramework, string>> = {};
+for (const framework of EXAMPLE_FRAMEWORKS) {
+  const source = sources[`/src/examples/${framework}/${name}.${FRAMEWORK_LANGUAGE[framework]}`];
+  if (source !== undefined) codes[framework] = source;
+}
+if (Object.keys(codes).length === 0) {
+  throw new Error(`MotionUsage: no example named "${name}" in src/examples`);
+}
+
+// On a reading (/react/motion/...) the block takes the reading's own code and preview, and Code shows that one framework
+// with no tabs. A reading without its example gets them all, and Code shows the first.
+const reading = readingFramework(Astro.params.framework);
+const forReading = (framework: ExampleFramework) => reading === undefined || reading === framework;
+const shownCodes: Partial<Record<ExampleFramework, string>> =
+  reading !== undefined && codes[reading] !== undefined ? { [reading]: codes[reading] } : codes;
+
+// The page's own slots tell which previews it gave. Code must not read the slots below: the compiler registers every
+// slot written in this template, so each one would look filled.
+const previews = EXAMPLE_FRAMEWORKS.filter(
+  (framework) => live && forReading(framework) && Astro.slots.has(framework),
+);
+
+---
+{/*
+  The block's framework tabs scroll when it is narrow, and its buttons wrap above them (CodePreview). On a motion page it
+  is a wide block (`.motion-usage`, MotionPage): as wide as every code block, table and demo of the page, wider than the
+  prose. `data-example` names the example, so that a page with several blocks can be read one block at a time.
+*/}
+<div class="motion-usage" data-example={name}>
+  <Code codes={shownCodes} previews={previews} previewHeight={previewHeight} layout={live ? layout : 'tabs'}>
+    {live && forReading('html') && Astro.slots.has('html') && <Fragment slot="html"><slot name="html" /></Fragment>}
+    {live && forReading('react') && Astro.slots.has('react') && <Fragment slot="react"><slot name="react" /></Fragment>}
+    {live && forReading('angular') && Astro.slots.has('angular') && <Fragment slot="angular"><slot name="angular" /></Fragment>}
+    {live && forReading('svelte') && Astro.slots.has('svelte') && <Fragment slot="svelte"><slot name="svelte" /></Fragment>}
+  </Code>
+</div>
+

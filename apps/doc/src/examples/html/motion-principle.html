@@ -1,0 +1,12 @@
+<button id="toggle">Toggle</button>
+<p id="note" data-motion-presence="fade">Saved to your library</p>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  connectMotion();
+
+  const [toggle, note] = document.querySelectorAll('#toggle, #note');
+  toggle.onclick = () => (note.hidden = !note.hidden);
+</script>

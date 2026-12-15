@@ -1,64 +1,435 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Navigation",
-    "devx": "- Treats `NavigationRailItem`, `NavigationRailSection`, and `Fab` specially.\n- Selection is index-based; provide `selectedItem` for controlled usage.",
-    "limitations": "- `extended` is not fully controlled (prop changes after mount aren’t synced).\n- Keyboard navigation/roving tabindex is not implemented."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/NavigationRail.tsx",
-  "description": "Navigation rails let people switch between UI views on mid-sized devices",
+  "schemaVersion": 5,
   "displayName": "NavigationRail",
-  "methods": [],
-  "props": {
-    "variant": {
-      "defaultValue": {
-        "value": "standard"
+  "description": "Navigation rails let people switch between UI views on mid-sized devices.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/NavigationRail.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "devx": "- Treats `NavigationRailItem`, `NavigationRailSection`, and `Fab` specially.\n- Selection is index-based; provide `selectedItem` for controlled usage.\n- `footer` pins arbitrary content (e.g. a sign-out button) below the items,\n  without needing to wrap the rail in a custom layout.",
+        "a11y": "- The menu toggle button exposes its open/closed label via `menu.opened`/\n  `menu.closed`; there is no additional live region for the extended state.",
+        "limitations": "- Keyboard navigation/roving tabindex is not implemented."
       },
-      "description": "",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/navigation-rail.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"footer\" | \"header\" | \"menuIcon\" | \"navigationRail\" | \"segments\", string>> | ClassNameComponent<NavigationRailInterface>"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual density of the rail; `modal` is meant for a temporary overlay presentation.",
+          "required": false,
+          "type": {
+            "name": "\"standard\" | \"modal\""
+          },
+          "defaultValue": {
+            "value": "'standard'"
+          }
+        },
+        "selectedItem": {
+          "name": "selectedItem",
+          "description": "Controlled index of the selected item.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Controlled extended state of the rail.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "defaultExtended": {
+          "name": "defaultExtended",
+          "description": "Initial extended state when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "alignment": {
+          "name": "alignment",
+          "description": "Vertical distribution of items: `top`-anchored or `middle` of the rail.",
+          "required": false,
+          "type": {
+            "name": "\"middle\" | \"top\""
+          },
+          "defaultValue": {
+            "value": "'top'"
+          }
+        },
+        "menu": {
+          "name": "menu",
+          "description": "Icon and label shown by the menu toggle button in each extended/closed state.",
+          "required": false,
+          "type": {
+            "name": "{ closed: NavigationRailMenuState; opened: NavigationRailMenuState; }"
+          },
+          "defaultValue": {
+            "value": "{\n    closed: {\n      icon: iMenu,\n      label: 'Open menu',\n    },\n    opened: {\n      icon: iClose,\n      label: 'Close menu',\n    },\n  }"
+          }
+        },
+        "motion": {
+          "name": "motion",
+          "description": "The motion of the rail's width and of its items' labels, shared by every framework. Defaults to a 300 ms curve.",
+          "required": false,
+          "type": {
+            "name": "ComponentMotion"
+          },
+          "defaultValue": null
+        },
+        "footer": {
+          "name": "footer",
+          "description": "Content pinned below the item list (e.g. an account or sign-out action).",
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"standard\" | \"modal\""
       }
     },
-    "alignment": {
-      "defaultValue": {
-        "value": "top"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/navigation-rail/navigation-rail.ts",
+      "selector": "udx-navigation-rail",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "devx": "- Project `udx-navigation-rail-item`, `udx-navigation-rail-section`, and\n  a `udx-fab` as children; the FAB is hoisted into the header.\n- `footer` content is projected via `<div footer>`/an element with a\n  `footer` attribute, pinned below the item list.\n- Selection is index-based; use `selectedItem`/`selectedItemChange` for\n  controlled usage, or `defaultSelectedItem` uncontrolled.",
+        "a11y": "- The menu toggle button exposes its open/closed label via `menu.opened`/\n  `menu.closed`.",
+        "limitations": "- Keyboard navigation/roving tabindex is not implemented.\n- Angular's `selectedItem`/`selectedItemChange` follow this repository's\n  output-naming convention; React instead exposes a raw\n  `setSelectedItem` dispatcher (an intentional platform difference, not a\n  parity gap).\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "",
-      "name": "alignment",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/navigation-rail.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "variant": {
+          "name": "variant",
+          "description": "Visual density of the rail; `modal` is meant for a temporary overlay presentation.",
+          "required": false,
+          "type": {
+            "name": "\"standard\" | \"modal\" | undefined"
+          },
+          "defaultValue": {
+            "value": "'standard'"
+          }
+        },
+        "alignment": {
+          "name": "alignment",
+          "description": "Vertical distribution of items: `top`-anchored or `middle` of the rail.",
+          "required": false,
+          "type": {
+            "name": "\"top\" | \"middle\" | undefined"
+          },
+          "defaultValue": {
+            "value": "'top'"
+          }
+        },
+        "menu": {
+          "name": "menu",
+          "description": "Icon and label shown by the menu toggle button in each extended/closed state.",
+          "required": false,
+          "type": {
+            "name": "{ closed: NavigationRailMenuState; opened: NavigationRailMenuState; }"
+          },
+          "defaultValue": {
+            "value": "DEFAULT_MENU"
+          }
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Controlled extended state of the rail.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "defaultExtended": {
+          "name": "defaultExtended",
+          "description": "Initial extended state when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "selectedItem": {
+          "name": "selectedItem",
+          "description": "Controlled index of the selected item.",
+          "required": false,
+          "type": {
+            "name": "number | null"
+          },
+          "defaultValue": null
+        },
+        "defaultSelectedItem": {
+          "name": "defaultSelectedItem",
+          "description": "Initial selected index when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "number | null"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "motion": {
+          "name": "motion",
+          "description": "The motion of the rail's width, which its items take for their labels; `spring.default.spatial` by default (expanding), the effects spring when it collapses.",
+          "required": false,
+          "type": {
+            "name": "ComponentMotion"
+          },
+          "defaultValue": null
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"header\" | \"navigationRail\" | \"menuIcon\" | \"segments\" | \"footer\", string>> | ClassNameComponent<NavigationRailInterface>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"middle\" | \"top\""
+      },
+      "outputs": {
+        "extendedChange": {
+          "name": "extendedChange",
+          "description": "Emits each accepted extended-state request and supports `[(extended)]`.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "selectedItemChange": {
+          "name": "selectedItemChange",
+          "description": "Emits each accepted selection request and supports `[(selectedItem)]`.",
+          "required": false,
+          "type": {
+            "name": "number | null"
+          },
+          "defaultValue": null
+        },
+        "itemSelected": {
+          "name": "itemSelected",
+          "description": "Emits once whenever the resolved selection settles on a given item.",
+          "required": false,
+          "type": {
+            "name": "NavigationRailItemSelectedEvent"
+          },
+          "defaultValue": null
+        }
+      },
+      "content": {
+        "slot1": {
+          "name": "slot1",
+          "selector": "udx-fab",
+          "description": "Projected content matching `udx-fab`."
+        },
+        "slot2": {
+          "name": "slot2",
+          "selector": "udx-navigation-rail-item, udx-navigation-rail-section",
+          "description": "Projected content matching `udx-navigation-rail-item, udx-navigation-rail-section`."
+        },
+        "slot3": {
+          "name": "slot3",
+          "selector": "[footer]",
+          "description": "Projected content matching `[footer]`."
+        }
       }
     },
-    "menu": {
-      "defaultValue": {
-        "value": "{\n    closed: {\n      icon: faBars,\n      label: 'Open menu',\n    },\n    opened: {\n      icon: faXmark,\n      label: 'Close menu',\n    },\n  }"
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/navigation-rail/NavigationRail.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "devx": "Project `NavigationRailItem`, `NavigationRailSection`, and optionally `fab`/`footer` snippets.\n`selectedItem` and `extended` are bindable; the corresponding defaults seed uncontrolled use.",
+        "a11y": "The menu toggle exposes its open/closed label; selected destinations expose `aria-current=\"page\"`.",
+        "limitations": "Keyboard roving navigation between destinations is not implemented."
       },
-      "description": "",
-      "name": "menu",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/navigation-rail.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the rail root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "style": {
+          "name": "style",
+          "description": "Inline style merged onto the rail root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the rail elements.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"header\" | \"navigationRail\" | \"menuIcon\" | \"segments\" | \"footer\", string>> | ClassNameComponent<NavigationRailInterface>"
+          },
+          "defaultValue": null
+        },
+        "selectedItem": {
+          "name": "selectedItem",
+          "description": "Controlled index of the selected item.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultSelectedItem": {
+          "name": "defaultSelectedItem",
+          "description": "Initial selected item for uncontrolled use.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Controlled extended state of the rail.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "onSelectedItemChange": {
+          "name": "onSelectedItemChange",
+          "description": "Notifies an accepted selected-item transition.",
+          "required": false,
+          "type": {
+            "name": "(index: number | null) => void"
+          },
+          "defaultValue": null
+        },
+        "onItemSelected": {
+          "name": "onItemSelected",
+          "description": "Notifies activation of an already selected destination.",
+          "required": false,
+          "type": {
+            "name": "(event: { index: number; label?: string; icon?: Icon; }) => void"
+          },
+          "defaultValue": null
+        },
+        "onExtendedChange": {
+          "name": "onExtendedChange",
+          "description": "Notifies an accepted extended-state transition.",
+          "required": false,
+          "type": {
+            "name": "(extended: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual density of the rail; `modal` is meant for a temporary overlay presentation.",
+          "required": false,
+          "type": {
+            "name": "\"standard\" | \"modal\""
+          },
+          "defaultValue": {
+            "value": "'standard'"
+          }
+        },
+        "defaultExtended": {
+          "name": "defaultExtended",
+          "description": "Initial extended state when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "alignment": {
+          "name": "alignment",
+          "description": "Vertical distribution of items: `top`-anchored or `middle` of the rail.",
+          "required": false,
+          "type": {
+            "name": "\"top\" | \"middle\""
+          },
+          "defaultValue": {
+            "value": "'top'"
+          }
+        },
+        "menu": {
+          "name": "menu",
+          "description": "Icon and label shown by the menu toggle button in each extended/closed state.",
+          "required": false,
+          "type": {
+            "name": "{ closed: NavigationRailMenuState; opened: NavigationRailMenuState; }"
+          },
+          "defaultValue": {
+            "value": "DEFAULT_MENU"
+          }
+        },
+        "motion": {
+          "name": "motion",
+          "description": "The motion of the rail's width and of its items' labels, shared by every framework. Defaults to a 300 ms curve.",
+          "required": false,
+          "type": {
+            "name": "ComponentMotion"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "{ closed: MenuState; opened: MenuState; }"
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
+        },
+        "footer": {
+          "name": "footer",
+          "description": "Content rendered in the rail footer."
+        },
+        "fab": {
+          "name": "fab",
+          "description": "Content rendered above the rail destinations."
+        }
       }
     }
   }

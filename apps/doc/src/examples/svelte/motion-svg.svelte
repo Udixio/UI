@@ -1,0 +1,51 @@
+<script lang="ts">
+  import { defineMotion } from '@udixio/motion';
+  import { morph } from '@udixio/motion/svg';
+  import { Button, motion } from '@udixio/ui-svelte';
+
+  // The check is drawn once, when it enters the view.
+  defineMotion('check-draw', {
+    keyframes: [{ draw: 0 }, { draw: 1 }],
+    timing: {
+      duration: 'duration.extraLong1',
+      easing: 'easing.standard',
+    },
+  });
+
+  const PLAY = 'M8 5 L19 12 L8 19 Z';
+  const PAUSE = 'M7 5 H10 V19 H7 Z M14 5 H17 V19 H14 Z';
+
+  let icon: SVGPathElement | undefined = $state();
+  let pressed = $state(false);
+  let morphing: ReturnType<typeof morph> | undefined;
+
+  // The toggle has already set `pressed` to the new state when this runs.
+  function morphTo(next: boolean) {
+    if (!icon) return;
+    // A new morph continues from the shape the icon has reached.
+    morphing?.cancel();
+    morphing = morph(icon, next ? PAUSE : PLAY, { timing: 'spring.default.spatial' });
+  }
+</script>
+
+<div class="flex flex-col items-start gap-6">
+  <div class="flex items-center gap-6">
+    <svg
+      viewBox="0 0 48 48"
+      class="size-20 text-primary"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="3"
+      aria-hidden="true"
+    >
+      <path
+        {@attach motion({ inView: 'check-draw' })}
+        d="M44 24A20 20 0 1 1 4 24A20 20 0 1 1 44 24Z M16 25L22 31L33 19"
+      />
+    </svg>
+    <svg viewBox="0 0 24 24" class="size-16 text-primary" fill="currentColor" aria-hidden="true">
+      <path bind:this={icon} d={PLAY} />
+    </svg>
+  </div>
+  <Button size="small" toggleable bind:pressed onPressedChange={morphTo} label="Morph" />
+</div>

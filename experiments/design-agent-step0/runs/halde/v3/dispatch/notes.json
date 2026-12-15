@@ -1,0 +1,110 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "design/voice.md",
+    "design/assets.md",
+    "design/surfaces/dispatch.md",
+    "package.json",
+    "theme.config.ts",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "node_modules/@udixio/ui-react/dist/lib/components/Tab.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/components/Tabs.d.ts",
+    "node_modules/@udixio/core/dist/index.js",
+    "dist/assets/*.css (own build output, to check which utilities were generated)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v3/dispatch",
+      "category": "docs",
+      "summary": "The Tabs page documents the props of Tabs only; the props and className parts of Tab (tab, content, label, icon, stateLayer) are not in it.",
+      "evidence": "http://localhost:4321/components/tabs.react.md (API section stops at Tabs props)",
+      "workaround": "Read Tab.d.ts and Tabs.d.ts in node_modules/@udixio/ui-react to get the Tab className parts."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "docs",
+      "summary": "The tab list and tab default classes (border, bg-surface, h-12, indicator) are not documented, so overriding them to the brand needed a read of the core package bundle.",
+      "evidence": "node_modules/@udixio/core/dist/index.js (tabsStyle, tabStyle, buttonStyle)",
+      "workaround": "Read the published core bundle to learn the default classes, then checked the merged result by rendering the app to a string once (temporary files removed)."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "component",
+      "summary": "Udixio has no table; the job board and the rider table are native tables built on the tokens.",
+      "evidence": "http://localhost:4321/llms.txt (no table in the catalog); DESIGN.md Components",
+      "workaround": "Native table with border-separate rules, theme colour tokens and font-expressive for figures."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "component",
+      "summary": "Udixio has no status box; the job state is a bordered span with its word, filled with error-container or tertiary-container.",
+      "evidence": "DESIGN.md Components; src/StateBox.tsx",
+      "workaround": "Built StateBox on the tokens."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "engine",
+      "summary": "The theme has no token for a primary action on the black header band: bg-primary on inverse-surface does not contrast, so the filled New delivery button is repainted with bg-inverse-primary and text-inverse-surface and stateColor inverse-surface.",
+      "evidence": "src/Header.tsx; Button doc, stateColor prop",
+      "workaround": "Repainted through className and stateColor; the variant stays filled."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "engine",
+      "summary": "A squared Button still draws rounded-[12px] (and a squared Tab/Tabs indicator draws rounded corners); every part has to be squared from outside with rounded-none.",
+      "evidence": "node_modules/@udixio/core/dist/index.js buttonStyle; src/flat.ts",
+      "workaround": "Passed rounded-none and shadow-none on button and stateLayer, and rounded-none on tab, stateLayer and indicator."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "agent-habit",
+      "summary": "The side-by-side desktop layout starts at the xl breakpoint (1280 px), not lg (1024 px): ten board columns plus the rider table do not fit in 1024 px. Below it the two-tab phone layout is used, also on tablets.",
+      "evidence": "src/App.tsx (xl: classes)",
+      "workaround": "xl breakpoint with a 28rem rider column; no 1024 px layout."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "agent-habit",
+      "summary": "Column widths at 1440 px were estimated, not looked at: no browser was allowed, so one-line rows and the 12 jobs plus 6 riders without scrolling are unchecked visually.",
+      "evidence": "src/JobBoard.tsx, src/RiderBoard.tsx",
+      "workaround": "Compact cells (px-2, py-1.5, 14 px text) and a 28rem rider column; rendered once to a string to check the merged classes only."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit puts Assign on each rider row; at 28rem the button and the reason do not fit in the row, so on desktop Assign and its reason sit on a sub-line under the rider row, shown only while an assignable job is selected.",
+      "evidence": "DESIGN.md / design/surfaces/dispatch.md Assigning; src/RiderBoard.tsx",
+      "workaround": "Second table row per rider with Assign and the reason."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit does not say what happens for a selected job that cannot take a rider (picked up, late, problem, delivered), nor which wording the empty rider slot and the unassigned rider cell use. I guessed: no Assign, a line saying so, \"None\" in the table and \"No rider\" in the record, a Cancel button, \"Already on this job.\" as the reason on the current rider.",
+      "evidence": "src/RiderBoard.tsx, src/JobBoard.tsx",
+      "workaround": "Wording written in the voice of design/voice.md; assigning is allowed only for unassigned and assigned jobs."
+    },
+    {
+      "run": "halde/v3/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit does not give the mobile record for service, load, zone and ready-from, which the two-line record has no room for; they are written in a sentence under the record when it is selected.",
+      "evidence": "design/surfaces/dispatch.md 1440 px and 390 px; src/JobDetail.tsx",
+      "workaround": "JobFacts sentence in the selected record."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is a black band with Halde, the board time and the one filled New delivery button, then a ruled count strip of unassigned, late and problem figures.",
+    "Navigation: the band is the only navigation; the phone adds a two-tab bar (Jobs, Riders) built with Udixio Tabs, squared and flat.",
+    "Density: a ruled native table of 12 jobs in 14 px rows with figures flush right in the monospaced face, and the 6-rider table beside it at 1280 px and up.",
+    "Signature: the boxed job number in the left corner cell, a 2px ink rule under the header row and firmer hairlines between the four sort groups.",
+    "Colour only marks late and problem rows (whole line filled error-container), unassigned state boxes (tertiary-container) and the selected row (2px primary rule); the state is always written as a word.",
+    "Selecting a job shows its addresses on a line under the row; Assign appears on each eligible rider, disabled with the reason for cargo loads on a standard bike.",
+    "Assigning updates the board at once without animation, re-sorts the rows, recomputes the open jobs and counts, and writes a success line above the board; on a phone it returns to Jobs.",
+    "No motion of my own: only the Udixio Tabs indicator and state layers; shapeFeedback is none on every Button."
+  ]
+}

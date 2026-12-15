@@ -1,0 +1,68 @@
+<!--
+  A pinned scene: the stage holds still while the page scrolls past its tall frame, and each piece moves in on its own third of the pin.
+-->
+<div data-pinned-scene class="relative h-full w-full max-w-md">
+  <div
+    data-pinned-stage
+    class="sticky top-0 flex h-svh flex-col items-center justify-center gap-4 overflow-clip"
+  >
+    <p
+      data-pinned-piece
+      data-motion-scroll="rise"
+      data-motion-scroll-track="container"
+      data-motion-scroll-container="html"
+      class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
+    >
+      Chapter one: the idea
+    </p>
+    <p
+      data-pinned-piece
+      data-motion-scroll="rise"
+      data-motion-scroll-track="container"
+      data-motion-scroll-container="html"
+      class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
+    >
+      Chapter two: the build
+    </p>
+    <p
+      data-pinned-piece
+      data-motion-scroll="rise"
+      data-motion-scroll-track="container"
+      data-motion-scroll-container="html"
+      class="rounded-3xl bg-tertiary-container px-5 py-4 text-title-small text-on-tertiary-container"
+    >
+      Chapter three: the launch
+    </p>
+  </div>
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  // The pieces, in the order they arrive. The pin lasts the frame's height less the stage's (its travel): each piece moves in over a third of it.
+  // The ranges are px numbers counted from the top of the document. They are set before the motions connect, and set
+  // again, with the motions connected again, when the frame or the stage changes size, or the document does.
+  const frame = document.querySelector('[data-pinned-scene]');
+  const stage = document.querySelector('[data-pinned-stage]');
+  const pieces = [...document.querySelectorAll('[data-pinned-piece]')];
+  let disconnect = () => {};
+
+  function layout() {
+    disconnect();
+    const box = frame.getBoundingClientRect();
+    const top = box.top + window.scrollY;
+    const step =
+      (box.height - stage.getBoundingClientRect().height) / pieces.length;
+    pieces.forEach((piece, index) => {
+      const start = top + index * step;
+      piece.dataset.motionScrollRange = `${start}px, ${start + step}px`;
+    });
+    disconnect = connectMotion();
+  }
+
+  const observer = new ResizeObserver(layout);
+  observer.observe(frame);
+  observer.observe(stage);
+  observer.observe(document.documentElement);
+</script>

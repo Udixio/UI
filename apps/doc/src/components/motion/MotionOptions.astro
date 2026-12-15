@@ -1,0 +1,65 @@
+---
+import type { OptionRow } from '@/lib/motionDocs';
+
+type Props = {
+  /** The options of the table, one row each: its name, its values, its default (none when it has none), and what it does. */
+  rows: OptionRow[];
+  /**
+   * The table's caption, read by screen readers only: what the table is about. Give one when a page has several tables, so
+   * that each one is told apart.
+   */
+  caption?: string;
+};
+
+const { rows, caption = 'Options and their defaults' } = Astro.props;
+if (rows.length === 0) throw new Error('MotionOptions needs at least one row');
+---
+
+{/*
+  From 600 px, a table: one row per option. Below (a phone), the same rows as stacked cards: a table of four columns would
+  be about 576 px wide in a 343 px column (review 6, M2). The cards are for the eye of a phone; a screen reader reads the
+  one shown, and the search indexes the table only. The markdown mirror keeps the table alone.
+*/}
+<div class="not-prose my-6 overflow-x-auto rounded-2xl bg-surface-container-low max-[600px]:hidden">
+  <table class="w-full min-w-[36rem] border-collapse text-left">
+    <caption class="sr-only">{caption}</caption>
+    <thead>
+      <tr class="text-label-large text-on-surface-variant">
+        <th scope="col" class="px-4 py-3 font-normal">Option</th>
+        <th scope="col" class="px-4 py-3 font-normal">Values</th>
+        <th scope="col" class="px-4 py-3 font-normal">Default</th>
+        <th scope="col" class="px-4 py-3 font-normal">What it does</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr class="border-t border-outline-variant align-top">
+          <th scope="row" class="px-4 py-3 text-left font-normal">
+            <code class="font-mono text-body-medium text-on-surface">{row.name}</code>
+          </th>
+          <td class="px-4 py-3 font-mono text-body-small text-on-surface-variant">{row.values}</td>
+          <td class="px-4 py-3 font-mono text-body-small text-on-surface-variant">
+            {row.default ?? <><span aria-hidden="true">—</span><span class="sr-only">No default</span></>}
+          </td>
+          <td class="px-4 py-3 text-body-medium text-on-surface">{row.description}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+<ul class="not-prose my-6 grid list-none gap-3 p-0 min-[600px]:hidden" aria-label={caption} data-pagefind-ignore data-markdown-ignore>
+  {rows.map((row) => (
+    <li class="rounded-2xl bg-surface-container-low p-4">
+      <code class="font-mono text-body-medium text-on-surface">{row.name}</code>
+      <dl class="mt-3 mb-0 grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1.5">
+        <dt class="text-label-medium text-on-surface-variant">Values</dt>
+        <dd class="m-0 font-mono text-body-small wrap-anywhere text-on-surface-variant">{row.values}</dd>
+        <dt class="text-label-medium text-on-surface-variant">Default</dt>
+        <dd class="m-0 font-mono text-body-small wrap-anywhere text-on-surface-variant">
+          {row.default ?? <><span aria-hidden="true">—</span><span class="sr-only">No default</span></>}
+        </dd>
+      </dl>
+      <p class="mt-3 mb-0 text-body-medium text-on-surface">{row.description}</p>
+    </li>
+  ))}
+</ul>

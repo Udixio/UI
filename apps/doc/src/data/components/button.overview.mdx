@@ -1,152 +1,204 @@
 ---
 ---
 
-
-
-
-import { CodePreview } from '@/components/CodePreview.js';
-import { iAdd } from '@udixio/icons-rounded-400/add';
+import Code from '@/components/Code.astro';
+import ButtonVariantsReact from '@/examples/react/button-variants.tsx';
+import ButtonSizesReact from '@/examples/react/button-sizes.tsx';
+import ButtonToggleReact from '@/examples/react/button-toggle.tsx';
+import ButtonStatesReact from '@/examples/react/button-states.tsx';
+import ButtonIconsReact from '@/examples/react/button-icons.tsx';
+import ButtonActionsReact from '@/examples/react/button-actions.tsx';
+import ButtonVariantsSvelte from '@/examples/svelte/button-variants.svelte';
+import ButtonSizesSvelte from '@/examples/svelte/button-sizes.svelte';
+import ButtonToggleSvelte from '@/examples/svelte/button-toggle.svelte';
+import ButtonStatesSvelte from '@/examples/svelte/button-states.svelte';
+import ButtonIconsSvelte from '@/examples/svelte/button-icons.svelte';
+import ButtonActionsSvelte from '@/examples/svelte/button-actions.svelte';
+import { ButtonVariantsAngular } from '@/examples/angular/button-variants.ts';
+import { ButtonSizesAngular } from '@/examples/angular/button-sizes.ts';
+import { ButtonToggleAngular } from '@/examples/angular/button-toggle.ts';
+import { ButtonStatesAngular } from '@/examples/angular/button-states.ts';
+import { ButtonIconsAngular } from '@/examples/angular/button-icons.ts';
+import { ButtonActionsAngular } from '@/examples/angular/button-actions.ts';
+import buttonVariantsReactSource from '@/examples/react/button-variants.tsx?raw';
+import buttonSizesReactSource from '@/examples/react/button-sizes.tsx?raw';
+import buttonToggleReactSource from '@/examples/react/button-toggle.tsx?raw';
+import buttonStatesReactSource from '@/examples/react/button-states.tsx?raw';
+import buttonIconsReactSource from '@/examples/react/button-icons.tsx?raw';
+import buttonActionsReactSource from '@/examples/react/button-actions.tsx?raw';
+import buttonVariantsSvelteSource from '@/examples/svelte/button-variants.svelte?raw';
+import buttonSizesSvelteSource from '@/examples/svelte/button-sizes.svelte?raw';
+import buttonToggleSvelteSource from '@/examples/svelte/button-toggle.svelte?raw';
+import buttonStatesSvelteSource from '@/examples/svelte/button-states.svelte?raw';
+import buttonIconsSvelteSource from '@/examples/svelte/button-icons.svelte?raw';
+import buttonActionsSvelteSource from '@/examples/svelte/button-actions.svelte?raw';
+import buttonVariantsAngularSource from '@/examples/angular/button-variants.ts?raw';
+import buttonSizesAngularSource from '@/examples/angular/button-sizes.ts?raw';
+import buttonToggleAngularSource from '@/examples/angular/button-toggle.ts?raw';
+import buttonStatesAngularSource from '@/examples/angular/button-states.ts?raw';
+import buttonIconsAngularSource from '@/examples/angular/button-icons.ts?raw';
+import buttonActionsAngularSource from '@/examples/angular/button-actions.ts?raw';
 
 ## Usage
 
-The Button component can trigger an action or navigate to a link. Import it from the @udixio/ui-react package and provide at least a label via the label prop.
+Button triggers an action or navigates to a destination. Import `Button` from
+`@udixio/ui-react`, `@udixio/ui-angular` or `@udixio/ui-svelte`. Provide visible
+text with React children, Angular projected content, a Svelte `children`
+snippet, or the shared `label` property. React accepts exactly one of `label`
+and `children`, which keeps the visible and accessible labels from contradicting
+each other.
 
-```bash
-import { Button } from "@udixio/ui-react"
-```
-
-```tsx
-<Button>Button</Button>
-```
+Action buttons render a native `<button>` and default to `type="button"`.
+Providing `href` renders a native `<a>` instead.
 
 ## Variants
 
-```jsx
-<div className="flex flex-wrap gap-3">
-  <Button variant="filled">Filled</Button>
-  <Button variant="elevated">Elevated</Button>
-  <Button variant="tonal">Tonal</Button>
-  <Button variant="outlined">Outlined</Button>
-  <Button variant="text">Text</Button>
-</div>
-```
+The canonical variants are `filled`, `elevated`, `tonal`, `outlined`, and
+`text`. The compatibility aliases `primary` and `secondary` resolve to `filled`
+and `tonal`.
+
+<Code
+  codes={{
+    react: buttonVariantsReactSource,
+    angular: buttonVariantsAngularSource,
+    svelte: buttonVariantsSvelteSource,
+  }}
+>
+  <ButtonVariantsReact slot="react" client:load />
+  <ButtonVariantsAngular slot="angular" client:load />
+  <ButtonVariantsSvelte slot="svelte" client:load />
+</Code>
 
 ## Toggle buttons
 
-Make a button togglable by providing `onToggle` and controlling its state with `activated`.
+`toggleable` enables toggle-button semantics. `pressed` is the controlled value;
+`defaultPressed` is captured once for uncontrolled usage. React emits
+`onPressedChange`, Angular emits `pressedChange`, and Svelte exposes
+`bind:pressed` next to `onPressedChange` — reject a change with a function
+binding whose setter decides. `onClick`, `(click)` and `onclick` remain
+independent action events.
 
-```jsx
-function ToggleExample() {
-  const [activeStates, setActiveStates] = React.useState({
-    filled: false,
-    elevated: false,
-    tonal: false,
-    outlined: false,
-    text: false,
-  });
+<Code
+  codes={{
+    react: buttonToggleReactSource,
+    angular: buttonToggleAngularSource,
+    svelte: buttonToggleSvelteSource,
+  }}
+>
+  <ButtonToggleReact slot="react" client:load />
+  <ButtonToggleAngular slot="angular" client:load />
+  <ButtonToggleSvelte slot="svelte" client:load />
+</Code>
 
-  const handleToggle = (buttonType) => (newState) => {
-    setActiveStates((prev) => ({
-      ...prev,
-      [buttonType]: newState,
-    }));
-  };
-
-  return (
-    <div className="flex flex-wrap gap-3">
-      <Button
-        label={activeStates.filled ? 'Active' : 'Inactive'}
-        variant="filled"
-        onToggle={handleToggle('filled')}
-        activated={activeStates.filled}
-      />
-      <Button
-        label="Elevated"
-        variant="elevated"
-        onToggle={handleToggle('elevated')}
-        activated={activeStates.elevated}
-      />
-      <Button
-        label="Filled Tonal"
-        variant="tonal"
-        onToggle={handleToggle('tonal')}
-        activated={activeStates.tonal}
-      />
-      <Button
-        label="Outlined"
-        variant="outlined"
-        onToggle={handleToggle('outlined')}
-        activated={activeStates.outlined}
-      />
-    </div>
-  );
-}
-```
-
-Note: When used as a toggle button, accessibility is handled via `aria-pressed` automatically.
-
-## Disabled state
-
-Use the `disabled` prop to make the button inactive.
-
-```jsx
-<div className="flex flex-wrap gap-3">
-  <Button label="Disabled" disabled />
-  <Button label="Disabled" variant="outlined" disabled />
-</div>
-```
+The visible label stays stable while `aria-pressed` communicates the state.
+Navigation links ignore toggle state; mark the current destination with
+`aria-current` instead.
 
 ## Sizes
 
-```jsx
-<div className="flex flex-wrap items-end gap-3">
-  <Button label="XS" size="xSmall" />
-  <Button label="S" size="small" />
-  <Button label="M" size="medium" />
-  <Button label="L" size="large" />
-  <Button label="XL" size="xLarge" />
-</div>
-```
+Sizes range from `xSmall` to `xLarge`. Every size includes a 48px pointer target,
+including compact visual treatments.
 
-## Shapes
+<Code
+  codes={{
+    react: buttonSizesReactSource,
+    angular: buttonSizesAngularSource,
+    svelte: buttonSizesSvelteSource,
+  }}
+>
+  <ButtonSizesReact slot="react" client:load />
+  <ButtonSizesAngular slot="angular" client:load />
+  <ButtonSizesSvelte slot="svelte" client:load />
+</Code>
 
-Control the button's appearance via the `shape` prop.
+## States and shapes
 
-```jsx
-<div className="flex flex-wrap gap-3">
-  <Button label="Rounded" shape="rounded" />
-  <Button label="Squared" shape="squared" />
-</div>
-```
+`disabled` and `loading` block actions and pressed-state changes. Loading also
+sets `aria-busy` while keeping the label available as the accessible name.
+`shape` selects the rounded or squared resting shape.
 
-## Icon
+<Code
+  codes={{
+    react: buttonStatesReactSource,
+    angular: buttonStatesAngularSource,
+    svelte: buttonStatesSvelteSource,
+  }}
+>
+  <ButtonStatesReact slot="react" client:load />
+  <ButtonStatesAngular slot="angular" client:load />
+  <ButtonStatesSvelte slot="svelte" client:load />
+</Code>
 
-You can add an icon (FontAwesome) and choose its position.
+By default, the shared `@udixio/motion` controller transforms the button shape on press.
+Set `shapeFeedback="none"` in any framework to keep a static shape, or pass a
+`motion` with a `timing` (a `@udixio/motion` spring token, or a duration and
+easing pair) to customize the `morph` feedback. Reduced-motion preferences keep
+the feedback but remove the movement.
 
-<CodePreview
-  client:load
-  code={`
-    <div className="flex gap-3">
-      <Button label="Add" icon={iAdd} />
-      <Button label="Next" iconPosition="right" icon={iAdd} />
-    </div>
-  `}
-  scope={{ iAdd }}
-/>
+Text buttons keep their full layout box by default. Set `edgeAligned` /
+`[edgeAligned]="true"` when the button should align to the surrounding inline
+edge with negative inline margins.
 
-## Loading state
+## Icons
 
-```jsx
-<Button label="Sending..." loading />
-```
+`iconPosition` uses the logical values `start` and `end`, so placement follows
+the page direction in RTL layouts. The historical `left` and `right` aliases
+remain supported. Button icons are decorative; the text label names the action.
+
+<Code
+  codes={{
+    react: buttonIconsReactSource,
+    angular: buttonIconsAngularSource,
+    svelte: buttonIconsSvelteSource,
+  }}
+>
+  <ButtonIconsReact slot="react" client:load />
+  <ButtonIconsAngular slot="angular" client:load />
+  <ButtonIconsSvelte slot="svelte" client:load />
+</Code>
 
 ## Link or action
 
-If the `href` prop is provided, the component renders an `<a>` link; otherwise it renders a `<button>`.
+React forwards native button or anchor attributes. Angular exposes the common
+link attributes `target`, `rel`, `tabIndex`, `aria-label`, `aria-describedby`,
+and `aria-current` on the inner interactive element. Svelte forwards native
+button attributes in action mode, including the external form association
+`form`, and native link attributes in link mode. A disabled or loading link
+has no `href`, receives `aria-disabled="true"`, and leaves the tab order.
 
-```jsx
-<div className="flex gap-3">
-  <Button label="Click me" onClick={() => console.log('clicked')} />
-  <Button label="Go to Udixio" href="https://udixio.dev" />
-</div>
-```
+<Code
+  codes={{
+    react: buttonActionsReactSource,
+    angular: buttonActionsAngularSource,
+    svelte: buttonActionsSvelteSource,
+  }}
+>
+  <ButtonActionsReact slot="react" client:load />
+  <ButtonActionsAngular slot="angular" client:load />
+  <ButtonActionsSvelte slot="svelte" client:load />
+</Code>
+
+## Accessibility
+
+Button relies on native button and link keyboard behavior. Toggle buttons expose
+`aria-pressed`; loading buttons expose `aria-busy`; and keyboard focus receives
+a visible two-pixel outline. Always provide a concise accessible name. When
+custom visual content has no accessible text, provide `aria-label` in every
+framework. Never provide a label that contradicts visible text.
+
+## Migration to the next major
+
+Button's stable contract intentionally has no compatibility aliases. Update
+consumers before adopting the next major release:
+
+| Previous API                           | Stable API                                            |
+| -------------------------------------- | ----------------------------------------------------- |
+| `disableTextMargins`                   | `edgeAligned` with inverted polarity                  |
+| `allowShapeTransformation={false}`     | `shapeFeedback="none"`                                |
+| `activated`                            | `pressed` or `defaultPressed`                         |
+| `onToggle`                             | `toggleable` plus `onPressedChange` / `pressedChange` |
+| React `label` together with `children` | Choose one; add `aria-label` for non-text children    |
+
+`edgeAligned` defaults to `false` and `shapeFeedback` to `morph`. Toggle state
+now follows the controlled and uncontrolled contract described above, and
+action events remain independent.

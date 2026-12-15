@@ -1,3 +1,310 @@
+# 6.0.0 (2026-12-15)
+
+### 🚀 Features
+
+- **tailwind:** motion-reduce and motion-safe follow the motion policy ([8a02543e](https://github.com/Udixio/UI/commit/8a02543e))
+- **tailwind:** motion-<trigger>-[name] and motion-<trigger>-none ([74ea8945](https://github.com/Udixio/UI/commit/74ea8945))
+- **core,tailwind,ui-react,ui-angular,ui-svelte:** scroll affordance for scrollable tabs ([0948b5f4](https://github.com/Udixio/UI/commit/0948b5f4))
+- **motion:** Svelte attaches without an entry over page content ([218b4862](https://github.com/Udixio/UI/commit/218b4862))
+- **tailwind:** motion-[name] and motion-none set --udx-motion per breakpoint ([65d125f3](https://github.com/Udixio/UI/commit/65d125f3))
+- **tailwind:** add configurable default body styles ([f5f9f8ab](https://github.com/Udixio/UI/commit/f5f9f8ab))
+- **theme:** share ThemeProvider across frameworks ([5a5b3655](https://github.com/Udixio/UI/commit/5a5b3655))
+- **tailwind:** `@udixio/tailwind/vite` — the Vite plugin, with a browser build ([eddcabce](https://github.com/Udixio/UI/commit/eddcabce))
+- **tailwind:** add generateStaticThemeCss, shebang on udixio-theme bin ([e2cbfe9f](https://github.com/Udixio/UI/commit/e2cbfe9f))
+- ⚠️  **tailwind:** switch light and dark with a toggle, nestable without limit ([721586f4](https://github.com/Udixio/UI/commit/721586f4))
+
+### 🩹 Fixes
+
+- **ci:** run the tests of core, ui-react, theme and tailwind ([b6ffd63f](https://github.com/Udixio/UI/commit/b6ffd63f))
+- **core,tailwind:** keep tab overflow, centring and panel motion correct ([5e7ae30a](https://github.com/Udixio/UI/commit/5e7ae30a))
+- **theme:** add a mono font family for code ([811f2b98](https://github.com/Udixio/UI/commit/811f2b98))
+- **tailwind:** leave the generic font families unquoted ([170103d7](https://github.com/Udixio/UI/commit/170103d7))
+- **tailwind:** emit a letter spacing of 0 in the type utilities ([25d245fb](https://github.com/Udixio/UI/commit/25d245fb))
+- **core:** keep the navigation rail items at their content width through a collapse ([ab4fd53c](https://github.com/Udixio/UI/commit/ab4fd53c))
+- **tailwind:** guard worker scope in Node ([7a8883a5](https://github.com/Udixio/UI/commit/7a8883a5))
+- **angular:** resolve shared theme build ([4bcdb7b6](https://github.com/Udixio/UI/commit/4bcdb7b6))
+- **theme:** reuse generated CSS before loading theme ([fd4ea61a](https://github.com/Udixio/UI/commit/fd4ea61a))
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+- **theme,tailwind:** no identifier mangling in the node build ([ec9582db](https://github.com/Udixio/UI/commit/ec9582db))
+- **theme,tailwind:** correct the types pointer, copy LICENSE from the package build ([b44eb4cf](https://github.com/Udixio/UI/commit/b44eb4cf))
+- **theme:** synchronize dynamic palette overrides ([3072edb1](https://github.com/Udixio/UI/commit/3072edb1))
+- **tailwind:** restore the es2022 and dom.iterable libs ([2b0a6a24](https://github.com/Udixio/UI/commit/2b0a6a24))
+
+### ⚠️  Breaking Changes
+
+- **tailwind:** switch light and dark with a toggle, nestable without limit  ([721586f4](https://github.com/Udixio/UI/commit/721586f4))
+  the emitted CSS no longer contains hex values on
+  `--color-*`; anything parsing them must read `--udx-light-*` /
+  `--udx-dark-*`. The goldens also absorb the pending Tailwind 4.3 drift.
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 6.0.0
+- Updated @udixio/core to 1.0.0
+
+### ❤️ Thank You
+
+- Claude
+- Claude Haiku 5.5
+- Claude Opus 5
+- Claude Opus 5.5
+- Joël VIGREUX
+
+## 5.0.1-next.14 (2026-10-25)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.12
+
+## 5.0.1-next.13 (2026-10-23)
+
+### 🩹 Fixes
+
+- **tailwind:** guard worker scope in Node ([7a8883a5](https://github.com/Udixio/UI/commit/7a8883a5))
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.0.1-next.11 (2026-10-08)
+
+### 🚀 Features
+
+- **theme:** share ThemeProvider across frameworks ([5a5b3655](https://github.com/Udixio/UI/commit/5a5b3655))
+
+### 🩹 Fixes
+
+- **angular:** resolve shared theme build ([4bcdb7b6](https://github.com/Udixio/UI/commit/4bcdb7b6))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.11
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.0.1-next.10 (2026-09-25)
+
+### 🩹 Fixes
+
+- **theme:** reuse generated CSS before loading theme ([fd4ea61a](https://github.com/Udixio/UI/commit/fd4ea61a))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.10
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.0.1-next.9 (2026-09-25)
+
+### 🩹 Fixes
+
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.9
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.0.1-next.6 (2026-09-18)
+
+### 🩹 Fixes
+
+- **theme,tailwind:** correct the types pointer, copy LICENSE from the package build ([b44eb4cf](https://github.com/Udixio/UI/commit/b44eb4cf))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.6
+
+### ❤️ Thank You
+
+- Claude Opus 5
+- Joël VIGREUX
+
+## 5.0.1-next.5 (2026-09-18)
+
+### 🚀 Features
+
+- **tailwind:** `@udixio/tailwind/vite` — the Vite plugin, with a browser build ([eddcabce](https://github.com/Udixio/UI/commit/eddcabce))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.5
+
+### ❤️ Thank You
+
+- Claude Opus 5
+- Joël VIGREUX
+
+## 5.0.1-next.4 (2026-09-17)
+
+### 🚀 Features
+
+- **tailwind:** add generateStaticThemeCss, shebang on udixio-theme bin ([e2cbfe9f](https://github.com/Udixio/UI/commit/e2cbfe9f))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.4
+
+### ❤️ Thank You
+
+- Claude Opus 5
+- Joël VIGREUX
+
+## 5.0.1-next.2 (2026-08-24)
+
+### 🩹 Fixes
+
+- **theme:** synchronize dynamic palette overrides ([3072edb1](https://github.com/Udixio/UI/commit/3072edb1))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.2
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.0.1-next.0 (2026-08-16)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.0
+
+# 5.0.0 (2026-08-11)
+
+### 🚀 Features
+
+- **tailwind:** make the Tailwind palette reset opt-out ([dddd7229](https://github.com/Udixio/UI/commit/dddd7229))
+- ⚠️  **theme:** fold Hct into Color as the single color type ([64637405](https://github.com/Udixio/UI/commit/64637405))
+
+### ⚠️  Breaking Changes
+
+- **theme:** fold Hct into Color as the single color type  ([64637405](https://github.com/Udixio/UI/commit/64637405))
+  Hct is removed. Use Color.from({ hue, chroma, tone }) instead
+  of Hct.from(h, c, t), Color.fromHex(hex) instead of Hct.fromInt(argbFromHex(hex)),
+  and the .hue/.chroma/.tone/.hex/.argb/.rgb getters instead of getHct(),
+  getHex(), getArgb(), getRgb() and getTone(). Palette.getHct(tone) is now
+  Palette.getColor(tone).
+  Verified behaviour-identical: 8928 generated colors (5 variants x 4 source
+  colors x light/dark x 4 contrast levels, custom palette included) compared
+  against HEAD — zero differences.
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.0
+
+### ❤️ Thank You
+
+- Claude Opus 5
+- Joël VIGREUX
+
+# 4.0.0 (2026-08-10)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 4.0.0
+
+# 3.0.0 (2026-08-10)
+
+### 🚀 Features
+
+- ⚠️  **tailwind:** migrate consumers to explicit udixio.generated.css import ([ba252ad5](https://github.com/Udixio/UI/commit/ba252ad5))
+- **tailwind:** state utilities as pure CSS helper ([ea5a70ec](https://github.com/Udixio/UI/commit/ea5a70ec))
+- **tailwind:** typography utilities as pure CSS helper ([9a22ed04](https://github.com/Udixio/UI/commit/9a22ed04))
+- **tailwind:** shadow utilities as pure CSS helper ([1959648f](https://github.com/Udixio/UI/commit/1959648f))
+
+### 🩹 Fixes
+
+- **tailwind:** restore named state-group utilities as a plugin ([ebd4e078](https://github.com/Udixio/UI/commit/ebd4e078))
+
+### ⚠️  Breaking Changes
+
+- **tailwind:** migrate consumers to explicit udixio.generated.css import  ([ba252ad5](https://github.com/Udixio/UI/commit/ba252ad5))
+  @udixio/tailwind no longer scans the filesystem or injects an
+  @import into the user's CSS. Consumers must import the generated file explicitly
+  (@import "./udixio.generated.css") and set TailwindPlugin({ outFile }). The
+  generated file is gitignored and rebuilt each run.
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 3.0.0
+
+### ❤️ Thank You
+
+- Claude Opus 4.8
+- Joël VIGREUX
+
+## 2.5.0 (2026-04-11)
+
+### 🚀 Features
+
+- add global logging prefix and optimize error handling ([62c499e](https://github.com/Udixio/UI/commit/62c499e))
+
+### 🩹 Fixes
+
+- ensure deduplication of concurrent file writes in Node.js ([095e4b6](https://github.com/Udixio/UI/commit/095e4b6))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 2.1.22
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.4.21 (2026-04-11)
+
+### 🚀 Features
+
+- **tailwind:** add SSR-compatible CSS output for plugins ([b79430c](https://github.com/Udixio/UI/commit/b79430c))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 2.1.21
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.4.20 (2026-04-10)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 2.1.20
+
+## 2.4.19 (2026-04-09)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 2.1.19
+
+## 2.4.18 (2026-03-22)
+
+### 🚀 Features
+
+- **theme:** enhance `sourceColor` flexibility and improve context handling ([9bb6068](https://github.com/Udixio/UI/commit/9bb6068))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 2.1.18
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.4.17 (2026-03-20)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 2.1.17
+
 ## 2.4.16 (2026-02-15)
 
 ### 🧱 Updated Dependencies

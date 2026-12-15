@@ -1,10 +1,61 @@
-import { classNames, ReactProps } from '../utils';
-import { ChipInterface } from '../interfaces';
-import { useChipStyle } from '../styles';
+import {
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type MouseEventHandler,
+  type Ref,
+} from 'react';
+import {
+  type ChipInterface,
+  type ChipProps,
+  chipStyle,
+  classNames,
+  type ComponentClassName,
+  getChipSelectionTransition,
+} from '@udixio/core';
+import {
+  getChipSurfaceTransition,
+  resolveComponentMotion,
+} from '@udixio/core/dom';
 import { Icon } from '../icon';
-import { State } from '../effects';
+import { StateLayer } from './StateLayer';
 import React, { useEffect, useRef, useState } from 'react';
-import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { iCheck } from '@udixio/icons-rounded-400/check';
+import { iClose } from '@udixio/icons-rounded-400/close';
+import { createUseStyle } from '../utils/create-use-style';
+import { useControllableState } from '../utils/use-controllable-state';
+
+type ReactChipOwnProps = Omit<ChipProps, 'href'> & {
+  // `children` is the fallback for `label` → typed string (as in the former contract)
+  children?: string;
+  className?: ComponentClassName<ChipInterface>['className'];
+};
+
+type ReactChipActionProps = ReactChipOwnProps &
+  Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    keyof ReactChipOwnProps | 'children' | 'className' | 'onClick'
+  > & {
+    href?: undefined;
+    form?: string;
+    ref?: Ref<HTMLButtonElement>;
+    onClick?: MouseEventHandler<HTMLButtonElement>;
+  };
+
+type ReactChipLinkProps = ReactChipOwnProps &
+  Omit<
+    AnchorHTMLAttributes<HTMLAnchorElement>,
+    keyof ReactChipOwnProps | 'children' | 'className' | 'onClick' | 'href'
+  > & {
+    /** Navigation destination; switches the chip to a native link. */
+    href: string;
+    form?: never;
+    ref?: Ref<HTMLAnchorElement>;
+    onClick?: MouseEventHandler<HTMLAnchorElement>;
+  };
+
+export type ReactChipProps = ReactChipActionProps | ReactChipLinkProps;
+
+export const useChipStyle = createUseStyle(chipStyle);
 
 /**
  * Chips prompt most actions in a UI
@@ -12,9 +63,11 @@ import { faCheck, faXmark } from '@fortawesome/free-solid-svg-icons';
  * @category Action
  * @devx
  * - `editable` relies on contentEditable; label should be a string.
- * - `onToggle` uses internal state; pair with `activated` for controlled usage.
+ * - Use `selected` with `onSelectedChange` for controlled selection, or
+ *   `defaultSelected` for uncontrolled selection.
  * @a11y
- * - Uses `aria-pressed` only when togglable.
+ * - Uses `aria-pressed` only in selection mode.
+ * - Disabled links lose their navigation target and tab stop.
  * @limitations
  * - Edit mode starts after a 1s focus delay (no prop to customize).
  */
@@ -23,23 +76,33 @@ export const Chip = ({
   disabled = false,
   icon,
   href,
+  form,
   label,
   className,
   onClick,
-  onToggle,
-  activated,
+  onSelectedChange,
+  selected,
+  defaultSelected,
   ref,
   onRemove,
+  draggable = false,
   editable,
   onEditStart,
   onEditCommit,
   onEditCancel,
   onChange,
-  transition,
+  motion,
   children,
   editing,
+  // User handlers composed with the internal handlers
+  onFocus: userOnFocus,
+  onBlur: userOnBlur,
+  onKeyDown: userOnKeyDown,
+  onDragStart: userOnDragStart,
+  onDragEnd: userOnDragEnd,
+  onDoubleClick: userOnDoubleClick,
   ...restProps
-}: ReactProps<ChipInterface>) => {
+}: ReactChipProps) => {
   if (children) label = children;
   // Allow empty string when editable (newly created chips start empty)
   if (label === undefined && !editable) {
@@ -50,43 +113,56 @@ export const Chip = ({
 
   const ElementType = href ? 'a' : 'button';
 
-  const defaultRef = useRef<HTMLDivElement>(null);
+  const defaultRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const resolvedRef = ref || defaultRef;
 
-  const [isActive, setIsActive] = React.useState(activated);
+  const [isSelected, setSelected] = useControllableState({
+    value: selected,
+    defaultValue: defaultSelected ?? false,
+    onChange: onSelectedChange,
+    componentName: 'Chip',
+    stateName: 'selected',
+  });
   const [isFocused, setIsFocused] = React.useState(false);
-  const [isEditing, setIsEditing] = useState(editing && editable);
+  const [internalEditing, setInternalEditing] = useState(false);
+  const isEditing = !!editable && (editing ?? internalEditing);
   const [isDragging, setIsDragging] = React.useState(false);
   const [editValue, setEditValue] = React.useState<string>(
     typeof label === 'string' ? label : '',
   );
   const editSpanRef = React.useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    setIsActive(activated);
-  }, [activated]);
-
-  useEffect(() => {
-    if (editing) {
-      setIsEditing(editing);
-    }
-    if (editable && isFocused) {
-      // Délai de 1 seconde avant d'activer l'édition
+    if (editable && isFocused && !isEditing) {
+      // 1-second delay before enabling editing
       const timerId = setTimeout(() => {
-        // Ignore l'édition si draggable et en cours de dragging
-        if ((restProps as any)?.draggable && isDragging) {
+        // Skip editing when draggable and currently dragging
+        if (draggable && isDragging) {
           return;
         }
-        setIsEditing(true);
+        if (editing === undefined) {
+          setInternalEditing(true);
+        }
+        onEditStart?.();
       }, 1000);
 
-      // Cleanup: annule le timer si le focus est perdu avant 1 seconde
+      // Cleanup: cancel the timer if focus is lost before 1 second
       return () => clearTimeout(timerId);
     } else if (!isFocused) {
-      // Désactive l'édition immédiatement si le focus est perdu
-      setIsEditing(false);
+      // Disable editing immediately when focus is lost
+      if (editing === undefined) {
+        setInternalEditing(false);
+      }
     }
     return;
-  }, [isFocused, editable, isDragging, restProps, editValue]);
+  }, [
+    isFocused,
+    editable,
+    isDragging,
+    draggable,
+    isEditing,
+    editing,
+    onEditStart,
+  ]);
 
   // Sync edit value and focus caret when entering editing mode
   useEffect(() => {
@@ -107,61 +183,85 @@ export const Chip = ({
     }
   }, [isEditing]);
 
-  transition = { duration: 0.3, ...transition };
-
   const handleClick = (e: React.MouseEvent<any, MouseEvent>) => {
     if (disabled) {
       e.preventDefault();
+      return;
     }
-    if (onToggle) {
-      setIsActive(!isActive);
-      onToggle(!isActive);
-    } else if (onClick) {
-      onClick(e);
+    if (isSelectable) {
+      const transition = getChipSelectionTransition({
+        disabled,
+        selected: isSelected,
+      });
+      if (transition.nextSelected !== undefined) {
+        setSelected(transition.nextSelected);
+      }
     }
+    onClick?.(e);
   };
 
+  const isSelectable =
+    selected !== undefined ||
+    defaultSelected !== undefined ||
+    onSelectedChange !== undefined;
   const isInteractive =
-    !!onToggle || !!onRemove || !!onClick || !!href || !!editable;
+    isSelectable || !!onRemove || !!onClick || !!href || !!editable;
 
-  if (activated) {
-    icon = faCheck;
+  if (isSelected) {
+    icon = iCheck;
   }
 
-  // Extract potential onFocus/onBlur from rest props to compose handlers
-  const {
-    onFocus: restOnFocus,
-    onBlur: restOnBlur,
-    onKeyDown: restOnKeyDown,
-    onDragStart: restOnDragStart,
-    onDragEnd: restOnDragEnd,
-    onDoubleClick: restOnDoubleClick,
-    ...rest
-  } = (restProps as any) ?? {};
+  const hasTrailingIcon = !!onRemove && !isEditing;
+
+  const trailingIconHandlers = {
+    onMouseDown: (e: React.MouseEvent) => {
+      e.preventDefault(); // ⬅️ key point: keep focus on the chip
+      e.stopPropagation();
+    },
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation();
+      if (!disabled) {
+        onRemove?.();
+      }
+    },
+  };
 
   const styles = useChipStyle({
-    href,
+    motion,
+    // props
+    label,
+    variant,
     disabled,
     icon,
-    variant,
-    transition,
-    className,
-    isActive: isActive ?? false,
-    onToggle,
-    activated: isActive,
-    label,
-    isInteractive,
-    children: label,
-    isFocused: isFocused,
-    isDragging,
+    selected,
+    defaultSelected,
+    onSelectedChange,
+    onRemove,
+    href,
+    draggable,
+    editable,
+    editing,
+    onEditStart,
     onEditCommit,
+    onEditCancel,
+    onChange,
+    // states
+    isSelected,
+    isFocused,
+    isInteractive,
+    isDragging,
     isEditing,
+    trailingIcon: hasTrailingIcon,
+    className,
   });
 
   const labelRef = useRef(null);
 
   const handleCommit = () => {
     const trimmed = (editValue ?? '').trim();
+    if (editing === undefined) {
+      setInternalEditing(false);
+    }
     if (!trimmed) {
       if (onRemove) {
         onRemove();
@@ -175,42 +275,47 @@ export const Chip = ({
     <ElementType
       contentEditable={false}
       ref={resolvedRef}
-      href={href}
       className={styles.chip}
-      {...(rest as any)}
+      {...(restProps as any)}
       onClick={(e: React.MouseEvent<any>) => {
         if (!isEditing) handleClick(e);
       }}
-      draggable={!disabled && !!(restProps as any)?.draggable}
+      draggable={!disabled && draggable}
       onDragStart={(e: React.DragEvent<any>) => {
-        if (!disabled && (restProps as any)?.draggable) {
+        if (!disabled && draggable) {
           setIsDragging(true);
         }
-        restOnDragStart?.(e);
+        userOnDragStart?.(e);
       }}
       onDragEnd={(e: React.DragEvent<any>) => {
-        if ((restProps as any)?.draggable) {
+        if (draggable) {
           setIsDragging(false);
         }
-        restOnDragEnd?.(e);
+        userOnDragEnd?.(e);
       }}
       onDoubleClick={(e: React.MouseEvent<any>) => {
         if (!disabled && editable && !isEditing) {
+          if (editing === undefined) {
+            setInternalEditing(true);
+          }
           onEditStart?.();
           e.preventDefault();
           e.stopPropagation();
         }
-        restOnDoubleClick?.(e);
+        userOnDoubleClick?.(e);
       }}
       onFocus={(e: React.FocusEvent<any>) => {
         if (isInteractive) {
           setIsFocused(true);
         }
-        restOnFocus?.(e);
+        userOnFocus?.(e);
       }}
       onBlur={(e: React.FocusEvent<any>) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          return;
+        }
         setIsFocused(false);
-        restOnBlur?.(e);
+        userOnBlur?.(e);
       }}
       onKeyDown={(e: React.KeyboardEvent<any>) => {
         const key = e.key;
@@ -222,6 +327,9 @@ export const Chip = ({
             handleCommit();
           } else if (key === 'Escape') {
             e.preventDefault();
+            if (editing === undefined) {
+              setInternalEditing(false);
+            }
             onEditCancel?.();
           } else if (
             onRemove &&
@@ -238,21 +346,28 @@ export const Chip = ({
         // Only handle keys when focused/selected and not disabled
         if (!disabled && isFocused) {
           // Start editing with F2 or Enter when editable and no toggle behavior
-          if (editable && !onToggle && (key === 'F2' || key === 'Enter')) {
+          if (editable && !isSelectable && (key === 'F2' || key === 'Enter')) {
             e.preventDefault();
+            if (editing === undefined) {
+              setInternalEditing(true);
+            }
             onEditStart?.();
             return;
           }
 
           // Toggle active state on Enter or Space when togglable
           if (
-            onToggle &&
+            isSelectable &&
             (key === 'Enter' || key === ' ' || key === 'Spacebar')
           ) {
             e.preventDefault();
-            const next = !isActive;
-            setIsActive(next);
-            onToggle(next);
+            const transition = getChipSelectionTransition({
+              disabled,
+              selected: isSelected,
+            });
+            if (transition.nextSelected !== undefined) {
+              setSelected(transition.nextSelected);
+            }
           }
 
           // Trigger remove on Backspace or Delete when removable
@@ -267,19 +382,26 @@ export const Chip = ({
         }
 
         // Delegate to user handler last
-        restOnKeyDown?.(e);
+        userOnKeyDown?.(e);
       }}
-      disabled={disabled}
-      aria-pressed={onToggle ? isActive : undefined}
-      style={{ transition: transition.duration + 's' }}
+      {...(href
+        ? {
+            href: disabled ? undefined : href,
+            'aria-disabled': disabled || undefined,
+            tabIndex: disabled ? -1 : undefined,
+          }
+        : { disabled, type: 'button' })}
+      {...(!href ? { form } : {})}
+      aria-pressed={isSelectable ? isSelected : undefined}
+      style={{ transition: getChipSurfaceTransition(motion) }}
     >
       {isInteractive && !disabled && !isEditing && (
-        <State
-          style={{ transition: transition.duration + 's' }}
+        <StateLayer
+          motion={resolveComponentMotion(motion)}
           className={styles.stateLayer}
           colorName={classNames({
-            'on-surface-variant': !isActive,
-            'on-secondary-container': isActive,
+            'on-surface-variant': !isSelected,
+            'on-secondary-container': isSelected,
           })}
           stateClassName={'state-ripple-group-[chip]'}
         />
@@ -298,7 +420,7 @@ export const Chip = ({
           setEditValue(text);
           onChange?.(text);
         }}
-        onBlur={(e) => {
+        onBlur={() => {
           if (editable && isEditing) {
             handleCommit();
           }
@@ -314,27 +436,19 @@ export const Chip = ({
           if (editable && isEditing && e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
+            if (editing === undefined) {
+              setInternalEditing(false);
+            }
             onEditCancel?.();
           }
         }}
       >
         {label}
       </span>
-      {onRemove && !isEditing && (
-        <Icon
-          icon={faXmark}
-          className={styles.trailingIcon}
-          onMouseDown={(e) => {
-            e.preventDefault(); // ⬅️ clé
-            e.stopPropagation();
-          }}
-          onClick={(e: React.MouseEvent) => {
-            e.stopPropagation();
-            if (!disabled) {
-              onRemove();
-            }
-          }}
-        />
+      {hasTrailingIcon && (
+        <span className={styles.trailingIcon} {...trailingIconHandlers}>
+          <Icon icon={iClose} className="size-full" />
+        </span>
       )}
     </ElementType>
   );

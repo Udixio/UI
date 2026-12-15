@@ -12,14 +12,18 @@ const { mockConnect, mockStdioTransport, mockListen, mockPost, mockUse } =
   });
 
 vi.mock('@modelcontextprotocol/sdk/server/mcp.js', () => ({
-  McpServer: vi.fn().mockImplementation((opts: unknown) => ({
-    opts,
-    connect: mockConnect,
-  })),
+  McpServer: vi.fn().mockImplementation(function (opts: unknown) {
+    return {
+      opts,
+      connect: mockConnect,
+    };
+  }),
 }));
 
 vi.mock('@modelcontextprotocol/sdk/server/stdio.js', () => ({
-  StdioServerTransport: vi.fn().mockReturnValue(mockStdioTransport),
+  StdioServerTransport: vi.fn().mockImplementation(function () {
+    return mockStdioTransport;
+  }),
 }));
 
 vi.mock('./mcp', () => ({
@@ -27,12 +31,16 @@ vi.mock('./mcp', () => ({
 }));
 
 vi.mock('express', () => {
-  const expressFn = vi.fn(() => ({
-    use: mockUse,
-    post: mockPost,
-    listen: mockListen,
-  }));
-  expressFn.json = vi.fn();
+  // `express` is callable *and* carries `express.json`; assigning the property
+  // onto the bare mock does not widen its type, so build the pair up front.
+  const expressFn = Object.assign(
+    vi.fn(() => ({
+      use: mockUse,
+      post: mockPost,
+      listen: mockListen,
+    })),
+    { json: vi.fn() },
+  );
   return { default: expressFn };
 });
 

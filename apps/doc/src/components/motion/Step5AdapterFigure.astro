@@ -1,0 +1,56 @@
+---
+// One scenario of the step 5b fixture (spec §8, D2): its title, its reduced-motion sentence and its readings side by side, each labelled.
+// The slots hold the React, Angular and Svelte islands and the HTML markup of the scenario (step5-adapters.astro). Not a documentation
+// example.
+import { ADAPTER_TEXT, type AdapterFigure } from '@/components/motion/step5-adapters';
+
+interface Props {
+  figure: AdapterFigure;
+}
+
+const { figure } = Astro.props;
+const text = ADAPTER_TEXT[figure];
+---
+
+<section
+  data-figure={figure}
+  aria-labelledby={figure + '-title'}
+  class="flex flex-col gap-6 rounded-3xl bg-surface-container-low p-6 md:p-8"
+>
+  <h2 id={figure + '-title'} class="text-title-large text-on-surface">{figure}: {text.title}</h2>
+  <p class="hidden text-body-medium text-on-surface-variant motion-reduce:block">{text.reduced}</p>
+  <div class="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+    {
+      Astro.slots.has('react') && (
+        <div data-reading="react" class="flex flex-col gap-4 self-start">
+          <p class="text-label-large text-on-surface-variant">React</p>
+          <slot name="react" />
+        </div>
+      )
+    }
+    {
+      Astro.slots.has('angular') && (
+        <div data-reading="angular" class="flex flex-col gap-4 self-start">
+          <p class="text-label-large text-on-surface-variant">Angular</p>
+          <slot name="angular" />
+        </div>
+      )
+    }
+    {
+      Astro.slots.has('svelte') && (
+        <div data-reading="svelte" class="flex flex-col gap-4 self-start">
+          <p class="text-label-large text-on-surface-variant">Svelte</p>
+          <slot name="svelte" />
+        </div>
+      )
+    }
+    {
+      Astro.slots.has('html') && (
+        <div data-reading="html" class="flex flex-col gap-4 self-start">
+          <p class="text-label-large text-on-surface-variant">HTML</p>
+          <slot name="html" />
+        </div>
+      )
+    }
+  </div>
+</section>

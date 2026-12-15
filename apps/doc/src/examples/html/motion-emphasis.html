@@ -1,0 +1,37 @@
+<!-- A like button that pops on each click: each new value of data-motion-change-watch replays the pop. -->
+<div class="flex flex-col items-start gap-4">
+  <button
+    type="button"
+    id="like"
+    data-motion-change="like-pop"
+    data-motion-change-watch="0"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Like
+  </button>
+  <p class="text-body-medium text-on-surface-variant">
+    Likes: <span id="likes">0</span>
+  </p>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // A like pops the button: it grows to 135 % and comes back, on the fast spatial spring.
+  defineMotion('like-pop', {
+    keyframes: [{ scale: 1 }, { scale: 1.35 }, { scale: 1 }],
+    timing: 'spring.fast.spatial',
+  });
+  connectMotion();
+
+  const like = document.getElementById('like');
+  const likes = document.getElementById('likes');
+  let count = 0;
+
+  like.addEventListener('click', () => {
+    count += 1;
+    // A new value of the watched attribute replays the pop.
+    like.dataset.motionChangeWatch = String(count);
+    likes.textContent = String(count);
+  });
+</script>

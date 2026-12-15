@@ -1,132 +1,739 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Action",
-    "devx": "- Requires `label` or children to provide an aria-label.\n- Uses `title` as tooltip text; native title attribute is suppressed.",
-    "limitations": "- Tooltip is always rendered (no explicit opt-out)."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/IconButton.tsx",
-  "description": "Icon buttons help people take minor actions with one tap",
+  "schemaVersion": 5,
   "displayName": "IconButton",
-  "methods": [],
-  "props": {
-    "size": {
-      "defaultValue": {
-        "value": "medium"
+  "description": "Icon buttons help people take actions with a single tap.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/IconButton.tsx",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Requires `label` and `icon`; arbitrary children are not accepted.\n- Shows `label` in a tooltip by default; `tooltip` overrides or disables it.\n- `stateColor` overrides the state-layer color when custom classes repaint the icon button.\n- `pressed` is controlled; `defaultPressed` initializes uncontrolled usage.\n- `toggleable` enables `aria-pressed` and `onPressedChange` on action buttons.",
+        "a11y": "- Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.",
+        "limitations": "- Disabled links are inert and removed from the tab order.\n- Navigation links ignore toggle state; use `aria-current` for the current destination."
       },
-      "description": "",
-      "name": "size",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name announced for the icon-only control.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown in the resting state.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "tooltip": {
+          "name": "tooltip",
+          "description": "Visual tooltip text. Defaults to `label`; set to `false` to hide it.",
+          "required": false,
+          "type": {
+            "name": "string | false"
+          },
+          "defaultValue": null
+        },
+        "pressedIcon": {
+          "name": "pressedIcon",
+          "description": "Optional icon shown while a toggle icon button is pressed.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual style.",
+          "required": false,
+          "type": {
+            "name": "IconButtonVariant"
+          },
+          "defaultValue": {
+            "value": "'standard'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Visual size; every option retains at least a 48px touch target.",
+          "required": false,
+          "type": {
+            "name": "IconButtonSize"
+          },
+          "defaultValue": {
+            "value": "'medium'"
+          }
+        },
+        "width": {
+          "name": "width",
+          "description": "Horizontal container width.",
+          "required": false,
+          "type": {
+            "name": "IconButtonWidth"
+          },
+          "defaultValue": {
+            "value": "'default'"
+          }
+        },
+        "stateColor": {
+          "name": "stateColor",
+          "description": "Colour token for the state layer, without the `--color-` prefix.\nDefaults to the token matching `variant`. Set it when custom classes\nrepaint the button so hover and press feedback keeps enough contrast.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables interaction.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "shape": {
+          "name": "shape",
+          "description": "Resting container shape.",
+          "required": false,
+          "type": {
+            "name": "\"rounded\" | \"squared\""
+          },
+          "defaultValue": {
+            "value": "'rounded'"
+          }
+        },
+        "shapeFeedback": {
+          "name": "shapeFeedback",
+          "description": "Shape feedback shown for accepted press and toggle interactions.",
+          "required": false,
+          "type": {
+            "name": "ButtonShapeFeedback"
+          },
+          "defaultValue": {
+            "value": "'morph'"
+          }
+        },
+        "motion": {
+          "name": "motion",
+          "description": "Motion of the shape changes on press and release, timed by `@udixio/motion`.",
+          "required": false,
+          "type": {
+            "name": "ComponentMotion"
+          },
+          "defaultValue": null
+        },
+        "toggleable": {
+          "name": "toggleable",
+          "description": "Enables semantic pressed state for action buttons.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "pressed": {
+          "name": "pressed",
+          "description": "Controlled pressed state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "defaultPressed": {
+          "name": "defaultPressed",
+          "description": "Initial pressed state when `pressed` is not controlled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "Classes or state-aware element classes applied through the shared style contract.",
+          "required": false,
+          "type": {
+            "name": "string | ClassNameComponent<IconButtonInterface> | Partial<Record<\"icon\" | \"stateLayer\" | \"touchTarget\" | \"iconButton\", string>>"
+          },
+          "defaultValue": null
+        },
+        "onPressedChange": {
+          "name": "onPressedChange",
+          "description": "Notifies an accepted toggle-state request.",
+          "required": false,
+          "type": {
+            "name": "(pressed: boolean) => void"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"xSmall\" | \"small\" | \"medium\" | \"large\" | \"xLarge\""
       }
     },
-    "width": {
-      "defaultValue": {
-        "value": "default"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/icon-button/icon-button.ts",
+      "selector": "udx-icon-button",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Requires the `label` and `icon` inputs.\n- Shows `label` in a tooltip by default; `tooltip` overrides or disables it.\n- `stateColor` overrides the state-layer color when custom classes repaint the icon button.\n- `pressed` is controlled; `defaultPressed` initializes uncontrolled usage.\n- `toggleable` enables `aria-pressed` and the `pressedChange` output.",
+        "a11y": "- Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.",
+        "limitations": "- Disabled links are inert and removed from the tab order.\n- Navigation links ignore toggle state; use `aria-current` for the current destination.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "",
-      "name": "width",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name announced for the icon-only control.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown in the resting state.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "tooltip": {
+          "name": "tooltip",
+          "description": "Visual tooltip text. Defaults to `label`; set to `false` to hide it.",
+          "required": false,
+          "type": {
+            "name": "string | false | undefined"
+          },
+          "defaultValue": null
+        },
+        "pressedIcon": {
+          "name": "pressedIcon",
+          "description": "Optional icon shown while a toggle icon button is pressed.",
+          "required": false,
+          "type": {
+            "name": "Icon | undefined"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual style.",
+          "required": false,
+          "type": {
+            "name": "IconButtonVariant | undefined"
+          },
+          "defaultValue": {
+            "value": "'standard'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Visual size; every option retains at least a 48px touch target.",
+          "required": false,
+          "type": {
+            "name": "IconButtonSize | undefined"
+          },
+          "defaultValue": {
+            "value": "'medium'"
+          }
+        },
+        "width": {
+          "name": "width",
+          "description": "Horizontal container width.",
+          "required": false,
+          "type": {
+            "name": "IconButtonWidth | undefined"
+          },
+          "defaultValue": {
+            "value": "'default'"
+          }
+        },
+        "stateColor": {
+          "name": "stateColor",
+          "description": "Colour token for the state layer, without the `--color-` prefix.\nDefaults to the token matching `variant`. Set it when custom classes\nrepaint the button so hover and press feedback keeps enough contrast.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables interaction.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "shape": {
+          "name": "shape",
+          "description": "Resting container shape.",
+          "required": false,
+          "type": {
+            "name": "\"squared\" | \"rounded\" | undefined"
+          },
+          "defaultValue": {
+            "value": "'rounded'"
+          }
+        },
+        "shapeFeedback": {
+          "name": "shapeFeedback",
+          "description": "Shape feedback shown for accepted press and toggle interactions.",
+          "required": false,
+          "type": {
+            "name": "\"morph\" | \"none\""
+          },
+          "defaultValue": {
+            "value": "'morph'"
+          }
+        },
+        "motion": {
+          "name": "motion",
+          "description": "Motion of the shape changes on press and release, timed by `@udixio/motion`.",
+          "required": false,
+          "type": {
+            "name": "ComponentMotion | undefined"
+          },
+          "defaultValue": null
+        },
+        "toggleable": {
+          "name": "toggleable",
+          "description": "Enables semantic pressed state for action buttons.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "pressed": {
+          "name": "pressed",
+          "description": "Controlled pressed state.",
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "defaultValue": null
+        },
+        "defaultPressed": {
+          "name": "defaultPressed",
+          "description": "Initial pressed state when `pressed` is not controlled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"icon\" | \"touchTarget\" | \"stateLayer\" | \"iconButton\", string>> | ClassNameComponent<IconButtonInterface>"
+          },
+          "defaultValue": null
+        },
+        "options": {
+          "name": "options",
+          "description": "Additional IconButton props for compositions; these override matching individual inputs.",
+          "required": false,
+          "type": {
+            "name": "Partial<Omit<IconButtonProps, \"label\" | \"variant\" | \"size\" | \"icon\" | \"shape\" | \"shapeFeedback\" | \"disabled\" | \"toggleable\" | \"pressed\" | \"defaultPressed\">>"
+          },
+          "defaultValue": {
+            "value": "{}"
+          }
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the inner element to a native link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "target": {
+          "name": "target",
+          "description": "Native link browsing-context target.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "rel": {
+          "name": "rel",
+          "description": "Native link relationship tokens.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "tabIndex": {
+          "name": "tabIndex",
+          "description": "Tab order override applied to the inner interactive element.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "title": {
+          "name": "title",
+          "description": "Optional legacy tooltip text; `tooltip` takes precedence.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "type": {
+          "name": "type",
+          "description": "Native action button type.",
+          "required": false,
+          "type": {
+            "name": "\"button\" | \"submit\" | \"reset\""
+          },
+          "defaultValue": {
+            "value": "'button'"
+          }
+        },
+        "ariaCurrent": {
+          "name": "ariaCurrent",
+          "description": "Current-item state for navigation links.",
+          "required": false,
+          "type": {
+            "name": "boolean | \"page\" | \"step\" | \"location\" | \"date\" | \"time\" | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-current"
+        },
+        "ariaHasPopup": {
+          "name": "ariaHasPopup",
+          "description": "Popup relationship forwarded to the inner interactive element.",
+          "required": false,
+          "type": {
+            "name": "boolean | \"menu\" | \"listbox\" | \"tree\" | \"grid\" | \"dialog\" | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-haspopup"
+        },
+        "ariaControls": {
+          "name": "ariaControls",
+          "description": "Controls relationship forwarded to the inner interactive element.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-controls"
+        },
+        "ariaExpanded": {
+          "name": "ariaExpanded",
+          "description": "Expanded state forwarded to the inner interactive element.",
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-expanded"
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"default\" | \"narrow\" | \"wide\""
+      },
+      "outputs": {
+        "pressedChange": {
+          "name": "pressedChange",
+          "description": "Emits an accepted pressed-state request and supports `[(pressed)]`.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        }
       }
     },
-    "variant": {
-      "defaultValue": {
-        "value": "standard"
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/icon-button/IconButton.svelte",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Requires `label` and `icon`; arbitrary children are not accepted.\n- Shows `label` in a tooltip by default; `tooltip` overrides or disables it.\n- `stateColor` overrides the state-layer color when custom classes repaint the icon button.\n- `pressed` is bindable (`bind:pressed`); `defaultPressed` initializes uncontrolled usage.\n- `toggleable` enables `aria-pressed` and `onPressedChange` on action buttons.",
+        "a11y": "- Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.",
+        "limitations": "- Disabled links are inert and removed from the tab order.\n- Navigation links ignore toggle state; use `aria-current` for the current destination."
       },
-      "description": "",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"icon\" | \"touchTarget\" | \"stateLayer\" | \"iconButton\", string>> | ClassNameComponent<IconButtonInterface>"
+          },
+          "defaultValue": null
+        },
+        "onPressedChange": {
+          "name": "onPressedChange",
+          "description": "Notifies an accepted toggle-state request.",
+          "required": false,
+          "type": {
+            "name": "(pressed: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "title": {
+          "name": "title",
+          "description": "Native advisory title used as the tooltip fallback; it is not forwarded to the root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "onclick": {
+          "name": "onclick",
+          "description": "Handles clicks accepted by the button or link interaction contract.",
+          "required": false,
+          "type": {
+            "name": "(event: MouseEvent & { currentTarget: EventTarget & (HTMLButtonElement | HTMLAnchorElement); }) => void"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Accessible name announced for the icon-only control.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown in the resting state.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "tooltip": {
+          "name": "tooltip",
+          "description": "Visual tooltip text. Defaults to `label`; set to `false` to hide it.",
+          "required": false,
+          "type": {
+            "name": "string | false"
+          },
+          "defaultValue": null
+        },
+        "pressedIcon": {
+          "name": "pressedIcon",
+          "description": "Optional icon shown while a toggle icon button is pressed.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual style.",
+          "required": false,
+          "type": {
+            "name": "IconButtonVariant"
+          },
+          "defaultValue": {
+            "value": "'standard'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Visual size; every option retains at least a 48px touch target.",
+          "required": false,
+          "type": {
+            "name": "IconButtonSize"
+          },
+          "defaultValue": {
+            "value": "'medium'"
+          }
+        },
+        "width": {
+          "name": "width",
+          "description": "Horizontal container width.",
+          "required": false,
+          "type": {
+            "name": "IconButtonWidth"
+          },
+          "defaultValue": {
+            "value": "'default'"
+          }
+        },
+        "stateColor": {
+          "name": "stateColor",
+          "description": "Colour token for the state layer, without the `--color-` prefix.\nDefaults to the token matching `variant`. Set it when custom classes\nrepaint the button so hover and press feedback keeps enough contrast.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables interaction.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "shape": {
+          "name": "shape",
+          "description": "Resting container shape.",
+          "required": false,
+          "type": {
+            "name": "\"squared\" | \"rounded\""
+          },
+          "defaultValue": {
+            "value": "'rounded'"
+          }
+        },
+        "shapeFeedback": {
+          "name": "shapeFeedback",
+          "description": "Shape feedback shown for accepted press and toggle interactions.",
+          "required": false,
+          "type": {
+            "name": "ButtonShapeFeedback"
+          },
+          "defaultValue": {
+            "value": "'morph'"
+          }
+        },
+        "motion": {
+          "name": "motion",
+          "description": "Motion of the shape changes on press and release, timed by `@udixio/motion`.",
+          "required": false,
+          "type": {
+            "name": "ComponentMotion"
+          },
+          "defaultValue": null
+        },
+        "toggleable": {
+          "name": "toggleable",
+          "description": "Enables semantic pressed state for action buttons.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "pressed": {
+          "name": "pressed",
+          "description": "Controlled pressed state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultPressed": {
+          "name": "defaultPressed",
+          "description": "Initial pressed state when `pressed` is not controlled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the native element from button to link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "target": {
+          "name": "target",
+          "description": "Native link browsing-context target.",
+          "required": false,
+          "type": {
+            "name": "HTMLAttributeAnchorTarget"
+          },
+          "defaultValue": null
+        },
+        "rel": {
+          "name": "rel",
+          "description": "Native link relationship tokens.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "form": {
+          "name": "form",
+          "description": "Id of an external `<form>` associated with the native button.\nButton-only attributes are not valid on a navigation link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "IconButtonVariant"
-      }
-    },
-    "disabled": {
-      "defaultValue": {
-        "value": false
-      },
-      "description": "",
-      "name": "disabled",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
-      }
-    },
-    "activated": {
-      "defaultValue": {
-        "value": false
-      },
-      "description": "",
-      "name": "activated",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
-      }
-    },
-    "shape": {
-      "defaultValue": {
-        "value": "rounded"
-      },
-      "description": "The shape of the button defines whether it is squared or rounded.",
-      "name": "shape",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"squared\" | \"rounded\""
-      }
-    },
-    "allowShapeTransformation": {
-      "defaultValue": {
-        "value": true
-      },
-      "description": "",
-      "name": "allowShapeTransformation",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/icon-button.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
       }
     }
   }

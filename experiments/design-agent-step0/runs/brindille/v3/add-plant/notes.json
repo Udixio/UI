@@ -1,0 +1,75 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "design/voice.md",
+    "design/assets.md",
+    "design/surfaces/add-plant.md",
+    "theme.config.ts",
+    "package.json",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/card.react.md"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v3/add-plant",
+      "category": "component",
+      "summary": "Chip has no single-choice (radio) group semantics: it exposes aria-pressed toggles, and Chips only offers an input variant, so a one-of-three choice is a hand-built group of controlled Chips.",
+      "evidence": "http://localhost:4321/components/chip.react.md and http://localhost:4321/components/chips.react.md",
+      "workaround": "A div with role=\"group\" labelled by the question, holding controlled Chips whose onSelectedChange ignores deselection so exactly one stays selected."
+    },
+    {
+      "run": "brindille/v3/add-plant",
+      "category": "docs",
+      "summary": "The brief gives scheduling data for one sample entry only, so the care label cannot show a real first care for any other plant, light, pot or watering answer.",
+      "evidence": "brief, \"Screen: add-plant\" sample entry; src/App.tsx firstCareFor",
+      "workaround": "The care label shows \"Water, 250 ml\" and \"Wednesday 15 April\" only for the sample entry (Peace lily, low light, medium pot, a few days ago); any other entry shows \"[placeholder] first care\" and \"[placeholder] date\"."
+    },
+    {
+      "run": "brindille/v3/add-plant",
+      "category": "agent-habit",
+      "summary": "The kit requires exactly one chip selected in each three-option question, so I chose initial selections the brief does not give.",
+      "evidence": "design/surfaces/add-plant.md item 5; DESIGN.md Components, Chip",
+      "workaround": "Light starts on Medium, pot size on Medium and last watered on Not known (the most neutral answers); all can be changed before pressing Add."
+    },
+    {
+      "run": "brindille/v3/add-plant",
+      "category": "docs",
+      "summary": "The kit asks for \"Back to today\" to leave the screen, but the brief and kit give no destination, and nothing documents how to render a link that goes nowhere.",
+      "evidence": "design/surfaces/add-plant.md item 1; src/App.tsx",
+      "workaround": "A text Button with an empty onClick, with no href, so it exists and goes nowhere."
+    },
+    {
+      "run": "brindille/v3/add-plant",
+      "category": "docs",
+      "summary": "The kit does not say what the care label shows when \"Where it lives\" is left empty, and the brief does not mark that field optional.",
+      "evidence": "design/surfaces/add-plant.md, Signature",
+      "workaround": "The place and its separator are left out of the label line when the field is empty; no error is shown."
+    },
+    {
+      "run": "brindille/v3/add-plant",
+      "category": "agent-habit",
+      "summary": "The TextField label and the question above it say related but different things; the kit asks for the question in title-md above each control, while TextField requires its own label.",
+      "evidence": "design/surfaces/add-plant.md items 3 and 4; text-field.react.md (label is required)",
+      "workaround": "Short noun labels inside the fields (\"Plant\", \"Nickname\", \"Where it lives\") under the full question in title-md."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is a quiet text Back button then the one heading \"Add a plant\" in the hand, and the first question follows at once.",
+    "Navigation: only the text Button \"Back to today\" with a back icon; no tab bar, drawer or top bar.",
+    "Density: medium, one column in max-w-xl with px-6 margins, gap-8 between question blocks and gap-3 between a question and its control.",
+    "Signature: after Add, a filled Card care label shows plant and place in neutral type, the instruction in the hand and the date beneath, as the kit says.",
+    "Questions are title-md headings above each control; the select, nickname and place use outlined TextFields, and the three three-option questions use visible Chips.",
+    "Add is the only filled Button, never disabled; pressing it with no plant shows the kit-worded error text under the select and no care label.",
+    "The label button reads \"Add\" plus the nickname, else the plant name, and updates as the owner types.",
+    "No Snackbar, no motion of my own, no icon beyond the back icon; all colour comes from theme tokens (surface, on-surface, on-surface-variant) with no error colour outside the field.",
+    "A success line \"Lily is added.\" sits above the care label in a status region so it is announced; it follows the voice file success pattern.",
+    "The care label hides again if Add is pressed with no plant, and shows the entry as it was when Add was pressed, not as it is edited afterwards."
+  ]
+}

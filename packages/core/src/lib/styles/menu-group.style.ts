@@ -1,0 +1,24 @@
+import { type ClassNameComponent, cx, defaultClassNames } from '../utils';
+import { MenuGroupInterface } from '../interfaces/menu-group.interface';
+
+const menuGroupConfig: ClassNameComponent<MenuGroupInterface> = ({
+  variant,
+}) => ({
+  menuGroup: cx(
+    'flex flex-col gap-0.5 mb-0.5 last:mb-0',
+    'rounded-lg py-0.5 px-1 shadow-2',
+    {
+      'bg-surface-container': variant === 'standard',
+      'bg-tertiary-container text-on-tertiary-container': variant === 'vibrant',
+    },
+  ),
+  groupLabel: cx('px-3 pt-2 text-label-small tracking-wide', {
+    'text-on-surface-variant': variant === 'standard',
+    'text-on-tertiary-container opacity-80': variant === 'vibrant',
+  }),
+});
+
+export const menuGroupStyle = defaultClassNames<MenuGroupInterface>(
+  'menuGroup',
+  menuGroupConfig,
+);

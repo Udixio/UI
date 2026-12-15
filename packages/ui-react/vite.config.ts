@@ -4,20 +4,33 @@ import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
 import * as path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { playwright } from '@vitest/browser-playwright';
 
 const getUdixioVite = async () => {
   // @ts-expect-error - NX_GRAPH_CREATION is a global variable set by Nx
   if (global.NX_GRAPH_CREATION) {
     return;
   } else {
-    const dynamicPath = '@udixio/theme';
-    return (await import(dynamicPath)).vitePlugin;
+    const dynamicPath = '@udixio/theme/vite';
+    return (await import(dynamicPath)).default();
   }
 };
 
 export default defineConfig(async () => ({
   root: __dirname,
+  base: './',
   cacheDir: '../../node_modules/.vite/packages/ui-react',
+  // The workspace resolves @udixio/motion to its sources (`development` condition), where the build flag of its
+  // development checks is not replaced: there, the sources are development (packages/motion/src/build-flags.d.ts).
+  define: { __MOTION_CHECKS__: 'true' },
+  // Library artifacts must never depend on React's development-only JSX
+  // runtime, even when a caller has NODE_ENV=development in its shell.
+  oxc: {
+    jsx: {
+      runtime: 'automatic' as const,
+      development: false,
+    },
+  },
   plugins: [
     await getUdixioVite(),
     react(),
@@ -32,10 +45,14 @@ export default defineConfig(async () => ({
       brotliSize: true,
     }),
   ],
-  // Uncomment this if you are using workers.
-  // worker: {
-  //  plugins: [ nxViteTsPaths() ],
-  // },
+  worker: {
+    format: 'es' as const,
+    rollupOptions: {
+      output: {
+        entryFileNames: '[name].js',
+      },
+    },
+  },
   // Configuration for building your library.
   // See: https://vitejs.dev/guide/build.html#library-mode
   build: {
@@ -56,6 +73,11 @@ export default defineConfig(async () => ({
       formats: ['es' as const, 'cjs' as const],
     },
     rollupOptions: {
+      output: {
+        // Worker JS emitted without a hash so the reference in dist/index.js stays stable
+        assetFileNames: '[name][extname]',
+        chunkFileNames: '[name].js',
+      },
       // External packages that should not be bundled into your library.
       external: [
         'react',
@@ -63,24 +85,56 @@ export default defineConfig(async () => ({
         'throttle-debounce',
         'react-dom',
         'react/jsx-runtime',
-        'react-textarea-autosize',
+        'react/jsx-dev-runtime',
         'tailwind-merge',
-        'motion',
+        '@udixio/core/dom',
+        '@udixio/motion',
+        '@udixio/motion/value',
+        '@udixio/motion/sequence',
+        '@udixio/motion/gesture',
+        '@udixio/motion/loaders',
         '@udixio/theme',
         '@udixio/tailwind',
-        'motion/react',
       ],
     },
   },
   test: {
     watch: false,
     globals: true,
-    environment: 'jsdom',
-    include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],
     coverage: {
       reportsDirectory: './test-output/vitest/coverage',
       provider: 'v8' as const,
     },
+    // The jsdom specs run as `unit`; the browser specs (`*.browser.spec.tsx`) run the real components in Chromium, with the
+    // stylesheet, so layout and the `pointer-fine` variant are the ones a reader sees.
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'unit',
+          environment: 'jsdom',
+          setupFiles: ['./src/tests/setup.ts'],
+          include: [
+            '{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
+          ],
+          exclude: ['**/*.browser.spec.tsx', '**/node_modules/**'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'browser',
+          include: ['src/**/*.browser.spec.tsx'],
+          css: true,
+          browser: {
+            enabled: true,
+            provider: playwright(),
+            headless: true,
+            instances: [{ browser: 'chromium' as const }],
+          },
+        },
+      },
+    ],
   },
 }));
