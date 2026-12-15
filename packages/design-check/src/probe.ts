@@ -31,6 +31,7 @@ import { readMotionPlan, type MotionPlan } from './motion-plan';
 import { requireBrowser, withBrowser } from './browser';
 import { consoleIo, type CommandIo } from './io';
 import { MIN_PROBE_WIDTH, probeWidths } from './breakpoints';
+import { mapInOrder } from './in-order';
 import {
   parseSectionSpec,
   USUAL_WIDTHS,
@@ -154,6 +155,12 @@ export function stripNames(width: number | null): StripNames {
     scroll: SCROLL_STRIP + suffix + '.png',
   };
 }
+
+/**
+ * How many widths a probe of several reads at once. Each has its own page in the same browser; more than this and the
+ * pages' motion windows and scroll passes compete for the machine, so that the timings they measure drift.
+ */
+export const PROBE_PARALLEL_WIDTHS = 4;
 
 /** The probe of a project at one width, as a timed step of the timing log. */
 export function probeWidth(
@@ -309,10 +316,12 @@ export async function probeProject(
           stripNames(null),
           plan,
         );
-      const runs: WidthProbe[] = [];
-      for (const width of widths)
-        runs.push(
-          await probeWidth(
+      // The widths are read side by side, each on its own page of the one browser.
+      const runs: WidthProbe[] = await mapInOrder(
+        widths,
+        PROBE_PARALLEL_WIDTHS,
+        (width) =>
+          probeWidth(
             options,
             servedTarget,
             browser,
@@ -320,7 +329,7 @@ export async function probeProject(
             stripNames(width),
             plan,
           ),
-        );
+      );
       const findings: ProbeFinding[] = runs.flatMap((run) =>
         run.findings.map((finding) => ({
           ...labelPlace(finding, widthLabel(run.options.width)),

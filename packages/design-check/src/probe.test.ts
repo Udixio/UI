@@ -557,8 +557,12 @@ describe('probe serving the project', () => {
         starts.split('\n').filter((line) => line === 'started'),
       ).toHaveLength(1);
       const report = io.out.join('\n');
-      for (const width of [390, 1024, 1440])
-        expect(report).toContain('width ' + width);
+      // The widths are read side by side, and reported in their order.
+      const order = [390, 1024, 1440].map((width) =>
+        report.indexOf('width ' + width),
+      );
+      expect(order.every((at) => at >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
     },
     TIMEOUT_MS,
   );
