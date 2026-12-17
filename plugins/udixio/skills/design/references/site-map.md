@@ -40,6 +40,9 @@ Actions: <each action or link: "label" → target>
 
 ## When
 
+The plugin's hook runs `design-check site-map` when a session starts and before each message of the user, and
+passes on the pages the code changed outside this work: when it names some, rewrite their maps first.
+
 - **Before the first question**, in a project with pages: run `design-check site-map`.
   - No map yet: write the index and each page's map from its code, reading each page once, then stamp each page.
     Writing maps is plain reading: when you can hand work to a fresh agent, give it this file and the page files, on
