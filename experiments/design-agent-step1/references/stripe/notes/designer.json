@@ -1,0 +1,99 @@
+{
+  "reads": [
+    "request.md",
+    "answers.md",
+    "questions.md (own)",
+    "step1 README.md (commands only)",
+    "http://localhost:4321/llms.txt",
+    "/get-started/react.md",
+    "/theme/configuration.md",
+    "/theme/palettes.md",
+    "/theme/variants.md",
+    "/theme/typography.md",
+    "/theme/dark-mode.md",
+    "/theme/colors.md",
+    "/theme/advanced/colors.md",
+    "/theme/advanced/palettes.md",
+    "/components.md",
+    "/motion-manifest.json",
+    "/components/<slug>.react.md for button, icon-button, card, chip, tabs, text-field, switch, checkbox, tooltip, snackbar, badge, divider, side-sheet, progress-indicator, carousel",
+    "also fetched (not used): /components/{chips,menu,search,fab,slider,state-layer,split-button,navigation-rail,date-picker,toolbar}.react.md, /theme/sub-themes.md and /motion/{tokens,accessibility,reveal,values,loop,presets} (HTML shells)",
+    "step0 shared/node_modules/@udixio/theme/dist (color.d.ts, color.types.d.ts) and a node probe of the published theme loader",
+    "step0 template files (theme.config.ts, vite.config.ts, index.html, package.json, tsconfig.json, src/*) to build the throwaway check"
+  ],
+  "gaps": [
+    {
+      "run": "stripe/designer",
+      "category": "engine",
+      "summary": "Generic font families in fontFamily are emitted quoted, so the fallback does not work.",
+      "evidence": "fontFamily: ['Bricolage Grotesque','system-ui','sans-serif'] generates font-family: \"Bricolage Grotesque\", \"system-ui\", \"sans-serif\"; a quoted sans-serif is a family name, not the generic keyword (typography.md says each name is emitted as a quoted family name).",
+      "workaround": "Second entry var(--font-fallback, system-ui, sans-serif): entries starting with var( are emitted unchanged, and the undefined property makes the var() fall back to the real stack."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "docs",
+      "summary": "typography.md does not say the text-* utilities grow by 12.5% from the lg breakpoint, and shows fixed px values.",
+      "evidence": "With display.large fontSize 4, the generated @utility text-display-large emits font-size: 4rem then, inside @media (min-width: theme(--breakpoint-lg)), 4.5rem; the doc table lists fixed 57px/64px.",
+      "workaround": "Treat fontStyles sizes as the mobile base and size them so the lg value is the desktop target; stated in DESIGN.md."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "engine",
+      "summary": "With the Udixio variant the resolved primary and its on-colour flip with small changes of the source colour, and there is no config way to ask \"primary keeps the source colour, white text\".",
+      "evidence": "Probe of the published loader, contrastLevel 0: source #E5198A gives primary #e5198a with onPrimary #000000; #E8238F gives primary #b9006f with onPrimary near white; #CC22B8 gives primary #cc22b8 with onPrimary #ffffff.",
+      "workaround": "Tried several sources and read the resolved tokens before choosing #CC22B8; the primary and its on-colour are checked in the generated CSS."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "docs",
+      "summary": "get-started/react.md never installs @udixio/icons-rounded-400, which every Button and IconButton example imports.",
+      "evidence": "Install line is 'npm install @udixio/ui-react @udixio/theme @udixio/tailwind'; button.react.md imports '@udixio/icons-rounded-400/add'.",
+      "workaround": "The shared install already contains the package; noted in the component files (icons come from @udixio/icons-rounded-400)."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "docs",
+      "summary": "Motion pages and tokens are not available as markdown, and the shape of a component motion prop is only in prose.",
+      "evidence": "GET /motion/tokens and /motion/accessibility return the 290 KB HTML app shell, not content; the only mention of motion={{ timing }} is one sentence in side-sheet.react.md (\"a spring token, or a { duration, easing } pair of tokens\"); the API tables only say ComponentMotion.",
+      "workaround": "Read /motion-manifest.json for token names and wrote the form timing: <spring token> or timing: { duration, easing } in the kit; not verified in a running page."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "docs",
+      "summary": "llms.txt and the component pages link to the public site (https://ui.udixio.fr), which an agent in this setup must not use.",
+      "evidence": "llms.txt lists https://ui.udixio.fr/... for every page and components.md says to fetch https://ui.udixio.fr/components/<slug>.md.",
+      "workaround": "Rewrote every URL to http://localhost:4321."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "component",
+      "summary": "Carousel has no mobile support and only the hero layout, so it cannot hold testimonials or logos on a phone site.",
+      "evidence": "carousel.react.md Limitations: \"Responsive behavior on mobile is not supported.\" and \"Only the hero variant is implemented\".",
+      "workaround": "The kit builds Testimonial and LogoRow as plain stacked or wrapping rows."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "component",
+      "summary": "No disclosure/accordion, code block or site navigation bar in the catalog; a marketing site needs all three.",
+      "evidence": "components.md lists 39 components with none of these; the closest are Tabs, Menu and Toolbar.",
+      "workaround": "FAQ as native details/summary, CodeSample on Tabs, SiteHeader from Menu, Buttons and a modal SideSheet, all described as team-built components."
+    },
+    {
+      "run": "stripe/designer",
+      "category": "agent-habit",
+      "summary": "Listed the step 1 brands directory by a mistaken path while looking for the step 0 shared install.",
+      "evidence": "An ls on .../step1/brands also showed file names of other brands kits; their contents were not opened and nothing from them was used.",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Audience order follows the client: decision-makers first, developers a close second; the home page has a two-path fork and every page keeps a developer proof.",
+    "Brand: vivid orchid-magenta source #CC22B8, Udixio variant, contrast level 0; secondary steel blue, tertiary violet, custom azure palette, cool neutrals (chroma 6, ink at tone 10), error at hue 28 off the gradient path; the gradient uses three custom saturated tokens (azure, indigo, magenta).",
+    "Typefaces: Geist (expressive, 400-500, tabular lining figures) and Figtree (neutral, titles and labels at 600); only the weights in use are loaded; sizes are the mobile base.",
+    "One gradient field per page, never behind text; one filled button per view (the header repeats the same action); at most one inverse developer band per page; the sales action is a tonal or outlined button, and a text link in the header.",
+    "Pages 1 and 2 are the home and the online payment product; the other products, pricing, developers, trust and legal pages are planned in the inventory.",
+    "No invented figures, clients or testimonials: only the client figures are used and the missing ones are listed in plan.md.",
+    "Generic components: 14 Udixio components and 14 team-built ones, each documented from the .react.md pages; the carousel is excluded because of its mobile limit.",
+    "After verification: home reduced to seven content sections (global scale and customers merged with their proof, availability only in Trust), product cards show live fragments, inline e-mail sign-up in the hero and closing band, menu.md added."
+  ]
+}

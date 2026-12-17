@@ -1,0 +1,77 @@
+{
+  "reads": [
+    "request.md, answers.md (client)",
+    "http://localhost:4321/llms.txt, /get-started/react.md",
+    "http://localhost:4321/theme/configuration.md, palettes.md, variants.md, typography.md, colors.md, dark-mode.md, advanced/colors.md",
+    "http://localhost:4321/components.md; /components/<slug>.react.md for button, card, slider, switch, text-field, tabs, chip, badge, divider, tooltip",
+    "http://localhost:4321/motion-manifest.json (tokens, defaults)",
+    "step 0 template (index.html, theme.config.ts, vite.config.ts, package.json, src/index.css, src/App.tsx) and shared/node_modules/@udixio/{theme,tailwind}/package.json (versions 5.0.1-next.12 and next.14)",
+    "OUTSIDE the allowed sources, to learn how head.html is injected and how to run the check: experiments/design-agent-step1/README.md, scripts/new-run.mjs, scripts/experiment.mjs, and step 0's scripts/new-run.mjs",
+    "verification.md and the 'Révision de l'offre' section of answers.md (plan names, tiers in visits, prices, 14-day trial, 20 % yearly discount, proofs)",
+    "http://localhost:4321/components/icon-button.react.md and /components/menu.react.md (for the header)"
+  ],
+  "gaps": [
+    {
+      "run": "plausible/designer",
+      "category": "engine",
+      "summary": "Overriding a standard palette in theme.config.ts overflows the stack: the theme fails to load and the build still ends with success.",
+      "evidence": "The documented example (palettes.md: primary: ({ sourceColor }) => ({ hue: sourceColor.hue + 30, chroma: 60 }) with sourceColor '#6750A4') prints 'Theme loading failed: RangeError: Maximum call stack size exceeded' on vite build, then 'built' with exit 0 and a stale or missing udixio.generated.css. Any override of primary fails, even a constant ()=>({hue:180,chroma:46}). Under Variants.TonalSpot, overriding secondary, tertiary or neutral fails as well. Under Variants.Udixio, overriding tertiary and neutral works. Versions: theme 5.0.1-next.12, tailwind 5.0.1-next.14.",
+      "workaround": "Variant Udixio, override only tertiary and neutral, set the primary chroma through the source colour itself (#00705E is hue 178, chroma 40)."
+    },
+    {
+      "run": "plausible/designer",
+      "category": "docs",
+      "summary": "llms.txt links point to the public site (https://ui.udixio.fr/...) although the agent may read only the local server.",
+      "evidence": "Every URL in http://localhost:4321/llms.txt starts with https://ui.udixio.fr/; the same paths exist on localhost:4321.",
+      "workaround": "Rewrote the host to http://localhost:4321 by hand."
+    },
+    {
+      "run": "plausible/designer",
+      "category": "docs",
+      "summary": "The typography page only shows loading fonts from Google Fonts; no self-hosted or no-third-party path, while head.html may hold only link and style lines and cannot ship font files.",
+      "evidence": "typography.md, section 'Loading fonts': only Google Fonts link and @import. The client forbids third-party fonts and scripts.",
+      "workaround": "head.html uses the font service as a design-time stand-in; plan.md and DESIGN.md say production self-hosts the same two open-source files."
+    },
+    {
+      "run": "plausible/designer",
+      "category": "component",
+      "summary": "No disclosure/accordion, table, site header or footer component, and Badge is only a notification dot, so a FAQ, plan comparison, header and text labels must be team-built.",
+      "evidence": "components.md lists 39 components: no Accordion, Table, Header, Footer or Tag; badge.react.md: no label produces a dot, any label a count pill on an icon.",
+      "workaround": "Nine team-built generic components specified in kit/design/components (native details/summary, native table, Tag)."
+    },
+    {
+      "run": "plausible/designer",
+      "category": "component",
+      "summary": "Slider cannot show a non-linear tier scale or a visible label; the pricing volume needs an index-to-label mapping.",
+      "evidence": "slider.react.md: single thumb, linear marks, no label rendered, valueFormatter formats a number.",
+      "workaround": "slider.md tells builders to slide over tier indexes with valueFormatter and a separate visible readout."
+    },
+    {
+      "run": "plausible/designer",
+      "category": "docs",
+      "summary": "The shape of a component's motion override is only described in prose (a spring token or a duration and easing pair), with no snippet; the motion pages have no markdown version.",
+      "evidence": "button.react.md: 'pass a motion with a timing'; chip, badge and tooltip docs likewise; llms.txt says motion pages are HTML only.",
+      "workaround": "Component files name the spring token (spring.fast.effects) from motion-manifest.json and do not write an object literal."
+    },
+    {
+      "run": "plausible/designer",
+      "category": "agent-habit",
+      "summary": "I read four files outside the allowed sources (README and two scripts of step 1, one script of step 0) to learn how head.html is injected.",
+      "evidence": "The instruction names the check command by reference to 'the README' without giving the injection rule.",
+      "workaround": "Recorded in reads."
+    }
+  ],
+  "decisions": [
+    "Variant Udixio and contrast 0.3: adaptive contrast keeps every pair readable; TonalSpot could not be used with palette overrides (see engine gap).",
+    "Source colour #00705E (deep teal-green), wheat tertiary kept for rare data highlights only, neutrals on the source hue at chroma 2 (crisp white and neutral slate); the product's charts should use the same hue (asked of the client).",
+    "Typefaces Public Sans (display, headline, semibold, tight tracking) and Source Sans 3 (tabular figures): plain neutral sans where numbers and the dashboard speak; Bricolage Grotesque dropped after verification as too editorial.",
+    "Buttons are squared with no shape morph; no shadows anywhere; plan-card buttons are tonal and the filled trial comes after them, since equal filled buttons are refused.",
+    "No 'most popular' plan, logo wall or testimonial carousel: the client has no data for the first, no logos for the second, and wants no distraction.",
+    "Billing period is a Switch with visible words and a Tag, not Tabs: it is a setting, not a set of views.",
+    "Two pages first (home, pricing); journeys led by the SME owner, agencies second, developers as an audience of trust.",
+    "Dark mode left on the default class strategy (darkMode 'class') with a header toggle that starts from the system setting.",
+    "Mobile menu is a native details disclosure, not the Udixio Menu (menu role is for commands); IconButton covers the theme toggle and the copy action.",
+    "Three team-built components added after verification: CodeSnippet, FeatureCallouts, and an IconButton entry; ScreenshotFrame may link to the live demo.",
+    "The offer was revised by the client: plans Solo, Équipe, Agence, volume in visits, 14-day trial, 20 % yearly discount; plan.md and the kit follow it."
+  ]
+}

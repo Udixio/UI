@@ -1,0 +1,1 @@
+Dans le dossier project, il me faut la page d'accueil de Pavexa, notre solution de paiement en ligne. Pour l'instant, je veux seulement valider son contenu : arrêtez-vous une fois le contenu validé, sans marque ni construction.

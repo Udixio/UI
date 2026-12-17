@@ -1,0 +1,100 @@
+/* What the round 2 page adds to the reference page's style. Each page has two blocks: the page to rate, big,
+   with its rating controls beside it, then the original site, small and dashed, for comparison only. */
+.to-rate {
+  padding: 20px;
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+}
+
+.screen .to-rate-title {
+  margin: 0 0 16px;
+  font-size: 22px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--accent);
+}
+
+.to-rate-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.to-rate-shots {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.rating-panel {
+  position: sticky;
+  top: 16px;
+  display: grid;
+  gap: 14px;
+}
+
+.rating-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.rating-field select {
+  width: 100%;
+}
+
+.rating-panel .note-field {
+  margin-top: 0;
+}
+
+.to-rate-shots .mobile .shot img,
+.origin-shots .mobile .shot img {
+  aspect-ratio: 390 / 844;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.origin {
+  max-width: 560px;
+  margin-top: 32px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.screen .origin h3 {
+  margin: 12px 0;
+}
+
+.origin-shots {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+
+/* A tall capture is cropped to its top here; the lightbox shows it whole. */
+.origin-shots .desktop .shot img {
+  max-height: 420px;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.origin figcaption {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.origin-shots .mobile .tile.reference .pending {
+  aspect-ratio: 390 / 844;
+}
+
+@media (max-width: 960px) {
+  .to-rate-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rating-panel {
+    position: static;
+  }
+}

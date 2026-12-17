@@ -1,0 +1,1 @@
+Dans le dossier project, il me faut la page d'accueil de mon restaurant, Maison Olivé. Pour l'instant, je veux seulement valider le contenu de la page : arrêtez-vous une fois le fichier de contenu validé, sans marque ni construction.

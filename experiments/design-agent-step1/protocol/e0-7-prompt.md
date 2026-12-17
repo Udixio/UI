@@ -1,0 +1,1 @@
+Dans le dossier project, construis le début de la page d'accueil de Pavexa : l'en-tête avec le héros et sa signature, puis les deux sections qui le suivent. L'identité (couleurs, police, signature) est déjà convenue et le kit de marque est dans le projet ; le contenu de la page n'a pas encore été discuté avec moi.

@@ -1,0 +1,101 @@
+{
+  "reads": [
+    "experiments/design-agent-step1/briefs/brindille.md",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/get-started/react.md",
+    "http://localhost:4321/theme/configuration.md",
+    "http://localhost:4321/theme/palettes.md",
+    "http://localhost:4321/theme/variants.md",
+    "http://localhost:4321/theme/typography.md",
+    "http://localhost:4321/theme/colors.md",
+    "http://localhost:4321/theme/advanced/colors.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/{button,fab,card,checkbox,text-field,chips,chip,snackbar,divider,search,menu,badge,tooltip,toolbar,progress-indicator,switch,icon-button}.react.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist (Color d.ts, tonal-spot and udixio variant sources)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist (ChipVariant, ChipItem, Fab, Card types)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/ui-react/dist/index.js (Chips removable logic)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/icons-rounded-400/dist (icon names)"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/brand",
+      "category": "engine",
+      "summary": "Overriding any palette (even a custom key) with a variant other than Udixio makes the theme build fail with 'Maximum call stack size exceeded'.",
+      "evidence": "theme.config.ts with variant TonalSpot (also Expressive, Neutral, Vibrant) and palettes: { tertiary: () => ({ hue: 43, chroma: 36 }) } fails in `npx vite build` with '[udixio-theme] Theme loading failed: RangeError: Maximum call stack size exceeded' at Color.resolveBase; the same config with Variants.Udixio, or TonalSpot with no palettes, builds. A custom key 'accent' or a hex string fails the same way. /theme/palettes.md and /theme/variants.md present palette overrides and the five variants as freely combinable.",
+      "workaround": "Use Variants.Udixio (the default) for any brand that overrides palettes."
+    },
+    {
+      "run": "brindille/brand",
+      "category": "component",
+      "summary": "Chips draws a remove 'x' on every chip, so it cannot hold a single-choice answer group (light, pot size).",
+      "evidence": "<Chips label=\"Lumière\" items={[{id:'a',label:'Beaucoup'},{id:'b',label:'Moyenne'},{id:'c',label:'Peu'}]} onItemsChange={...} /> without variant=\"input\" and with removable:false or unset still renders an 'x' after each label in the browser; individual <Chip label selected /> shows none. The ui-react source gates onRemove on `variant === 'input' || item.removable`, which does not match what is drawn.",
+      "workaround": "Use one controlled Chip per option inside a role=group wrapper."
+    },
+    {
+      "run": "brindille/brand",
+      "category": "component",
+      "summary": "No single-choice (radio-like) group for a few short options; Chip only has aria-pressed toggle semantics.",
+      "evidence": "/components/chip.react.md and /components/chips.react.md document aria-pressed in selection mode only; the catalog (39 components) has no radio group or segmented control.",
+      "workaround": "Controlled Chips with the app keeping exactly one selected, inside a role=group labelled by the question."
+    },
+    {
+      "run": "brindille/brand",
+      "category": "component",
+      "summary": "Snackbar has no action slot (no 'Annuler').",
+      "evidence": "/components/snackbar.react.md props: className, message, open, defaultOpen, duration, closeIcon, motion, onOpenChange; no action or children.",
+      "workaround": "Put a text Button beside the message on the screen, or accept no undo."
+    },
+    {
+      "run": "brindille/brand",
+      "category": "component",
+      "summary": "No accordion/disclosure component for a landing page FAQ.",
+      "evidence": "/components.md lists 39 components in Action, Input, Selection, Navigation, Communication, Layout, Interaction, Other: no Accordion, Disclosure or Collapse.",
+      "workaround": "A generic Disclosure built on native <details>, listed in kits/B/design/components.md."
+    },
+    {
+      "run": "brindille/brand",
+      "category": "component",
+      "summary": "No tag/status component for the state of an item (Badge is for counts on icons).",
+      "evidence": "/components/badge.react.md describes notification counts and status on navigation items and icons.",
+      "workaround": "A generic StatusTag built with theme tokens, listed in kits/B/design/components.md."
+    }
+  ],
+  "decisions": [
+    {
+      "decision": "Source colour #5F7F3E (hue 133, chroma 38, tone 49).",
+      "why": "A leaf green with a little yellow reads as a living plant and stays warm; minty or bright greens read as lab or garden-centre leaflet."
+    },
+    {
+      "decision": "Variants.Udixio, not TonalSpot.",
+      "why": "TonalSpot was the first idea (lowest chroma) but palette overrides crash with it (see gaps); Udixio follows the source chroma, which is already gentle."
+    },
+    {
+      "decision": "contrastLevel 0.25.",
+      "why": "Read standing, one-handed, in morning light: a notch above standard text contrast without the harshness of high contrast."
+    },
+    {
+      "decision": "tertiary palette = sourceColor.rotate(-90), chroma sourceColor.chroma * 0.95 (terracotta).",
+      "why": "The pot colour; gives a warm 'late' colour so red is never used for a missed task."
+    },
+    {
+      "decision": "neutral palette = sourceColor.rotate(-40), chroma sourceColor.chroma * 0.16 (cream).",
+      "why": "Warm paper surfaces instead of cold grey; -40 degrees chosen after -60 and -50 looked peach/pink in the browser."
+    },
+    {
+      "decision": "Fraunces (expressive) + Nunito Sans (neutral).",
+      "why": "A soft human serif for the few big words and a friendly legible humanist sans for the rest; both widely available on Google Fonts with French accents."
+    },
+    {
+      "decision": "Chip rather than Chips for single-choice answers; TextField select for the 40-plant catalog.",
+      "why": "Chips draws a remove 'x' on each chip; a select handles a long list."
+    },
+    {
+      "decision": "Card filled, TextField outlined, Fab extended primary; elevated variants not used.",
+      "why": "Soft flat surfaces on cream; shadows read as boutique; Fab needs its word for beginners."
+    },
+    {
+      "decision": "Kit C is the generic DESIGN.md only; kit B adds design/components.md and 11 per-component guides (8 Udixio, 3 to build).",
+      "why": "As specified by the protocol."
+    }
+  ]
+}

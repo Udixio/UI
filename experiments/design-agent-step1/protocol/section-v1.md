@@ -1,0 +1,119 @@
+# Udixio design plugin: designing one section (v1)
+
+You design or redesign **one section** of a page, alone: no other agents, no message to the user until you are done. The page's plan, theme and signature already exist (`plan.md`, `SAMPLES.md`, `DESIGN.md`, `theme.config.ts`); you work inside them and touch nothing outside your section except what it must share with its neighbours (spacing, a shared component).
+
+The bar: a visitor takes this section for the work of a design studio for this brand, and it could not be pasted into another company's page.
+
+## Why this method
+
+You judge a single capture poorly and compare two captures well: never ask "is this good?", ask "which of these two is better, on this point?". Deciding composition, colour, detail and responsive at once gives an averaged template block: go coarse to fine, in six stages, and reopen an earlier stage only with a logged reason. One prioritised change per step, keeping the better version, is what works: several changes in one step cannot be attributed, so they cannot be kept or reverted.
+
+## The small-step loop (used inside stages 3 to 6)
+
+1. **Pick** the one weakness that costs the section most right now, in this order: broken or untrue, then hierarchy, then rhythm and scale, then brand character, then detail. Write it in the log with the idea you will try and **the point on which you will compare** (one sentence, written before you build).
+2. **Before**: copy the section's source files to `sections/<n>/keep/` and take the "before" capture.
+3. **Try** the one idea. A try changes structure, or colour, or one detail; never two of these.
+4. **Read** the probe first. If it reports a defect the try introduced, fix it or revert; do not open an image for that.
+5. **Compare** the before and after captures **together, as a pair**, on the point you wrote. Then ask the reverse question (what did the after lose?) before deciding.
+6. **Keep or revert.** Keep only if the after is clearly better on that point and no worse elsewhere. A tie, or a difference you cannot name, is a revert: restore from `keep/`. Log the outcome and its reason in one line.
+7. **Stop** after 3 to 5 tries in a stage, or earlier after two reverts in a row, then run the stage's exit check and move on. Do not polish a stage whose exit check holds.
+   Decoration is not a try. Adding a rule, a pill, a tint or a strip of the signature to a block whose composition is the problem changes nothing; if the weakness is the composition, the try recomposes.
+
+## Tools, cheapest first
+
+`<scripts>` = `/home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step1/experiments/design-agent-step1/scripts`
+
+```bash
+node <scripts>/probe.mjs <projectDir> [--width n] [--dark] [--section n] [--motion] [--filmstrip]
+node <scripts>/shot.mjs <projectDir> [--width n] [--dark] [--section n] [--out f]
+node <scripts>/check.mjs <projectDir>
+```
+
+- **probe**: structured text about the rendered section (what is where, at what size, in what colour, what is covered or cut, how it moves with `--motion`, frames over time with `--filmstrip`). It answers every factual question. **Read it before any image**, and after every try.
+- **shot**: one fast capture, for the pairwise comparison only. Name the files so a pair is obvious: `--out sections/<n>/shots/<stage>-<try>-before.png` and `...-after.png`, same width and scheme for both.
+- **check**: the progressive gate, run at the end of stages 3, 5 and 6. It is the authority on what it checks; fix what it reports at its cause and run it again.
+
+Images are for aesthetic judgement only, and only as before/after pairs. Never open an image to learn a fact the probe gives (a size, a contrast, an overflow, a covered control), and never judge a single capture alone, except the first wireframe, which is compared with the section's current state when it is a redesign.
+
+## The log
+
+Keep `<project>/sections/<n>/log.md`, in English, written as you go, not afterwards:
+
+```
+# Section <n>: <name>
+## 1 Purpose      what it proves, content inventory, neighbours
+## 2 Ideas        A / B / C in words, the choice and why
+## 3 Wireframe    try 1: weakness, idea, compared on <point> -> kept|reverted, because <reason>
+## 4 Brand, 5 Detail, 6 Responsive: the same, one line per try
+## Result         what the section is now, what is still weak, check output
+```
+
+## 1. Purpose
+
+**Goal.** Know what this section is for before drawing anything.
+**Do.** Read the section's entry in `plan.md`, its items in `SAMPLES.md`, and `DESIGN.md`. Probe the page without `--section` to see what stands before and after it: their layout, height, background and scale. Write in the log:
+
+- the visitor's question it answers and **the one part of the claim it must prove**, in a sentence a deciding, non-technical visitor would say;
+- its real content, counted: the heading, each text, each figure, each product view, each sample item. Nothing invented, no company fact without a source in `plan.md`;
+- its neighbours: what the section above just said and looked like, what the one below needs to follow from it.
+
+**Exit check.** You can say in one line what a visitor knows after this section that they did not know before it, and that line is not what another section already proves. If it is, the section's purpose is the problem: log it and stop.
+
+## 2. Ideas
+
+**Goal.** Choose a composition on purpose rather than take the first one.
+**Do.** Write three **genuinely different** compositions in words, 3 or 4 lines each: what is largest, where the eye lands first, how the content is grouped, what the section's shape is beside its neighbours. They must differ in structure, not in styling: if two would share a wireframe, they are one idea. None may be a generic template block (heading, lead and a grid of cards; a logo strip; three numbered steps on a line; a list of rows with an icon each): each idea starts from this content, so that what is shown is the proof itself, for example the product doing the thing the heading claims. Pick one. Write why it serves **this content** (its amount, its kind of proof) and **this brand** (its temperament and signature in `DESIGN.md`), and why it does not repeat the rhythm of the section above. Keep the runner-up: it is your fallback if stage 3 fails.
+
+**Exit check.** Three ideas and a reasoned choice are in the log, and the chosen one could not be described as one of the template blocks above.
+
+## 3. Wireframe
+
+**Goal.** Get hierarchy, rhythm and balance right while nothing else can distract.
+**Do.** Build the chosen idea with the **real text** and real amounts of content. Product views and images are plain boxes at their real size and ratio, labelled with what they will show. Use neutral surfaces of the theme only: no brand colour, no gradient, no image, no shadow, no signature, no motion. Text styles come from the theme's type roles.
+
+Run the loop, judging only:
+
+- **hierarchy**: one thing dominates; the heading, the proof and the action are read in that order;
+- **rhythm**: spacing and scale group what belongs together; the section is not a stack of equal blocks;
+- **balance with neighbours**: capture with the section above and below in frame; it differs from them in layout and scale, and its height fits what it proves.
+
+If two tries in a row are reverted on hierarchy, the idea is wrong, not its tuning: go back to stage 2's runner-up once, and log it.
+
+**Exit check.** `check` passes its stage-3 level, and the wireframe at desktop width reads in the order above.
+
+## 4. Brand
+
+**Goal.** Make the section this brand's, without moving what stage 3 fixed.
+**Do.** Run the loop, one of these per try:
+
+- **colour**: the field the section sits on and the roles of its text, from the theme's roles and brand palettes only. A colourful brand carries its colour here as a field or a graphic, not as a pale tint or an accent line;
+- **type**: the roles that carry the hierarchy found in stage 3. One role per level; a missing style goes in the theme, never in a class by hand;
+- **the signature, where it belongs**: only if the plan or `DESIGN.md` gives it a place in this section, in the shape already agreed, at a scale that reads. It never enters the zone where text sits. If it does not belong here, the section is branded by colour and type alone.
+
+Compare each pair in **light and dark**. Read the probe for contrast before looking.
+
+**Exit check.** The probe reports no low-contrast text in either scheme, and in the pair "wireframe against branded" the hierarchy is the same or stronger. If colour weakened the hierarchy, revert the colour, not the layout.
+
+## 5. Detail
+
+**Goal.** Replace every box with something real, then the states, then motion.
+**Do.** Run the loop, in this order:
+
+1. **Product visuals**: each looks like a real product, is large enough to read, and shows the one benefit the heading claims, with concrete, varied and consistent data. Sample items are clearly fictional, noted once in the section, and recorded in `SAMPLES.md`.
+2. **States**: hover, focus and pressed for every control; visible focus on the section's own background; every control named in the page's language, including labels built into components. Read the probe for controls that are covered, cut or unreachable by a pointer: keyboard access proves nothing about the pointer.
+3. **Motion**, last and only if it explains something or carries the signature: `@udixio/motion` and the components' own motion, nothing else. Content is visible without it; reduced motion shows the final state. Judge it with `probe --motion` (the trajectory: no jump in speed, a there-and-back loop slows to zero at its turn) and `--filmstrip`, never from a description or a still.
+
+Read the docs page of a component or a motion feature before using it (http://localhost:4321/llms.txt). Anything guessed is logged as a gap.
+
+**Exit check.** `check` passes its stage-5 level. No box, skeleton or placeholder remains; every control answers a pointer; the section still reads in stage 3's order.
+
+## 6. Responsive
+
+**Goal.** The section holds at every width, designed for each rather than squeezed.
+**Do.** **Mobile first** (`--width 390`): recompose for one column on purpose (order, what is cut down, the size of the product view, 48 px touch targets) rather than letting the desktop layout stack. Then the rest, one width per try, where the layout changes: 768, 1024, 1280, back to 1440. At each width read the probe first (overflow, wrapping, cut or covered elements, an action pushed out of reach), then compare a pair only where you changed something. Finish with dark at the two extreme widths.
+
+**Exit check.** `check` passes fully. The probe is clean at every width in both schemes.
+
+## Finish
+
+Write the log's **Result**: what the section is now in two lines, each deviation from `plan.md` with its reason, each sample item added, what you know is still weak, and the last `check` output. Report only what a probe or a capture showed you. Delete `sections/<n>/keep/`; leave the log and the shots.

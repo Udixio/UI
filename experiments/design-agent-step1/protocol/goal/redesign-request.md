@@ -1,0 +1,1 @@
+Notre site Pavexa est dans le dossier project. Sur la page d'accueil, les sections « Ils nous font confiance » et « Des tarifs simples » ne convainquent pas : refaites-les. Le reste du site ne change pas. Pour l'instant, je veux seulement valider le contenu de ces deux sections : arrêtez-vous une fois le contenu validé, sans construction.

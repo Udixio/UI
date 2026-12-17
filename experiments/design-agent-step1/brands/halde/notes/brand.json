@@ -1,0 +1,115 @@
+{
+  "reads": [
+    "experiments/design-agent-step1/briefs/halde.md",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/get-started/react.md",
+    "http://localhost:4321/theme/configuration.md",
+    "http://localhost:4321/theme/palettes.md",
+    "http://localhost:4321/theme/variants.md",
+    "http://localhost:4321/theme/typography.md",
+    "http://localhost:4321/theme/colors.md",
+    "http://localhost:4321/theme/dark-mode.md",
+    "http://localhost:4321/theme/advanced/colors.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/icon-button.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/divider.react.md",
+    "http://localhost:4321/components/badge.react.md",
+    "http://localhost:4321/components/snackbar.react.md",
+    "http://localhost:4321/components/tooltip.react.md",
+    "http://localhost:4321/components/side-sheet.react.md",
+    "http://localhost:4321/components/toolbar.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "http://localhost:4321/components/menu.react.md",
+    "http://localhost:4321/components/search.react.md",
+    "http://localhost:4321/components/navigation-rail.react.md",
+    "http://localhost:4321/components/switch.react.md",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/progress-indicator.react.md",
+    "http://localhost:4321/components/split-button.react.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist (color.base.d.ts, palette.d.ts, udixio.variant.d.ts, built variant sources)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist (variant type declarations)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/icons-rounded-400/dist (icon names)",
+    "experiments/design-agent-step0/template and scripts/new-run.mjs, look.mjs, capture.mjs (how head.html and the theme config are used; outside the allowed reading, to know how to run the check)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/brand",
+      "category": "engine",
+      "summary": "Any positive contrastLevel with the Udixio variant turns every container token into a mid-tone fill.",
+      "evidence": "sourceColor #2D5B87, light mode, loader(): secondaryContainer is tone 89 at level 0, tone 69 at 0.05 and tone 49 at 0.3; primaryContainer 78 -> 69 -> 49; the container tints disappear and white text appears on them. Material medium contrast keeps containers light. docs /theme/configuration.md only says \"adjusts the contrast curves\".",
+      "workaround": "contrastLevel 0; stronger text is not available per token without overriding colors one by one."
+    },
+    {
+      "run": "halde/brand",
+      "category": "docs",
+      "summary": "The effect of contrastLevel on container and surface tones is not documented, and no page tells how to preview a theme without building an app.",
+      "evidence": "/theme/configuration.md gives -1..1 with one line per value; I had to call loader() in Node and read api.colors.get(...) tones to see the result (found by reading @udixio/theme dist).",
+      "workaround": "A Node script with loader() and the Color API, then the look command."
+    },
+    {
+      "run": "halde/brand",
+      "category": "component",
+      "summary": "No non-interactive status tag: Chip looks and behaves clickable, Badge only marks a count or a dot on an icon.",
+      "evidence": "/components/chip.react.md (assist, filter, input, suggestion chips; ChipVariant is outlined | elevated) and /components/badge.react.md (wrap an icon, label limited to four characters).",
+      "workaround": "A generic StatusTag to build from bg-*-container tokens, listed in the B kit."
+    },
+    {
+      "run": "halde/brand",
+      "category": "component",
+      "summary": "No exclusive choice control (radio group or segmented button) and no data table.",
+      "evidence": "/components.md lists 39 components; none is a RadioGroup, SegmentedButton or Table; a choice of one among Standard or Express, or Pli, Colis or Cargo, has to use Chip with caller-kept exclusivity.",
+      "workaround": "Chip filters in a role=\"group\" with one selected at a time, and a generic DataTable on a native table."
+    },
+    {
+      "run": "halde/brand",
+      "category": "component",
+      "summary": "TextField has date and select modes but no time mode, and the page does not say if type=\"time\" is supported.",
+      "evidence": "/components/text-field.react.md: type \"date\" opens a date picker, \"select\" opens a menu, other values are native input kinds; times are central to this product (ready at, deliver before).",
+      "workaround": "A text field with a mask giving \"10 h 50\"; not verified in a browser."
+    },
+    {
+      "run": "halde/brand",
+      "category": "docs",
+      "summary": "Badge cannot sit on a Tab or on text, yet Tab takes icon data only, so no count can be shown on a tab.",
+      "evidence": "/components/badge.react.md: the badge anchors inside the icon bounding box, so wrap the icon; /components/tabs.react.md: Tab takes label and icon; nothing says how to put a count on a tab.",
+      "workaround": "No count on a tab; counts go in the heading of the panel."
+    }
+  ],
+  "decisions": [
+    {
+      "id": "source-colour",
+      "decision": "sourceColor #2D5B87 (hue 252, slate blue).",
+      "why": "Cool, sober, local (roofs of Angers); leaves warm hues for \"act now\"."
+    },
+    {
+      "id": "variant",
+      "decision": "Variants.Udixio, contrastLevel 0.",
+      "why": "Custom palette tokens; positive contrast makes containers mid-tone (see gaps)."
+    },
+    {
+      "id": "attention-palette",
+      "decision": "attention = sourceColor.rotate(180).hue, chroma sourceColor.chroma * 1.5.",
+      "why": "Derived from the source; amber for a delivery with no courier; clear of blue actions and red errors."
+    },
+    {
+      "id": "fonts",
+      "decision": "Barlow Semi Condensed 600 (expressive), Inter 400/500/600 (neutral), Google Fonts; display and headline weight set to 600 through fontStyles.",
+      "why": "Signage-style titles and numbers in narrow columns; a screen text face with tabular figures for the board."
+    },
+    {
+      "id": "components",
+      "decision": "10 library components and 4 generic ones to build (StatusTag, DataTable, PlaceholderBox, FormSection); Badge, Menu, Search, NavigationRail, Toolbar and ProgressIndicator are not listed.",
+      "why": "The three screens need data entry, a choice, a table, a decision per row, confirmation; the others have no clear use in the brief."
+    },
+    {
+      "id": "reference",
+      "decision": "The courier's delivery slip (bordereau de course) is the one reference.",
+      "why": "It comes from the product's own world: who, where, by when, how much, nothing else."
+    }
+  ]
+}

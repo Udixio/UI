@@ -1,0 +1,1 @@
+Dans le dossier project, construis les trois premières sections de la page d'accueil de Pavexa selon le plan validé (plan.md) : l'en-tête avec le héros et sa signature, la section des clients, puis la section des outils ; le kit de marque est déjà dans le projet.

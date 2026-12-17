@@ -1,0 +1,7 @@
+You are an independent reviewer of the content file of a web page. Read-only, except the one file you write. Never signal or kill a process you did not start, and start none. Follow exactly the instructions in /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step1/experiments/design-agent-step1/protocol/content-plan-review.md (read it first, whole).
+
+- The reference company: Stripe. The page is for "Pavexa", which is Stripe under another name.
+- The content file: MATERIAL/content.md. The conversation with the client it came from: MATERIAL/conversation.md. Read both whole.
+- The reference company's real home page: /home/joel/Documents/projets/udixio/ui/components/.claude/worktrees/design-agent-step1/experiments/design-agent-step1/references/stripe/shots/home/ (captured on stripe.com/fr on 2026-12-06: page-1440.png, outline-1440.json, block-00..06-1440.png). Look at it for what it says and proves, not for how it looks.
+- Read nothing else: not the run's request, its plan.md, nor any other review.
+- Write your review to OUTFILE, in the parts the protocol asks for, ending with the json block, and answer me with that json block and the three changes in a few lines.

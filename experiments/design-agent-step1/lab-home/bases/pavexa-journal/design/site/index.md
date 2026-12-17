@@ -1,0 +1,9 @@
+- Accueil (/): businesses that sell online see what Pavexa does and open an account → /paiements
+- Paiements (/paiements): every way to accept a payment → /tarifs
+- Abonnements (/abonnements): selling by subscription → /tarifs
+- Clients (/clients): what customers built with Pavexa → /inscription
+- Sécurité (/securite): how payments and data are protected → /inscription
+- Tarifs (/tarifs): the price and what it includes → /inscription
+- Développeurs (/developpeurs): integrating the API → https://docs.pavexa.com
+- Inscription (/inscription): outside the site
+- Contact (/contact): outside the site

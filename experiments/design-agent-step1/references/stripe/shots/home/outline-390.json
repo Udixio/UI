@@ -1,0 +1,101 @@
+[
+  {
+    "index": 0,
+    "header": true,
+    "tag": "header",
+    "id": "",
+    "class": "hds-color-mode navigation section section--white hds-mode--light",
+    "top": 0,
+    "height": 66,
+    "heading": "",
+    "textLength": 0
+  },
+  {
+    "index": 1,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode hero-section-container section section--white hds-mode--light",
+    "top": 66,
+    "height": 519.046875,
+    "heading": "Une infrastructure financière qui booste votre croissance. Acceptez des paiement",
+    "textLength": 225
+  },
+  {
+    "index": 2,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode section section--white hds-mode--light",
+    "top": 585.046875,
+    "height": 3537.34375,
+    "heading": "Des solutions flexibles pour chaque business model.",
+    "textLength": 4170
+  },
+  {
+    "index": 3,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode section section--white hds-mode--light",
+    "top": 4122.390625,
+    "height": 656,
+    "heading": "",
+    "textLength": 108
+  },
+  {
+    "index": 4,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode stats-section stats-section--dark stats-section--time-night secti",
+    "top": 4778.390625,
+    "height": 780.28125,
+    "heading": "Le pilier du commerce mondial",
+    "textLength": 239
+  },
+  {
+    "index": 5,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode business-sizes-section section section--white hds-mode--light",
+    "top": 5558.671875,
+    "height": 6634.328125,
+    "heading": "Une solution adaptée aux entreprises de toutes tailles.",
+    "textLength": 6878
+  },
+  {
+    "index": 6,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode section hds-mode--dark",
+    "top": 12193,
+    "height": 3317.828125,
+    "heading": "Une infrastructure fiable et évolutive, compatible avec tous vos outils existant",
+    "textLength": 2398
+  },
+  {
+    "index": 7,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode section section--white hds-mode--light",
+    "top": 15510.828125,
+    "height": 2170.859375,
+    "heading": "Nouveautés",
+    "textLength": 3172
+  },
+  {
+    "index": 8,
+    "header": false,
+    "tag": "section",
+    "id": "",
+    "class": "hds-color-mode section hds-mode--light",
+    "top": 17681.6875,
+    "height": 775.296875,
+    "heading": "Découvrez ce que vous paierez",
+    "textLength": 385
+  }
+]

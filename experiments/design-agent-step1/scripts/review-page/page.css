@@ -1,0 +1,35 @@
+/* What the reference page adds to step 0's page style, which comes first in the page: a grid of three
+   tiles (the real reference beside the two options). */
+.shots {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tile.reference .shot img {
+  border: 2px dashed var(--muted);
+}
+
+.tile.reference figcaption {
+  color: var(--muted);
+}
+
+.reference-note {
+  margin: 4px 0 16px;
+  color: var(--muted);
+}
+
+.tile.reference .pending {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--panel);
+  border: 2px dashed var(--muted);
+  border-radius: 12px;
+}
+
+.shots.mobile .tile.reference .pending {
+  aspect-ratio: 390 / 844;
+}
