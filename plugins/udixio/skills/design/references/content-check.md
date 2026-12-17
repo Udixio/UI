@@ -17,7 +17,9 @@ For each line of the content file, the reader checks:
    action it would hold back, with the user's facts: an answer only in a later section, or no answer while a fact of
    theirs could give one, is a finding. What the visitor needs to act (hours, address, price, delay, what happens
    next) comes before the action, not after it.
-4. **Repetition.** A figure, a view or a sentence that a section repeats from another is a finding. The reader is
+4. **Repetition.** First list, section by section and page by page, each claim, figure, action and view the file
+   gives, then compare the lists: a figure, a view, an action or a claim that a section repeats from another is a
+   finding, even reworded, and so is a block that restates what the one before it already shows. The reader is
    given every content file of the site and, for sections inside an existing page, that page as it stands: a repeat
    across pages, or from a neighbouring section, is a finding too, unless it is a one-line reminder that links to
    where the full answer is.
