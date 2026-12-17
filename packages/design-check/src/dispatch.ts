@@ -10,6 +10,7 @@ import { lookCommand } from './look';
 import { probeCommand } from './probe';
 import { refCommand } from './ref/ref-command';
 import { shotCommand } from './shot';
+import { siteMapCommand } from './site-map';
 import { themeCommand } from './theme-command';
 import {
   EXIT_INFRASTRUCTURE,
@@ -40,6 +41,7 @@ export const COMMANDS: CommandRegistry = {
   probe: probeCommand,
   ref: refCommand,
   shot: shotCommand,
+  'site-map': siteMapCommand,
   theme: themeCommand,
 };
 

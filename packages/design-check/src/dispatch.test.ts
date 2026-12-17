@@ -134,6 +134,7 @@ describe('COMMANDS', () => {
       'probe',
       'ref',
       'shot',
+      'site-map',
       'theme',
     ]);
     for (const { summary } of Object.values(COMMANDS))
