@@ -1,7 +1,7 @@
 # The content check: a fresh reading of the content file before the user sees it
 
 The writer of a content file reads what they meant; a fresh reader reads what is written. Hand this file, the
-content file and `plan.md` to a fresh agent (named with your own model), and nothing else: not your trace, not your
+content files in scope (with `site.md` and, for sections of an existing page, the page as it stands) and `plan.md` to a fresh agent (named with your own model), and nothing else: not your trace, not your
 reasons. Without agents, read it yourself after a pause, as if someone else had written the file. The reader answers
 with a list of findings, each a line of the content file and what is wrong with it, and changes nothing.
 
@@ -17,7 +17,10 @@ For each line of the content file, the reader checks:
    action it would hold back, with the user's facts: an answer only in a later section, or no answer while a fact of
    theirs could give one, is a finding. What the visitor needs to act (hours, address, price, delay, what happens
    next) comes before the action, not after it.
-4. **Repetition.** A figure, a view or a sentence that a section repeats from another is a finding.
+4. **Repetition.** A figure, a view or a sentence that a section repeats from another is a finding. The reader is
+   given every content file of the site and, for sections inside an existing page, that page as it stands: a repeat
+   across pages, or from a neighbouring section, is a finding too, unless it is a one-line reminder that links to
+   where the full answer is.
 5. **The actions and links.** Each label promises only what its target holds, and each leads to something that exists: a section of the page, a page in the site's
    inventory, an address or a number the user gave.
 6. **The headings.** Each says what the visitor gets or learns, in words of this site: a slogan, a topic name, a
