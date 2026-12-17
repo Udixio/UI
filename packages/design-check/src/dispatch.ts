@@ -1,6 +1,7 @@
 import { HelpRequest, UsageError } from './args';
 import { besideCommand } from './beside/beside-command';
 import { checkCommand } from './check';
+import { contentCommand } from './content-repeats';
 import { copyCommand } from './copy';
 import { docsCommand } from './docs';
 import { doctorCommand } from './doctor';
@@ -32,6 +33,7 @@ export type CommandRegistry = Readonly<Record<string, Command>>;
 export const COMMANDS: CommandRegistry = {
   beside: besideCommand,
   check: checkCommand,
+  content: contentCommand,
   copy: copyCommand,
   docs: docsCommand,
   doctor: doctorCommand,

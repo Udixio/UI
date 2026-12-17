@@ -17,12 +17,9 @@ For each line of the content file, the reader checks:
    action it would hold back, with the user's facts: an answer only in a later section, or no answer while a fact of
    theirs could give one, is a finding. What the visitor needs to act (hours, address, price, delay, what happens
    next) comes before the action, not after it.
-4. **Repetition.** First list, section by section and page by page, each claim, figure, action and view the file
-   gives, then compare the lists: a figure, a view, an action or a claim that a section repeats from another is a
-   finding, even reworded, and so is a block that restates what the one before it already shows. The reader is
-   given every content file of the site and, for sections inside an existing page, that page as it stands: a repeat
-   across pages, or from a neighbouring section, is a finding too, unless it is a one-line reminder that links to
-   where the full answer is.
+4. **Repetition.** `design-check content` has listed, before the reader starts, every figure and line of copy
+   that two sections give; each one still there is a finding. Beyond it, a view or a claim that a section repeats
+   from another, even reworded, is a finding.
 5. **The actions and links.** Each label promises only what its target holds, and each leads to something that exists: a section of the page, a page in the site's
    inventory, an address or a number the user gave.
 6. **The headings.** Each says what the visitor gets or learns, in words of this site: a slogan, a topic name, a
@@ -31,4 +28,4 @@ For each line of the content file, the reader checks:
 7. **The record.** A choice the user did not make (a missing-facts option, a heading among three) is labelled
    `chosen for you`, never recorded as theirs.
 
-Fix every finding in the file, through the method again from the step it touches, before the content gate.
+Before handing the files to the reader, run `design-check content` and fix each repeat it lists: keep the figure or line where it does its job, and cut, reword or turn the others into a line that links there. Fix every finding with an edit of the lines it names, never by writing the file again, through the method again from the step it touches, before the content gate.

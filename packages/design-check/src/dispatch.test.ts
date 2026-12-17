@@ -125,6 +125,7 @@ describe('COMMANDS', () => {
     expect(Object.keys(COMMANDS).sort()).toEqual([
       'beside',
       'check',
+      'content',
       'copy',
       'docs',
       'doctor',
