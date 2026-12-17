@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -54,4 +60,14 @@ test('says nothing in a project without a site map or without the CLI', () => {
     assert.equal(runHook(dir), '');
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('finds a project with a site map in a subfolder of the session', () => {
+  const dir = project({ output: 'stale home: src/pages/Home.tsx changed\n' });
+  const root = mkdtempSync(join(tmpdir(), 'site-map-root-'));
+  renameSync(dir, join(root, 'web'));
+  const context = JSON.parse(runHook(root)).hookSpecificOutput
+    .additionalContext;
+  assert.match(context, /In .*web:\nstale home/);
+  rmSync(root, { recursive: true, force: true });
 });

@@ -3,13 +3,36 @@
 // `--changed` before a message, which reads only the dev server's journal of changes), and passes on its `stale` and
 // `unmapped` lines. Silent otherwise, and never blocks: a hook that fails says nothing.
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SITE_MAP_DIR = 'design/site';
 const CLI = 'node_modules/@udixio/design-check/dist/cli.js';
 const CHANGE = /^(stale|unmapped) /;
 const TIMEOUT_MS = 10000;
+
+/**
+ * The projects with a site map: the session's folder, or its direct subfolders when it holds several projects (a
+ * monorepo opened at its root).
+ */
+export function siteMapProjects(dir) {
+  const has = (d) =>
+    existsSync(join(d, SITE_MAP_DIR)) && existsSync(join(d, CLI));
+  if (has(dir)) return [dir];
+  let entries = [];
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+  return entries
+    .filter(
+      (e) =>
+        e.isDirectory() && !e.name.startsWith('.') && e.name !== 'node_modules',
+    )
+    .map((e) => join(dir, e.name))
+    .filter(has);
+}
 
 /** The lines of site-map's output that say the code changed outside the work. */
 export function changeLines(output) {
@@ -49,19 +72,15 @@ async function main() {
   } catch {
     return;
   }
-  const project = input.cwd || process.cwd();
-  if (
-    !existsSync(join(project, SITE_MAP_DIR)) ||
-    !existsSync(join(project, CLI))
-  )
-    return;
   const event = input.hook_event_name || 'UserPromptSubmit';
   // A session starts with every page compared; then each message reads only what the dev server's journal recorded.
   const modeArgs = event === 'SessionStart' ? [] : ['--changed'];
-  const answer = hookOutput(
-    event,
-    changeLines(await siteMapOutput(project, modeArgs)),
-  );
+  const lines = [];
+  for (const project of siteMapProjects(input.cwd || process.cwd())) {
+    const found = changeLines(await siteMapOutput(project, modeArgs));
+    if (found.length > 0) lines.push(`In ${project}:`, ...found);
+  }
+  const answer = hookOutput(event, lines);
   if (answer) process.stdout.write(JSON.stringify(answer));
 }
 
