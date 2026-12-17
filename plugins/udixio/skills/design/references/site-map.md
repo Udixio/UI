@@ -41,7 +41,14 @@ Actions: <each action or link: "label" → target>
 ## When
 
 The plugin's hook runs `design-check site-map` when a session starts and before each message of the user, and
-passes on the pages the code changed outside this work: when it names some, rewrite their maps first.
+passes on the pages the code changed outside this work: when it names some, rewrite their maps first. When a session
+starts it compares every page; before a message it reads only the journal the dev server keeps of changed files, so
+that nothing is read when nothing changed.
+
+- **Keep the journal.** When the site map is first written, in a project whose dev server is Vite, add the journal's
+  plugin to `vite.config`: `import { udixioChanges } from '@udixio/design-check/vite'`, then `udixioChanges()` in its
+  `plugins`, and tell the user in a line why. Without Vite, or before the dev server runs, the fingerprints alone
+  find the changes, once per session.
 
 - **Before the first question**, in a project with pages: run `design-check site-map`.
   - No map yet: write the index and each page's map from its code, reading each page once, then stamp each page.

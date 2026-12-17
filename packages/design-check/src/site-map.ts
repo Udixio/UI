@@ -1,14 +1,22 @@
-// Checks the site map against the code: udixio-design site-map [--stamp <page>] [--project <dir>]
+// Checks the site map against the code: udixio-design site-map [--changed | --stamp <page>] [--project <dir>]
 // The site map is `design/site/`: an `index.md` listing the pages, and one `<page>.md` per page saying what it says
 // (the design skill's references/site-map.md). Each page map names the files it was read from on a `Sources:` line,
 // each with the fingerprint of the file as it was then (`src/pages/Home.tsx#1a2b3c4d`). This command prints, per page,
 // whether its map still matches its files, every page file no map covers, every fact stated in full on two pages, and
 // every action that leads to a page the index does not list. `--stamp <page>` writes the current fingerprints into that
-// page's `Sources:` line, once its map has been rewritten. Exit 0 the map matches the code, 1 a finding, 2 usage.
+// page's `Sources:` line, once its map has been rewritten. `--changed` reads only what the journal of the dev server
+// recorded since the last reading (changes.ts): the maps that read a changed file, and the changed page files no map
+// reads; without a watcher it checks everything. Exit 0 the map matches the code, 1 a finding, 2 usage.
 import { createHash } from 'node:crypto';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
-import { parseFlags, STRING, UsageError, type FlagSet } from './args';
+import { BOOLEAN, parseFlags, STRING, UsageError, type FlagSet } from './args';
+import {
+  pendingChanges,
+  setPendingChanges,
+  takeChanges,
+  watcherStarted,
+} from './changes';
 import type { Command } from './dispatch';
 import { EXIT_FINDINGS, EXIT_OK, type ExitCode } from './exit-codes';
 import { consoleIo, type CommandIo } from './io';
@@ -17,7 +25,7 @@ import { projectDirOf } from './target';
 export const SITE_MAP_DIR = 'design/site';
 export const SITE_INDEX = 'index.md';
 export const USAGE =
-  'usage: udixio-design site-map [--stamp <page>] [--project <dir>]';
+  'usage: udixio-design site-map [--changed | --stamp <page>] [--project <dir>]';
 /** The folders where frameworks keep their pages, relative to the project. */
 export const PAGE_DIRS: readonly string[] = [
   'src/pages',
@@ -28,7 +36,11 @@ const PAGE_FILE = /\.(tsx|jsx|ts|js|svelte|vue|astro|html|md|mdx)$/;
 const TEST_FILE = /\.(test|spec)\.[a-z]+$/;
 const FINGERPRINT_LENGTH = 8;
 
-const FLAGS: FlagSet = { '--project': STRING, '--stamp': STRING };
+const FLAGS: FlagSet = {
+  '--project': STRING,
+  '--stamp': STRING,
+  '--changed': BOOLEAN,
+};
 
 /** A file a page map was read from, and its fingerprint then (null when never stamped). */
 export interface MapSource {
@@ -203,7 +215,19 @@ export async function runSiteMap(
     return EXIT_OK;
   }
 
-  const maps = await Promise.all(
+  const changed =
+    args.has('--changed') && (await watcherStarted(project))
+      ? new Set([
+          ...(await pendingChanges(project)),
+          ...(await takeChanges(project)),
+        ])
+      : null;
+  if (changed !== null && changed.size === 0) {
+    io.stdout('site map: no file changed since the last reading');
+    return EXIT_OK;
+  }
+
+  const allMaps = await Promise.all(
     mapFiles.map(async (f) =>
       parsePageMap(
         f.replace(/\.md$/, ''),
@@ -211,14 +235,26 @@ export async function runSiteMap(
       ),
     ),
   );
+  // With the journal, only the maps that read a changed file are compared, and only changed files can be unmapped.
+  const maps =
+    changed === null
+      ? allMaps
+      : allMaps.filter((m) => m.sources.some((s) => changed.has(s.file)));
   for (const map of maps) for (const s of map.sources) await load(s.file);
-  const pageFiles = (
+  const allPageFiles = (
     await Promise.all(PAGE_DIRS.map((d) => listFiles(join(project, d))))
   )
     .flat()
     .map((f) => relative(project, f))
     .filter((f) => PAGE_FILE.test(f) && !TEST_FILE.test(f))
     .sort();
+  const mappedAnywhere = new Set(
+    allMaps.flatMap((m) => m.sources.map((s) => s.file)),
+  );
+  const pageFiles =
+    changed === null
+      ? allPageFiles
+      : allPageFiles.filter((f) => changed.has(f) && !mappedAnywhere.has(f));
   const index = await readFile(join(mapDir, SITE_INDEX), 'utf8').catch(
     () => null,
   );
@@ -227,14 +263,21 @@ export async function runSiteMap(
     current,
     pageFiles,
     index === null ? null : indexPaths(index),
-  );
-  if (index === null)
+  ).filter((f) => changed === null || /^(stale|unstamped|unmapped) /.test(f));
+  if (changed !== null)
+    await setPendingChanges(
+      project,
+      [...changed].filter((file) =>
+        findings.some((f) => f.includes(' ' + file)),
+      ),
+    );
+  if (index === null && changed === null)
     findings.push(`no-index: ${SITE_MAP_DIR}/${SITE_INDEX} lists no pages`);
   for (const finding of findings) io.stdout(finding);
   io.stdout(
     findings.length === 0
-      ? `site map: ${maps.length} pages, all match the code`
-      : `site map: ${maps.length} pages, ${findings.length} findings`,
+      ? `site map: ${maps.length} pages${changed === null ? '' : ' read a changed file'}, all match the code`
+      : `site map: ${maps.length} pages${changed === null ? '' : ' read a changed file'}, ${findings.length} findings`,
   );
   return findings.length === 0 ? EXIT_OK : EXIT_FINDINGS;
 }

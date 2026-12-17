@@ -1,6 +1,7 @@
 // Tells the agent, at the start of a session and before each prompt, which pages of the site changed outside its
-// work: it runs `udixio-design site-map` in a project that has a site map (design/site/) and the CLI installed, and
-// passes on its `stale` and `unmapped` lines. Silent otherwise, and never blocks: a hook that fails says nothing.
+// work: it runs `udixio-design site-map` in a project that has a site map (design/site/) and the CLI installed (with
+// `--changed` before a message, which reads only the dev server's journal of changes), and passes on its `stale` and
+// `unmapped` lines. Silent otherwise, and never blocks: a hook that fails says nothing.
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,11 +31,11 @@ export function hookOutput(event, lines) {
   };
 }
 
-function siteMapOutput(project) {
+function siteMapOutput(project, modeArgs) {
   return new Promise((resolve) => {
     execFile(
       process.execPath,
-      [join(project, CLI), 'site-map', '--project', project],
+      [join(project, CLI), 'site-map', ...modeArgs, '--project', project],
       { timeout: TIMEOUT_MS },
       (_error, stdout) => resolve(stdout ?? ''),
     );
@@ -54,9 +55,12 @@ async function main() {
     !existsSync(join(project, CLI))
   )
     return;
+  const event = input.hook_event_name || 'UserPromptSubmit';
+  // A session starts with every page compared; then each message reads only what the dev server's journal recorded.
+  const modeArgs = event === 'SessionStart' ? [] : ['--changed'];
   const answer = hookOutput(
-    input.hook_event_name || 'UserPromptSubmit',
-    changeLines(await siteMapOutput(project)),
+    event,
+    changeLines(await siteMapOutput(project, modeArgs)),
   );
   if (answer) process.stdout.write(JSON.stringify(answer));
 }

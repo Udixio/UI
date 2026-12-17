@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { UsageError } from './args';
 import { EXIT_FINDINGS, EXIT_OK } from './exit-codes';
 import { runSiteMap } from './site-map';
+import { udixioChanges } from './vite';
 
 let project: string;
 let lines: string[];
@@ -106,5 +107,71 @@ describe('site-map', () => {
       homeMap().replace('Home.tsx', 'Gone.tsx'),
     );
     await expect(run('--stamp', 'home')).rejects.toBeInstanceOf(UsageError);
+  });
+});
+
+describe('site-map --changed', () => {
+  const startWatcher = () => udixioChanges().configureServer(server);
+  let listeners: Record<string, (file: string) => void>;
+  let server: Parameters<
+    ReturnType<typeof udixioChanges>['configureServer']
+  >[0];
+  const edit = async (path: string, text: string, event = 'change') => {
+    await write(path, text);
+    listeners[event](join(project, path));
+    await new Promise((r) => setTimeout(r, 20));
+  };
+
+  beforeEach(async () => {
+    listeners = {};
+    server = {
+      config: { root: project },
+      watcher: { on: (event, listener) => (listeners[event] = listener) },
+    };
+    await run('--stamp', 'home');
+    await run('--stamp', 'pricing');
+    lines = [];
+  });
+
+  it('checks everything when no watcher ever ran', async () => {
+    await write('src/pages/Home.tsx', 'export const Home = 2;');
+    await run('--changed');
+    expect(lines).toContain(
+      'stale home: src/pages/Home.tsx changed since the map was written',
+    );
+  });
+
+  it('reads nothing when the journal holds no new change', async () => {
+    await startWatcher();
+    expect(await run('--changed')).toBe(EXIT_OK);
+    expect(lines).toEqual(['site map: no file changed since the last reading']);
+  });
+
+  it('reports a page edited while the dev server ran until its map is stamped again', async () => {
+    await startWatcher();
+    await edit('src/pages/Home.tsx', 'export const Home = 3;');
+    expect(await run('--changed')).toBe(EXIT_FINDINGS);
+    expect(lines).toContain(
+      'stale home: src/pages/Home.tsx changed since the map was written',
+    );
+    lines = [];
+    expect(await run('--changed')).toBe(EXIT_FINDINGS);
+    await run('--stamp', 'home');
+    lines = [];
+    expect(await run('--changed')).toBe(EXIT_OK);
+    lines = [];
+    await run('--changed');
+    expect(lines).toEqual(['site map: no file changed since the last reading']);
+  });
+
+  it('reports a page added while the dev server ran, and not the design files', async () => {
+    await startWatcher();
+    await edit('src/pages/Security.tsx', 'export const S = 1;', 'add');
+    await edit('design/site/home.md', homeMap('x'));
+    await run('--changed');
+    expect(lines).toContain(
+      'unmapped src/pages/Security.tsx: no page map reads it',
+    );
+    expect(lines.some((l) => l.includes('home'))).toBe(false);
   });
 });

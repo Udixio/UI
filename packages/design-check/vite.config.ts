@@ -32,6 +32,8 @@ export default defineConfig({
       entry: {
         index: 'src/index.ts',
         cli: 'src/cli.ts',
+        // The Vite plugin that keeps the journal of file changes: imported by the project's vite.config.
+        vite: 'src/vite.ts',
         // The child process that reads a project's theme: its own file, so that it runs as a plain Node script.
         'theme-snapshot-worker': 'src/theme-snapshot-worker.ts',
       },
