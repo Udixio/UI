@@ -53,8 +53,12 @@ const selectConfig: ClassNameComponent<SelectInterface> = ({
     nativeSelect:
       'pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-0',
     popup: 'overflow-visible',
-    // As wide as the field, or wider to show its longest option, within the viewport.
-    menu: 'max-w-[calc(100vw-1rem)]',
+    menu: cx(
+      // As wide as the field, or wider to show its longest option, within the viewport.
+      'max-w-[calc(100vw-1rem)]',
+      // A list that opens above an outlined field stays clear of the label, which floats on the outline.
+      variant === 'outlined' && 'mb-3',
+    ),
   };
 };
 

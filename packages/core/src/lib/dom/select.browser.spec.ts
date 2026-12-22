@@ -11,6 +11,7 @@ function mountSelect() {
     <button id="before">Before</button>
     <div id="field" style="position: fixed; left: 40px; top: 60px; width: 240px; height: 56px">
       <button id="trigger" role="combobox" aria-expanded="false">Country</button>
+      <select id="control" tabindex="-1" aria-label="Country"></select>
     </div>
     <button id="after" style="position: fixed; left: 300px; top: 60px">After</button>`;
   const field = get('field');
@@ -39,6 +40,7 @@ function mountSelect() {
   const controller: SelectController = createSelectController({
     field,
     trigger,
+    control: get('control'),
     isOpen: () => open,
     onOpenChange,
   });

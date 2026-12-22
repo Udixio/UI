@@ -1,3 +1,5 @@
+'use client';
+
 import { MOTION_BOX } from '@udixio/motion';
 import {
   useEffect,

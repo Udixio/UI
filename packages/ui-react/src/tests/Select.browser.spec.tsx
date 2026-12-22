@@ -36,6 +36,7 @@ const listAtRest = async () => {
 };
 
 afterEach(() => {
+  document.documentElement.removeAttribute('data-motion-policy');
   for (const { root, container } of mounted.splice(0)) {
     root.unmount();
     container.remove();
@@ -70,18 +71,37 @@ describe('Select in the browser', () => {
     },
   );
 
+  it('takes the option chosen when the list closes at once, under reduced motion', async () => {
+    document.documentElement.setAttribute('data-motion-policy', 'reduce');
+    const onValueChange = vi.fn();
+    await mount(
+      <Select label="Size" options={options} onValueChange={onValueChange} />,
+    );
+    await userEvent.click(field());
+    await userEvent.click(page.getByRole('option', { name: 'Option 2' }));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}{Enter}');
+
+    expect(onValueChange.mock.calls).toEqual([['2'], ['3']]);
+    await vi.waitFor(() => expect(list()).toBeNull());
+    await expect.element(field()).toHaveFocus();
+  });
+
   it('opens above its field at the bottom of the screen, on its selected option in view', async () => {
     await page.viewport(600, 500);
     const box = await mount(
-      <Select label="Size" options={options} defaultValue="9" />,
+      <Select
+        label="Size"
+        variant="outlined"
+        options={options}
+        defaultValue="9"
+      />,
       'position: absolute; bottom: 20px; left: 40px; width: 240px',
     );
     await userEvent.click(field());
     const popup = await listAtRest();
-    const content = box.querySelector('.content') as HTMLElement;
-    expect(popup.bottom).toBeLessThanOrEqual(
-      content.getBoundingClientRect().top,
-    );
+    // Clear of the label too, which floats on the outline.
+    const label = box.querySelector('.label') as HTMLElement;
+    expect(popup.bottom).toBeLessThanOrEqual(label.getBoundingClientRect().top);
     await expect
       .element(page.getByRole('option', { name: 'Option 9' }))
       .toBeInViewport();

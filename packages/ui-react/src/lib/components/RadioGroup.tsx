@@ -1,3 +1,5 @@
+'use client';
+
 import { forwardRef, useId, useMemo, type ReactNode } from 'react';
 import {
   getRadioGroupChangeTransition,

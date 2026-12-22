@@ -20,7 +20,8 @@ export interface SelectControllerOptions {
 export interface SelectController {
   /**
    * Connects the popup once the adapter has rendered it: a `popover="manual"` element around the `role="listbox"` surface.
-   * `onExited` runs once a close has played, for the adapter to remove the popup. Returns what disconnects it.
+   * `onExited` runs once a close has played, for the adapter to remove the popup: never while the event that closed it is
+   * still on its way, since the listeners above the popup have to receive it. Returns what disconnects it.
    */
   connectPopup(popup: HTMLElement, onExited: () => void): () => void;
   /** Applies the open state to the connected popup. Call it after each render that changed the state. */
@@ -188,10 +189,14 @@ export function createSelectController({
         position: () => 'auto',
         inheritThemeScope: false,
       });
+      let removal: ReturnType<typeof setTimeout> | undefined;
       const transition = createMenuTransitionController({
         menu: list,
         anchor: field,
-        onExited,
+        // Under reduced motion the exit ends within the click on the option.
+        onExited: () => {
+          removal = setTimeout(onExited);
+        },
       });
       popup.addEventListener('keydown', handlePopupKeyDown);
       popup.addEventListener('click', handlePopupClick);
@@ -200,11 +205,15 @@ export function createSelectController({
       const current: ConnectedPopup = {
         element: popup,
         list,
-        setOpen: (open) => transition.setOpen(open),
+        setOpen: (open) => {
+          clearTimeout(removal);
+          transition.setOpen(open);
+        },
       };
       connected = current;
 
       return () => {
+        clearTimeout(removal);
         popup.removeEventListener('keydown', handlePopupKeyDown);
         popup.removeEventListener('click', handlePopupClick);
         popup.removeEventListener('focusout', handlePopupFocusOut);
