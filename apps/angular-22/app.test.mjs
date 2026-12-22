@@ -74,9 +74,11 @@ describe('@udixio/ui-angular in an Angular 22 app', () => {
     await page.getByText('Security panel').waitFor({ state: 'visible' });
     await page.getByText('Profile panel').waitFor({ state: 'hidden' });
 
-    const notifications = page.getByRole('switch', { name: 'Notifications' });
-    await notifications.click();
-    assert.equal(await notifications.getAttribute('aria-checked'), 'true');
+    await page.getByRole('switch', { name: 'Notifications' }).click();
+    // Angular renders the new state shortly after the click.
+    await page
+      .getByRole('switch', { name: 'Notifications', checked: true })
+      .waitFor({ state: 'visible' });
 
     const name = page.getByLabel('Name', { exact: true });
     await name.fill('Ada');

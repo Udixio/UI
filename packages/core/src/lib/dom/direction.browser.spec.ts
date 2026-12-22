@@ -129,7 +129,8 @@ describe.each([
     );
     controller.scrollTo({ progress: 0.5, orientation: 'horizontal' });
 
-    await expect.poll(() => container.scrollLeft).toBe(sign * 300);
+    // Firefox stops the smooth scroll a fraction of a pixel short.
+    await expect.poll(() => container.scrollLeft).toBeCloseTo(sign * 300, 0);
     await expect.poll(() => metrics.at(-1)?.scrollProgress).toBeCloseTo(0.5, 2);
   });
 
