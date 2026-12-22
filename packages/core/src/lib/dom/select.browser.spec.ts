@@ -23,7 +23,8 @@ function mountSelect() {
     if (next && !document.getElementById('popup')) {
       field.insertAdjacentHTML(
         'beforeend',
-        `<div id="popup" popover="manual"><div role="listbox">
+        // The options are in a column, as in a menu: in a row, they can be wider than the field.
+        `<div id="popup" popover="manual"><div role="listbox" style="display: flex; flex-direction: column">
           <button role="option" aria-selected="false" id="be">Belgium</button>
           <button role="option" aria-selected="true" id="fr">France</button>
           <button role="option" aria-selected="false" id="gr" disabled>Greece</button>

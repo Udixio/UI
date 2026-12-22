@@ -117,12 +117,16 @@ export function testSsrApp({ name, server: command, rewritten }) {
       await page.getByText('Security panel').waitFor({ state: 'visible' });
       await page.getByText('Profile panel').waitFor({ state: 'hidden' });
 
-      const notifications = page.getByRole('switch', { name: 'Notifications' });
-      await notifications.click();
-      assert.equal(await notifications.getAttribute('aria-checked'), 'true');
+      await page.getByRole('switch', { name: 'Notifications' }).click();
+      // A framework can render the new state shortly after the click.
+      await page
+        .getByRole('switch', { name: 'Notifications', checked: true })
+        .waitFor({ state: 'visible' });
 
       await page.getByLabel('Pickup point').check();
-      assert.equal(await page.getByLabel('At home').isChecked(), false);
+      await page
+        .getByRole('radio', { name: 'At home', checked: false })
+        .waitFor({ state: 'attached' });
 
       await page.getByRole('combobox', { name: 'Language' }).click();
       await page.getByRole('option', { name: 'Spanish' }).click();
