@@ -13,7 +13,7 @@
     "value": 10787,
     "sequence": 28111,
     "gesture": 13110,
-    "text": 2554,
+    "text": 2561,
     "svg": 20803,
     "animate": 25758,
     "presets": 2144,
@@ -29,7 +29,7 @@
     "loaders": 279
   },
   "adapters": {
-    "react": 3837,
+    "react": 3914,
     "angular": 2966,
     "svelte": 1867
   },
@@ -63,8 +63,8 @@
       "MOTION_BOX": 28343,
       "resolveCurve": 28323,
       "defineMotion": 28616,
-      "attach": 44617,
-      "connectMotion": 47356
+      "attach": 44620,
+      "connectMotion": 47357
     }
   },
   "plainPage": {
