@@ -16,6 +16,7 @@ import {
   expectFollows,
   springOracle,
 } from './test-utils/oracle.js';
+import { holdStart } from './test-utils/hold-start.js';
 import { connectMotion } from './connect.js';
 
 // The params and the durations are literals, never read from the code under test: the params of spring.default.spatial are those of
@@ -507,6 +508,7 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
     expect(await until(() => getBinding(path, 'hover') !== undefined)).toBe(
       true,
     );
+    holdStart(path, 'pointerenter');
     await userEvent.hover(path);
     expect(await until(() => path.getAnimations().length > 0)).toBe(true);
     const duration = durationOf(path, 'stroke-dashoffset');
@@ -529,10 +531,12 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
     expect(await until(() => getBinding(path, 'hover') !== undefined)).toBe(
       true,
     );
+    holdStart(path, 'pointerenter');
     await userEvent.hover(path);
     expect(await until(() => path.getAnimations().length > 0)).toBe(true);
     seekAll(path, durationOf(path, 'stroke-dashoffset') / 2);
     const shown = drawnOf(path);
+    holdStart(path, 'pointerleave');
     await userEvent.unhover(path);
     expect(await until(() => path.getAnimations().length > 0)).toBe(true);
     const back = durationOf(path, 'stroke-dashoffset');
@@ -618,9 +622,13 @@ describe('draw, along and trace, played (spec §3.3, M5 to M7)', () => {
     // The stroke drawn holds above the scroll: the progress moves, the stroke does not.
     seekProgress(driver, 0.25);
     expect(offsetOf(circle)).toBeCloseTo(0, 1);
+    let released: number | undefined;
+    holdStart(circle, 'pointerleave', () => {
+      released = offsetOf(circle);
+    });
     await userEvent.unhover(circle);
     // The release starts from the stroke drawn, not from what is under it.
-    expect(offsetOf(circle)).toBeCloseTo(0, 1);
+    expect(released).toBeCloseTo(0, 1);
     // Half-way, the stroke is a mix of the stroke drawn and the progress at that read (S 3/10).
     const [ret] = circle
       .getAnimations()

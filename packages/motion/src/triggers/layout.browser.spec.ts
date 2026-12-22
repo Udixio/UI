@@ -2790,6 +2790,21 @@ describe('the layout flies a card that holds a hover or a press', () => {
     return { samples, marks: new Map(s.marks), events: [...s.events] };
   }
 
+  /**
+   * Resolves once the event of a gesture has reached the card, without the way back of the gesture to the test: the run then reads the
+   * transition from its first frames, however long that way back is.
+   */
+  function reached(
+    card: Element,
+    type: string,
+    gesture: Promise<void>,
+  ): Promise<void> {
+    const event = new Promise<void>((resolve) => {
+      card.addEventListener(type, () => resolve(), { once: true });
+    });
+    return Promise.race([event, gesture]);
+  }
+
   /** The removal of the sibling, marked, in the task of the call. */
   function removal(s: Scene): void {
     mark(s, 'removal');
@@ -3245,14 +3260,21 @@ describe('the layout flies a card that holds a hover or a press', () => {
   it('L3b a flight that starts during the hover transition: no jump, the card ends in place at rest, and the hover events are complete', async () => {
     const alone = await removalAlone(80, 2);
     const cut: { tau?: number } = {};
+    let gesture: Promise<void> | undefined;
     const run = await scene(
       (s) =>
         frames(
           s,
           80,
           new Map<number, () => unknown>([
-            [0, () => userEvent.hover(s.card)],
-            [40, () => userEvent.hover(s.parking)],
+            [
+              0,
+              () => {
+                gesture = userEvent.hover(s.card);
+                return reached(s.card, 'pointerenter', gesture);
+              },
+            ],
+            [40, () => gesture?.then(() => userEvent.hover(s.parking))],
           ]),
           removalAt40(s, 'translate', cut),
         ),
@@ -3379,14 +3401,21 @@ describe('the layout flies a card that holds a hover or a press', () => {
   it('L4d a flight that starts during the press transition: no jump, the card ends in place at scale 1, and the press events are complete', async () => {
     const alone = await removalAlone(80, 2);
     const cut: { tau?: number } = {};
+    let gesture: Promise<void> | undefined;
     const run = await scene(
       (s) =>
         frames(
           s,
           80,
           new Map<number, () => unknown>([
-            [0, () => pressDown(s)],
-            [40, () => pressUp()],
+            [
+              0,
+              () => {
+                gesture = pressDown(s);
+                return reached(s.card, 'keydown', gesture);
+              },
+            ],
+            [40, () => gesture?.then(pressUp)],
           ]),
           removalAt40(s, 'scale', cut),
         ),
