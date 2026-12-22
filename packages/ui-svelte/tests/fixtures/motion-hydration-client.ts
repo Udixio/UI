@@ -14,7 +14,23 @@ flushSync();
 (window as any).detachedServer = detached.querySelector(
   '[data-testid="server"]',
 );
-(window as any).connectDetached = () => document.body.append(detached);
+// What the detached element shows before it is connected, and the motion events it dispatches: the case reads them when it fails.
+const detachedServer: HTMLElement = (window as any).detachedServer;
+(window as any).detachedTrace = [
+  `mounted: ${detachedServer.getAnimations().length} animation(s), phase ${detachedServer.getAttribute('data-motion-phase')}`,
+];
+for (const type of ['motion-start', 'motion-end'])
+  detachedServer.addEventListener(type, (event) =>
+    (window as any).detachedTrace.push(
+      `${type} ${(event as CustomEvent).detail?.result ?? ''} at ${Math.round(performance.now())} ms, connected ${detachedServer.isConnected}`,
+    ),
+  );
+(window as any).connectDetached = () => {
+  (window as any).detachedTrace.push(
+    `connected at ${Math.round(performance.now())} ms: ${detachedServer.getAnimations().length} animation(s), phase ${detachedServer.getAttribute('data-motion-phase')}`,
+  );
+  document.body.append(detached);
+};
 (window as any).dispose = () => {
   unmount(hydrated);
   unmount(mounted);
