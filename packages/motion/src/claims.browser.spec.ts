@@ -18,6 +18,7 @@ import {
   expectNoJump,
   sampleFrames,
   sampleWithTwin,
+  type Sample,
 } from './test-utils/no-jump.js';
 import {
   animationOf,
@@ -184,6 +185,23 @@ describe('the registry of claims, in the browser', () => {
     style.dataset.claimsTest = '';
     style.textContent = css;
     document.head.append(style);
+  }
+
+  /**
+   * `expectNoJump` for a looping driver and its twin, whose values wrap from the end of the loop to its start. Two animations in step
+   * can read on either side of the wrap in the same frame (99.99 and 0 px in WebKit): a gap is measured to the nearest lap.
+   */
+  function expectInPhase(
+    samples: readonly Sample[],
+    reference: readonly Sample[],
+    span: number,
+    tolerance?: number,
+  ): void {
+    const unwrapped = samples.map((sample, index) => {
+      const gap = sample.value - (reference[index]?.value ?? sample.value);
+      return { ...sample, value: sample.value - Math.round(gap / span) * span };
+    });
+    expectNoJump(unwrapped, 'px', reference, tolerance);
   }
 
   /** Reads an element's horizontal translation at each frame, and a twin's in the same frames: the reference of `expectNoJump`. */
@@ -1980,7 +1998,7 @@ describe('the registry of claims, in the browser', () => {
     back.play();
     expect(await back.finished).toBe('finished');
     const { samples, reference } = await readXWithTwin(element, twin, 10);
-    expectNoJump(samples, 'px', reference);
+    expectInPhase(samples, reference, 100);
 
     driver.stop();
     twinDriver.stop();
@@ -2056,7 +2074,7 @@ describe('the registry of claims, in the browser', () => {
     // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
     expect(await hover.release().finished).toBe('finished');
     const { samples, reference } = await readXWithTwin(element, twin, 10);
-    expectNoJump(samples, 'px', reference, PHASE_TOLERANCE_PX);
+    expectInPhase(samples, reference, 100, PHASE_TOLERANCE_PX);
 
     driver.stop();
     twinDriver.stop();
@@ -2127,12 +2145,12 @@ describe('the registry of claims, in the browser', () => {
     driver.resume();
     twinDriver.resume();
     const during = await readXWithTwin(element, twin, 6);
-    expectNoJump(during.samples, 'px', during.reference, PHASE_TOLERANCE_PX);
+    expectInPhase(during.samples, during.reference, 100, PHASE_TOLERANCE_PX);
 
     // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
     expect(await hover.release().finished).toBe('finished');
     const after = await readXWithTwin(element, twin, 10);
-    expectNoJump(after.samples, 'px', after.reference, PHASE_TOLERANCE_PX);
+    expectInPhase(after.samples, after.reference, 100, PHASE_TOLERANCE_PX);
 
     driver.stop();
     twinDriver.stop();
