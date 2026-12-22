@@ -14,7 +14,7 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 
 - **Svelte.** `@udixio/ui-svelte` has the same components as React and Angular.
 - **Animation.** `@udixio/motion` plays a named motion when an element appears, enters the view, is hovered or pressed, follows the scroll, or changes place. It works in React, Angular, Svelte and plain HTML, and follows the reduced motion setting. See [Motion](https://ui.udixio.fr/motion).
-- **Components.** `Badge`, `Search`, `SplitButton`, `Toolbar` and nested menus.
+- **Components.** `Badge`, `Dialog`, `RadioGroup` and `Radio`, `Search`, `Select`, `SplitButton`, `Toolbar` and nested menus.
 - **Light and dark areas.** `.light` and `.dark` can be nested at any depth in a page.
 - **Theme.** A palette or a colour can be derived from another one. The page itself takes the colours and the type of the theme.
 - **Bundlers.** `@udixio/tailwind/vite` is a Vite plugin of its own.
