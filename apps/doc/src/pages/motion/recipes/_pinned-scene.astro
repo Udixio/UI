@@ -31,7 +31,8 @@ import MotionRecipePinnedSceneSvelte from '@/examples/svelte/motion-recipe-pinne
     </p>
     <p slot="angular">
       Each piece has <code>[udxScroll]</code>, with the document as its container and a pixel range measured from the frame. The
-      frame and the stage are measured in <code>ngAfterViewInit</code>, and again when either changes size.
+      frame and the stage are measured in <code>afterNextRender</code>, which runs in the browser only, and again when either changes
+      size.
     </p>
     <p slot="svelte">
       Each piece has a <code>motion()</code> attachment with <code>scroll</code>, the document as its container and a pixel range measured
