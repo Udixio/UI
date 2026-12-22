@@ -18,6 +18,10 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - **Light and dark areas.** `.light` and `.dark` can be nested at any depth in a page.
 - **Theme.** A palette or a colour can be derived from another one. The page itself takes the colours and the type of the theme.
 - **Bundlers.** `@udixio/tailwind/vite` is a Vite plugin of its own.
+- **Right to left.** The components work in a right-to-left page: their styles use logical classes, and the arrow keys, the slider, the switch, the carousel, the FAB menu and the linear progress follow the reading direction. `SideSheet` takes `position="start"` and `"end"`.
+- **Translatable texts.** `LocaleProvider` (React, Svelte) and `provideLocale()` (Angular) set the texts the components write themselves, the locale of the dates and the first day of the week, once for the app. `useLocale()`, `injectLocale()` and `getLocale()` read them. See [Languages and right to left](https://ui.udixio.fr/get-started/languages).
+- **Server rendering.** `@udixio/ui-react` can be imported in a React Server Component: its browser modules declare `'use client'`. Next.js, Angular SSR and SvelteKit are tested with real apps.
+- **Angular 22.** `@udixio/ui-angular` works with Angular 21 and 22.
 
 ### Changed
 
@@ -29,6 +33,14 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - **Tooltips** follow the timing, the shape and the colours of Material 3, and they no longer block the pointer once closed.
 - **Node.js** 22 or later is needed to build an app or to run `@udixio/mcp`.
 - The components of `@udixio/ui-react` have working TypeScript types again: those of 5.0.1 did not resolve.
+- `@udixio/ui-react` ships one file per module, imports `@udixio/core` instead of bundling it, and declares `sideEffects`, so a bundler drops the components an app does not use. The exports stay the same.
+- **SideSheet** defaults to `position="end"`, the same side as the former `right` in a left-to-right page.
+- `Tabs`, `Carousel`, `NavigationRail`, `Menu` and a select `TextField` read children written in a Server Component, which they ignored before.
+
+### Fixed
+
+- **Angular Chips** without a `variant` are outlined again, as in React.
+- **Svelte DatePicker**: the month button and the years that are not selected take the colours of React and Angular.
 
 ### Removed
 
