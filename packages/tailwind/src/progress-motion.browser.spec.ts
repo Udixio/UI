@@ -53,9 +53,10 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         const leading = page.locator('#leading');
         const circle = page.locator('#circle');
         const svg = page.locator('#svg');
+        // Reduced, the linear bar shows its whole-bar frame and pulses in place (core 7c7b1a21).
         expect(
           await leading.evaluate((el) => (el as HTMLElement).style.width),
-        ).toBe('20%');
+        ).toBe('100%');
         expect(
           await circle.evaluate(
             (el) => (el as SVGElement).style.strokeDasharray,
@@ -85,7 +86,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         ).toBe('rotate(-90deg)');
         expect(
           await leading.evaluate((el) => (el as HTMLElement).style.width),
-        ).toBe('20%');
+        ).toBe('100%');
         expect(
           await circle.evaluate(
             (el) => (el as SVGElement).style.strokeDasharray,
@@ -273,7 +274,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await expect
           .poll(() => leading.evaluate((el) => (el as HTMLElement).style.width))
-          .toBe('20%');
+          .toBe('100%');
         await page.evaluate(() => (window as any).cleanup());
         await page.waitForTimeout(100);
         expect(
@@ -381,7 +382,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           await page
             .locator('#leading')
             .evaluate((el) => (el as HTMLElement).style.width),
-        ).toBe('20%');
+        ).toBe('100%');
         await page.evaluate(() => {
           for (const cleanup of (window as any).cleanups) cleanup();
         });
