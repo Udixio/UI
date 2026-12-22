@@ -1123,13 +1123,13 @@ importers:
   packages/ui-angular:
     dependencies:
       '@angular/common':
-        specifier: ^21.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 21.2.18(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2)
       '@angular/core':
-        specifier: ^21.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2)
       '@angular/platform-browser':
-        specifier: ^21.0.0
+        specifier: ^21.0.0 || ^22.0.0
         version: 21.2.18(@angular/animations@21.2.23(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2)))(@angular/common@21.2.18(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2))(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2))
       '@udixio/core':
         specifier: 1.0.0
