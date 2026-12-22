@@ -128,6 +128,12 @@ describe('Dialog in the browser', () => {
     ]);
     const header = dialog().querySelector('.header') as HTMLElement;
     expect(header.getBoundingClientRect().height).toBe(56);
+    // The close icon is as strong as the headline beside it, and 24px from the edge.
+    const icon = header.querySelector('button svg') as SVGElement;
+    const title = header.querySelector('.title') as HTMLElement;
+    expect(getComputedStyle(icon).color).toBe(getComputedStyle(title).color);
+    expect(icon.getBoundingClientRect().left).toBe(24);
+    expect(icon.getBoundingClientRect().width).toBe(24);
   });
 
   it('keeps the Tab key inside, and gives the focus back after Escape', async () => {

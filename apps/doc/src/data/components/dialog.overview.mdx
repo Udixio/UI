@@ -71,6 +71,10 @@ the message is urgent, so that assistive technologies announce it as an alert.
 on a small screen. The header holds a close button, the headline and the
 actions. The close button always works, even when `dismissible` is `false`.
 
+Material 3 keeps this variant for compact screens, such as a phone. On a tablet
+or a desktop, show the same task in a basic dialog. When closing would lose
+changes, ask for a confirmation in a basic dialog, which opens above this one.
+
 <Code
   codes={{
     react: dialogFullScreenReactSource,

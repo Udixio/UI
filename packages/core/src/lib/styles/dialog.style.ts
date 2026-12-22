@@ -40,7 +40,7 @@ const dialogConfig: ClassNameComponent<DialogInterface> = ({
         ? 'min-w-0 flex-1 truncate text-title-large'
         : 'text-headline-small',
     ),
-    closeButton: 'shrink-0',
+    closeButton: 'shrink-0 text-on-surface',
     // The content scrolls on its own, so the headline and the actions stay in view.
     content: cx(
       'min-h-0 flex-1 overflow-y-auto empty:hidden px-6 text-body-medium text-on-surface-variant',
