@@ -149,6 +149,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
             animations: element.getAnimations().length,
             phase: element.getAttribute('data-motion-phase'),
             style: element.getAttribute('style'),
+            trace: (window as any).detachedTrace,
           };
         });
         expect(detached.animations, JSON.stringify(detached)).toBeGreaterThan(
