@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useRef, useState } from 'react';
 import { chipsStyle, type ChipItem, type ChipsInterface } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';

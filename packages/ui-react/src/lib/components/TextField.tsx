@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   useEffect,
   useId,
@@ -38,6 +40,7 @@ import {
   type TextareaAutosizeController,
 } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
 import { AnchorPositioner } from './AnchorPositioner';
 
@@ -294,8 +297,7 @@ export const TextField = ({
     React.Children.forEach(children, (child) => {
       if (
         selectedLabel === undefined &&
-        React.isValidElement<ReactMenuItemProps>(child) &&
-        child.type === MenuItem &&
+        isElementOf<ReactMenuItemProps>(child, MenuItem) &&
         child.props.value !== undefined &&
         String(child.props.value) === String(value) &&
         typeof child.props.label === 'string'
@@ -627,10 +629,7 @@ export const TextField = ({
             >
               {children
                 ? React.Children.map(children, (child) => {
-                    if (
-                      React.isValidElement<ReactMenuItemProps>(child) &&
-                      child.type === MenuItem
-                    ) {
+                    if (isElementOf<ReactMenuItemProps>(child, MenuItem)) {
                       return React.cloneElement<ReactMenuItemProps>(child, {
                         selected: child.props.value === value,
                         onClick: (e: React.MouseEvent<HTMLButtonElement>) => {

@@ -1,3 +1,5 @@
+'use client';
+
 import React, { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import {
   checkboxStyle,

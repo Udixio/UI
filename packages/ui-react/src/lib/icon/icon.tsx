@@ -1,3 +1,5 @@
+'use client';
+
 import type React from 'react';
 import { IconDefinition } from '@fortawesome/fontawesome-svg-core';
 import {

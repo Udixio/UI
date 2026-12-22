@@ -1,0 +1,47 @@
+{
+  "name": "ssr-next",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "udixio-theme build && next dev",
+    "build": "udixio-theme build && next build",
+    "start": "next start",
+    "test": "node --test ssr.test.mjs"
+  },
+  "dependencies": {
+    "@udixio/core": "workspace:*",
+    "@udixio/icons-rounded-400": "workspace:*",
+    "@udixio/motion": "workspace:*",
+    "@udixio/tailwind": "workspace:*",
+    "@udixio/theme": "workspace:*",
+    "@udixio/ui-react": "workspace:*",
+    "next": "^16.5.0",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.11",
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.0.2",
+    "@types/react-dom": "^19.0.2",
+    "@udixio/ssr-support": "workspace:*",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^5.9.3"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/.next",
+          "{projectRoot}/app/udixio.generated.css"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

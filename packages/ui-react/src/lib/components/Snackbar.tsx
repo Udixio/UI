@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useRef, useState } from 'react';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import {

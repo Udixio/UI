@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Children,
   cloneElement,
@@ -30,6 +32,7 @@ import {
 import { NavigationRailSection } from './NavigationRailSection';
 import { Fab, type ReactFabProps } from './Fab';
 import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import { iMenu } from '@udixio/icons-rounded-400/menu';
@@ -152,9 +155,7 @@ export const NavigationRail = ({
 
   const childrenArray = flattenChildren(children);
 
-  const fab = childrenArray.filter(
-    (child) => isValidElement(child) && child.type === Fab,
-  );
+  const fab = childrenArray.filter((child) => isElementOf(child, Fab));
 
   const styles = useNavigationRailStyle({
     variant,
@@ -196,7 +197,7 @@ export const NavigationRail = ({
         {(() => {
           let itemIndex = 0;
           return childrenArray.map((child, arrIndex) => {
-            if (isValidElement(child) && child.type === NavigationRailItem) {
+            if (isElementOf(child, NavigationRailItem)) {
               return cloneElement(
                 child as ReactElement<ReactNavigationRailItemProps>,
                 {
@@ -218,10 +219,10 @@ export const NavigationRail = ({
                 },
               );
             }
-            if (isValidElement(child) && child.type === Fab) {
+            if (isElementOf(child, Fab)) {
               return null;
             }
-            if (isValidElement(child) && child.type === NavigationRailSection) {
+            if (isElementOf(child, NavigationRailSection)) {
               extendedOnly.current = true;
               return cloneElement(
                 child as ReactElement<{ label: string; isExtended: boolean }>,

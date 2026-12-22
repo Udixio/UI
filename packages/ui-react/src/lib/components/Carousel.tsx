@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   useEffect,
   useLayoutEffect,
@@ -18,6 +20,7 @@ import {
 
 import { CustomScroll } from '../effects';
 import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
 import { CarouselItem } from './CarouselItem';
 import { normalize } from '@udixio/theme';
@@ -67,8 +70,8 @@ export const Carousel = ({
   const defaultRef = useRef<HTMLDivElement>(null);
   const ref = optionalRef || defaultRef;
 
-  const items = React.Children.toArray(children).filter(
-    (child) => React.isValidElement(child) && child.type === CarouselItem,
+  const items = React.Children.toArray(children).filter((child) =>
+    isElementOf(child, CarouselItem),
   );
 
   const trackRef = useRef<HTMLDivElement>(null);

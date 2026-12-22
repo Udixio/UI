@@ -1,4 +1,5 @@
 /// <reference types='vitest' />
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import dts from 'vite-plugin-dts';
@@ -15,6 +16,17 @@ const getUdixioVite = async () => {
     return (await import(dynamicPath)).default();
   }
 };
+
+// The dependencies stay imports: the consumer's bundler resolves one copy of each. The icons are the exception: their
+// packages have no CommonJS build for `index.cjs` to require, and the components use a dozen of them.
+const { dependencies, peerDependencies } = JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+);
+const packages = Object.keys({ ...dependencies, ...peerDependencies }).filter(
+  (name) => !name.startsWith('@udixio/icons-'),
+);
+const isDependency = (id: string) =>
+  packages.some((name) => id === name || id.startsWith(`${name}/`));
 
 export default defineConfig(async () => ({
   root: __dirname,
@@ -67,35 +79,23 @@ export default defineConfig(async () => ({
       // Could also be a dictionary or array of multiple entry points.
       entry: 'src/index.ts',
       name: '@udixio/ui-react',
-      fileName: 'index',
+      // The module of a `?worker` import has the query in its name, which an import path cannot hold.
+      fileName: (format: string, name: string) =>
+        `${name.replace('.ts?worker', '.constructor')}.${format === 'es' ? 'js' : 'cjs'}`,
       // Change this to the formats you want to support.
       // Don't forget to update your package.json as well.
       formats: ['es' as const, 'cjs' as const],
     },
     rollupOptions: {
       output: {
+        // One output file per source module, so that each keeps its own `'use client'`: a Server Component renders the
+        // components as client references, and still calls what is not one (`generateThemeCss`, the style functions).
+        preserveModules: true,
+        preserveModulesRoot: 'src',
         // Worker JS emitted without a hash so the reference in dist/index.js stays stable
         assetFileNames: '[name][extname]',
-        chunkFileNames: '[name].js',
       },
-      // External packages that should not be bundled into your library.
-      external: [
-        'react',
-        'clsx',
-        'throttle-debounce',
-        'react-dom',
-        'react/jsx-runtime',
-        'react/jsx-dev-runtime',
-        'tailwind-merge',
-        '@udixio/core/dom',
-        '@udixio/motion',
-        '@udixio/motion/value',
-        '@udixio/motion/sequence',
-        '@udixio/motion/gesture',
-        '@udixio/motion/loaders',
-        '@udixio/theme',
-        '@udixio/tailwind',
-      ],
+      external: isDependency,
     },
   },
   test: {
