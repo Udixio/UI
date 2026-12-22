@@ -1,7 +1,7 @@
 import { type ClassNameComponent, cx, defaultClassNames } from '../utils';
 import { TextFieldInterface } from '../interfaces';
 
-const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
+export const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
   disabled,
   variant,
   errorText,
