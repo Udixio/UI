@@ -193,7 +193,7 @@
 
 <div {...rest} class={styles.current['datePicker']} style={hostStyle}>
   <div class={styles.current['header']}>
-    <Button variant="text" size="small" aria-live="polite" onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
+    <Button variant="text" size="small" class={classNames(styles.current['monthLabel'], 'hover:bg-surface-container-highest')} aria-live="polite" onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
       <span class="mr-2">{viewMode === 'day' ? (showsDate ? monthLabel : '') : viewDate.getFullYear()}</span>
       <Icon icon={iKeyboardArrowDown} class={`w-3 h-3 transition-transform duration-200 ${viewMode === 'year' ? 'rotate-180' : ''}`} />
     </Button>
@@ -212,7 +212,7 @@
           size="small"
           variant={year === viewDate.getFullYear() ? 'filled' : 'text'}
           data-selected={year === viewDate.getFullYear()}
-          class="!w-full"
+          class={classNames('!w-full', { 'text-on-surface': year !== viewDate.getFullYear() })}
           label={String(year)}
           onclick={() => { viewDate = new Date(year, viewDate.getMonth(), 1); viewMode = 'day'; }}
         />
