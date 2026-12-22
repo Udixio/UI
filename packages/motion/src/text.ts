@@ -23,10 +23,10 @@ const FORM_CONTROL = 'input, select, textarea, [contenteditable]:not([contentedi
  * presentation forms): a text in one is cut in words, since a lone letter loses its form.
  */
 const JOINING =
-  /[֐-ࣿऀ-෿฀-໿ༀ-࿿က-႟ក-៿᠀-᢯יִ-﷿ﹰ-﻿]/;
+  /[֐-ࣿऀ-෿฀-໿ༀ-࿿က-႟ក-៿᠀-᢯יִ-﷿ﹰ-\uFEFF]/;
 /** A breaking space splits a word; the non-breaking spaces stay inside their word. */
-const BREAKING_SPACE = /([^\S   ]+)/;
-const SEPARATOR = /^[^\S   ]+$/;
+const BREAKING_SPACE = /([^\S\u00A0\u2007\u202F]+)/;
+const SEPARATOR = /^[^\S\u00A0\u2007\u202F]+$/;
 const HTML_NAMESPACE = 'http://www.w3.org/1999/xhtml';
 /** The properties a motion writes inline on a piece: the frame the pieces hold, which the pieces of a new cut take. */
 const FRAME_PROPERTIES = ['opacity', 'translate', 'scale', 'rotate', 'offset-distance'] as const;

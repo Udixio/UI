@@ -43,6 +43,7 @@ describe('resolveSpring', () => {
   });
 });
 
+// eslint-disable-next-line no-constant-condition -- a type-only block: tsc reads it, it never runs.
 if (false) {
   // @ts-expect-error closed reference set
   resolveSpring('spring.fast.unknown', { support });

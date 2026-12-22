@@ -44,6 +44,8 @@ export const Xxx = (props: ReactXxxProps) => {
 
 The barrel `components/index.ts` simply exports `./Xxx`. The component assembles the full state (all props, states and `className`) and calls `useXxxStyle(state)`.
 
+A module that calls a hook or creates a context starts with `'use client'`, so that a Server Component can render what it exports; an index never does (`use-client.spec.ts` checks both). An element written in a Server Component has a lazy type, not the component itself: a parent that looks for some of its children calls `isElementOf(child, Tab)` (`utils/element-type.ts`), never `child.type === Tab`.
+
 ## 3. Angular (`@udixio/ui-angular`)
 
 ```ts
@@ -95,6 +97,13 @@ export interface SvelteXxxProps extends XxxProps {
 
 `className` accepts `string | (state) => Partial<Record<element, string>>`. The function receives the full state (resolved `isSelected` plus external `variant`, …), hence the importance of the "no hollow prop" rule.
 
+## 4 bis. Reading direction and texts
+
+- **Classes are logical.** `start-*`/`end-*`, `ps-*`/`pe-*`, `ms-*`/`me-*`, `rounded-s-*`/`rounded-e-*`, `border-s`/`border-e`, and `inset-inline-start`/`margin-inline-start` in an inline style. The physical ones stay for what is centred (`left-1/2 -translate-x-1/2`) or measured on the screen. A translate has no logical form: give it a sign (`switch.style.ts`, `carousel.ts`).
+- **Horizontal arrow keys go through `resolveInlineKey(key, element)`** (`@udixio/core/dom`), and a controller that reads or writes an x coordinate asks `isRtl(element)` when it does so, never once at creation.
+- **A text the component writes itself is a message.** Add it to `UdixioMessages` and `DEFAULT_MESSAGES` (`core/src/lib/i18n/messages.ts`), read it from the locale of the adapter (`useLocale`, `injectLocale`, `getLocale`), and let the prop win when there is one.
+- **Add the component to `Rtl.browser.spec.tsx`** (`ui-react`): it checks that each box is the mirror image of its left-to-right place. Add its texts to the locale specs of the three adapters.
+
 ## 5. Type checking (mandatory per component)
 
 The "declared == wired" guarantee (via `RequiredNullable`) is only worth something if the type checker runs. **`nx build`/`nx test` of `ui-react` do NOT check types** (Vite + vitest). Each converted component must therefore pass:
@@ -108,6 +117,10 @@ with no error **in its file** (the `useXxxStyle({...})` call must contain only t
 > **Debt / end of rollout:** `ui-react` has pre-existing `tsc` errors (components not yet converted, plus React render typing). A **CI gate `tsc --noEmit`** on `ui-react` will be **enabled at the end of the rollout**, once the 26 components are converted and type-check clean: same deadline as the removal of the React dependencies from the core.
 
 **Known limitation of the primitives:** `createUseStyle`/`createStyle` return `Record<string,string>`, so a typo in an element key (`styles.buton`) is not detected. Improving the primitives to preserve `Record<T['elements'][number], string>` is a separate piece of work.
+
+### Server rendering
+
+`apps/ssr-next`, `apps/ssr-angular` and `apps/ssr-sveltekit` render every component on the server, from the built packages, with the same labels. Their tests (`npx nx run-many -t test -p ssr-next,ssr-angular,ssr-sveltekit --parallel=1`) check that the server HTML is complete, that the browser hydrates it without replacing an element or reporting anything, and that the components then respond. A new component goes on the three pages, and one of its texts in the list of `apps/ssr-support/src/index.mjs`.
 
 ## 6. What a controller animates (`@udixio/motion`, step 4/8)
 

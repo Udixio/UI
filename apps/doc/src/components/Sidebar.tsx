@@ -406,6 +406,14 @@ export const GETSTARTED_SECTIONS: NavSection[] = [
       { slug: 'introduction', label: 'Introduction' },
       { slug: 'react', label: 'React' },
       { slug: 'angular', label: 'Angular' },
+      { slug: 'languages', label: 'Languages and right to left' },
+    ],
+  },
+  {
+    category: 'Versions',
+    pages: [
+      { slug: 'migration', label: 'Migration' },
+      { slug: 'versioning', label: 'Versioning and support' },
     ],
   },
   {

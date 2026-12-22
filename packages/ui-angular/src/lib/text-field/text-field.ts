@@ -50,6 +50,7 @@ import { Menu } from '../menu/menu';
 import { MenuHeadline } from '../menu/menu-headline';
 import { MenuItem } from '../menu/menu-item';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 
 const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
@@ -149,7 +150,7 @@ let nextTextFieldId = 0;
               [class]="classNames(styles()['input'], inputSpecialClass())"
               [placeholder]="
                 isFocused()
-                  ? (placeholder() ?? (isDateInput() ? 'YYYY-MM-DD' : ''))
+                  ? (placeholder() ?? (isDateInput() ? messages().datePlaceholder : ''))
                   : ''
               "
               [disabled]="disabled()"
@@ -177,7 +178,7 @@ let nextTextFieldId = 0;
                 type="button"
                 [disabled]="disabled()"
                 [attr.aria-label]="
-                  isDateInput() ? 'Choose date' : 'Show options'
+                  isDateInput() ? messages().chooseDate : messages().showOptions
                 "
                 [attr.aria-expanded]="
                   isDateInput() ? showDatePicker() : showMenu()
@@ -203,7 +204,7 @@ let nextTextFieldId = 0;
           <div
             [class]="
               classNames(styles()['trailingIcon'], {
-                ' absolute right-0': !effectiveTrailingIcon(),
+                ' absolute end-0': !effectiveTrailingIcon(),
               })
             "
           >
@@ -232,13 +233,13 @@ let nextTextFieldId = 0;
               <udx-button
                 variant="text"
                 size="small"
-                label="Cancel"
+                [label]="messages().cancel"
                 (click)="showDatePicker.set(false)"
               />
               <udx-button
                 variant="filled"
                 size="small"
-                label="OK"
+                [label]="messages().confirm"
                 (click)="handleDateConfirm()"
               />
             </div>
@@ -251,7 +252,7 @@ let nextTextFieldId = 0;
           <div #menuPopup class="max-w-full" [style.width.px]="rootWidth()">
             <udx-menu
               purpose="selection"
-              [accessibleLabel]="label() || 'Options'"
+              [accessibleLabel]="label() || messages().options"
             >
               @for (opt of options(); track opt.value ?? $index) {
                 @if (opt.type === 'divider') {
@@ -326,8 +327,10 @@ export class TextField implements OnInit {
   /** Emits an accepted value transition and supports `[(value)]`. */
   readonly valueChange = output<string>();
   /** Fires when the underlying control gains focus. */
+  // eslint-disable-next-line @angular-eslint/no-output-native -- public API: named after the native event of the inner control, which does not bubble to the host.
   readonly focus = output<void>();
   /** Fires when the underlying control loses focus. */
+  // eslint-disable-next-line @angular-eslint/no-output-native -- public API, as `focus`.
   readonly blur = output<void>();
 
   protected readonly classNames: typeof classNames = classNames;
@@ -354,6 +357,10 @@ export class TextField implements OnInit {
 
   protected readonly isFocused = signal(false);
   protected readonly showErrorIcon = signal(false);
+  private readonly locale = injectLocale();
+  protected readonly messages = computed(
+    () => this.locale().messages.textField,
+  );
   protected readonly showDatePicker = signal(false);
   protected readonly tempDate = signal<Date | null>(null);
   protected readonly showMenu = signal(false);

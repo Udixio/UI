@@ -23,8 +23,8 @@ const menuItemConfig: ClassNameComponent<MenuItemInterface> = ({
   ),
   itemLabel: cx('flex-1 truncate'),
   itemIcon: cx('w-6 h-6 flex items-center justify-center menu-item-icon'),
-  leadingIcon: cx('mr-3'),
-  trailingIcon: cx('ml-3'),
+  leadingIcon: cx('me-3'),
+  trailingIcon: cx('ms-3'),
 });
 
 export const menuItemStyle = defaultClassNames<MenuItemInterface>(

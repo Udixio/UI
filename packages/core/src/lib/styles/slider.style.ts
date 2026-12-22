@@ -14,10 +14,10 @@ export const sliderConfig: ClassNameComponent<SliderInterface> = ({
     { 'pointer-events-none opacity-[0.38] cursor-default': disabled },
   ]),
   activeTrack: cx([
-    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary overflow-hidden rounded-l-full ',
+    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary overflow-hidden rounded-s-full ',
   ]),
   inactiveTrack: cx([
-    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary-container rounded-r-full overflow-hidden',
+    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary-container rounded-e-full overflow-hidden',
   ]),
   handle: cx([
     'transform relative transition-[width] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary h-full rounded-full ',
@@ -34,7 +34,7 @@ export const sliderConfig: ClassNameComponent<SliderInterface> = ({
     'select-none pointer-events-none bg-inverse-surface text-inverse-on-surface py-3 px-4 text-label-large rounded-full origin-bottom text-nowrap',
   ]),
   dot: cx([
-    'h-1 w-1 absolute transform -translate-y-1/2 -translate-x-1/2 top-1/2 rounded-full',
+    'h-1 w-1 absolute transform -translate-y-1/2 -translate-x-1/2 rtl:translate-x-1/2 top-1/2 rounded-full',
   ]),
 });
 

@@ -1,4 +1,5 @@
 import type { MenuInitialFocus } from '../interfaces/menu.interface.js';
+import { isRtl } from './direction.js';
 
 const ITEM_SELECTOR = [
   '[role="menuitem"]',
@@ -208,8 +209,6 @@ export function createMenuSubmenuController({
   const ownerDocument = trigger.ownerDocument;
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
   const currentMenu = () => getMenu?.() ?? menu;
-  const isRtl = () =>
-    ownerDocument.defaultView?.getComputedStyle(trigger).direction === 'rtl';
 
   const clearCloseTimer = () => {
     if (closeTimer) clearTimeout(closeTimer);
@@ -299,7 +298,7 @@ export function createMenuSubmenuController({
     if (event.detail === 0 && (!wasOpen || wasOpenedByHover)) focusFirst();
   };
   const handleTriggerKeyDown = (event: KeyboardEvent) => {
-    const openKey = isRtl() ? 'ArrowLeft' : 'ArrowRight';
+    const openKey = isRtl(trigger) ? 'ArrowLeft' : 'ArrowRight';
     if (event.key === openKey) {
       event.preventDefault();
       event.stopPropagation();
@@ -313,7 +312,7 @@ export function createMenuSubmenuController({
     }
   };
   const handleMenuKeyDown = (event: KeyboardEvent) => {
-    const closeKey = isRtl() ? 'ArrowRight' : 'ArrowLeft';
+    const closeKey = isRtl(trigger) ? 'ArrowRight' : 'ArrowLeft';
     if ((event.key === closeKey || event.key === 'Escape') && isOpen()) {
       event.preventDefault();
       event.stopPropagation();

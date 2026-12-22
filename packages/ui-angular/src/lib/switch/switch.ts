@@ -13,6 +13,7 @@ import {
 import {
   getSwitchChangeTransition,
   getSwitchHandleOffset,
+  getSwitchHandleTranslate,
   switchStyle,
   type ClassNameComponent,
   type ElementClasses,
@@ -69,7 +70,7 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
       <div
         #handleContainer
         [class]="styles()['handleContainer']"
-        [style.translate.px]="handleOffset()"
+        [style.translate]="handleTranslate()"
       >
         <udx-state-layer
           [class]="styles()['stateLayer']"
@@ -124,8 +125,8 @@ export class Switch implements OnInit {
   protected readonly resolvedIcon = computed(() =>
     this.isChecked() ? this.activeIcon() : this.inactiveIcon(),
   );
-  protected readonly handleOffset = computed(() =>
-    getSwitchHandleOffset(this.isChecked()),
+  protected readonly handleTranslate = computed(() =>
+    getSwitchHandleTranslate(getSwitchHandleOffset(this.isChecked())),
   );
   protected readonly styles = createStyle(switchStyle, () => ({
     checked: this.checked(),

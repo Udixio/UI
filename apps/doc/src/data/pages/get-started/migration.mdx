@@ -1,0 +1,281 @@
+---
+title: Migrate to the stable version
+description: Move from Udixio UI 5.0 or a next prerelease to 6.0 (React, theme, Tailwind) and 1.0 (Angular, Svelte, core, motion) — what is renamed, what is removed, and what replaces it.
+---
+
+# Migrate to the stable version
+
+This guide covers `@udixio/ui-react`, `@udixio/theme` and `@udixio/tailwind` 6.0, and `@udixio/ui-angular`, `@udixio/ui-svelte`, `@udixio/core` and `@udixio/motion` 1.0.
+
+- **From 5.0** (`ui-angular` and `core` 0.2): read the whole page. There are no compatibility aliases, so work through it section by section.
+- **From a `next` prerelease** (5.1.0-next.22 or 0.2.2-next.19): only [Animation](#animation) and [Tabs](#tabs) apply to you, with [the shorter list](#from-a-next-prerelease) at the end.
+- **From 4.x or earlier**: first apply the breaking changes of each major version in between, listed in the [package changelogs](https://github.com/Udixio/UI/blob/main/CHANGELOG.md#versions-10-to-50).
+
+## Upgrade the packages
+
+Upgrade every Udixio package in one command: they pin the exact version of each other.
+
+```bash
+# React
+npm install @udixio/ui-react@6 @udixio/motion@1 @udixio/theme@6 @udixio/tailwind@6
+
+# Angular
+npm install @udixio/ui-angular@1 @udixio/core@1 @udixio/motion@1 @udixio/theme@6 @udixio/tailwind@6
+
+# Svelte
+npm install @udixio/ui-svelte@1 @udixio/core@1 @udixio/motion@1 @udixio/theme@6 @udixio/tailwind@6
+```
+
+Then regenerate the theme stylesheet: start your dev server, or run `npx udixio-theme build`.
+
+- `@udixio/ui-react` no longer installs `motion` and `lenis`. If your own code imports one of them, add it to your `package.json`.
+- The types of `@udixio/ui-react` 5.0.1 did not resolve, so TypeScript checked most props as `any`. They now resolve: an error on a line that you did not touch can be an old mistake that was hidden.
+
+## Find what to change
+
+Search your project for each of these:
+
+| Search for                                                                    | Section                                                           |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `anim-`, `data-anim-`, `initAnimateOnScroll`, `AnimateOnScroll`               | [Entrance and scroll animations](#entrance-and-scroll-animations) |
+| `transition=` or `[transition]` on a Udixio component                         | [Component transitions](#component-transitions)                   |
+| `SmoothScroll`, `RippleEffect`                                                | [Removed effects](#removed-effects)                               |
+| `<Fab`, `udx-fab`, `<IconButton`, `udx-icon-button`, `variant="text"`         | [New defaults](#new-defaults)                                     |
+| `<Tabs`, `<TabPanel`, `udx-tabs`, `udx-tab-panel`                             | [Tabs](#tabs)                                                     |
+| `State`, `useStateStyle`, `useTooltipTrigger`, `normalize`, `ShapeTransition` | [React exports](#react-exports)                                   |
+| `className`, `udx-tooltip`                                                    | [Angular](#angular)                                               |
+| `colors:` in `theme.config.ts`                                                | [Colour definitions](#colour-definitions)                         |
+| `--color-` or `--default-color` read by a script or a stylesheet              | [Generated stylesheet](#generated-stylesheet)                     |
+
+## Animation
+
+Udixio UI now animates with its own package, [`@udixio/motion`](/motion), in place of the `anim-*` utilities and the Motion library.
+
+### Entrance and scroll animations
+
+The `anim-*` classes and the `data-anim-*` attributes generate nothing any more. No error is raised: the element just appears without an animation. `@plugin "@udixio/tailwind"` takes no option either, so drop `prefix`.
+
+An animation is now a named motion, attached to an element by the trigger that plays it:
+
+```tsx
+// before
+import { initAnimateOnScroll } from '@udixio/ui-react';
+
+useEffect(() => initAnimateOnScroll(), []);
+
+<section className="anim-slide-up anim-fade">…</section>;
+
+// after
+import '@udixio/motion/presets';
+import { Motion } from '@udixio/ui-react';
+
+<Motion as="section" inView="rise">
+  …
+</Motion>;
+```
+
+The same element in Angular, Svelte and HTML:
+
+```html
+<!-- Angular: import '@udixio/motion/presets', and add Motion from @udixio/ui-angular to the component's imports -->
+<section udxInView="rise">…</section>
+
+<!-- Svelte: import '@udixio/motion/presets', and motion from @udixio/ui-svelte -->
+<section {@attach motion({ inView: 'rise' })}>…</section>
+
+<!-- HTML: import '@udixio/motion/presets', then call connectMotion() from @udixio/motion once per page -->
+<section data-motion-in-view="rise">…</section>
+```
+
+| Before                                                                               | After                                                                          |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `anim-fade`                                                                          | the preset `fade`                                                              |
+| `anim-slide-up`, alone or with `anim-fade`                                           | the preset `rise` (24 px and a fade, where `anim-slide-up` moved 2 rem)        |
+| `anim-scale`, alone or with `anim-fade`                                              | the preset `grow` (from 0.8 and a fade, where `anim-scale` started at 0.95)    |
+| another direction, distance or scale (`anim-slide-from-left`, `anim-scale-50`…)      | your own motion, with [`defineMotion`](/motion/getting-started)                |
+| `anim-*-scroll`, `anim-scroll-start-*`, `anim-scroll-end-*`, `anim-timeline-*`       | the [`scroll` trigger](/motion/scrub), with its `range` and `axis`             |
+| `anim-*-out`, `anim-in-run`, `anim-out-run`, `data-anim-in-run`, `data-anim-out-run` | the [`presence` trigger](/motion/presence), which plays the entry and the exit |
+| `anim-duration-*`, `anim-ease-*`                                                     | the `timing` of the motion                                                     |
+| `anim-delay-*`                                                                       | the `delay` of the motion, or `stagger` for [a list](/motion/lists)            |
+| `initAnimateOnScroll`, `AnimateOnScrollInit`, `animateOnScroll`                      | nothing in React, Angular and Svelte; `connectMotion()` in HTML                |
+
+A motion of your own replaces the parameters that were spread over several classes:
+
+```ts
+// before: class="anim-slide-from-left-12 anim-duration-500 anim-ease-out"
+import { defineMotion } from '@udixio/motion';
+
+defineMotion('from-left', {
+  keyframes: [{ x: '-3rem' }, { x: 0 }],
+  timing: { duration: 500, easing: 'cubic-bezier(0, 0, 0.2, 1)' },
+});
+```
+
+An animation driven by the scroll keeps its range:
+
+```tsx
+// before: className="anim-fade-scroll", from "entry 20%" to "cover 50%" by default
+<Motion scroll={{ motion: 'fade', range: ['entry 20%', 'cover 50%'] }}>
+  …
+</Motion>
+```
+
+You no longer handle reduced motion yourself: each trigger has a [reduced form](/motion/accessibility).
+
+### Component transitions
+
+The `transition` option of the components took an object of the Motion library. It is now `motion`, and its `timing` is a [Material 3 token](/motion/tokens) or a duration in **milliseconds** with an easing:
+
+```tsx
+// before
+<SideSheet transition={{ duration: 0.3 }} />
+
+// after
+<SideSheet motion={{ timing: 'spring.fast.spatial' }} />
+<SideSheet
+  motion={{ timing: { duration: 300, easing: 'cubic-bezier(0.2, 0, 0, 1)' } }}
+/>
+```
+
+It applies to `Button`, `IconButton`, `Chip`, `SideSheet`, `Snackbar`, `NavigationRail`, `NavigationRailItem` and `Tooltip`, in every framework. In Angular, `[transition]` becomes `[motion]`, and `udxTooltipMotion` on a tooltip.
+
+### Removed effects
+
+| Removed        | Use instead                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `SmoothScroll` | the browser's scroll, with `scroll-smooth` for anchors, or [`lenis`](https://github.com/darkroomengineering/lenis) installed in your app |
+| `RippleEffect` | `StateLayer`, which draws the hover, focus and press feedback of every component                                                         |
+
+## Components
+
+### New defaults
+
+- **`Fab` sizes** follow Material 3: `small` is 56 px (was 40), `medium` is 80 px (was 56), `large` stays 96 px. The default size is now `small`, so a Fab without `size` keeps its 56 px. Replace `size="medium"` with `size="small"` to keep 56 px. The 40 px size is gone.
+- **`Fab` and `IconButton` tooltips.** The `label` shows in a tooltip, except on an extended Fab. Remove the `Tooltip` you had put around the button, or turn the new one off with `tooltip={false}` (`[tooltip]="false"` in Angular).
+- **`Button` alignment.** `edgeAligned` is `false` by default, so a `text` button no longer has a negative horizontal margin. Add `edgeAligned` to keep it (`[edgeAligned]="true"` in Angular).
+- **`SideSheet` side.** `position` takes `start` and `end`, and defaults to `end`: the right in a left-to-right page, as before, and the left in a right-to-left one. Write `position="right"` to keep it on the right in every direction.
+- **Texts the components write.** `SNACKBAR_DEFAULT_CLOSE_LABEL` is deprecated: set the label once for the app with `LocaleProvider` (`provideLocale()` in Angular). See [Languages and right to left](/get-started/languages).
+
+### Tabs
+
+- Every panel stays in the page, `hidden` while it is not selected, so its content is in the server HTML and keeps its state. Give `lazy` to a `TabPanel` whose content is heavy, or has an effect when it mounts.
+- `className` (`class` in Angular and Svelte) now styles the row that holds the tab list and its scroll buttons. The `role="tablist"` element is inside it, under the name `viewport`: a selector such as `.my-tabs > [role="tab"]` no longer matches.
+- The row has no background of its own. Add `bg-surface` if yours relied on it.
+
+### State layer
+
+- `State` is now `StateLayer`, and it renders a `span`. It no longer accepts `children` or `style`.
+- The `--default-color` variable is no longer read. If you had restyled a button's surface, give the colour of its state layer with the `stateColor` of `Button` and `IconButton`, a colour token such as `on-tertiary`.
+- `shapeTransition` is now `shapeMotion`.
+
+## React exports
+
+- `State` is now `StateLayer`, and `useStateStyle` is now `useStateLayerStyle`.
+- `normalize` is imported from `@udixio/theme`.
+- `ReactProps` is imported from `@udixio/ui-react` instead of `@udixio/core`.
+- `TooltipTransition` is now `ComponentMotion`.
+- `StateLayerShapeTransition` is now `StateLayerShapeMotion`.
+- `getButtonShapeTransition` is now `getButtonShapeMotion`.
+- `getIconButtonShapeTransition` is now `getIconButtonShapeMotion`.
+- `DEFAULT_BUTTON_SHAPE_TRANSITION` is now `DEFAULT_BUTTON_SHAPE_TIMING`.
+
+`useTooltipTrigger` listens through a ref in place of event handlers. Pass it your own:
+
+```tsx
+// before
+const { triggerProps } = useTooltipTrigger(options);
+<button {...triggerProps}>Save</button>;
+
+// after
+const button = useRef<HTMLButtonElement>(null);
+const { tooltipProps } = useTooltipTrigger({ ...options, targetRef: button });
+<button ref={button}>Save</button>;
+```
+
+## Angular
+
+### Classes
+
+The `className` input is gone. A string goes in the native `class`, and the classes of the elements inside the component go in `[classes]`:
+
+```html
+<!-- before -->
+<udx-button className="mt-4 w-full" label="Save" />
+<udx-text-field [className]="fieldClasses" label="Code" />
+
+<!-- after -->
+<udx-button class="mt-4 w-full" label="Save" />
+<udx-text-field [classes]="{ input: 'uppercase' }" label="Code" />
+```
+
+`[classes]` takes an object, or the function that `className` accepted. It does not take a string.
+
+### Tooltip
+
+The `udx-tooltip` component is now a directive on the element it describes, so it no longer needs a `target`:
+
+```html
+<!-- before -->
+<udx-button #save label="Save" />
+<udx-tooltip [target]="saveRef()" text="Save the draft" position="right" />
+
+<!-- after -->
+<udx-button
+  label="Save"
+  udxTooltip="Save the draft"
+  udxTooltipPosition="right"
+/>
+```
+
+Import `Tooltip` as before. Every other input takes the `udxTooltip` prefix, and content that was projected goes in a template given to `udxTooltipContent`.
+
+## Theme
+
+### Colour definitions
+
+The object forms of `colors` are replaced by plain strings and by constructors of `Color`:
+
+```ts
+// before
+colors: {
+  brand: { hex: '#FF5722' },
+  link: { alias: 'primary' },
+  highlight: { palette: 'tertiary', tone: () => 70 },
+}
+
+// after
+import { Color } from '@udixio/theme';
+
+colors: {
+  brand: '#FF5722',
+  link: Color.alias('primary'),
+  highlight: Color.fromPalette('tertiary', { tone: () => 70 }),
+}
+```
+
+The same forms apply to `api.colors.addColor()`, `addColors()` and `update()`. `ColorStatic`, `ColorFromHex`, `ColorAlias` and `ColorFromPalette` are no longer exported: create every colour from `Color`. `defaultColors` and `highestSurface` are gone too.
+
+### Generated stylesheet
+
+- **Page styles.** The stylesheet now gives the `body` the surface colour, its text colour and the `body-medium` type. Set `includeDefaultStyles: false` to keep your own.
+- **Colour variables.** `--color-primary` and the others hold a reference to `--udx-light-*` or `--udx-dark-*`, not a hexadecimal value. Nothing changes for `var(--color-primary)` or `bg-primary`. A script that parsed the file, or read the variable to get a hexadecimal value, reads the colour of an element with `getComputedStyle(element).color` instead, or uses the [theme API](/theme/colors#reading-tokens-from-the-api).
+- **Dark mode.** `.dark` still works as before. A new `.light` class does the opposite, and the two can be nested at any depth. If your app already uses `.light` for something else, rename it with `lightSelector`, or turn it off with `lightSelector: false`.
+- **Shades.** The default `Udixio` variant computes its neutral colours and its dark accents in a new way, so surfaces and dark accents move by a few tones. With the source colour `#6750A4`, the dark `surface` goes from `#08070b` to `#0f0d13`, and the dark `primary` from `#9880d8` to `#9e86df`. If your brand needs an exact value, set it in `colors`.
+
+## From a next prerelease
+
+Compared with 5.1.0-next.22 (`ui-angular` 0.2.2-next.19, `ui-svelte` 0.1.1-next.8):
+
+- [Entrance and scroll animations](#entrance-and-scroll-animations), [Component transitions](#component-transitions) and [Removed effects](#removed-effects) apply as written.
+- `Badge` follows the same rule: `transition` is now `motion`, and `udxBadgeTransition` is now `udxBadgeMotion` in Angular.
+- `StateLayer` takes `motion={{ timing }}` in place of `transitionDuration`, and `shapeMotion` in place of `shapeTransition`.
+- [Tabs](#tabs) apply as written. The items of a closed submenu stay in the page too, `hidden`.
+- The renamed [React exports](#react-exports) about shape transitions apply, and `ReactProps` leaves `@udixio/core` and `@udixio/ui-angular`.
+
+## Check the result
+
+1. Run your type check: most of the renames above are type errors.
+2. Search again for `anim-`: a class that no longer exists raises no error.
+3. Look at your pages in light and dark mode, and at the pages with a Fab, tabs or a text button.
+
+If something is missing from this guide, [open an issue](https://github.com/Udixio/UI/issues/new/choose).

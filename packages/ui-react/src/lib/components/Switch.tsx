@@ -1,7 +1,10 @@
+'use client';
+
 import React, { useLayoutEffect, useRef } from 'react';
 import {
   getSwitchChangeTransition,
   getSwitchHandleOffset,
+  getSwitchHandleTranslate,
   switchStyle,
   type SwitchInterface,
 } from '@udixio/core';
@@ -141,7 +144,9 @@ export const Switch = ({
     >
       <div
         ref={handleContainerRef}
-        style={{ translate: `${getSwitchHandleOffset(isChecked)}px` }}
+        style={{
+          translate: getSwitchHandleTranslate(getSwitchHandleOffset(isChecked)),
+        }}
         className={styles.handleContainer}
       >
         <StateLayer

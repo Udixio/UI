@@ -27,6 +27,7 @@ import {
   createTabsScrollController,
   type TabsIndicatorController,
   type TabsScrollController,
+  resolveInlineKey,
 } from '@udixio/core/dom';
 import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
 import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
@@ -92,6 +93,7 @@ export interface TabSelectedEvent {
           (click)="scrollPage('start')"
         />
       }
+      <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- the tabs inside take the focus (roving tabindex); the list handles their arrow keys. -->
       <div
         #viewport
         role="tablist"
@@ -309,7 +311,7 @@ export class Tabs implements OnInit, TabsContext {
   }
 
   protected handleKeyDown(event: KeyboardEvent): void {
-    const key = event.key;
+    const key = resolveInlineKey(event.key, event.currentTarget as Element);
     if (
       key !== 'ArrowLeft' &&
       key !== 'ArrowRight' &&

@@ -110,6 +110,13 @@ const css = await generateThemeCss(config);
 
 Each call builds an isolated theme, so concurrent renders do not share state.
 
+### React Server Components
+
+Each component declares `'use client'`, so a Server Component renders them as they are, children such as `Tab` or `MenuItem`
+included. `generateThemeCss` and the style functions of `@udixio/core` are no client references: a Server Component calls
+them. The theme config holds plugins, so import it in a client module that renders `ThemeProvider` rather than passing it as a
+prop. The [React guide](https://ui.udixio.fr/get-started/react) has the full Next.js setup.
+
 ## What it exports
 
 |                                          |                                                                                             |

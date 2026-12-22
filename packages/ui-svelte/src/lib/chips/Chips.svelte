@@ -1,13 +1,15 @@
 <script lang="ts">
   import { chipsStyle, mergeClassNames, type ChipItem, type ChipsInterface } from '@udixio/core';
+  import { resolveInlineKey } from '@udixio/core/dom';
   import Divider from '../divider/Divider.svelte';
   import Chip from '../chip/Chip.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteChipsProps } from './chips.types';
 
   let {
     variant = 'input',
-    label = 'Chips',
+    label: labelProp,
     items = $bindable<ChipItem[]>([]),
     onItemsChange,
     scrollable = true,
@@ -16,6 +18,9 @@
     classes,
     ...rest
   }: SvelteChipsProps = $props();
+
+  const locale = getLocale();
+  const label = $derived(labelProp ?? locale.current.messages.chips.label);
 
   let root: HTMLDivElement | undefined = $state();
   let focused = $state(false);
@@ -68,19 +73,20 @@
     const elements = chipElements();
     const active = document.activeElement as HTMLElement | null;
     const currentIndex = elements.indexOf(active as HTMLElement);
-    if (event.key === 'ArrowLeft' && elements.length) {
+    const key = resolveInlineKey(event.key, event.currentTarget as HTMLElement);
+    if (key === 'ArrowLeft' && elements.length) {
       event.preventDefault();
       focusIndex(currentIndex > 0 ? currentIndex - 1 : elements.length - 1);
-    } else if (event.key === 'ArrowRight' && elements.length) {
+    } else if (key === 'ArrowRight' && elements.length) {
       event.preventDefault();
       focusIndex(currentIndex >= 0 ? (currentIndex + 1) % elements.length : 0);
-    } else if (event.key === 'Home' && elements.length) {
+    } else if (key === 'Home' && elements.length) {
       event.preventDefault();
       focusIndex(0);
-    } else if (event.key === 'End' && elements.length) {
+    } else if (key === 'End' && elements.length) {
       event.preventDefault();
       focusIndex(elements.length - 1);
-    } else if (event.key === 'Backspace' && currentIndex < 0 && elements.length) {
+    } else if (key === 'Backspace' && currentIndex < 0 && elements.length) {
       event.preventDefault();
       focusIndex(elements.length - 1);
     }

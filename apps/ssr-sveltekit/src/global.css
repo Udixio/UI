@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import './udixio.generated.css';
+
+@source '../../../packages/ui-svelte/dist';
+@source '../../../packages/core/dist';

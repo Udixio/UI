@@ -21,7 +21,7 @@ export function getSwitchChangeTransition({
  * `@udixio/core/dom` thumb controller.
  *
  * `handleContainer` is a fixed 28px box (the visible handle's own largest,
- * pressed size) at a fixed `left: 0`; the entire resting offset is
+ * pressed size) at a fixed `inset-inline-start: 0`; the entire resting offset is
  * expressed as a `translate`, not `left`/`right`: one numeric property moves
  * between the two resting offsets, which the thumb controller animates; a
  * `left`/`right` swap would resolve instantly with nothing to animate.
@@ -54,4 +54,13 @@ export function getSwitchHandleOffset(checked: boolean): number {
     ? trackCenter + SWITCH_HANDLE_CENTER_OFFSET
     : trackCenter - SWITCH_HANDLE_CENTER_OFFSET;
   return center - SWITCH_HANDLE_CONTAINER_SIZE / 2 - SWITCH_TRACK_BORDER_WIDTH;
+}
+
+/**
+ * The resting `translate` of the handle container, as a CSS value. `translate` has no logical form, so the offset is multiplied
+ * by the sign the switch style sets from the reading direction: the handle moves right in a left-to-right page, left in a
+ * right-to-left one. The sign is read by CSS, so a server render needs no direction and a change of `dir` applies at once.
+ */
+export function getSwitchHandleTranslate(offset: number): string {
+  return `calc(var(--udx-switch-inline-sign, 1) * ${offset}px)`;
 }

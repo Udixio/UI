@@ -10,6 +10,7 @@
   import Divider from '../divider/Divider.svelte';
   import IconButton from '../icon-button/IconButton.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteSideSheetProps } from './side-sheet.types';
 
@@ -17,7 +18,7 @@
     children,
     variant = 'standard',
     title,
-    position = 'right',
+    position = 'end',
     open = $bindable(),
     defaultOpen = true,
     onOpenChange,
@@ -32,6 +33,7 @@
     ...rest
   }: SvelteSideSheetProps = $props();
 
+  const locale = getLocale();
   let portalRoot: HTMLDivElement | undefined = $state();
   let panel: HTMLDivElement | undefined = $state();
   let overlay: HTMLDivElement | undefined = $state();
@@ -43,7 +45,7 @@
   const titleId = `side-sheet-title-${nextSideSheetId++}`;
   const isModal = $derived(variant === 'modal');
   const showDivider = $derived(isModal ? false : (divider ?? true));
-  const resolvedCloseLabel = $derived(resolveSideSheetCloseLabel({ closeLabel, title }));
+  const resolvedCloseLabel = $derived(resolveSideSheetCloseLabel({ closeLabel, title }, locale.current.messages));
   const openState = createControllableState({
     value: () => open,
     defaultValue: () => defaultOpen,

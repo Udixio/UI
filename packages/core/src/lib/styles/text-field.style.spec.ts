@@ -10,7 +10,7 @@ const outlinedFloatingState = {
 describe('textFieldStyle', () => {
   it('aligns an outlined floating label with its legend notch', () => {
     expect(textFieldStyle(outlinedFloatingState as any).label).toContain(
-      'left-2',
+      'start-2',
     );
   });
 
@@ -29,7 +29,7 @@ describe('textFieldStyle', () => {
       leadingIcon: '<svg></svg>',
     } as any);
 
-    expect(styles.label).toContain('-left-6');
-    expect(styles.label).not.toContain('left-2');
+    expect(styles.label).toContain('-start-6');
+    expect(styles.label).not.toContain('start-2');
   });
 });

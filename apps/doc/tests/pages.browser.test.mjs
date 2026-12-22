@@ -1548,7 +1548,9 @@ for (const name of browsers) {
       const getStarted = linksOf(section('## Get started'));
       assert.deepEqual(getStarted, [
         '/get-started/angular.md',
+        '/get-started/migration.md',
         '/get-started/react.md',
+        '/get-started/versioning.md',
       ]);
       for (const path of [...getStarted, ...themePages]) {
         const response = await page.request.get(base + path);

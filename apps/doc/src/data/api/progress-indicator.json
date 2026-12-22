@@ -20,7 +20,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"stop\" | \"progressIndicator\" | \"activeIndicator\" | \"lastTrack\" | \"firstTrack\", string>> | ClassNameComponent<ProgressIndicatorInterface>"
+            "name": "string | Partial<Record<\"progressIndicator\" | \"stop\" | \"activeIndicator\" | \"lastTrack\" | \"firstTrack\", string>> | ClassNameComponent<ProgressIndicatorInterface>"
           },
           "defaultValue": null
         },

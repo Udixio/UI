@@ -18,6 +18,29 @@ describe('DatePicker', () => {
     expect(onChange).toHaveBeenCalled();
   });
 
+  it('colours the month and the years that are not shown as plain text', async () => {
+    // jsdom does not implement scrollIntoView, which the year list calls when it opens.
+    HTMLElement.prototype.scrollIntoView ??= () => undefined;
+    render(DatePicker, {
+      props: { value: new Date(2024, 5, 1), locale: 'en-US' },
+    });
+    const month = screen.getByRole('button', { name: /June 2024/ });
+    expect(month).toHaveClass(
+      'text-label-large',
+      'font-bold',
+      'capitalize',
+      'text-on-surface',
+    );
+    expect(month).not.toHaveClass('text-primary');
+
+    await fireEvent.click(month);
+    const otherYear = screen.getByRole('button', { name: '2023' });
+    expect(otherYear).toHaveClass('text-on-surface');
+    expect(otherYear).not.toHaveClass('text-primary');
+    const [, shownYear] = screen.getAllByRole('button', { name: '2024' });
+    expect(shownYear).toHaveClass('bg-primary', 'text-on-primary');
+  });
+
   describe('first render', () => {
     // `locale="default"` resolves through Intl to the runtime's locale: this stands in for a
     // server or a browser running with another one.

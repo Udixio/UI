@@ -12,6 +12,8 @@ npm install @udixio/ui-angular @udixio/theme @udixio/tailwind
 npm install -D tailwindcss @tailwindcss/postcss postcss
 ```
 
+`@udixio/ui-angular` works with Angular 21 and 22.
+
 `@udixio/theme` and `@udixio/tailwind` are the shared color and typography engine — install them alongside `@udixio/ui-angular`. For live theme changes, Angular also provides a native `ThemeProvider` component.
 
 Angular compiles CSS through PostCSS, so enable the Tailwind plugin with a `.postcssrc.json` at your project root:
@@ -156,14 +158,56 @@ The provider regenerates the stylesheet when the config changes. It accepts
 generation. The `.dynamic` selector must contain the elements that should
 receive live updates.
 
-For a server-rendered initial stylesheet, `generateThemeCss` is also exported
-from `@udixio/ui-angular`:
+## Server rendering
+
+The components render on the server with `@angular/ssr`, and `provideClientHydration()` keeps the elements that the server sent.
+
+`generateThemeCss` returns the CSS of the dynamic layer. Generate it on the server, and pass it to the browser with `TransferState`, so that both render the same `initialCss`:
 
 ```ts
-import { generateThemeCss } from '@udixio/ui-angular';
+import { isPlatformServer } from '@angular/common';
+import {
+  Component,
+  inject,
+  makeStateKey,
+  PendingTasks,
+  PLATFORM_ID,
+  signal,
+  TransferState,
+} from '@angular/core';
+import { generateThemeCss, ThemeProvider } from '@udixio/ui-angular';
+import themeConfig from '../../theme.config';
 
-const initialCss = await generateThemeCss(themeConfig);
+@Component({
+  selector: 'app-root',
+  imports: [ThemeProvider],
+  template: `
+    <udx-theme-provider [config]="themeConfig" [initialCss]="themeCss()">
+      <main class="dynamic">…</main>
+    </udx-theme-provider>
+  `,
+})
+export class App {
+  protected readonly themeConfig = themeConfig;
+  protected readonly themeCss = signal<string | undefined>(undefined);
+
+  constructor() {
+    const key = makeStateKey<string>('theme-css');
+    const state = inject(TransferState);
+    if (isPlatformServer(inject(PLATFORM_ID))) {
+      inject(PendingTasks).run(async () => {
+        const css = await generateThemeCss(themeConfig);
+        state.set(key, css);
+        this.themeCss.set(css);
+      });
+    } else {
+      this.themeCss.set(state.get(key, undefined));
+    }
+  }
+}
 ```
+
+In your own components, measure an element or create an observer in `afterNextRender`, which runs in the browser only. `ngAfterViewInit` also runs on the server, where `ResizeObserver` and `window` do not exist.
 
 ## Next steps
 

@@ -25,7 +25,7 @@ export const customScrollStyle = defaultClassNames<CustomScrollInterface>(
       }
     ),
     track: cx('overflow-hidden flex-none sticky', {
-      'left-0 h-full': orientation === 'horizontal',
+      'start-0 h-full': orientation === 'horizontal',
       'top-0 w-full': orientation === 'vertical',
     }),
   })

@@ -8,7 +8,7 @@ import {
   ThemeProviderWorkerMock,
   UDIXIO_THEME_PROVIDER_REFERENCE,
   waitForThemeCss,
-} from '../../../../tailwind/tests/theme-provider-test-utils';
+} from '../../../../tailwind/src/test-support/theme-provider-test-utils';
 
 describe('ThemeProvider (Angular)', () => {
   let fixture: ComponentFixture<ThemeProvider>;

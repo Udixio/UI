@@ -19,7 +19,7 @@
     type DatePickerValue,
     type DateRange,
   } from '@udixio/core';
-  import { createMonthTransitionController, type MonthTransitionController } from '@udixio/core/dom';
+  import { createMonthTransitionController, resolveInlineKey, type MonthTransitionController } from '@udixio/core/dom';
   import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
   import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
   import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
@@ -27,6 +27,7 @@
   import Icon from '../icon/Icon.svelte';
   import IconButton from '../icon-button/IconButton.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import { onMount, untrack } from 'svelte';
   import type { SvelteDatePickerProps } from './date-picker.types';
@@ -59,14 +60,19 @@
     minDate,
     maxDate,
     shouldDisableDate,
-    locale = 'default',
-    weekStartDay = 0,
+    locale: localeProp,
+    weekStartDay: weekStartDayProp,
     onChange,
     class: hostClass = '',
     style: hostStyle,
     classes,
     ...rest
   }: SvelteDatePickerProps = $props();
+
+  const provided = getLocale();
+  const locale = $derived(localeProp ?? provided.current.locale);
+  const weekStartDay = $derived(weekStartDayProp ?? provided.current.weekStartDay);
+  const messages = $derived(provided.current.messages.datePicker);
 
   const anchor = extractAnchorDate(untrack(() => value)) ?? extractAnchorDate(untrack(() => defaultValue)) ?? new Date();
   let viewDate = $state(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
@@ -155,14 +161,15 @@
   };
   const dayKeydown = (event: KeyboardEvent, date: Date) => {
     let next: Date | undefined;
-    if (event.key === 'ArrowLeft') next = addDays(date, -1);
-    else if (event.key === 'ArrowRight') next = addDays(date, 1);
-    else if (event.key === 'ArrowUp') next = addDays(date, -7);
-    else if (event.key === 'ArrowDown') next = addDays(date, 7);
-    else if (event.key === 'Home') next = getStartOfWeek(date, weekStartDay);
-    else if (event.key === 'End') next = addDays(getStartOfWeek(date, weekStartDay), 6);
-    else if (event.key === 'PageUp') next = addMonthsClamped(date, event.shiftKey ? -12 : -1);
-    else if (event.key === 'PageDown') next = addMonthsClamped(date, event.shiftKey ? 12 : 1);
+    const key = resolveInlineKey(event.key, event.currentTarget as HTMLElement);
+    if (key === 'ArrowLeft') next = addDays(date, -1);
+    else if (key === 'ArrowRight') next = addDays(date, 1);
+    else if (key === 'ArrowUp') next = addDays(date, -7);
+    else if (key === 'ArrowDown') next = addDays(date, 7);
+    else if (key === 'Home') next = getStartOfWeek(date, weekStartDay);
+    else if (key === 'End') next = addDays(getStartOfWeek(date, weekStartDay), 6);
+    else if (key === 'PageUp') next = addMonthsClamped(date, event.shiftKey ? -12 : -1);
+    else if (key === 'PageDown') next = addMonthsClamped(date, event.shiftKey ? 12 : 1);
     else return;
     event.preventDefault();
     goToDate(next);
@@ -172,8 +179,8 @@
     return classNames(
       styles.current['dayCell'],
       inRange && 'bg-primary/20',
-      start && range?.[1] && 'bg-gradient-to-r from-transparent to-primary/20',
-      end && range?.[0] && 'bg-gradient-to-l from-transparent to-primary/20',
+      start && range?.[1] && 'bg-gradient-to-r rtl:bg-gradient-to-l from-transparent to-primary/20',
+      end && range?.[0] && 'bg-gradient-to-l rtl:bg-gradient-to-r from-transparent to-primary/20',
     );
   };
   const dayButtonClasses = (date: Date, selected: boolean, isTodayDate: boolean, disabledDay: boolean) => {
@@ -193,14 +200,14 @@
 
 <div {...rest} class={styles.current['datePicker']} style={hostStyle}>
   <div class={styles.current['header']}>
-    <Button variant="text" size="small" aria-live="polite" onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
-      <span class="mr-2">{viewMode === 'day' ? (showsDate ? monthLabel : '') : viewDate.getFullYear()}</span>
+    <Button variant="text" size="small" class={classNames(styles.current['monthLabel'], 'hover:bg-surface-container-highest')} aria-live="polite" onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
+      <span class="me-2">{viewMode === 'day' ? (showsDate ? monthLabel : '') : viewDate.getFullYear()}</span>
       <Icon icon={iKeyboardArrowDown} class={`w-3 h-3 transition-transform duration-200 ${viewMode === 'year' ? 'rotate-180' : ''}`} />
     </Button>
     {#if viewMode === 'day'}
       <div class={styles.current['monthNav']}>
-        <IconButton size="xSmall" shapeFeedback="none" onclick={() => { viewDate = addMonthsClamped(viewDate, -1); }} icon={iChevronLeft} label="Previous month" />
-        <IconButton size="xSmall" shapeFeedback="none" onclick={() => { viewDate = addMonthsClamped(viewDate, 1); }} icon={iChevronRight} label="Next month" />
+        <IconButton size="xSmall" shapeFeedback="none" onclick={() => { viewDate = addMonthsClamped(viewDate, -1); }} icon={iChevronLeft} class="rtl:rotate-180" label={messages.previousMonth} />
+        <IconButton size="xSmall" shapeFeedback="none" onclick={() => { viewDate = addMonthsClamped(viewDate, 1); }} icon={iChevronRight} class="rtl:rotate-180" label={messages.nextMonth} />
       </div>
     {/if}
   </div>
@@ -212,7 +219,7 @@
           size="small"
           variant={year === viewDate.getFullYear() ? 'filled' : 'text'}
           data-selected={year === viewDate.getFullYear()}
-          class="!w-full"
+          class={classNames('!w-full', { 'text-on-surface': year !== viewDate.getFullYear() })}
           label={String(year)}
           onclick={() => { viewDate = new Date(year, viewDate.getMonth(), 1); viewMode = 'day'; }}
         />

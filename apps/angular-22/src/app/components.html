@@ -1,0 +1,107 @@
+<udx-theme-provider [config]="themeConfig">
+  <main class="dynamic flex flex-col items-start gap-6 p-6">
+    <h1 class="text-headline-medium">Udixio UI in Angular 22</h1>
+
+    <section class="flex flex-wrap items-center gap-4">
+      <udx-button label="Save" [icon]="iAdd" />
+      <udx-icon-button label="Settings" [icon]="iSettings" />
+      <udx-icon [icon]="iHome" udxBadge="3" />
+      <udx-checkbox aria-label="Subscribe" />
+      <udx-switch aria-label="Notifications" />
+      <udx-chip label="Photos" />
+      <udx-fab label="Compose" [icon]="iAdd" />
+      <udx-button label="Copy" variant="tonal" udxTooltip="Copy to clipboard" />
+    </section>
+
+    <udx-chips label="Media filters" [items]="media" />
+    <udx-divider />
+    <udx-progress-indicator
+      variant="linear-determinate"
+      [value]="40"
+      aria-label="Upload"
+      class="w-48"
+    />
+    <udx-slider
+      name="volume"
+      [defaultValue]="30"
+      [step]="10"
+      aria-label="Volume"
+    />
+    <udx-card variant="outlined" class="p-4">Card content</udx-card>
+
+    <udx-tab-group [defaultSelectedTab]="0">
+      <udx-tabs>
+        <udx-tab label="Profile" />
+        <udx-tab label="Security" />
+      </udx-tabs>
+      <udx-tab-panels>
+        <udx-tab-panel>Profile panel</udx-tab-panel>
+        <udx-tab-panel>Security panel</udx-tab-panel>
+      </udx-tab-panels>
+    </udx-tab-group>
+
+    <udx-text-field label="Name" name="name" />
+    <udx-text-field
+      label="Country"
+      name="country"
+      type="select"
+      value="fr"
+      [options]="countries"
+    />
+    <udx-search label="Search documentation" placeholder="Search components" />
+    <udx-date-picker locale="en-US" [defaultValue]="date" />
+
+    <udx-menu accessibleLabel="View">
+      <udx-menu-group label="Layout">
+        <udx-menu-headline label="Density" />
+        <udx-menu-item label="Compact" />
+        <udx-menu-submenu label="More layouts">
+          <udx-menu-item label="Grid" />
+        </udx-menu-submenu>
+      </udx-menu-group>
+    </udx-menu>
+    <udx-context-menu accessibleLabel="Document actions">
+      <udx-button contextMenuTrigger label="Document" variant="outlined" />
+      <udx-menu-item label="Rename" />
+    </udx-context-menu>
+    <udx-split-button
+      label="Download"
+      menuLabel="More formats"
+      [actions]="downloadActions"
+    />
+    <udx-fab-menu label="Create" [icon]="iAdd" [actions]="createActions" />
+    <udx-toolbar variant="floating" accessibleLabel="Document tools">
+      <udx-icon-button size="small" label="Add page" [icon]="iAdd" />
+    </udx-toolbar>
+
+    <udx-navigation-rail [defaultExtended]="true" class="h-96">
+      <udx-fab label="New message" [icon]="iAdd" extended />
+      <udx-navigation-rail-item
+        label="Inbox"
+        [icon]="iHome"
+        [iconSelected]="iHome"
+      />
+      <udx-navigation-rail-section label="Labels" />
+      <udx-navigation-rail-item
+        label="Preferences"
+        [icon]="iSettings"
+        [iconSelected]="iSettings"
+      />
+    </udx-navigation-rail>
+
+    <udx-carousel variant="hero" [gap]="8" class="w-96">
+      <udx-carousel-item>
+        <div class="bg-surface-container p-6">Slide 1</div>
+      </udx-carousel-item>
+      <udx-carousel-item>
+        <div class="bg-surface-container p-6">Slide 2</div>
+      </udx-carousel-item>
+    </udx-carousel>
+    <udx-side-sheet title="Details" position="right">
+      <p class="p-4">Side content</p>
+    </udx-side-sheet>
+    <udx-snackbar message="Message sent" defaultOpen />
+
+    <p udxPresence="fade">Moving text</p>
+  </main>
+</udx-theme-provider>

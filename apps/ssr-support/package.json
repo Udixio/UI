@@ -1,0 +1,12 @@
+{
+  "name": "@udixio/ssr-support",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.64.0"
+  }
+}

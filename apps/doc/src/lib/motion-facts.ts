@@ -9,6 +9,8 @@
  * The browsers are the oldest releases of browserslist's `defaults` query, the support rule of the package, and the first
  * release of each engine that has a feature the package falls back from. Every version below is cited where it is written.
  */
+// The measures are committed in the repository and not published with the package, so they are read by path.
+// eslint-disable-next-line @nx/enforce-module-boundaries
 import sizeReport from '../../../../packages/motion/size-report.json' with { type: 'json' };
 import type { ExampleFramework } from '@/stores/exampleFrameworkStore';
 

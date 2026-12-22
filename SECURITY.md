@@ -2,7 +2,7 @@
 
 ## Supported Versions
 
-We support the latest published minor version of each `@udixio/*` package on npm. Older versions do not receive security fixes.
+Security fixes ship in the latest minor version of the current major version of each `@udixio/*` package, and of the previous major version for 6 months after a new one. Versions before the first stable one (6.0 for React, 1.0 for Angular and Svelte) no longer receive them once it is published. See [Versioning and support](https://ui.udixio.fr/get-started/versioning#supported-versions-of-udixio-ui).
 
 ## Reporting a Vulnerability
 

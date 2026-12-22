@@ -9,7 +9,12 @@ export default [
       '@nx/dependency-checks': [
         'error',
         {
-          ignoredFiles: ['{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}'],
+          ignoredFiles: [
+            '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
+            '{projectRoot}/src/test-setup.ts',
+            '{projectRoot}/**/*.spec.ts',
+            '{projectRoot}/tests/**',
+          ],
         },
       ],
     },
@@ -26,7 +31,7 @@ export default [
         'error',
         {
           type: 'attribute',
-          prefix: 'lib',
+          prefix: 'udx',
           style: 'camelCase',
         },
       ],
@@ -34,10 +39,27 @@ export default [
         'error',
         {
           type: 'element',
-          prefix: 'lib',
+          prefix: 'udx',
           style: 'kebab-case',
         },
       ],
+      // The components forward `class` and the `aria-*` attributes to their inner element, and the directives prefix their
+      // inputs and outputs with their selector (`udxTooltipTitle`, `udxMotionValueChange`): the aliases are the public API.
+      '@angular-eslint/no-input-rename': 'off',
+      '@angular-eslint/no-output-rename': 'off',
+    },
+  },
+  {
+    // Test hosts and fixtures declare their own components.
+    files: [
+      '**/*.spec.ts',
+      '**/*.spec.ts/*.html',
+      '**/tests/**/*.ts',
+      '**/tests/**/*.ts/*.html',
+    ],
+    rules: {
+      '@angular-eslint/component-selector': 'off',
+      '@angular-eslint/template/elements-content': 'off',
     },
   },
   {

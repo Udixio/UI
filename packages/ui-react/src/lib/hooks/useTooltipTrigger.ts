@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import type {
   TooltipInteractionState,

@@ -1,3 +1,5 @@
+'use client';
+
 import { createContext, useContext } from 'react';
 import type { MenuPurpose, MenuVariant } from '@udixio/core';
 

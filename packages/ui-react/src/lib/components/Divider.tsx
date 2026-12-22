@@ -1,3 +1,5 @@
+'use client';
+
 import { type DividerInterface, dividerStyle } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';

@@ -9,6 +9,7 @@ import ts from 'typescript';
 import { resolve } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { motionBrowsers } from './motion-browsers.mjs';
+import { getSwitchHandleTranslate } from '../../core/src/lib/behaviors/switch.behavior';
 import { switchStyle } from '../../core/src/lib/styles/switch.style';
 
 const root = resolve(__dirname, '../../..');
@@ -167,7 +168,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
             .poll(() =>
               thumb.evaluate((el) => (el as HTMLElement).style.translate),
             )
-            .toBe('20px');
+            .toBe(getSwitchHandleTranslate(20));
           expect(await disabled.getAttribute('tabindex')).toBe('-1');
           await disabled.dispatchEvent('click');
           await disabled.dispatchEvent('keydown', { key: ' ' });
@@ -206,11 +207,11 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
             .poll(() =>
               thumb.evaluate((el) => (el as HTMLElement).style.translate),
             )
-            .toBe('0px');
+            .toBe(getSwitchHandleTranslate(0));
           await page.waitForTimeout(200);
           expect(
             await thumb.evaluate((el) => (el as HTMLElement).style.translate),
-          ).toBe('0px');
+          ).toBe(getSwitchHandleTranslate(0));
           expect(await page.evaluate(() => (window as any).changes)).toEqual([
             true,
             false,

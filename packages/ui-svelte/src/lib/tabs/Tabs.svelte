@@ -7,6 +7,7 @@
   import {
     createTabsIndicatorController,
     createTabsScrollController,
+    resolveInlineKey,
     type TabsIndicatorController,
     type TabsScrollController,
   } from '@udixio/core/dom';
@@ -96,12 +97,13 @@
   });
 
   const selectFromKeyboard = (event: KeyboardEvent) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key) || !tabs.length || focusableIndex < 0) {
+    const key = resolveInlineKey(event.key, event.currentTarget as HTMLElement);
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key) || !tabs.length || focusableIndex < 0) {
       onkeydown?.(event);
       return;
     }
     event.preventDefault();
-    const next = getNextTabIndex({ key: event.key as 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End', currentIndex: focusableIndex, disabled: tabs.map((tab) => tab.disabled) });
+    const next = getNextTabIndex({ key: key as 'ArrowLeft' | 'ArrowRight' | 'Home' | 'End', currentIndex: focusableIndex, disabled: tabs.map((tab) => tab.disabled) });
     selectedState.set(next);
     tabs[next]?.element?.focus();
     onkeydown?.(event);

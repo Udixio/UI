@@ -14,7 +14,7 @@ const dividerConfig: ClassNameComponent<DividerInterface> = ({
       'h-fit w-full border-t': orientation === 'horizontal',
     },
     {
-      'h-auto self-stretch w-fit border-l': orientation === 'vertical',
+      'h-auto self-stretch w-fit border-s': orientation === 'vertical',
     },
   ),
 });

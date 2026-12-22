@@ -178,8 +178,8 @@ describe('TextField (Angular)', () => {
 
     const label: HTMLLabelElement =
       fixture.nativeElement.querySelector('label');
-    expect(label.classList.contains('-left-6')).toBe(true);
-    expect(label.classList.contains('left-2')).toBe(false);
+    expect(label.classList.contains('-start-6')).toBe(true);
+    expect(label.classList.contains('start-2')).toBe(false);
   });
 
   it('opens a menu of options and selects one', () => {

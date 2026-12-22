@@ -122,8 +122,8 @@ describe('TextField', () => {
     );
 
     const label = screen.getByText('Search', { selector: 'label' });
-    expect(label).toHaveClass('-left-6');
-    expect(label).not.toHaveClass('left-2');
+    expect(label).toHaveClass('-start-6');
+    expect(label).not.toHaveClass('start-2');
   });
 
   it('opens a menu of options and selects one', () => {

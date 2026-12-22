@@ -61,7 +61,7 @@ const { resolve } = require('path');
         writeMs = 0;
       const original = CSSStyleDeclaration.prototype.setProperty;
       if (instrumented) CSSStyleDeclaration.prototype.setProperty = function (...args) {
-        let t = performance.now();
+        const t = performance.now();
         const result = original.apply(this, args);
         writeMs += performance.now() - t;
         writes++;
