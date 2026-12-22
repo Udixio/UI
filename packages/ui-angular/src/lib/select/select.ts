@@ -99,7 +99,7 @@ let nextSelectId = 0;
             label()
           }}</span>
           <!-- The core controller sets aria-controls while the list it points to exists. -->
-          <!-- eslint-disable-next-line @angular-eslint/template/role-has-required-aria -->
+          <!-- eslint-disable @angular-eslint/template/role-has-required-aria -->
           <button
             #trigger
             type="button"
@@ -118,6 +118,7 @@ let nextSelectId = 0;
               selectedOption()?.label ?? placeholder()
             }}</span>
           </button>
+          <!-- eslint-enable @angular-eslint/template/role-has-required-aria -->
         </div>
         <div [class]="styles()['activeIndicator']"></div>
         <div [class]="styles()['trailingIcon']">

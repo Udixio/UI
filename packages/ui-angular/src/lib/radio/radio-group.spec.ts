@@ -6,14 +6,31 @@ import { RadioGroup } from './radio-group';
 
 expect.extend(toHaveNoViolations);
 
-const options = `
-  <div><udx-radio id="home" value="home" /><label for="home">Home</label></div>
-  <div><udx-radio id="pickup" value="pickup" /><label for="pickup">Pickup point</label></div>
-  <div><udx-radio id="locker" value="locker" disabled /><label for="locker">Locker</label></div>`;
+@Component({
+  selector: 'udx-test-options',
+  standalone: true,
+  imports: [Radio],
+  template: `
+    <div>
+      <udx-radio id="home" value="home" /><label for="home">Home</label>
+    </div>
+    <div>
+      <udx-radio id="pickup" value="pickup" /><label for="pickup"
+        >Pickup point</label
+      >
+    </div>
+    <div>
+      <udx-radio id="locker" value="locker" disabled /><label for="locker"
+        >Locker</label
+      >
+    </div>
+  `,
+})
+class DeliveryOptions {}
 
 @Component({
   standalone: true,
-  imports: [Radio, RadioGroup],
+  imports: [DeliveryOptions, RadioGroup],
   template: `
     <form>
       <udx-radio-group
@@ -25,8 +42,8 @@ const options = `
         [required]="required()"
         [invalid]="required()"
         (valueChange)="changes.push($event)"
-        >${options}</udx-radio-group
-      >
+        ><udx-test-options
+      /></udx-radio-group>
     </form>
   `,
 })
@@ -39,10 +56,10 @@ class Uncontrolled {
 
 @Component({
   standalone: true,
-  imports: [Radio, RadioGroup],
+  imports: [DeliveryOptions, RadioGroup],
   template: `<udx-radio-group aria-label="Delivery" [(value)]="value"
-    >${options}</udx-radio-group
-  >`,
+    ><udx-test-options
+  /></udx-radio-group>`,
 })
 class TwoWay {
   readonly value = signal<string | null>('home');
@@ -50,13 +67,13 @@ class TwoWay {
 
 @Component({
   standalone: true,
-  imports: [Radio, RadioGroup],
+  imports: [DeliveryOptions, RadioGroup],
   template: `<udx-radio-group
     aria-label="Delivery"
     value="home"
     (valueChange)="changes.push($event)"
-    >${options}</udx-radio-group
-  >`,
+    ><udx-test-options
+  /></udx-radio-group>`,
 })
 class Refusing {
   readonly changes: string[] = [];
