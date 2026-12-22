@@ -165,7 +165,6 @@
 {#if isRendered}
   <div bind:this={viewport} class={styles.current['viewport']} inert={!isOpen}>
     <!-- The keyboard dismisses the dialog with Escape. -->
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div bind:this={overlay} aria-hidden="true" class={styles.current['overlay']} onclick={dismiss}></div>
     <div
       {...rest}

@@ -189,7 +189,6 @@
   onfocusout={handleFocusOut}
 >
   <!-- The whole field opens the list; a press on the button reaches here too, and the button has the keyboard. -->
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <fieldset
     bind:this={content}
     class={styles.current['content']}
@@ -208,7 +207,6 @@
     <div class="relative min-w-0 flex-1">
       <span id={labelId} class={styles.current['label']}>{label}</span>
       <!-- The core controller sets aria-controls while the list it points to exists. -->
-      <!-- svelte-ignore a11y_role_has_required_aria_props -->
       <button
         {...rest}
         bind:this={trigger}
