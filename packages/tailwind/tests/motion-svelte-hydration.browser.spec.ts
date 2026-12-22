@@ -143,11 +143,17 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         expect(atNextFrame.replayed).toBeGreaterThan(0);
         // An element whose attachment ran while its subtree was detached was never painted: it plays its entry once connected.
         await page.evaluate(() => (window as any).connectDetached());
-        expect(
-          await page.evaluate(
-            () => (window as any).detachedServer.getAnimations().length,
-          ),
-        ).toBeGreaterThan(0);
+        const detached = await page.evaluate(() => {
+          const element: HTMLElement = (window as any).detachedServer;
+          return {
+            animations: element.getAnimations().length,
+            phase: element.getAttribute('data-motion-phase'),
+            style: element.getAttribute('style'),
+          };
+        });
+        expect(detached.animations, JSON.stringify(detached)).toBeGreaterThan(
+          0,
+        );
         // The settled server element stays without an animation after its frames.
         expect(
           await page.evaluate(

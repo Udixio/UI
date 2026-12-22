@@ -157,6 +157,8 @@ describe('the split per axis, cold: the entry is asked for when a split may beco
       true,
     );
     expect(axisSplitModule()).toBeUndefined();
+    // The request is counted when the page makes it; the warning comes when its load rejects, a frame or more later in WebKit.
+    expect(await until(() => warn.mock.calls.length > 0, 120)).toBe(true);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
