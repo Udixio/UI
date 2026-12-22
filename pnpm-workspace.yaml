@@ -13,6 +13,8 @@ packages:
   - 'packages/*'
   - 'packages/icons/*'
   - 'apps/*'
+  # Has its own lockfile: see its pnpm-workspace.yaml.
+  - '!apps/angular-22'
 
 # pnpm >= 10 blocks dependency build scripts unless approved (pnpm 11 fails
 # the install). These are the ones that ran under pnpm 8: native/binary

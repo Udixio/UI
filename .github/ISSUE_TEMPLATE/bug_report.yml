@@ -47,7 +47,7 @@ body:
     attributes:
       label: Environment
       placeholder: |
-        - Framework: React 19 / Angular 21
+        - Framework: React 19 / Angular 22
         - Browser:
         - OS:
     validations:

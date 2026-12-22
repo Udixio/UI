@@ -1,0 +1,8 @@
+# The app has its own dependencies and lockfile: Angular 22 and TypeScript 6 stay out of the packages, which are built with Angular 21.
+packages:
+  - '.'
+allowBuilds:
+  '@parcel/watcher': true
+  esbuild: true
+  lmdb: true
+  msgpackr-extract: true

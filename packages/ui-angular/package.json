@@ -10,9 +10,9 @@
     "url": "https://github.com/Udixio/UI.git"
   },
   "peerDependencies": {
-    "@angular/common": "^21.0.0",
-    "@angular/core": "^21.0.0",
-    "@angular/platform-browser": "^21.0.0",
+    "@angular/common": "^21.0.0 || ^22.0.0",
+    "@angular/core": "^21.0.0 || ^22.0.0",
+    "@angular/platform-browser": "^21.0.0 || ^22.0.0",
     "@udixio/core": "1.0.0",
     "@udixio/motion": "1.0.0"
   },
