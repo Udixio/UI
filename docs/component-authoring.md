@@ -90,6 +90,7 @@ export interface SvelteXxxProps extends XxxProps {
 
 - No host element: the template's root element carries the semantics, `class` and the native attributes (`...rest`, typed on the attributes common to the possible root elements).
 - Controllable value = `$bindable()`. In controlled mode, an accepted transition calls the callback **and** assigns the prop. The owner refuses through a function binding (`bind:selected={() => v, (next) => { if (ok) v = next }}`): a child cannot know whether the prop is bound. `default*` initialises uncontrolled mode; the mode is fixed for the component's lifetime.
+- A component that renders a button or a link declares its props with `EitherProps<ActionProps, LinkProps>`, not with a plain union: TypeScript finds the published type of such a union too complex.
 - Colocated specs `xxx.spec.ts` (vitest + `@testing-library/svelte`, jsdom); a spec that uses runes is named `xxx.spec.svelte.ts`. A `.fixture.svelte` file exercises `bind:`, the refusing function binding, and snippets.
 - Gates: `nx test ui-svelte`, `nx typecheck ui-svelte` (svelte-check), `nx build ui-svelte` (svelte-package), `nx lint ui-svelte`.
 
@@ -112,7 +113,7 @@ The "declared == wired" guarantee (via `RequiredNullable`) is only worth somethi
 NX_IGNORE_UNSUPPORTED_TS_SETUP=true node_modules/.bin/tsc -p packages/ui-react/tsconfig.lib.json --noEmit
 ```
 
-with no error **in its file** (the `useXxxStyle({...})` call must contain only the keys of `XxxProps` + `states` + `className`: no extra React binding, no omitted key). On the Angular side, `nx build ui-angular` (ng-packagr) runs a real `tsc`: the error is blocking by default. On the Svelte side, `nx typecheck ui-svelte` (svelte-check) is the typing gate; `svelte-package` emits the declarations without blocking on errors.
+with no error **in its file** (the `useXxxStyle({...})` call must contain only the keys of `XxxProps` + `states` + `className`: no extra React binding, no omitted key). On the Angular side, `nx build ui-angular` (ng-packagr) runs a real `tsc`: the error is blocking by default. On the Svelte side, `nx typecheck ui-svelte` (svelte-check) is the typing gate; `svelte-package` emits the declarations without blocking on errors. `nx test published-types` then compiles an app per framework against the packed packages, without `skipLibCheck`: it is the only gate that reads the published declarations.
 
 > **Debt / end of rollout:** `ui-react` has pre-existing `tsc` errors (components not yet converted, plus React render typing). A **CI gate `tsc --noEmit`** on `ui-react` will be **enabled at the end of the rollout**, once the 26 components are converted and type-check clean: same deadline as the removal of the React dependencies from the core.
 

@@ -5,6 +5,7 @@ import type {
   HTMLButtonAttributes,
 } from 'svelte/elements';
 import type { Snippet } from 'svelte';
+import type { EitherProps } from '../utils/either-props.types';
 
 type SharedTabProps = TabInterface['props'];
 
@@ -70,4 +71,7 @@ type SvelteTabLinkProps = SvelteTabCommonProps &
  * @a11y Exposes roving tabindex and `aria-controls` when connected to TabPanels.
  * @limitations Horizontal layout only.
  */
-export type SvelteTabProps = SvelteTabActionProps | SvelteTabLinkProps;
+export type SvelteTabProps = EitherProps<
+  SvelteTabActionProps,
+  SvelteTabLinkProps
+>;

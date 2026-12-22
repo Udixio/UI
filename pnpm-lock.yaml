@@ -596,6 +596,66 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  apps/published-types:
+    devDependencies:
+      '@angular/common':
+        specifier: ~21.2.18
+        version: 21.2.18(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2)
+      '@angular/core':
+        specifier: ~21.2.18
+        version: 21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2)
+      '@angular/platform-browser':
+        specifier: ~21.2.18
+        version: 21.2.18(@angular/animations@21.2.23(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2)))(@angular/common@21.2.18(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2))(rxjs@7.8.2))(@angular/core@21.2.18(@angular/compiler@21.2.18)(rxjs@7.8.2)(zone.js@0.16.2))
+      '@types/node':
+        specifier: ^22.10.2
+        version: 22.20.2
+      '@types/react':
+        specifier: ^19.1.10
+        version: 19.3.0
+      '@udixio/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@udixio/icons-rounded-400':
+        specifier: workspace:*
+        version: link:../../packages/icons/icons-rounded-400
+      '@udixio/motion':
+        specifier: workspace:*
+        version: link:../../packages/motion
+      '@udixio/tailwind':
+        specifier: workspace:*
+        version: link:../../packages/tailwind
+      '@udixio/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
+      '@udixio/ui-angular':
+        specifier: workspace:*
+        version: link:../../packages/ui-angular
+      '@udixio/ui-react':
+        specifier: workspace:*
+        version: link:../../packages/ui-react
+      '@udixio/ui-svelte':
+        specifier: workspace:*
+        version: link:../../packages/ui-svelte
+      react:
+        specifier: ^19.1.1
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.1.1
+        version: 19.3.0(react@19.3.0)
+      svelte:
+        specifier: 5.57.1
+        version: 5.57.1(@typescript-eslint/types@8.70.0)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      typescript-6:
+        specifier: npm:typescript@~6.0.3
+        version: typescript@6.0.3
+      vite:
+        specifier: 8.1.5
+        version: 8.1.5(@types/node@22.20.2)(esbuild@0.28.2)(jiti@2.4.2)(less@4.9.1(supports-color@8.1.1))(sass-embedded@1.104.1)(sass@1.104.1)(terser@5.51.2)(tsx@4.23.13)(yaml@2.9.0)
+
   apps/ssr-angular:
     dependencies:
       '@angular/common':

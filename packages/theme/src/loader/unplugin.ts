@@ -234,23 +234,52 @@ const createUnpluginTheme = async () => {
   return unpluginInstance;
 };
 
+/*
+ * What the plugins return, described without the types of the bundlers: an app has only those of its own bundler, and the ones of webpack,
+ * Rollup or esbuild would not resolve in it. Each bundler takes these shapes as its own plugin.
+ */
+
+/** A plugin of Vite or Rollup. */
+export interface UdixioRollupPlugin {
+  name: string;
+}
+
+/** A plugin of webpack. */
+export interface UdixioWebpackPlugin {
+  apply(compiler: unknown): void;
+}
+
+/** A plugin of esbuild. */
+export interface UdixioEsbuildPlugin {
+  name: string;
+  setup(build: unknown): void | Promise<void>;
+}
+
 // Lazily loaded exports
-export const vitePlugin = async (options?: UdixioThemeOptions) => {
+export const vitePlugin = async (
+  options?: UdixioThemeOptions,
+): Promise<UdixioRollupPlugin | UdixioRollupPlugin[]> => {
   const plugin = await createUnpluginTheme();
   return plugin.vite(options ?? {});
 };
 
-export const webpackPlugin = async (options?: UdixioThemeOptions) => {
+export const webpackPlugin = async (
+  options?: UdixioThemeOptions,
+): Promise<UdixioWebpackPlugin> => {
   const plugin = await createUnpluginTheme();
   return plugin.webpack(options ?? {});
 };
 
-export const rollupPlugin = async (options?: UdixioThemeOptions) => {
+export const rollupPlugin = async (
+  options?: UdixioThemeOptions,
+): Promise<UdixioRollupPlugin | UdixioRollupPlugin[]> => {
   const plugin = await createUnpluginTheme();
   return plugin.rollup(options ?? {});
 };
 
-export const esbuildPlugin = async (options?: UdixioThemeOptions) => {
+export const esbuildPlugin = async (
+  options?: UdixioThemeOptions,
+): Promise<UdixioEsbuildPlugin> => {
   const plugin = await createUnpluginTheme();
   return plugin.esbuild(options ?? {});
 };

@@ -120,7 +120,6 @@ export interface HTMLElements {
   var: HTMLElement;
   video: HTMLVideoElement;
   wbr: HTMLElement;
-  webview: HTMLWebViewElement;
 }
 
 // export type MotionComponentProps<

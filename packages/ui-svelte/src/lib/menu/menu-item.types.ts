@@ -10,6 +10,7 @@ import type {
   HTMLButtonAttributes,
 } from 'svelte/elements';
 import type { Snippet } from 'svelte';
+import type { EitherProps } from '../utils/either-props.types';
 
 type CommonForwardedAttributes = Omit<
   HTMLAttributes<HTMLElement>,
@@ -93,6 +94,7 @@ type SvelteMenuItemLinkProps = SvelteMenuItemCommonProps &
  * @a11y Resolves to menuitem, menuitemradio, menuitemcheckbox, or option from the parent Menu.
  * @limitations Positioning, dismissal, and nested-menu lifecycle are owned by the surrounding menu surface; use `MenuSubmenu` for nested menus.
  */
-export type SvelteMenuItemProps =
-  | SvelteMenuItemActionProps
-  | SvelteMenuItemLinkProps;
+export type SvelteMenuItemProps = EitherProps<
+  SvelteMenuItemActionProps,
+  SvelteMenuItemLinkProps
+>;
