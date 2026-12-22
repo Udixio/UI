@@ -1,3 +1,5 @@
+'use client';
+
 import { MOTION_BOX } from '@udixio/motion';
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';

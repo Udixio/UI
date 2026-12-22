@@ -1,3 +1,5 @@
+'use client';
+
 import {
   stateLayerStyle,
   type ComponentClassName,

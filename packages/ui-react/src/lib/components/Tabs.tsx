@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   type KeyboardEvent,
   type ReactNode,
@@ -18,6 +20,7 @@ import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
 import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
 
 import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
 import { IconButton } from './IconButton';
 import { Tab, type ReactTabProps, type TabSelectedEvent } from './Tab';
@@ -93,8 +96,8 @@ export const Tabs = ({
     stateName: 'selectedTab',
   });
 
-  const tabChildren = React.Children.toArray(children).filter(
-    (child) => React.isValidElement(child) && child.type === Tab,
+  const tabChildren = React.Children.toArray(children).filter((child) =>
+    isElementOf(child, Tab),
   ) as React.ReactElement<ReactTabProps>[];
 
   const disabledFlags = tabChildren.map((child) =>

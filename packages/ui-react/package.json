@@ -49,6 +49,9 @@
   "files": [
     "dist"
   ],
+  "sideEffects": [
+    "./dist/theme.worker.js"
+  ],
   "publishConfig": {
     "provenance": true,
     "access": "public"

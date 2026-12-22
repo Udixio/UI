@@ -1,3 +1,5 @@
+'use client';
+
 import { type MenuHeadlineInterface, menuHeadlineStyle } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';

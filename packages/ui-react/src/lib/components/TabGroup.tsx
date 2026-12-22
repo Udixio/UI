@@ -1,3 +1,5 @@
+'use client';
+
 import { type ReactNode, useId, useMemo } from 'react';
 import type { TabGroupInterface } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
