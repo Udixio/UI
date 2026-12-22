@@ -21,6 +21,10 @@ import {
   Button,
   CarouselItem,
   Checkbox,
+  Dialog,
+  Radio,
+  RadioGroup,
+  Select,
   FabMenu,
   Carousel,
   Fab,
@@ -190,6 +194,20 @@ function useTypeChecks() {
     label: 'Name',
   };
 
+  const dialogProps: Pick<ComponentProps<typeof Dialog>, 'title'> = {
+    title: 'Dialog',
+  };
+  const radioProps: Pick<ComponentProps<typeof Radio>, 'value'> = {
+    value: 'option',
+  };
+  const selectProps: Pick<
+    ComponentProps<typeof Select>,
+    'label' | 'options'
+  > = {
+    label: 'Country',
+    options: [],
+  };
+
   const t6AnchorPositioner = (
     <Motion
       as={AnchorPositioner}
@@ -212,6 +230,16 @@ function useTypeChecks() {
     <Motion as={CarouselItem} className="case" hover="lift" />
   );
   const t6Checkbox = <Motion as={Checkbox} className="case" hover="lift" />;
+  const t6Dialog = (
+    <Motion as={Dialog} className="case" {...dialogProps} hover="lift" />
+  );
+  const t6Radio = (
+    <Motion as={Radio} className="case" {...radioProps} hover="lift" />
+  );
+  const t6RadioGroup = <Motion as={RadioGroup} className="case" hover="lift" />;
+  const t6Select = (
+    <Motion as={Select} className="case" {...selectProps} hover="lift" />
+  );
   const t6FabMenu = (
     <Motion as={FabMenu} className="case" {...fabMenuProps} hover="lift" />
   );
@@ -317,6 +345,10 @@ function useTypeChecks() {
     t6Button,
     t6CarouselItem,
     t6Checkbox,
+    t6Dialog,
+    t6Radio,
+    t6RadioGroup,
+    t6Select,
     t6FabMenu,
     t6Carousel,
     t6Fab,
@@ -384,6 +416,10 @@ function useTypeChecks() {
   const t7Button: NoOwnClash<typeof Button> = true;
   const t7CarouselItem: NoOwnClash<typeof CarouselItem> = true;
   const t7Checkbox: NoOwnClash<typeof Checkbox, 'name'> = true;
+  const t7Dialog: NoOwnClash<typeof Dialog> = true;
+  const t7Radio: NoOwnClash<typeof Radio> = true;
+  const t7RadioGroup: NoOwnClash<typeof RadioGroup, 'name'> = true;
+  const t7Select: NoOwnClash<typeof Select, 'name'> = true;
   const t7FabMenu: NoOwnClash<typeof FabMenu> = true;
   const t7Carousel: NoOwnClash<typeof Carousel> = true;
   const t7Fab: NoOwnClash<typeof Fab> = true;
@@ -457,6 +493,10 @@ function useTypeChecks() {
       t7Button,
       t7CarouselItem,
       t7Checkbox,
+      t7Dialog,
+      t7Radio,
+      t7RadioGroup,
+      t7Select,
       t7FabMenu,
       t7Carousel,
       t7Fab,

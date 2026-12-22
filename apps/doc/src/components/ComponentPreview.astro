@@ -17,6 +17,7 @@ import {
   NavigationRailItem,
   ProgressIndicator,
   Search,
+  Select,
   SideSheet,
   Slider,
   Snackbar,
@@ -47,6 +48,8 @@ import Stage from './preview/Stage.astro';
 import Ph from './preview/Ph.astro';
 import { TabsScene } from './preview/TabsScene';
 import { CarouselScene } from './preview/CarouselScene';
+import { DialogScene } from './preview/DialogScene';
+import { RadioGroupScene } from './preview/RadioGroupScene';
 import { TooltipScene } from './preview/TooltipScene';
 
 type PreviewProps = {
@@ -66,6 +69,7 @@ const PREVIEWED = new Set([
   'chip',
   'chips',
   'date-picker',
+  'dialog',
   'divider',
   'fab',
   'fab-menu',
@@ -73,7 +77,9 @@ const PREVIEWED = new Set([
   'menu',
   'navigation-rail',
   'progress-indicator',
+  'radio-group',
   'search',
+  'select',
   'side-sheet',
   'slider',
   'snackbar',
@@ -189,6 +195,13 @@ const PREVIEWED = new Set([
     )
   }
   {
+    id === 'dialog' && (
+      <Stage>
+        <DialogScene />
+      </Stage>
+    )
+  }
+  {
     id === 'divider' && (
       <Stage>
         <div class="flex w-56 flex-col gap-4">
@@ -289,10 +302,35 @@ const PREVIEWED = new Set([
     )
   }
   {
+    id === 'radio-group' && (
+      <Stage>
+        <RadioGroupScene />
+      </Stage>
+    )
+  }
+  {
     id === 'search' && (
       <Stage>
         <div class="w-64">
           <Search label="Search" defaultQuery="Material" />
+        </div>
+      </Stage>
+    )
+  }
+  {
+    id === 'select' && (
+      <Stage>
+        <div class="flex w-56 flex-col gap-1">
+          <Select
+            label="Country"
+            variant="outlined"
+            defaultValue="fr"
+            options={[{ value: 'fr', label: 'France' }]}
+          />
+          <Menu purpose="selection" accessibleLabel="Country">
+            <MenuItem label="Belgium" selectionType="single" />
+            <MenuItem label="France" selectionType="single" selected />
+          </Menu>
         </div>
       </Stage>
     )

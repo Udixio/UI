@@ -20,7 +20,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"container\" | \"content\" | \"header\" | \"title\" | \"divider\" | \"sideSheet\" | \"closeButton\" | \"overlay\", string>> | ClassNameComponent<SideSheetInterface>"
+            "name": "string | Partial<Record<\"container\" | \"content\" | \"header\" | \"title\" | \"overlay\" | \"closeButton\" | \"divider\" | \"sideSheet\", string>> | ClassNameComponent<SideSheetInterface>"
           },
           "defaultValue": null
         },
@@ -241,7 +241,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"container\" | \"header\" | \"divider\" | \"title\" | \"sideSheet\" | \"content\" | \"closeButton\" | \"overlay\", string>> | ClassNameComponent<SideSheetInterface>"
+            "name": "Partial<Record<\"container\" | \"header\" | \"overlay\" | \"title\" | \"closeButton\" | \"content\" | \"divider\" | \"sideSheet\", string>> | ClassNameComponent<SideSheetInterface>"
           },
           "defaultValue": null
         },
@@ -318,7 +318,7 @@
           "description": "State-aware classes for the panel, overlay, and content.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"title\" | \"container\" | \"header\" | \"divider\" | \"sideSheet\" | \"content\" | \"closeButton\" | \"overlay\", string>> | ClassNameComponent<SideSheetInterface>"
+            "name": "Partial<Record<\"title\" | \"container\" | \"header\" | \"overlay\" | \"closeButton\" | \"content\" | \"divider\" | \"sideSheet\", string>> | ClassNameComponent<SideSheetInterface>"
           },
           "defaultValue": null
         },

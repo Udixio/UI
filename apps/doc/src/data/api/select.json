@@ -1,0 +1,556 @@
+{
+  "schemaVersion": 5,
+  "displayName": "Select",
+  "description": "Selects let people choose one option from a list that opens under a field.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Select.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Input",
+        "devx": "- Use `value` with `onValueChange` for controlled state, or `defaultValue` for uncontrolled state. `null` selects nothing.\n- `options` holds the list: each option has a `value`, a `label`, and optional icons.\n- `name` submits the value of the selected option with a form; `required` uses the native validation.\n- Prefer it to `<TextField type=\"select\">`, which submits the label and has no keyboard opening.",
+        "a11y": "- The field is a button with `role=\"combobox\"`, named by `label` and described by its supporting or error text.\n- Enter, Space and the arrow keys open the list on the selected option, Home and End on the first and the last one, and a\n  letter on the first option that starts with it. Escape and Tab close it. The focus returns to the field.\n- `ref` and the other native attributes target the button.",
+        "limitations": "- The options are a flat list of one choice: there are no groups and no multiple selection, and the person cannot type to\n  filter them.\n- An empty string is the value of a native \"nothing selected\": `required` rejects it."
+      },
+      "methods": [],
+      "props": {
+        "label": {
+          "name": "label",
+          "description": "Field label, floated above the value, which also names the field and its list.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "value": {
+          "name": "value",
+          "description": "Controlled value: the `value` of the selected option, or `null` when none is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "supportingText": {
+          "name": "supportingText",
+          "description": "Message shown below the field.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Optional icon shown before the value.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"content\" | \"select\" | \"label\" | \"legend\" | \"menu\" | \"value\" | \"stateLayer\" | \"trigger\" | \"supportingText\" | \"activeIndicator\" | \"leadingIcon\" | \"trailingIcon\" | \"nativeSelect\" | \"popup\", string>> | ClassNameComponent<...>"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents interaction and form submission.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name of the underlying form control.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled. Defaults to `null`: no option is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the field's button. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "options": {
+          "name": "options",
+          "description": "Options of the list, in order.",
+          "required": true,
+          "type": {
+            "name": "readonly SelectOption[]"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual style of the field, shared with TextField.",
+          "required": false,
+          "type": {
+            "name": "TextFieldVariant"
+          },
+          "defaultValue": {
+            "value": "filled"
+          }
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Text shown while no option is selected and the label floats.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires an option to be selected before the form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "autoComplete": {
+          "name": "autoComplete",
+          "description": "Native autocomplete hint of the underlying form control, for example `country`.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "errorText": {
+          "name": "errorText",
+          "description": "Error message. It replaces the supporting text and switches the field to its error color treatment.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "onValueChange": {
+          "name": "onValueChange",
+          "description": "Called once for each accepted change, with the value of the option that is now selected.",
+          "required": false,
+          "type": {
+            "name": "(value: string) => void"
+          },
+          "defaultValue": null
+        },
+        "style": {
+          "name": "style",
+          "description": "Styles applied to the Select root.",
+          "required": false,
+          "type": {
+            "name": "CSSProperties"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/select/select.ts",
+      "selector": "udx-select",
+      "tags": {
+        "status": "beta",
+        "category": "Input",
+        "devx": "- `value` is controlled and supports `[(value)]`; `defaultValue` initializes uncontrolled use. `null` selects nothing.\n- `options` holds the list: each option has a `value`, a `label`, and optional icons.\n- `name` submits the value of the selected option with a form; `required` uses the native validation.\n- Prefer it to `<udx-text-field type=\"select\">`, which submits the label and has no keyboard opening.",
+        "a11y": "- The field is a button with `role=\"combobox\"`, named by `label` and described by its supporting or error text.\n- Enter, Space and the arrow keys open the list on the selected option, Home and End on the first and the last one, and a\n  letter on the first option that starts with it. Escape and Tab close it. The focus returns to the field.",
+        "limitations": "- The options are a flat list of one choice: there are no groups and no multiple selection, and the person cannot type to\n  filter them.\n- An empty string is the value of a native \"nothing selected\": `required` rejects it.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+      },
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Field label, floated above the value, which also names the field and its list.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "options": {
+          "name": "options",
+          "description": "Options of the list, in order.",
+          "required": true,
+          "type": {
+            "name": "readonly SelectOption[]"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual style of the field, shared with TextField.",
+          "required": false,
+          "type": {
+            "name": "\"filled\" | \"outlined\""
+          },
+          "defaultValue": {
+            "value": "'filled'"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "Controlled value: the `value` of the selected option, or `null` when none is selected.",
+          "required": false,
+          "type": {
+            "name": "string | null"
+          },
+          "defaultValue": null
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled. Defaults to `null`: no option is selected.",
+          "required": false,
+          "type": {
+            "name": "string | null"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Text shown while no option is selected and the label floats.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents interaction and form submission.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires an option to be selected before the form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name of the underlying form control.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the field's button. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "autoComplete": {
+          "name": "autoComplete",
+          "description": "Native autocomplete hint of the underlying form control, for example `country`.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Optional icon shown before the value.",
+          "required": false,
+          "type": {
+            "name": "Icon | undefined"
+          },
+          "defaultValue": null
+        },
+        "supportingText": {
+          "name": "supportingText",
+          "description": "Message shown below the field.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "errorText": {
+          "name": "errorText",
+          "description": "Error message. It replaces the supporting text and switches the field to its error color treatment.",
+          "required": false,
+          "type": {
+            "name": "string | null"
+          },
+          "defaultValue": null
+        },
+        "ariaDescribedBy": {
+          "name": "ariaDescribedBy",
+          "description": "Id reference for text that describes the field, next to its supporting text.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-describedby"
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"label\" | \"stateLayer\" | \"leadingIcon\" | \"trailingIcon\" | \"supportingText\" | \"content\" | \"menu\" | \"value\" | \"activeIndicator\" | \"select\" | \"legend\" | \"trigger\" | \"nativeSelect\" | \"popup\", string>> | ClassNameComponent<SelectInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {
+        "valueChange": {
+          "name": "valueChange",
+          "description": "Emits each accepted change, with the value of the option that is now selected, and supports `[(value)]`.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/select/Select.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Input",
+        "devx": "- `value` is bindable (`bind:value`); `defaultValue` initializes uncontrolled use. `null` selects nothing. To reject a\n  change, bind with a function binding whose setter decides.\n- `options` holds the list: each option has a `value`, a `label`, and optional icons.\n- `name` submits the value of the selected option with a form; `required` uses the native validation.\n- Prefer it to `<TextField type=\"select\">`, which submits the label and has no keyboard opening.",
+        "a11y": "- The field is a button with `role=\"combobox\"`, named by `label` and described by its supporting or error text.\n- Enter, Space and the arrow keys open the list on the selected option, Home and End on the first and the last one, and a\n  letter on the first option that starts with it. Escape and Tab close it. The focus returns to the field.\n- The other native attributes target the button.",
+        "limitations": "- The options are a flat list of one choice: there are no groups and no multiple selection, and the person cannot type to\n  filter them.\n- An empty string is the value of a native \"nothing selected\": `required` rejects it."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "style": {
+          "name": "style",
+          "description": "Inline styles applied to the root element.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"label\" | \"value\" | \"menu\" | \"popup\" | \"stateLayer\" | \"leadingIcon\" | \"trailingIcon\" | \"supportingText\" | \"content\" | \"activeIndicator\" | \"select\" | \"legend\" | \"trigger\" | \"nativeSelect\", string>> | ClassNameComponent<SelectInterface>"
+          },
+          "defaultValue": null
+        },
+        "onValueChange": {
+          "name": "onValueChange",
+          "description": "Notifies each accepted change, with the value of the option that is now selected.",
+          "required": false,
+          "type": {
+            "name": "(value: string) => void"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Field label, floated above the value, which also names the field and its list.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "options": {
+          "name": "options",
+          "description": "Options of the list, in order.",
+          "required": true,
+          "type": {
+            "name": "readonly SelectOption[]"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual style of the field, shared with TextField.",
+          "required": false,
+          "type": {
+            "name": "TextFieldVariant"
+          },
+          "defaultValue": {
+            "value": "'filled'"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "Controlled value: the `value` of the selected option, or `null` when none is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled. Defaults to `null`: no option is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "placeholder": {
+          "name": "placeholder",
+          "description": "Text shown while no option is selected and the label floats.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents interaction and form submission.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires an option to be selected before the form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name of the underlying form control.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the field's button. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "autoComplete": {
+          "name": "autoComplete",
+          "description": "Native autocomplete hint of the underlying form control, for example `country`.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Optional icon shown before the value.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "supportingText": {
+          "name": "supportingText",
+          "description": "Message shown below the field.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "errorText": {
+          "name": "errorText",
+          "description": "Error message. It replaces the supporting text and switches the field to its error color treatment.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        }
+      }
+    }
+  }
+}

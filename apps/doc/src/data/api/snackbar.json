@@ -20,7 +20,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"container\" | \"icon\" | \"snackbar\" | \"supportingText\", string>> | ClassNameComponent<SnackbarInterface>"
+            "name": "string | Partial<Record<\"container\" | \"icon\" | \"supportingText\" | \"snackbar\", string>> | ClassNameComponent<SnackbarInterface>"
           },
           "defaultValue": null
         },
@@ -197,7 +197,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"container\" | \"icon\" | \"snackbar\" | \"supportingText\", string>> | ClassNameComponent<SnackbarInterface>"
+            "name": "Partial<Record<\"container\" | \"icon\" | \"supportingText\" | \"snackbar\", string>> | ClassNameComponent<SnackbarInterface>"
           },
           "defaultValue": null
         }
@@ -249,7 +249,7 @@
           "description": "State-aware classes for the snackbar elements.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"container\" | \"icon\" | \"snackbar\" | \"supportingText\", string>> | ClassNameComponent<SnackbarInterface>"
+            "name": "Partial<Record<\"container\" | \"icon\" | \"supportingText\" | \"snackbar\", string>> | ClassNameComponent<SnackbarInterface>"
           },
           "defaultValue": null
         },

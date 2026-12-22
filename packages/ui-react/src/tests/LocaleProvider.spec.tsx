@@ -7,6 +7,7 @@ import {
   CarouselItem,
   Chips,
   DatePicker,
+  Dialog,
   FabMenu,
   LocaleProvider,
   NavigationRail,
@@ -27,6 +28,7 @@ const FRENCH: LocaleOptions = {
     },
     chips: { label: 'Étiquettes' },
     datePicker: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' },
+    dialog: { close: 'Fermer {title}' },
     fabMenu: { close: 'Fermer {label}', actions: 'Actions de {label}' },
     navigationRail: { openMenu: 'Ouvrir le menu' },
     search: { placeholder: 'Rechercher', clear: 'Effacer' },
@@ -90,6 +92,18 @@ describe('LocaleProvider', () => {
     expect(
       document.querySelector('[aria-roledescription="carrousel"]'),
     ).not.toBeNull();
+  });
+
+  it('gives its text to a dialog, which renders in the body', () => {
+    render(
+      <LocaleProvider {...FRENCH}>
+        <Dialog variant="full-screen" title="Trajet" defaultOpen />
+      </LocaleProvider>,
+    );
+
+    expect(
+      screen.getByRole('button', { name: 'Fermer Trajet' }),
+    ).toBeInTheDocument();
   });
 
   it('gives the calendar its month names, its first day and its texts', () => {

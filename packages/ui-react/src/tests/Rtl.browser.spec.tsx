@@ -12,6 +12,7 @@ import {
   Chip,
   Chips,
   DatePicker,
+  Dialog,
   Divider,
   Fab,
   FabMenu,
@@ -23,7 +24,10 @@ import {
   NavigationRailItem,
   NavigationRailSection,
   ProgressIndicator,
+  Radio,
+  RadioGroup,
   Search,
+  Select,
   SideSheet,
   Slider,
   Snackbar,
@@ -50,6 +54,11 @@ const iStar = 'M0 0h24v24H0z';
 const actions = [
   { id: 'edit', label: 'Edit', icon: iStar },
   { id: 'share', label: 'Share with the team', icon: iStar },
+];
+
+const countries = [
+  { value: 'fr', label: 'France' },
+  { value: 'jp', label: 'Japan' },
 ];
 
 const mounted: Array<{ root: Root; container: HTMLElement }> = [];
@@ -207,7 +216,31 @@ const cases: Record<string, ReactElement> = {
   'ProgressIndicator, linear, indeterminate': (
     <ProgressIndicator variant="linear-indeterminate" />
   ),
+  RadioGroup: (
+    <RadioGroup name="delivery" defaultValue="home" aria-label="Delivery">
+      <label className="flex items-center gap-3">
+        <Radio value="home" />
+        At home
+      </label>
+      <label className="flex items-center gap-3">
+        <Radio value="pickup" />
+        At the nearest pickup point
+      </label>
+    </RadioGroup>
+  ),
   Search: <Search label="Search" defaultQuery="tokens" leadingIcon={iStar} />,
+  'Select, filled': (
+    <Select label="Country" options={countries} leadingIcon={iStar} />
+  ),
+  'Select, outlined with a value': (
+    <Select
+      variant="outlined"
+      label="Country"
+      options={countries}
+      defaultValue="jp"
+      leadingIcon={iStar}
+    />
+  ),
   SideSheet: (
     <div style={{ display: 'flex', height: 200 }}>
       <SideSheet title="Filters">Content</SideSheet>
@@ -279,6 +312,39 @@ describe('right to left, a component is mirrored', () => {
     expect(ltr.length).toBeGreaterThan(0);
     expect(misplaced(ltr, rtl)).toEqual([]);
   });
+
+  it.each(['basic', 'full-screen'] as const)(
+    'a Dialog, %s, which renders in the body',
+    async (variant) => {
+      const boxesOfDialog = async (dir: 'ltr' | 'rtl') => {
+        document.documentElement.dir = dir;
+        await mount(
+          <Dialog
+            variant={variant}
+            title="Discard the draft?"
+            supportingText="It cannot be recovered."
+            actions={
+              <>
+                <Button label="Keep" variant="text" size="small" />
+                <Button label="Discard it" variant="text" size="small" />
+              </>
+            }
+            defaultOpen
+          />,
+          dir,
+        );
+        const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+        dialog.dir = dir;
+        return boxesOf(dialog);
+      };
+      const ltr = await boxesOfDialog('ltr');
+      await unmountAll();
+      const rtl = await boxesOfDialog('rtl');
+
+      expect(ltr.length).toBeGreaterThan(0);
+      expect(misplaced(ltr, rtl)).toEqual([]);
+    },
+  );
 
   it.each([
     { position: 'start', edge: 'right' },

@@ -310,7 +310,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"fab\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actions\" | \"actionContainer\" | \"action\", string>> | ClassNameComponent<FabMenuInterface>"
+            "name": "Partial<Record<\"actions\" | \"fab\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actionContainer\" | \"action\", string>> | ClassNameComponent<FabMenuInterface>"
           },
           "defaultValue": null
         }
@@ -362,7 +362,7 @@
           "description": "State-aware classes for the trigger, actions, and containers.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"fab\" | \"actions\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actionContainer\" | \"action\", string>> | ClassNameComponent<FabMenuInterface>"
+            "name": "Partial<Record<\"actions\" | \"fab\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actionContainer\" | \"action\", string>> | ClassNameComponent<FabMenuInterface>"
           },
           "defaultValue": null
         },

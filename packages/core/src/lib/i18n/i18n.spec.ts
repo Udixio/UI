@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveDialogCloseLabel } from '../behaviors/dialog.behavior';
 import { resolveSideSheetCloseLabel } from '../behaviors/side-sheet.behavior';
 import { resolveSnackbarCloseLabel } from '../behaviors/snackbar.behavior';
 import { DEFAULT_LOCALE, resolveLocale } from './locale';
@@ -84,12 +85,16 @@ describe('resolveLocale', () => {
 describe('close labels', () => {
   const { messages } = resolveLocale({
     messages: {
+      dialog: { close: 'Fermer {title}' },
       sideSheet: { close: 'Fermer', closeTitled: 'Fermer {title}' },
       snackbar: { close: 'Masquer' },
     },
   });
 
-  it('name the sheet that closes, in the given language', () => {
+  it('name what closes, in the given language', () => {
+    expect(resolveDialogCloseLabel({ title: 'Trajet' }, messages)).toBe(
+      'Fermer Trajet',
+    );
     expect(resolveSideSheetCloseLabel({ title: 'Filtres' }, messages)).toBe(
       'Fermer Filtres',
     );
@@ -98,6 +103,9 @@ describe('close labels', () => {
   });
 
   it('give way to the label of the component', () => {
+    expect(
+      resolveDialogCloseLabel({ closeLabel: 'OK', title: 'T' }, messages),
+    ).toBe('OK');
     expect(
       resolveSideSheetCloseLabel({ closeLabel: 'OK', title: 'F' }, messages),
     ).toBe('OK');

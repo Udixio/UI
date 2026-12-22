@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { attach, defineMotion } from '@udixio/motion';
 import { inspect } from '@udixio/motion/scope';
+import { createDialogTransitionController } from './dialog.js';
 import { createMenuTransitionController } from './menu-motion.js';
 import { createSideSheetTransitionController } from './side-sheet.js';
 import { createSnackbarTransitionController } from './snackbar.js';
@@ -65,6 +66,24 @@ describe('what each controller reserves on the element it animates', () => {
     ]);
     controller.destroy();
     expect(holdsOf(menu)).toEqual([]);
+  });
+
+  it('Dialog: the presence of its surface, and the opacity and the translate its motion animates', () => {
+    const surface = element();
+    const controller = createDialogTransitionController({
+      surface,
+      overlay: element(),
+    });
+    expect(holdsOf(surface)).toEqual([
+      {
+        owner: 'Dialog',
+        channels: ['opacity', 'translate'],
+        presence: true,
+        layout: false,
+      },
+    ]);
+    controller.destroy();
+    expect(holdsOf(surface)).toEqual([]);
   });
 
   it('SideSheet: the presence of its panel, which it shows and hides, and its layout, since it animates its width', () => {

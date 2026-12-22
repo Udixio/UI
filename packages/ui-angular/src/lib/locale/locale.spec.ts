@@ -10,6 +10,7 @@ import { Carousel } from '../carousel/carousel';
 import { CarouselItem } from '../carousel/carousel-item';
 import { Chips } from '../chips/chips';
 import { DatePicker } from '../date-picker/date-picker';
+import { Dialog } from '../dialog/dialog';
 import { FabMenu } from '../fab-menu/fab-menu';
 import { NavigationRail } from '../navigation-rail/navigation-rail';
 import { Search } from '../search/search';
@@ -40,6 +41,7 @@ const FRENCH: LocaleOptions = {
     },
     chips: { label: 'Étiquettes' },
     datePicker: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' },
+    dialog: { close: 'Fermer {title}' },
     fabMenu: { close: 'Fermer {label}', actions: 'Actions de {label}' },
     navigationRail: { openMenu: 'Ouvrir le menu' },
     search: { placeholder: 'Rechercher', clear: 'Effacer' },
@@ -84,6 +86,12 @@ const FRENCH: LocaleOptions = {
 class PageHost {
   protected readonly icon = 'M0 0h24v24H0z';
 }
+
+@Component({
+  imports: [Dialog],
+  template: `<udx-dialog variant="full-screen" title="Trajet" defaultOpen />`,
+})
+class DialogHost {}
 
 @Component({
   imports: [DatePicker],
@@ -178,6 +186,15 @@ describe('provideLocale', () => {
     expect(
       root.querySelector('[aria-roledescription="diapositive"]'),
     ).not.toBeNull();
+  });
+
+  it('gives its text to a dialog, which renders in the body', () => {
+    TestBed.configureTestingModule({ providers: [provideLocale(FRENCH)] });
+    create(DialogHost);
+    // A dialog renders once the page is in the browser, after the first render.
+    fixture.detectChanges();
+
+    expect(labels(document.body)).toContain('Fermer Trajet');
   });
 
   it('gives the calendar its month names, its first day and its texts', () => {
