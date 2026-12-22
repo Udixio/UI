@@ -3,6 +3,7 @@ import { generateDocTheme } from './doc-theme';
 import { chromium, firefox, webkit } from 'playwright';
 import { compile } from '@tailwindcss/node';
 import { readFileSync } from 'node:fs';
+import { getSwitchHandleTranslate } from '../../core/src/lib/behaviors/switch.behavior';
 import { switchStyle } from '../../core/src/lib/styles/switch.style';
 import { build as viteBuild } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -164,7 +165,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
             sameSwitch: true,
             sameThumb: true,
             before: {
-              translate: '20px',
+              translate: getSwitchHandleTranslate(20),
               visibility: 'visible',
               display: 'inline-flex',
             },
@@ -176,7 +177,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           expect(
             changes.every(
               ([, translate, visibility, display]) =>
-                translate === '20px' &&
+                translate === getSwitchHandleTranslate(20) &&
                 visibility === 'visible' &&
                 display !== 'none',
             ),
@@ -210,7 +211,7 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
                 .first()
                 .evaluate((el) => (el as HTMLElement).style.translate),
             )
-            .toBe('0px');
+            .toBe(getSwitchHandleTranslate(0));
           expect(
             await page.evaluate(() => [
               (window as any).policyMediaListeners.size,

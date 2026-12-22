@@ -11,6 +11,7 @@ import {
   untracked,
   type AnimationCallbackEvent,
   type AfterViewInit,
+  type InputSignal,
   type OnDestroy,
   type OnInit,
 } from '@angular/core';
@@ -189,6 +190,8 @@ const hasTriggers = (triggers: Attached): boolean =>
  *   entry on hydration; `enterOnAttach: false` in a presence skips the entry of other content.
  * - A leave inside a child component's template follows Angular's own rule:
  *   apply the directive on the child host in the parent template.
+ * - An element inside the one that an `@if` removes, in the same template, follows Angular's own rule too: from Angular 22 its exit
+ *   plays and the removal waits for it, in Angular 21 it goes at once.
  */
 @Directive({
   selector:
@@ -269,9 +272,12 @@ export class Motion implements OnInit, AfterViewInit, OnDestroy {
     alias: 'udxMotionStagger',
   });
   /** The pieces the element's event plays go to: its characters, words or lines. */
-  readonly split = input<Target['split']>(undefined, {
-    alias: 'udxMotionSplit',
-  });
+  readonly split: InputSignal<Target['split']> = input<Target['split']>(
+    undefined,
+    {
+      alias: 'udxMotionSplit',
+    },
+  );
   /** The start of a motion of the element, once per transition: the `motion-start` the core dispatches on it. */
   readonly udxMotionStart = output<MotionStartEvent>();
   /** The end of a motion of the element, once per transition: the `motion-end` the core dispatches on it. */

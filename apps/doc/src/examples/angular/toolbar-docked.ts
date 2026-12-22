@@ -31,7 +31,7 @@ import { iUndo } from '@udixio/icons-rounded-400/undo';
 
       <div class="relative">
         <udx-fab
-          class="absolute -top-8 right-4 z-10"
+          class="absolute -top-8 end-4 z-10"
           label="Create document"
           [icon]="addIcon"
           (click)="setLastAction('Create document')"

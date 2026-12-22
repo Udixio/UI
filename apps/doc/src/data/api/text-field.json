@@ -24,21 +24,21 @@
           },
           "defaultValue": null
         },
-        "leadingIcon": {
-          "name": "leadingIcon",
-          "description": "Optional icon shown before the value.",
-          "required": false,
-          "type": {
-            "name": "Icon"
-          },
-          "defaultValue": null
-        },
         "supportingText": {
           "name": "supportingText",
           "description": "Message shown below the field.",
           "required": false,
           "type": {
             "name": "string"
+          },
+          "defaultValue": null
+        },
+        "leadingIcon": {
+          "name": "leadingIcon",
+          "description": "Optional icon shown before the value.",
+          "required": false,
+          "type": {
+            "name": "Icon"
           },
           "defaultValue": null
         },
@@ -76,7 +76,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"content\" | \"input\" | \"label\" | \"legend\" | \"stateLayer\" | \"activeIndicator\" | \"leadingIcon\" | \"supportingText\" | \"textField\" | \"trailingIcon\" | \"suffix\", string>> | ClassNameComponent<...>"
+            "name": "string | Partial<Record<\"content\" | \"input\" | \"label\" | \"legend\" | \"stateLayer\" | \"supportingText\" | \"activeIndicator\" | \"leadingIcon\" | \"textField\" | \"trailingIcon\" | \"suffix\", string>> | ClassNameComponent<...>"
           },
           "defaultValue": null
         },
@@ -299,7 +299,7 @@
           "description": "Native input kind, or a UI mode: `'date'` opens a date picker and\n`'select'` opens a menu of `options`.",
           "required": false,
           "type": {
-            "name": "\"number\" | \"text\" | \"date\" | \"tel\" | \"url\" | \"email\" | \"password\" | \"select\""
+            "name": "\"number\" | \"text\" | \"date\" | \"tel\" | \"url\" | \"email\" | \"select\" | \"password\""
           },
           "defaultValue": {
             "value": "'text'"
@@ -485,7 +485,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"label\" | \"stateLayer\" | \"input\" | \"leadingIcon\" | \"trailingIcon\" | \"activeIndicator\" | \"content\" | \"supportingText\" | \"textField\" | \"legend\" | \"suffix\", string>> | ClassNameComponent<TextFieldInterface>"
+            "name": "Partial<Record<\"label\" | \"stateLayer\" | \"input\" | \"leadingIcon\" | \"trailingIcon\" | \"supportingText\" | \"content\" | \"activeIndicator\" | \"legend\" | \"textField\" | \"suffix\", string>> | ClassNameComponent<TextFieldInterface>"
           },
           "defaultValue": null
         }
@@ -555,7 +555,7 @@
           "description": "Static or state-aware classes for the component's internal elements.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"label\" | \"stateLayer\" | \"input\" | \"leadingIcon\" | \"trailingIcon\" | \"activeIndicator\" | \"content\" | \"supportingText\" | \"suffix\" | \"textField\" | \"legend\", string>> | ClassNameComponent<TextFieldInterface>"
+            "name": "Partial<Record<\"label\" | \"stateLayer\" | \"input\" | \"leadingIcon\" | \"trailingIcon\" | \"supportingText\" | \"content\" | \"activeIndicator\" | \"legend\" | \"suffix\" | \"textField\", string>> | ClassNameComponent<TextFieldInterface>"
           },
           "defaultValue": null
         },

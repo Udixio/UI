@@ -20,7 +20,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"container\" | \"content\" | \"header\" | \"title\" | \"divider\" | \"sideSheet\" | \"closeButton\" | \"overlay\", string>> | ClassNameComponent<SideSheetInterface>"
+            "name": "string | Partial<Record<\"container\" | \"content\" | \"header\" | \"title\" | \"overlay\" | \"closeButton\" | \"divider\" | \"sideSheet\", string>> | ClassNameComponent<SideSheetInterface>"
           },
           "defaultValue": null
         },
@@ -46,13 +46,13 @@
         },
         "position": {
           "name": "position",
-          "description": "Edge of the screen the panel is anchored to.",
+          "description": "Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.",
           "required": false,
           "type": {
             "name": "SideSheetPosition"
           },
           "defaultValue": {
-            "value": "'right'"
+            "value": "'end'"
           }
         },
         "open": {
@@ -88,7 +88,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a\ntitle: pass it whenever the page is not in English.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages of the locale\nprovider: `Close <title>`, or `Close` without a title, in English.",
           "required": false,
           "type": {
             "name": "string"
@@ -166,13 +166,13 @@
         },
         "position": {
           "name": "position",
-          "description": "Edge of the screen the panel is anchored to.",
+          "description": "Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.",
           "required": false,
           "type": {
             "name": "SideSheetPosition | undefined"
           },
           "defaultValue": {
-            "value": "'right'"
+            "value": "'end'"
           }
         },
         "open": {
@@ -208,7 +208,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a title.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages: `Close <title>`, or `Close` without a title, in English.",
           "required": false,
           "type": {
             "name": "string | undefined"
@@ -241,7 +241,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"container\" | \"header\" | \"divider\" | \"title\" | \"sideSheet\" | \"content\" | \"closeButton\" | \"overlay\", string>> | ClassNameComponent<SideSheetInterface>"
+            "name": "Partial<Record<\"container\" | \"header\" | \"overlay\" | \"title\" | \"closeButton\" | \"content\" | \"divider\" | \"sideSheet\", string>> | ClassNameComponent<SideSheetInterface>"
           },
           "defaultValue": null
         },
@@ -318,7 +318,7 @@
           "description": "State-aware classes for the panel, overlay, and content.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"title\" | \"container\" | \"header\" | \"divider\" | \"sideSheet\" | \"content\" | \"closeButton\" | \"overlay\", string>> | ClassNameComponent<SideSheetInterface>"
+            "name": "Partial<Record<\"title\" | \"container\" | \"header\" | \"overlay\" | \"closeButton\" | \"content\" | \"divider\" | \"sideSheet\", string>> | ClassNameComponent<SideSheetInterface>"
           },
           "defaultValue": null
         },
@@ -372,13 +372,13 @@
         },
         "position": {
           "name": "position",
-          "description": "Edge of the screen the panel is anchored to.",
+          "description": "Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.",
           "required": false,
           "type": {
             "name": "SideSheetPosition"
           },
           "defaultValue": {
-            "value": "'right'"
+            "value": "'end'"
           }
         },
         "defaultOpen": {
@@ -405,7 +405,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a\ntitle: pass it whenever the page is not in English.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages of the locale\nprovider: `Close <title>`, or `Close` without a title, in English.",
           "required": false,
           "type": {
             "name": "string"

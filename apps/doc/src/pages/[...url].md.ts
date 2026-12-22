@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
+import { sanitizeOverviewBody } from '@/lib/component-markdown';
 
 export const prerender = true;
 
@@ -20,7 +21,8 @@ export async function getStaticPaths() {
 
 export const GET: APIRoute = async ({ props }) => {
   const { page } = props as { page: CollectionEntry<'pages'> };
-  const body = page.body ?? '';
+  // The live examples are replaced by their sources, as in the pages of the components.
+  const body = sanitizeOverviewBody(page.body ?? '');
 
   return new Response(body, {
     status: 200,

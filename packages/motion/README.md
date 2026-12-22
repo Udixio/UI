@@ -4,7 +4,7 @@ The animation runtime of the Udixio UI components. It is framework-agnostic: it 
 
 A motion is a named, validated description of keyframes and a timing. A trigger says when it plays: an element that is shown or hidden (`presence`), a value that changes (`change`), an element that enters the view (`inView`), the scroll or the pointer that drives it (`scroll`, `pointer`), a pointer, a press or a keyboard focus that holds it (`hover`, `press`, `focus`), a loop (`loop`), and the box of the element moving (`layout`). `attach(element, triggers)` binds the triggers of one element. The plays go through the Web Animations API; anime.js, a dependency installed with the package, is imported only for the SVG morph and the easings it provides.
 
-The package is under construction: [Current limits](#current-limits) lists what is not done yet. The root entry exports the runtime API. Each feature a page may not use (layout, values, sequences, gestures, text, SVG, scopes, the reduced-motion policy, the active state of an autoplay) has a subpath entry that the root entry does not bundle. Every entry, with its public exports, the presets, the triggers and the tokens is listed in the manifest: `motionManifest` from `@udixio/motion/manifest`, also published as `@udixio/motion/motion-manifest.json`. The manifest and its validator are experimental.
+[Current limits](#current-limits) lists what the package does not do yet. The root entry exports the runtime API. Each feature a page may not use (layout, values, sequences, gestures, text, SVG, scopes, the reduced-motion policy, the active state of an autoplay) has a subpath entry that the root entry does not bundle. Every entry, with its public exports, the presets, the triggers and the tokens is listed in the manifest: `motionManifest` from `@udixio/motion/manifest`, also published as `@udixio/motion/motion-manifest.json`. The manifest and its validator are experimental.
 
 ## Writing a motion
 
@@ -957,14 +957,14 @@ no `display: contents` while it is absent):
 ### No box to give
 
 `data-motion-box="none"` on an element says it has no box to give: a component whose surface is in a
-portal or the top layer (a Tooltip, a modal SideSheet, an AnchorPositioner, a ContextMenu). A motion bound there binds nothing,
+portal or the top layer (a Tooltip, a Dialog, a modal SideSheet, an AnchorPositioner, a ContextMenu). A motion bound there binds nothing,
 and development says so, pointing to the component's own `motion` prop. Without it, the motion would move the component's
 anchor or nothing at all. React's `<Motion as={X}>` renders its wrapper with it when the component declares
 `X[MOTION_BOX] = 'none'` (`MOTION_BOX` is `Symbol.for('udixio.motion.box')`, so `<Motion>` reads it without importing the
-component), or a function of its props: Tooltip, AnchorPositioner, ContextMenu, and SideSheet when it is modal. In Angular,
-the hosts of `udx-anchor-positioner`, `udx-context-menu` and a modal `udx-side-sheet` carry it (a tooltip is a directive on
+component), or a function of its props: Tooltip, AnchorPositioner, ContextMenu, Dialog, and SideSheet when it is modal. In Angular,
+the hosts of `udx-anchor-positioner`, `udx-context-menu`, `udx-dialog` and a modal `udx-side-sheet` carry it (a tooltip is a directive on
 the author's own element). In Svelte, the attachment reaches the component's root: a ContextMenu's root carries it, while a
-SideSheet and an AnchorPositioner take the attachment on their own surface, which is their box even in a portal.
+Dialog, a SideSheet and an AnchorPositioner take the attachment on their own surface, which is their box even in a portal.
 
 ### Reserving channels
 

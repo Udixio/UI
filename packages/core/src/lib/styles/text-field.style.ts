@@ -1,7 +1,7 @@
 import { type ClassNameComponent, cx, defaultClassNames } from '../utils';
 import { TextFieldInterface } from '../interfaces';
 
-const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
+export const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
   disabled,
   variant,
   errorText,
@@ -42,7 +42,7 @@ const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
       ],
     ),
     stateLayer: cx(
-      'absolute -z-10 w-full h-full top-0 left-0',
+      'absolute -z-10 w-full h-full inset-x-0 top-0',
       {
         hidden: variant == 'outlined',
       },
@@ -56,7 +56,7 @@ const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
     // spring: a border-box cannot be narrower than its padding, and a padding
     // that jumped would open the notch by 16 px before the width moved.
     legend: cx(
-      'ml-2 overflow-hidden whitespace-nowrap text-body-small h-0 transition-[padding] duration-[var(--udx-motion-spring-fast-effects-duration,150ms)] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [html[data-motion-policy=reduce]_&]:transition-none',
+      'ms-2 overflow-hidden whitespace-nowrap text-body-small h-0 transition-[padding] duration-[var(--udx-motion-spring-fast-effects-duration,150ms)] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [html[data-motion-policy=reduce]_&]:transition-none',
       showLegend ? 'w-auto px-2' : 'w-0 px-0',
     ),
     label: cx(
@@ -74,12 +74,12 @@ const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
             // The label is positioned from the input wrapper, which starts
             // after the leading icon. The legend notch is positioned from
             // the fieldset edge, so cancel the icon's 32px footprint
-            // (ml-3 + the 20px icon) while the outlined label is floating.
-            leadingIcon ? '-left-6' : 'left-2',
+            // (ms-3 + the 20px icon) while the outlined label is floating.
+            leadingIcon ? '-start-6' : 'start-2',
           )
         : variant === 'filled' && isFloating
-          ? 'left-4 top-2 text-body-small'
-          : 'left-4 top-1/2 -translate-y-1/2 text-body-large',
+          ? 'start-4 top-2 text-body-small'
+          : 'start-4 top-1/2 -translate-y-1/2 text-body-large',
     ),
     input: cx(
       'w-full resize-none px-4 text-body-large bg-[inherit] outline-none autofill:transition-colors autofill:duration-[5000000ms]',
@@ -88,7 +88,7 @@ const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
         'placeholder:text-on-surface text-on-surface': disabled,
       },
       {
-        'pr-0': !!suffix,
+        'pe-0': !!suffix,
       },
       variant == 'filled' && ' pb-2 pt-6',
       variant == 'outlined' && 'py-4 relative z-10',
@@ -109,10 +109,10 @@ const textFieldConfig: ClassNameComponent<TextFieldInterface> = ({
       { '!w-full': isFocused },
       { 'text-error': !!errorText?.length },
     ),
-    leadingIcon: cx('h-12 ml-3 flex items-center justify-center cursor-text'),
+    leadingIcon: cx('h-12 ms-3 flex items-center justify-center cursor-text'),
     trailingIcon: cx('h-12 w-12 flex items-center justify-center cursor-text'),
     suffix: cx(
-      'text-on-surface-variant pl-0 pr-4',
+      'text-on-surface-variant ps-0 pe-4',
       variant == 'filled' && ' pb-2 pt-6',
       variant == 'outlined' && 'py-4 relative z-10',
     ),

@@ -3,7 +3,11 @@ import type { ComponentMotion } from './motion.interface';
 
 export type SideSheetVariant = 'standard' | 'modal';
 
-export type SideSheetPosition = 'left' | 'right';
+/**
+ * `start` and `end` follow the reading direction: `end` is the right edge in a left-to-right page and the left edge in a
+ * right-to-left one. `left` and `right` are physical edges, the same in both.
+ */
+export type SideSheetPosition = 'start' | 'end' | 'left' | 'right';
 
 /**
  * Side sheets show secondary content anchored to the side of the screen.
@@ -13,7 +17,10 @@ export interface SideSheetProps {
   variant?: SideSheetVariant;
   /** Headline displayed in the side sheet header. */
   title?: string;
-  /** Edge of the screen the panel is anchored to. */
+  /**
+   * Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.
+   * @default 'end'
+   */
   position?: SideSheetPosition;
   /** Controlled open state. */
   open?: boolean;
@@ -22,8 +29,8 @@ export interface SideSheetProps {
   /** Icon for the built-in close button. */
   closeIcon?: Icon;
   /**
-   * Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a
-   * title: pass it whenever the page is not in English.
+   * Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages of the locale
+   * provider: `Close <title>`, or `Close` without a title, in English.
    */
   closeLabel?: string;
   /**

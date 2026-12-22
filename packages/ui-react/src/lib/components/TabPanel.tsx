@@ -1,3 +1,5 @@
+'use client';
+
 import type { ReactNode, Ref } from 'react';
 import { type TabPanelInterface, tabPanelStyle } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';

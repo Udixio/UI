@@ -1,3 +1,5 @@
+import { isRtl } from './direction.js';
+
 export type ScrollOrientation = 'horizontal' | 'vertical';
 
 export interface CustomScrollMetrics {
@@ -261,7 +263,9 @@ export function createCustomScrollController({
         typeof target.progress === 'number'
           ? target.progress * total
           : (target.scroll ?? 0);
-      container.scrollLeft = clamp(value, 0, total);
+      // `scrollLeft` counts from the start edge, down from 0 in RTL.
+      const distance = clamp(value, 0, total);
+      container.scrollLeft = isRtl(container) ? -distance : distance;
     } else {
       const total = Math.max(0, sizes.height - container.clientHeight);
       const value =

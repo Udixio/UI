@@ -9,6 +9,7 @@ import type {
   HTMLAttributes,
   HTMLButtonAttributes,
 } from 'svelte/elements';
+import type { EitherProps } from '../utils/either-props.types';
 
 type CommonForwardedAttributes = Omit<
   HTMLAttributes<HTMLElement>,
@@ -92,6 +93,7 @@ type SvelteIconButtonLinkProps = SvelteIconButtonCommonProps &
  * - Disabled links are inert and removed from the tab order.
  * - Navigation links ignore toggle state; use `aria-current` for the current destination.
  */
-export type SvelteIconButtonProps =
-  | SvelteIconButtonActionProps
-  | SvelteIconButtonLinkProps;
+export type SvelteIconButtonProps = EitherProps<
+  SvelteIconButtonActionProps,
+  SvelteIconButtonLinkProps
+>;

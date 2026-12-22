@@ -47,7 +47,7 @@ export default function ToolbarDockedReact() {
 
       <div className="relative">
         <Fab
-          className="absolute -top-8 right-4 z-10"
+          className="absolute -top-8 end-4 z-10"
           label="Create document"
           icon={iAdd}
           onClick={() => setLastAction('Create document')}

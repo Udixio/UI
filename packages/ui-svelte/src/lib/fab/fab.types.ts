@@ -9,6 +9,7 @@ import type {
   HTMLAttributes,
   HTMLButtonAttributes,
 } from 'svelte/elements';
+import type { EitherProps } from '../utils/either-props.types';
 
 type CommonForwardedAttributes = Omit<
   HTMLAttributes<HTMLElement>,
@@ -89,4 +90,7 @@ type SvelteFabLinkProps = SvelteFabCommonProps &
  * - No built-in positioning; placement is handled by layout.
  * - Disabled links are inert and removed from the tab order.
  */
-export type SvelteFabProps = SvelteFabActionProps | SvelteFabLinkProps;
+export type SvelteFabProps = EitherProps<
+  SvelteFabActionProps,
+  SvelteFabLinkProps
+>;

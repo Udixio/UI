@@ -5,7 +5,7 @@ import { flushSync } from 'svelte';
 import { axe } from 'jest-axe';
 import { iDarkMode } from '@udixio/icons-rounded-400/dark_mode';
 import { iLightMode } from '@udixio/icons-rounded-400/light_mode';
-import { getSwitchHandleOffset } from '@udixio/core';
+import { getSwitchHandleOffset, getSwitchHandleTranslate } from '@udixio/core';
 import { createSwitchThumbController } from '@udixio/core/dom';
 import Switch from './Switch.svelte';
 import Fixture from './switch.fixture.svelte';
@@ -29,7 +29,7 @@ describe('Switch', () => {
     expect(toggle).toHaveAttribute('aria-checked', 'false');
     expect(toggle).toHaveAttribute('tabindex', '0');
     expect(toggle.querySelector('.handle-container')).toHaveStyle({
-      translate: `${getSwitchHandleOffset(false)}px`,
+      translate: getSwitchHandleTranslate(getSwitchHandleOffset(false)),
     });
   });
 

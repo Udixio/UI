@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   forwardRef,
   useEffect,
@@ -9,6 +11,7 @@ import { type MenuInterface, menuStyle } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import { createMenuController } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
 import { MenuGroup } from './MenuGroup';
 import { MenuContext } from './menu-context';
 
@@ -52,8 +55,8 @@ export const Menu = forwardRef<HTMLDivElement, ReactMenuProps>(
     },
     forwardedRef,
   ) => {
-    const hasGroups = React.Children.toArray(children).some(
-      (child) => React.isValidElement(child) && child.type === MenuGroup,
+    const hasGroups = React.Children.toArray(children).some((child) =>
+      isElementOf(child, MenuGroup),
     );
     const styles = useMenuStyle({
       variant,

@@ -10,6 +10,7 @@ import { Chip } from './chip/chip';
 import { Chips } from './chips/chips';
 import { ContextMenu } from './context-menu/context-menu';
 import { DatePicker } from './date-picker/date-picker';
+import { Dialog } from './dialog/dialog';
 import { Divider } from './divider/divider';
 import { Fab } from './fab/fab';
 import { FabMenu } from './fab-menu/fab-menu';
@@ -22,7 +23,10 @@ import { MenuItem } from './menu/menu-item';
 import { NavigationRail } from './navigation-rail/navigation-rail';
 import { NavigationRailItem } from './navigation-rail/navigation-rail-item';
 import { ProgressIndicator } from './progress-indicator/progress-indicator';
+import { Radio } from './radio/radio';
+import { RadioGroup } from './radio/radio-group';
 import { Search } from './search/search';
+import { Select } from './select/select';
 import { SideSheet } from './side-sheet/side-sheet';
 import { Slider } from './slider/slider';
 import { Snackbar } from './snackbar/snackbar';
@@ -48,6 +52,7 @@ const COMPONENTS: Type<unknown>[] = [
   Chips,
   ContextMenu,
   DatePicker,
+  Dialog,
   Divider,
   Fab,
   FabMenu,
@@ -60,7 +65,10 @@ const COMPONENTS: Type<unknown>[] = [
   NavigationRail,
   NavigationRailItem,
   ProgressIndicator,
+  Radio,
+  RadioGroup,
   Search,
+  Select,
   SideSheet,
   Slider,
   Snackbar,

@@ -1,4 +1,5 @@
 import { collapseTimingOf } from './component-motion.js';
+import { createModalController, type ModalController } from './modal.js';
 import {
   animateStyle,
   type CurveTiming,
@@ -19,29 +20,12 @@ export interface SideSheetControllerOptions {
   onDismiss: () => void;
 }
 
-export interface SideSheetController {
-  destroy(): void;
-}
-
-const FOCUSABLE_SELECTOR = [
-  'button:not(:disabled)',
-  '[href]',
-  'input:not(:disabled)',
-  'select:not(:disabled)',
-  'textarea:not(:disabled)',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+export type SideSheetController = ModalController;
 
 /**
- * Connects the shared modal behavior for `variant="modal"`: it makes every other
- * child of `container` (`document.body` by default) inert, removing it from the
- * tab order and accessibility tree. Adapters that wrap panel/overlay in an extra
- * node before portaling (for example Angular's `display: contents` host) are
- * still handled correctly: exemption is based on containment, not identity, so
- * the wrapper's ancestor chain is excluded rather than only the panel itself. It
- * also locks body scroll, moves focus into the panel, closes on Escape, and
- * restores focus and scroll on destroy. Standard (non-modal) side sheets never
- * connect this controller.
+ * Connects the shared modal behaviour (`createModalController`) for `variant="modal"`: the rest of `container` is inert, the
+ * page does not scroll, the focus is in the panel, and Escape dismisses it. Standard (non-modal) side sheets never connect
+ * this controller.
  */
 export function createSideSheetController({
   panel,
@@ -49,56 +33,12 @@ export function createSideSheetController({
   container,
   onDismiss,
 }: SideSheetControllerOptions): SideSheetController {
-  const ownerDocument = panel.ownerDocument;
-  const root = container ?? ownerDocument.body;
-  const isExempt = (child: Element) =>
-    child.contains(panel) || (!!overlay && child.contains(overlay));
-  const previouslyFocused = ownerDocument.activeElement as HTMLElement | null;
-  const inertedElements: HTMLElement[] = [];
-  let destroyed = false;
-
-  for (const child of Array.from(root.children)) {
-    if (isExempt(child) || !(child instanceof HTMLElement) || child.inert) {
-      continue;
-    }
-    child.inert = true;
-    inertedElements.push(child);
-  }
-
-  const previousBodyOverflow = ownerDocument.body.style.overflow;
-  ownerDocument.body.style.overflow = 'hidden';
-
-  const focusTarget = panel.matches(FOCUSABLE_SELECTOR)
-    ? panel
-    : (panel.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ?? panel);
-  const panelHadTabIndex = panel.hasAttribute('tabindex');
-  if (focusTarget === panel && !panelHadTabIndex) {
-    panel.setAttribute('tabindex', '-1');
-  }
-  focusTarget.focus({ preventScroll: true });
-
-  const handleKeyDown = (event: KeyboardEvent) => {
-    if (destroyed || event.key !== 'Escape') return;
-    event.stopPropagation();
-    onDismiss();
-  };
-  ownerDocument.addEventListener('keydown', handleKeyDown);
-
-  return {
-    destroy() {
-      if (destroyed) return;
-      destroyed = true;
-      ownerDocument.removeEventListener('keydown', handleKeyDown);
-      for (const element of inertedElements) element.inert = false;
-      ownerDocument.body.style.overflow = previousBodyOverflow;
-      if (focusTarget === panel && !panelHadTabIndex) {
-        panel.removeAttribute('tabindex');
-      }
-      if (previouslyFocused && ownerDocument.contains(previouslyFocused)) {
-        previouslyFocused.focus({ preventScroll: true });
-      }
-    },
-  };
+  return createModalController({
+    surface: panel,
+    overlay,
+    container,
+    onEscape: onDismiss,
+  });
 }
 
 export interface SideSheetTransitionOptions {

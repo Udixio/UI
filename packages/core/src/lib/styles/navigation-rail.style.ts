@@ -7,7 +7,7 @@ const navigationRailConfig: ClassNameComponent<NavigationRailInterface> = ({
 }) => ({
   // The width bounds are not classes: they are animated inline by the width controller (`createNavigationRailWidthController`),
   // so the rail's classes are the same in both states.
-  navigationRail: cx('flex flex-col  left-0 h-full top-0 pt-11 w-fit', {
+  navigationRail: cx('flex flex-col  start-0 h-full top-0 pt-11 w-fit', {
     'justify-between': alignment == 'middle',
     'justify-start': alignment == 'top',
   }),

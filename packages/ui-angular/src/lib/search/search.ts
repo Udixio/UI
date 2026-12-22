@@ -34,6 +34,7 @@ import { iClose } from '@udixio/icons-rounded-400/close';
 import { iSearch } from '@udixio/icons-rounded-400/search';
 import { Icon } from '../icon/icon';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 import { StateLayer } from '../state-layer/state-layer';
 
@@ -114,7 +115,7 @@ let nextSearchId = 0;
             "
             [name]="name() || null"
             [value]="queryState.value()"
-            [placeholder]="placeholder()"
+            [placeholder]="resolvedPlaceholder()"
             [autocomplete]="autoComplete()"
             [attr.inputmode]="inputMode() || null"
             [attr.maxlength]="maxLength() ?? null"
@@ -134,7 +135,7 @@ let nextSearchId = 0;
               <button
                 type="button"
                 [class]="styles()['clearButton']"
-                [attr.aria-label]="clearLabel()"
+                [attr.aria-label]="resolvedClearLabel()"
                 [disabled]="disabled()"
                 (click)="handleClear()"
               >
@@ -158,7 +159,7 @@ let nextSearchId = 0;
           [id]="resultsId()"
           [class]="styles()['results']"
           [attr.role]="hasResults() ? resultsRole() : null"
-          [attr.aria-label]="hasResults() ? resultsLabel() : null"
+          [attr.aria-label]="hasResults() ? resolvedResultsLabel() : null"
           [attr.aria-hidden]="isExpanded() && hasResults() ? null : 'true'"
           [attr.inert]="isExpanded() && hasResults() ? null : ''"
           style="height: 0; opacity: 0"
@@ -177,7 +178,8 @@ export class Search implements OnInit {
     transform: optionalBooleanAttribute,
   });
   readonly defaultExpanded = input(false, { transform: booleanAttribute });
-  readonly placeholder = input('Search');
+  /** Hint displayed while the query is empty. Defaults to the `search.placeholder` message, `Search` in English. */
+  readonly placeholder = input<string>();
   readonly leadingIcon = input<SearchProps['leadingIcon']>();
   readonly disabled = input(false, { transform: booleanAttribute });
   readonly clearable = input(true, { transform: booleanAttribute });
@@ -192,8 +194,10 @@ export class Search implements OnInit {
   readonly readOnly = input(false, { transform: booleanAttribute });
   readonly spellCheck = input(true, { transform: booleanAttribute });
   readonly resultsRole = input<SearchProps['resultsRole']>('listbox');
-  readonly resultsLabel = input('Search suggestions');
-  readonly clearLabel = input('Clear search');
+  /** Accessible name of the results surface. Defaults to the `search.results` message, `Search suggestions` in English. */
+  readonly resultsLabel = input<string>();
+  /** Accessible name of the clear action. Defaults to the `search.clear` message, `Clear search` in English. */
+  readonly clearLabel = input<string>();
   /** Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes. */
   readonly hostClass = input<string>('', { alias: 'class' });
 
@@ -213,6 +217,16 @@ export class Search implements OnInit {
   /** Emits when the search input loses focus. */
   readonly blurred = output<void>();
 
+  private readonly locale = injectLocale();
+  protected readonly resolvedPlaceholder = computed(
+    () => this.placeholder() ?? this.locale().messages.search.placeholder,
+  );
+  protected readonly resolvedResultsLabel = computed(
+    () => this.resultsLabel() ?? this.locale().messages.search.results,
+  );
+  protected readonly resolvedClearLabel = computed(
+    () => this.clearLabel() ?? this.locale().messages.search.clear,
+  );
   protected readonly clearIcon = iClose;
   private readonly fallbackId = `search-${nextSearchId++}`;
   private readonly inputElement =
@@ -271,7 +285,7 @@ export class Search implements OnInit {
     defaultExpanded: this.defaultExpanded(),
     onExpandedChange: undefined,
     onSearch: undefined,
-    placeholder: this.placeholder(),
+    placeholder: this.resolvedPlaceholder(),
     leadingIcon: this.leadingIcon(),
     disabled: this.disabled(),
     clearable: this.clearable(),
@@ -286,8 +300,8 @@ export class Search implements OnInit {
     readOnly: this.readOnly(),
     spellCheck: this.spellCheck(),
     resultsRole: this.resultsRole(),
-    resultsLabel: this.resultsLabel(),
-    clearLabel: this.clearLabel(),
+    resultsLabel: this.resolvedResultsLabel(),
+    clearLabel: this.resolvedClearLabel(),
     onFocus: undefined,
     onBlur: undefined,
     isFocused: this.isFocused(),

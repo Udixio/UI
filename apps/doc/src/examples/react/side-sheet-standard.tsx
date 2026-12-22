@@ -11,7 +11,7 @@ export default function SideSheetStandardReact() {
           way this documentation site's own navigation sidebar does.
         </p>
       </div>
-      <SideSheet title="Details" position="right">
+      <SideSheet title="Details">
         <p className="p-4 text-body-medium text-on-surface-variant">
           Side content
         </p>

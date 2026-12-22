@@ -1,9 +1,10 @@
-import type { AfterViewInit, OnDestroy } from '@angular/core';
+import type { OnDestroy } from '@angular/core';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   ViewChild,
+  afterNextRender,
   computed,
   signal,
 } from '@angular/core';
@@ -45,9 +46,7 @@ type Scene = { top: number; travel: number; root: HTMLElement };
     </div>
   `,
 })
-export class MotionRecipePinnedSceneAngular
-  implements AfterViewInit, OnDestroy
-{
+export class MotionRecipePinnedSceneAngular implements OnDestroy {
   @ViewChild('frame', { static: true })
   private readonly frame!: ElementRef<HTMLElement>;
 
@@ -76,15 +75,16 @@ export class MotionRecipePinnedSceneAngular
   });
 
   // The ranges are px numbers counted from the top of the document, so they are measured again when the frame or the stage
-  // changes size, or the document does (a resize, or the text above the frame wrapping differently).
-  ngAfterViewInit(): void {
-    const frame = this.frame.nativeElement;
-    const stage = this.stage.nativeElement;
-    this.observer = new ResizeObserver(() => this.measure());
-    this.observer.observe(frame);
-    this.observer.observe(stage);
-    this.observer.observe(document.documentElement);
-    this.measure();
+  // changes size, or the document does (a resize, or the text above the frame wrapping differently). `afterNextRender` runs in
+  // the browser only, while `ngAfterViewInit` also runs on the server, where there is nothing to measure.
+  constructor() {
+    afterNextRender(() => {
+      this.observer = new ResizeObserver(() => this.measure());
+      this.observer.observe(this.frame.nativeElement);
+      this.observer.observe(this.stage.nativeElement);
+      this.observer.observe(document.documentElement);
+      this.measure();
+    });
   }
 
   ngOnDestroy(): void {

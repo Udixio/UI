@@ -26,14 +26,12 @@
         },
         "label": {
           "name": "label",
-          "description": "Accessible name for the chip collection.",
+          "description": "Accessible name for the chip collection. Defaults to the `chips.label` message, `Chips` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Chips'"
-          }
+          "defaultValue": null
         },
         "variant": {
           "name": "variant",
@@ -101,14 +99,12 @@
       "inputs": {
         "label": {
           "name": "label",
-          "description": "Accessible name for the chip collection.",
+          "description": "Accessible name of the list. Defaults to the `chips.label` message, `Chips` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Chips'"
-          }
+          "defaultValue": null
         },
         "variant": {
           "name": "variant",
@@ -239,14 +235,12 @@
         },
         "label": {
           "name": "label",
-          "description": "Accessible name for the chip collection.",
+          "description": "Accessible name for the chip collection. Defaults to the `chips.label` message, `Chips` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Chips'"
-          }
+          "defaultValue": null
         },
         "variant": {
           "name": "variant",

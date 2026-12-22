@@ -30,4 +30,20 @@ describe('Chips', () => {
     expect(buttons[0].hasAttribute('aria-pressed')).toBe(false);
     expect(buttons[1].getAttribute('aria-pressed')).toBe('false');
   });
+
+  it('draws a chip without a variant as an outlined chip', () => {
+    fixture.componentRef.setInput('items', [
+      { id: 'a', label: 'Default' },
+      { id: 'b', label: 'Outlined', variant: 'outlined' },
+      { id: 'c', label: 'Elevated', variant: 'elevated' },
+    ]);
+    fixture.detectChanges();
+    const [byDefault, outlined, elevated]: HTMLButtonElement[] = [
+      ...fixture.nativeElement.querySelectorAll('button'),
+    ];
+
+    expect(byDefault.classList).toContain('border-outline-variant');
+    expect(byDefault.className).toBe(outlined.className);
+    expect(byDefault.className).not.toBe(elevated.className);
+  });
 });

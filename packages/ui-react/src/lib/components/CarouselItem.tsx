@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useRef, type ReactNode } from 'react';
 import { carouselItemStyle, type CarouselItemInterface } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';

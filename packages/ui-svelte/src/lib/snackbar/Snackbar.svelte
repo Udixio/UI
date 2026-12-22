@@ -5,6 +5,7 @@
   import { untrack } from 'svelte';
   import IconButton from '../icon-button/IconButton.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteSnackbarProps } from './snackbar.types';
 
@@ -23,6 +24,7 @@
     ...rest
   }: SvelteSnackbarProps = $props();
 
+  const locale = getLocale();
   let panel: HTMLDivElement | undefined = $state();
   let transitionController: SnackbarTransitionController | undefined;
   const openState = createControllableState({
@@ -76,6 +78,6 @@
 >
   <div class={styles.current['container']}>
     <p class={styles.current['supportingText']}>{message}</p>
-    <IconButton label={resolveSnackbarCloseLabel({ closeLabel })} icon={closeIcon} stateColor="inverse-on-surface" class={styles.current['icon']} onclick={() => openState.set(false)} />
+    <IconButton label={resolveSnackbarCloseLabel({ closeLabel }, locale.current.messages)} icon={closeIcon} stateColor="inverse-on-surface" class={styles.current['icon']} onclick={() => openState.set(false)} />
   </div>
 </div>

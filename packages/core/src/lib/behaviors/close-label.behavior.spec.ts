@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveDialogCloseLabel } from './dialog.behavior';
 import { resolveSideSheetCloseLabel } from './side-sheet.behavior';
 import { resolveSnackbarCloseLabel } from './snackbar.behavior';
 
@@ -15,6 +16,15 @@ describe('close button labels', () => {
         closeLabel: 'Fermer le menu',
       }),
     ).toBe('Fermer le menu');
+  });
+
+  it('names the dialog close button after its title, or by its closeLabel when given', () => {
+    expect(resolveDialogCloseLabel({ title: 'New event' })).toBe(
+      'Close New event',
+    );
+    expect(
+      resolveDialogCloseLabel({ title: 'Nouveau', closeLabel: 'Fermer' }),
+    ).toBe('Fermer');
   });
 
   it('uses the snackbar closeLabel when given, the English default otherwise', () => {

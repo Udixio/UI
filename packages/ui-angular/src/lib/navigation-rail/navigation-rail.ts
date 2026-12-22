@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   afterRenderEffect,
   contentChildren,
@@ -32,6 +33,7 @@ import { iClose } from '@udixio/icons-rounded-400/close';
 import { iMenu } from '@udixio/icons-rounded-400/menu';
 import { IconButton } from '../icon-button/icon-button';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 import {
   NAVIGATION_RAIL_CONTEXT,
@@ -46,11 +48,6 @@ export interface NavigationRailItemSelectedEvent {
   label?: string;
   icon?: Icon;
 }
-
-const DEFAULT_MENU: { closed: NavigationRailMenuState; opened: NavigationRailMenuState } = {
-  closed: { icon: iMenu, label: 'Open menu' },
-  opened: { icon: iClose, label: 'Close menu' },
-};
 
 /**
  * Navigation rails let people switch between UI views on mid-sized devices.
@@ -95,8 +92,8 @@ const DEFAULT_MENU: { closed: NavigationRailMenuState; opened: NavigationRailMen
     >
       <div [class]="styles()['header']">
         <udx-icon-button
-          [label]="isExtended() ? menu().opened.label : menu().closed.label"
-          [icon]="isExtended() ? menu().opened.icon : menu().closed.icon"
+          [label]="isExtended() ? resolvedMenu().opened.label : resolvedMenu().closed.label"
+          [icon]="isExtended() ? resolvedMenu().opened.icon : resolvedMenu().closed.icon"
           [class]="styles()['menuIcon']"
           (click)="toggleExtended()"
         />
@@ -120,10 +117,11 @@ const DEFAULT_MENU: { closed: NavigationRailMenuState; opened: NavigationRailMen
 export class NavigationRail implements OnInit, NavigationRailContext {
   readonly variant = input<NavigationRailProps['variant']>('standard');
   readonly alignment = input<NavigationRailProps['alignment']>('top');
+  /** Icon and label of the menu toggle in each state. The default labels are the `navigationRail` messages. */
   readonly menu = input<{
     closed: NavigationRailMenuState;
     opened: NavigationRailMenuState;
-  }>(DEFAULT_MENU);
+  }>();
   /** Controlled extended state of the rail. */
   readonly extended = input<boolean>();
   /** Initial extended state when uncontrolled. */
@@ -176,10 +174,20 @@ export class NavigationRail implements OnInit, NavigationRailContext {
   private readonly rail = viewChild<ElementRef<HTMLElement>>('rail');
   private widthController?: NavigationRailWidthController;
 
+  private readonly locale = injectLocale();
+  protected readonly resolvedMenu = computed(() => {
+    const messages = this.locale().messages.navigationRail;
+    return (
+      this.menu() ?? {
+        closed: { icon: iMenu, label: messages.openMenu },
+        opened: { icon: iClose, label: messages.closeMenu },
+      }
+    );
+  });
   protected readonly styles = createStyle(navigationRailStyle, () => ({
     variant: this.variant(),
     alignment: this.alignment(),
-    menu: this.menu(),
+    menu: this.resolvedMenu(),
     motion: this.motion(),
     selectedItem: this.selectedItem(),
     extended: this.extended(),

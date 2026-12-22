@@ -27,6 +27,7 @@ import {
   createTabsScrollController,
   type TabsIndicatorController,
   type TabsScrollController,
+  resolveInlineKey,
 } from '@udixio/core/dom';
 import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
 import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
@@ -310,7 +311,7 @@ export class Tabs implements OnInit, TabsContext {
   }
 
   protected handleKeyDown(event: KeyboardEvent): void {
-    const key = event.key;
+    const key = resolveInlineKey(event.key, event.currentTarget as Element);
     if (
       key !== 'ArrowLeft' &&
       key !== 'ArrowRight' &&

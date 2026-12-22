@@ -38,7 +38,7 @@
 
   <div class="relative">
     <Fab
-      class="absolute -top-8 right-4 z-10"
+      class="absolute -top-8 end-4 z-10"
       label="Create document"
       icon={iAdd}
       onclick={() => setLastAction('Create document')}

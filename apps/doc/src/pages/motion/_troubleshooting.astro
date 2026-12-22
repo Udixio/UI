@@ -144,8 +144,8 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
     <code>data-motion-box="none"</code>, and the motion binds nothing rather than moving its anchor. These components do it:
   </p>
   <ForFramework>
-    <p slot="react">a Tooltip, an AnchorPositioner, a ContextMenu and a modal SideSheet. The console names the element that <code>&lt;Motion as=&#123;Tooltip&#125;&gt;</code> renders:</p>
-    <p slot="angular">an anchor positioner (<code>udx-anchor-positioner</code>), a context menu (<code>udx-context-menu</code>) and a modal side sheet (<code>udx-side-sheet</code>). The console names the host, here <code>&lt;udx-context-menu…&gt;</code> with its first classes.</p>
+    <p slot="react">a Tooltip, an AnchorPositioner, a ContextMenu, a Dialog and a modal SideSheet. The console names the element that <code>&lt;Motion as=&#123;Tooltip&#125;&gt;</code> renders:</p>
+    <p slot="angular">an anchor positioner (<code>udx-anchor-positioner</code>), a context menu (<code>udx-context-menu</code>), a dialog (<code>udx-dialog</code>) and a modal side sheet (<code>udx-side-sheet</code>). The console names the host, here <code>&lt;udx-context-menu…&gt;</code> with its first classes.</p>
     <p slot="svelte">a ContextMenu. The console names its root, a <code>&lt;div&gt;</code>.</p>
   </ForFramework>
   <ForFramework>
@@ -153,7 +153,7 @@ animateStyle(card, { opacity: null }, { atOnce: true });`;
   </ForFramework>
   <p>
     <strong>Fix.</strong> Time the component with its own <code>motion</code> prop where it has one: a Tooltip
-    (<code>udxTooltipMotion</code> in Angular) or a SideSheet. A ContextMenu and an AnchorPositioner have none: put the motion
+    (<code>udxTooltipMotion</code> in Angular), a Dialog or a SideSheet. A ContextMenu and an AnchorPositioner have none: put the motion
     on the element you give them, such as the trigger, or on the content inside them.
   </p>
 

@@ -6,6 +6,7 @@ import type {
 } from '@udixio/core';
 import type { Snippet } from 'svelte';
 import type { HTMLAnchorAttributes, HTMLAttributes } from 'svelte/elements';
+import type { EitherProps } from '../utils/either-props.types';
 
 type CardKeyboardHandler = (
   event: KeyboardEvent & { currentTarget: EventTarget & HTMLElement },
@@ -56,4 +57,7 @@ type SvelteCardLinkProps = SvelteCardCommonProps &
  * - No built-in header/actions slots; layout is fully custom via the `children` snippet.
  * - An actionable card is one action target: do not nest interactive elements inside it; compose inner controls in a non-interactive card instead.
  */
-export type SvelteCardProps = SvelteCardContainerProps | SvelteCardLinkProps;
+export type SvelteCardProps = EitherProps<
+  SvelteCardContainerProps,
+  SvelteCardLinkProps
+>;

@@ -241,7 +241,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"slider\" | \"activeTrack\" | \"handle\" | \"inactiveTrack\" | \"valueIndicator\" | \"dot\", string>> | ClassNameComponent<SliderInterface>"
+            "name": "Partial<Record<\"dot\" | \"slider\" | \"activeTrack\" | \"handle\" | \"inactiveTrack\" | \"valueIndicator\", string>> | ClassNameComponent<SliderInterface>"
           },
           "defaultValue": null
         },
@@ -304,7 +304,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"slider\" | \"activeTrack\" | \"handle\" | \"inactiveTrack\" | \"valueIndicator\" | \"dot\", string>> | ClassNameComponent<SliderInterface>"
+            "name": "Partial<Record<\"slider\" | \"dot\" | \"activeTrack\" | \"handle\" | \"inactiveTrack\" | \"valueIndicator\", string>> | ClassNameComponent<SliderInterface>"
           },
           "defaultValue": null
         },

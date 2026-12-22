@@ -20,7 +20,7 @@
           "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
           "required": false,
           "type": {
-            "name": "string | Partial<Record<\"container\" | \"icon\" | \"snackbar\" | \"supportingText\", string>> | ClassNameComponent<SnackbarInterface>"
+            "name": "string | Partial<Record<\"container\" | \"icon\" | \"supportingText\" | \"snackbar\", string>> | ClassNameComponent<SnackbarInterface>"
           },
           "defaultValue": null
         },
@@ -75,7 +75,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`: pass it whenever the\npage is not in English.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `snackbar.close` message of the locale\nprovider, `Close the snackbar` in English.",
           "required": false,
           "type": {
             "name": "string"
@@ -164,7 +164,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `snackbar.close` message, `Close the snackbar` in English.",
           "required": false,
           "type": {
             "name": "string | undefined"
@@ -197,7 +197,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"container\" | \"icon\" | \"snackbar\" | \"supportingText\", string>> | ClassNameComponent<SnackbarInterface>"
+            "name": "Partial<Record<\"container\" | \"icon\" | \"supportingText\" | \"snackbar\", string>> | ClassNameComponent<SnackbarInterface>"
           },
           "defaultValue": null
         }
@@ -249,7 +249,7 @@
           "description": "State-aware classes for the snackbar elements.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"container\" | \"icon\" | \"snackbar\" | \"supportingText\", string>> | ClassNameComponent<SnackbarInterface>"
+            "name": "Partial<Record<\"container\" | \"icon\" | \"supportingText\" | \"snackbar\", string>> | ClassNameComponent<SnackbarInterface>"
           },
           "defaultValue": null
         },
@@ -314,7 +314,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`: pass it whenever the\npage is not in English.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `snackbar.close` message of the locale\nprovider, `Close the snackbar` in English.",
           "required": false,
           "type": {
             "name": "string"

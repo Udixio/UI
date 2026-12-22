@@ -10,6 +10,7 @@ import type {
   HTMLButtonAttributes,
 } from 'svelte/elements';
 import type { Snippet } from 'svelte';
+import type { EitherProps } from '../utils/either-props.types';
 
 type CommonForwardedAttributes = Omit<
   HTMLAttributes<HTMLElement>,
@@ -118,4 +119,7 @@ type SvelteChipLinkProps = SvelteChipCommonProps &
  * @limitations
  * - Edit-on-focus starts after a one-second delay; double-click, Enter, and F2 start it directly.
  */
-export type SvelteChipProps = SvelteChipActionProps | SvelteChipLinkProps;
+export type SvelteChipProps = EitherProps<
+  SvelteChipActionProps,
+  SvelteChipLinkProps
+>;

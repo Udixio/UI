@@ -138,7 +138,7 @@
           "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"tabs\" | \"viewport\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
+            "name": "Partial<Record<\"viewport\" | \"tabs\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
           },
           "defaultValue": null
         }
@@ -197,7 +197,7 @@
           "description": "State-aware classes for the row, the tablist, the indicator and the scroll buttons.",
           "required": false,
           "type": {
-            "name": "Partial<Record<\"tabs\" | \"viewport\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
+            "name": "Partial<Record<\"viewport\" | \"tabs\" | \"indicator\" | \"scrollButtonStart\" | \"scrollButtonEnd\", string>> | ClassNameComponent<TabsInterface>"
           },
           "defaultValue": null
         },

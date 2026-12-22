@@ -149,14 +149,12 @@
         },
         "placeholder": {
           "name": "placeholder",
-          "description": "Hint displayed while the query is empty.",
+          "description": "Hint displayed while the query is empty. Defaults to the `search.placeholder` message, `Search` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Search'"
-          }
+          "defaultValue": null
         },
         "disabled": {
           "name": "disabled",
@@ -249,25 +247,21 @@
         },
         "resultsLabel": {
           "name": "resultsLabel",
-          "description": "Accessible name for the projected results surface.",
+          "description": "Accessible name for the projected results surface. Defaults to the `search.results` message, `Search suggestions` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Search suggestions'"
-          }
+          "defaultValue": null
         },
         "clearLabel": {
           "name": "clearLabel",
-          "description": "Accessible name of the clear action.",
+          "description": "Accessible name of the clear action. Defaults to the `search.clear` message, `Clear search` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Clear search'"
-          }
+          "defaultValue": null
         },
         "trailingActions": {
           "name": "trailingActions",
@@ -351,14 +345,12 @@
         },
         "placeholder": {
           "name": "placeholder",
-          "description": "Hint displayed while the query is empty.",
+          "description": "Hint displayed while the query is empty. Defaults to the `search.placeholder` message, `Search` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Search'"
-          }
+          "defaultValue": null
         },
         "leadingIcon": {
           "name": "leadingIcon",
@@ -504,25 +496,21 @@
         },
         "resultsLabel": {
           "name": "resultsLabel",
-          "description": "Accessible name for the projected results surface.",
+          "description": "Accessible name of the results surface. Defaults to the `search.results` message, `Search suggestions` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Search suggestions'"
-          }
+          "defaultValue": null
         },
         "clearLabel": {
           "name": "clearLabel",
-          "description": "Accessible name of the clear action.",
+          "description": "Accessible name of the clear action. Defaults to the `search.clear` message, `Clear search` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Clear search'"
-          }
+          "defaultValue": null
         },
         "hostClass": {
           "name": "hostClass",
@@ -775,14 +763,12 @@
         },
         "placeholder": {
           "name": "placeholder",
-          "description": "Hint displayed while the query is empty.",
+          "description": "Hint displayed while the query is empty. Defaults to the `search.placeholder` message, `Search` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Search'"
-          }
+          "defaultValue": null
         },
         "leadingIcon": {
           "name": "leadingIcon",
@@ -928,25 +914,21 @@
         },
         "resultsLabel": {
           "name": "resultsLabel",
-          "description": "Accessible name for the projected results surface.",
+          "description": "Accessible name for the projected results surface. Defaults to the `search.results` message, `Search suggestions` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Search suggestions'"
-          }
+          "defaultValue": null
         },
         "clearLabel": {
           "name": "clearLabel",
-          "description": "Accessible name of the clear action.",
+          "description": "Accessible name of the clear action. Defaults to the `search.clear` message, `Clear search` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "'Clear search'"
-          }
+          "defaultValue": null
         }
       },
       "snippets": {

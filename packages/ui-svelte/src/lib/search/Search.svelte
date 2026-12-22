@@ -24,6 +24,7 @@
   import Icon from '../icon/Icon.svelte';
   import StateLayer from '../state-layer/StateLayer.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteSearchProps } from './search.types';
   import type { HTMLInputAttributes } from 'svelte/elements';
@@ -38,7 +39,7 @@
     onQueryChange,
     onExpandedChange,
     onSearch,
-    placeholder = 'Search',
+    placeholder: placeholderProp,
     leadingIcon,
     trailingActions,
     avatar,
@@ -55,8 +56,8 @@
     readOnly = false,
     spellCheck = true,
     resultsRole = 'listbox',
-    resultsLabel = 'Search suggestions',
-    clearLabel = 'Clear search',
+    resultsLabel: resultsLabelProp,
+    clearLabel: clearLabelProp,
     onFocus,
     onBlur,
     class: hostClass = '',
@@ -66,6 +67,11 @@
     onkeydown,
     ...rest
   }: SvelteSearchProps = $props();
+
+  const locale = getLocale();
+  const placeholder = $derived(placeholderProp ?? locale.current.messages.search.placeholder);
+  const resultsLabel = $derived(resultsLabelProp ?? locale.current.messages.search.results);
+  const clearLabel = $derived(clearLabelProp ?? locale.current.messages.search.clear);
 
   const fallbackId = `search-${nextSearchId++}`;
   const inputId = $derived(id ?? fallbackId);

@@ -1,3 +1,5 @@
+'use client';
+
 import {
   useCallback,
   useContext,
@@ -30,6 +32,7 @@ import {
   type UseMotionGestureHandlers,
   type UseMotionGestureOptions,
 } from '../hooks/useMotionGesture';
+import { resolveElementType } from '../utils/element-type';
 import {
   PresenceChildContext,
   PresenceRegistryContext,
@@ -407,7 +410,10 @@ function boxOf(
   tag: unknown,
   props: Record<string, unknown>,
 ): 'none' | undefined {
-  const declared = (tag as { [MOTION_BOX]?: MotionBoxDeclaration })[MOTION_BOX];
+  const component = resolveElementType(tag) as {
+    [MOTION_BOX]?: MotionBoxDeclaration;
+  };
+  const declared = component[MOTION_BOX];
   return typeof declared === 'function' ? declared(props) : declared;
 }
 

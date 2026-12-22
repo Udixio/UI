@@ -1,3 +1,5 @@
+'use client';
+
 /**
  * A non-interactive label that groups the `NavigationRailItem`s following it.
  * @status beta
