@@ -25,6 +25,7 @@ import type { ReactProps } from '../utils/react-props';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { Icon } from '../icon';
+import { useLocale } from '../locale';
 import { IconButton } from './IconButton';
 
 export type { DialogRole, DialogVariant } from '@udixio/core';
@@ -86,6 +87,7 @@ export const Dialog = ({
   'aria-describedby': describedBy,
   ...restProps
 }: ReactDialogProps) => {
+  const { messages } = useLocale();
   const isFullScreen = variant === 'full-screen';
   const [isOpen, setOpen] = useControllableState({
     value: openProp,
@@ -212,7 +214,7 @@ export const Dialog = ({
           {isFullScreen && (
             <IconButton
               size="small"
-              label={resolveDialogCloseLabel({ closeLabel, title })}
+              label={resolveDialogCloseLabel({ closeLabel, title }, messages)}
               icon={closeIcon}
               onClick={() => setOpen(false)}
               className={styles.closeButton}

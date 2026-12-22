@@ -31,8 +31,8 @@ export interface DialogProps {
   /** Icon of the close button of the full-screen variant. */
   closeIcon?: Icon;
   /**
-   * Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to `Close <title>`: pass it
-   * whenever the page is not in English.
+   * Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to the `dialog`
+   * message of the locale provider: `Close <title>`, in English.
    */
   closeLabel?: string;
   /**

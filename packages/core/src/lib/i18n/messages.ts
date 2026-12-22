@@ -24,6 +24,10 @@ export interface UdixioMessages {
     /** Accessible name of the header button that goes from the days to the years. */
     chooseYear: string;
   };
+  dialog: {
+    /** Accessible name of the close button of a full-screen dialog; `{title}` is its headline. */
+    close: string;
+  };
   fabMenu: {
     /** Accessible name of the open trigger; `{label}` is the label of the menu. */
     close: string;
@@ -91,6 +95,7 @@ export const DEFAULT_MESSAGES: UdixioMessages = {
     chooseMonth: 'Choose month',
     chooseYear: 'Choose year',
   },
+  dialog: { close: 'Close {title}' },
   fabMenu: { close: 'Close {label}', actions: '{label} actions' },
   navigationRail: { openMenu: 'Open menu', closeMenu: 'Close menu' },
   search: {

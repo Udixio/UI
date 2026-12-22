@@ -117,7 +117,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to `Close <title>`: pass it\nwhenever the page is not in English.",
+          "description": "Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to the `dialog`\nmessage of the locale provider: `Close <title>`, in English.",
           "required": false,
           "type": {
             "name": "string"
@@ -275,7 +275,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to `Close <title>`.",
+          "description": "Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to the `dialog` message of the locale provider.",
           "required": false,
           "type": {
             "name": "string | undefined"
@@ -507,7 +507,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to `Close <title>`: pass it\nwhenever the page is not in English.",
+          "description": "Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to the `dialog`\nmessage of the locale provider: `Close <title>`, in English.",
           "required": false,
           "type": {
             "name": "string"

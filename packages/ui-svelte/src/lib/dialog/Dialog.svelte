@@ -18,6 +18,7 @@
   import { onMount, untrack } from 'svelte';
   import Icon from '../icon/Icon.svelte';
   import IconButton from '../icon-button/IconButton.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteDialogProps } from './dialog.types';
@@ -45,6 +46,7 @@
     ...rest
   }: SvelteDialogProps = $props();
 
+  const locale = getLocale();
   const id = `dialog-${nextDialogId++}`;
   const titleId = `${id}-title`;
   const supportingTextId = `${id}-supporting-text`;
@@ -179,7 +181,7 @@
         {#if isFullScreen}
           <IconButton
             size="small"
-            label={resolveDialogCloseLabel({ closeLabel, title })}
+            label={resolveDialogCloseLabel({ closeLabel, title }, locale.current.messages)}
             icon={closeIcon}
             class={styles.current['closeButton']}
             onclick={close}

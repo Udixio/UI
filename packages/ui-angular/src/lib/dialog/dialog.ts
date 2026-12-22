@@ -37,6 +37,7 @@ import {
 import { iClose } from '@udixio/icons-rounded-400/close';
 import { Icon } from '../icon/icon';
 import { IconButton } from '../icon-button/icon-button';
+import { injectLocale } from '../locale/locale';
 import { createControllableState } from '../utils/create-controllable-state';
 import { createStyle } from '../utils/create-style';
 import { DialogActions } from './dialog-actions';
@@ -158,7 +159,7 @@ export class Dialog implements OnInit, OnDestroy {
   readonly dismissible = input(true, { transform: booleanAttribute });
   readonly role = input<NonNullable<DialogProps['role']>>('dialog');
   readonly closeIcon = input<NonNullable<DialogProps['closeIcon']>>(iClose);
-  /** Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to `Close <title>`. */
+  /** Accessible name (and tooltip) of the close button of the full-screen variant. Defaults to the `dialog` message of the locale provider. */
   readonly closeLabel = input<DialogProps['closeLabel']>();
   /** The motion of the surface's travel, shared by every framework; the opacity and the scrim fade on their own effects spring. */
   readonly motion: InputSignal<DialogProps['motion']> =
@@ -211,11 +212,12 @@ export class Dialog implements OnInit, OnDestroy {
         .filter(Boolean)
         .join(' ') || null,
   );
+  private readonly locale = injectLocale();
   protected readonly resolvedCloseLabel = computed(() =>
-    resolveDialogCloseLabel({
-      closeLabel: this.closeLabel(),
-      title: this.title(),
-    }),
+    resolveDialogCloseLabel(
+      { closeLabel: this.closeLabel(), title: this.title() },
+      this.locale().messages,
+    ),
   );
   private readonly actionButtons = contentChildren(DialogActions, {
     descendants: true,
