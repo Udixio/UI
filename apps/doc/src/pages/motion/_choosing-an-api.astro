@@ -100,6 +100,7 @@ const componentBoxes: readonly ComponentBox[] = [
   { name: 'Chips', box: 'Its root, the list', ref: 'Not forwarded' },
   { name: 'ContextMenu', box: 'None: it has no box to give', ref: 'Not forwarded', holds: 'Presence of its menu, in the top layer' },
   { name: 'DatePicker', box: 'Its root', ref: ROOT, holds: 'Emphasis of its month grid, inside' },
+  { name: 'Dialog', box: 'None: it has no box to give. Svelte: its surface', ref: 'Not forwarded', holds: 'Presence of its surface and its scrim' },
   { name: 'Divider', box: 'Its `<hr>`', ref: ROOT },
   { name: 'Fab', box: 'Its `<button>`, or its `<a>` with `href`', ref: ROOT },
   { name: 'FabMenu', box: 'Its root', ref: ROOT, holds: 'Presence of its panel and actions, layout of its trigger, inside' },
@@ -110,7 +111,10 @@ const componentBoxes: readonly ComponentBox[] = [
   { name: 'NavigationRail', box: 'Its root', ref: 'Not forwarded', holds: 'Layout' },
   { name: 'NavigationRailItem', box: 'Its `<button>`, or its `<a>` with `href`', ref: ROOT },
   { name: 'ProgressIndicator', box: 'Its root, a `<div>` or an `<svg>`', ref: ROOT },
+  { name: 'Radio', box: 'Its root, around the input. Svelte: its `<input>`', ref: 'Its `<input>`' },
+  { name: 'RadioGroup', box: 'Its root', ref: ROOT },
   { name: 'Search', box: 'Its root', ref: 'Its `<input>`', holds: 'Presence and layout of its results, inside' },
+  { name: 'Select', box: 'Its root, around the field. Svelte: its `<button>`', ref: 'Its `<button>`', holds: 'Presence of its list, in the top layer' },
   { name: 'SideSheet', box: 'Its panel. Modal, in React and Angular: none, it has no box to give', ref: 'Not forwarded', holds: 'Presence and layout' },
   { name: 'Slider', box: 'Its root', ref: ROOT },
   { name: 'Snackbar', box: 'Its root, the panel', ref: 'Not forwarded', holds: 'Presence' },
@@ -420,18 +424,18 @@ attach(panel, &#123; hover: 'grow' &#125;);       // refused: "grow" ignored: Sn
       that animates its own element holds the channel of that animation there: a Snackbar holds the presence, the opacity
       and the scale of its panel. A motion of that channel on it is ignored; a motion of a channel it does not hold still
       plays, so a <code>hover</code> that moves it up with <code>y</code> works. Time the component's own animation with its <code>motion</code>
-      prop, where it has one: a Snackbar, a SideSheet, a Tooltip, a NavigationRail.
+      prop, where it has one: a Snackbar, a Dialog, a SideSheet, a Tooltip, a NavigationRail.
     </li>
     <li>
       <strong>The component has no box to give.</strong> Its surface is in a portal or the top layer, away from where you
       write it: <ForFramework as="span">
-        <Fragment slot="react">a Tooltip, an AnchorPositioner, a ContextMenu, a modal SideSheet.</Fragment>
-        <Fragment slot="angular"><code>udx-anchor-positioner</code>, <code>udx-context-menu</code>, a modal <code>udx-side-sheet</code>.</Fragment>
+        <Fragment slot="react">a Tooltip, an AnchorPositioner, a ContextMenu, a Dialog, a modal SideSheet.</Fragment>
+        <Fragment slot="angular"><code>udx-anchor-positioner</code>, <code>udx-context-menu</code>, <code>udx-dialog</code>, a modal <code>udx-side-sheet</code>.</Fragment>
         <Fragment slot="svelte">a ContextMenu.</Fragment>
         <Fragment slot="html">a popup's host, whose surface is elsewhere in the page.</Fragment>
       </ForFramework>
       It carries <code>data-motion-box="none"</code>, and the motion binds nothing, rather than moving the anchor. Time it
-      with its own <code>motion</code> prop where it has one (a Tooltip, a SideSheet); otherwise put the motion on the
+      with its own <code>motion</code> prop where it has one (a Tooltip, a Dialog, a SideSheet); otherwise put the motion on the
       element you give it, such as the trigger, or on the content inside it.
     </li>
   </ul>

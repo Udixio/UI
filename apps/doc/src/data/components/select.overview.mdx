@@ -1,0 +1,109 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import SelectVariantsReact from '@/examples/react/select-variants.tsx';
+import { SelectVariantsAngular } from '@/examples/angular/select-variants.ts';
+import SelectVariantsSvelte from '@/examples/svelte/select-variants.svelte';
+import selectVariantsReactSource from '@/examples/react/select-variants.tsx?raw';
+import selectVariantsAngularSource from '@/examples/angular/select-variants.ts?raw';
+import selectVariantsSvelteSource from '@/examples/svelte/select-variants.svelte?raw';
+import SelectOptionsReact from '@/examples/react/select-options.tsx';
+import { SelectOptionsAngular } from '@/examples/angular/select-options.ts';
+import SelectOptionsSvelte from '@/examples/svelte/select-options.svelte';
+import selectOptionsReactSource from '@/examples/react/select-options.tsx?raw';
+import selectOptionsAngularSource from '@/examples/angular/select-options.ts?raw';
+import selectOptionsSvelteSource from '@/examples/svelte/select-options.svelte?raw';
+import SelectValidationReact from '@/examples/react/select-validation.tsx';
+import { SelectValidationAngular } from '@/examples/angular/select-validation.ts';
+import SelectValidationSvelte from '@/examples/svelte/select-validation.svelte';
+import selectValidationReactSource from '@/examples/react/select-validation.tsx?raw';
+import selectValidationAngularSource from '@/examples/angular/select-validation.ts?raw';
+import selectValidationSvelteSource from '@/examples/svelte/select-validation.svelte?raw';
+
+## Usage
+
+`Select` lets people choose one option from a list that opens under a field. Use
+it from about five options; under that, a
+[`RadioGroup`](/components/radio-group/overview) shows them all at once.
+
+`label` names the field and its list. `options` holds the list: each option has a
+`value`, which the select takes and the form submits, and a `label`. The field
+looks like a [`TextField`](/components/text-field/overview), in the same `filled`
+and `outlined` variants.
+
+<Code
+  codes={{
+    react: selectVariantsReactSource,
+    angular: selectVariantsAngularSource,
+    svelte: selectVariantsSvelteSource,
+  }}
+>
+  <SelectVariantsReact slot="react" client:load />
+  <SelectVariantsAngular slot="angular" client:load />
+  <SelectVariantsSvelte slot="svelte" client:load />
+</Code>
+
+## Options
+
+An option can have a `leadingIcon`, a `trailingIcon`, and be `disabled`. The
+`placeholder` shows while no option is selected and the label floats.
+
+<Code
+  codes={{
+    react: selectOptionsReactSource,
+    angular: selectOptionsAngularSource,
+    svelte: selectOptionsSvelteSource,
+  }}
+>
+  <SelectOptionsReact slot="react" client:load />
+  <SelectOptionsAngular slot="angular" client:load />
+  <SelectOptionsSvelte slot="svelte" client:load />
+</Code>
+
+## Controlled state
+
+Use `value` with `onValueChange` in React, `[(value)]` in Angular, or
+`bind:value` in Svelte. `defaultValue` initializes uncontrolled use. `null`
+selects nothing. A controlled select emits a request but does not change until
+its owner supplies the new value.
+
+## Form validation
+
+Set `name` to submit the value with a form, and `autoComplete` (`autocomplete` in
+Svelte) to let the browser fill it. `required` uses the native validation.
+`errorText` replaces `supportingText` and shows the error state.
+
+<Code
+  codes={{
+    react: selectValidationReactSource,
+    angular: selectValidationAngularSource,
+    svelte: selectValidationSvelteSource,
+  }}
+>
+  <SelectValidationReact slot="react" client:load />
+  <SelectValidationAngular slot="angular" client:load />
+  <SelectValidationSvelte slot="svelte" client:load />
+</Code>
+
+## Instead of a select text field
+
+`TextField` with `type="select"` stays available. Prefer `Select` in new code: it
+submits the `value` of the option instead of its label, opens from the keyboard
+and takes part in the native validation.
+
+## Motion
+
+The list opens as every menu does, and at once under reduced motion. The `Menu`
+of the list reserves its presence, its opacity and its scale. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).
+
+## Accessibility
+
+- The field is a button with `role="combobox"`, and its list a `listbox`. The
+  supporting or error text describes the button.
+- Enter, Space and the arrow keys open the list on the selected option, Home and
+  End on the first and the last one, and a letter on the first option that starts
+  with it.
+- In the list, the arrow keys, Home, End and letters move among the options. Enter
+  and Space choose one. Escape and Tab close the list without a change.
+- The focus returns to the field once an option is chosen.

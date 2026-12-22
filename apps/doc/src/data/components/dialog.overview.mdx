@@ -1,0 +1,120 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import DialogBasicReact from '@/examples/react/dialog-basic.tsx';
+import { DialogBasicAngular } from '@/examples/angular/dialog-basic.ts';
+import DialogBasicSvelte from '@/examples/svelte/dialog-basic.svelte';
+import dialogBasicReactSource from '@/examples/react/dialog-basic.tsx?raw';
+import dialogBasicAngularSource from '@/examples/angular/dialog-basic.ts?raw';
+import dialogBasicSvelteSource from '@/examples/svelte/dialog-basic.svelte?raw';
+import DialogAlertReact from '@/examples/react/dialog-alert.tsx';
+import { DialogAlertAngular } from '@/examples/angular/dialog-alert.ts';
+import DialogAlertSvelte from '@/examples/svelte/dialog-alert.svelte';
+import dialogAlertReactSource from '@/examples/react/dialog-alert.tsx?raw';
+import dialogAlertAngularSource from '@/examples/angular/dialog-alert.ts?raw';
+import dialogAlertSvelteSource from '@/examples/svelte/dialog-alert.svelte?raw';
+import DialogFullScreenReact from '@/examples/react/dialog-full-screen.tsx';
+import { DialogFullScreenAngular } from '@/examples/angular/dialog-full-screen.ts';
+import DialogFullScreenSvelte from '@/examples/svelte/dialog-full-screen.svelte';
+import dialogFullScreenReactSource from '@/examples/react/dialog-full-screen.tsx?raw';
+import dialogFullScreenAngularSource from '@/examples/angular/dialog-full-screen.ts?raw';
+import dialogFullScreenSvelteSource from '@/examples/svelte/dialog-full-screen.svelte?raw';
+
+## Usage
+
+`Dialog` interrupts people with a decision, a message or a short task, above
+the rest of the page. Keep it for what cannot wait: a
+[`Snackbar`](/components/snackbar/overview) reports something without stopping
+anyone, and a [`SideSheet`](/components/side-sheet/overview) shows secondary
+content.
+
+`title` is the headline and names the dialog. `supportingText` explains it.
+`actions` holds the buttons (the `udxDialogActions` directive in Angular, the
+`actions` snippet in Svelte): the one that confirms comes last, and each button
+closes the dialog itself. `icon` sits above the headline, which is then
+centered.
+
+<Code
+  codes={{
+    react: dialogBasicReactSource,
+    angular: dialogBasicAngularSource,
+    svelte: dialogBasicSvelteSource,
+  }}
+>
+  <DialogBasicReact slot="react" client:load />
+  <DialogBasicAngular slot="angular" client:load />
+  <DialogBasicSvelte slot="svelte" client:load />
+</Code>
+
+## A choice that has to be made
+
+Escape and a press on the scrim close the dialog. Set `dismissible` to `false`
+when the person has to pick one of the actions, and `role="alertdialog"` when
+the message is urgent, so that assistive technologies announce it as an alert.
+
+<Code
+  codes={{
+    react: dialogAlertReactSource,
+    angular: dialogAlertAngularSource,
+    svelte: dialogAlertSvelteSource,
+  }}
+>
+  <DialogAlertReact slot="react" client:load />
+  <DialogAlertAngular slot="angular" client:load />
+  <DialogAlertSvelte slot="svelte" client:load />
+</Code>
+
+## Full screen
+
+`variant="full-screen"` covers the whole screen, for a task with several fields
+on a small screen. The header holds a close button, the headline and the
+actions. The close button always works, even when `dismissible` is `false`.
+
+<Code
+  codes={{
+    react: dialogFullScreenReactSource,
+    angular: dialogFullScreenAngularSource,
+    svelte: dialogFullScreenSvelteSource,
+  }}
+>
+  <DialogFullScreenReact slot="react" client:load />
+  <DialogFullScreenAngular slot="angular" client:load />
+  <DialogFullScreenSvelte slot="svelte" client:load />
+</Code>
+
+## Controlled state
+
+Use `open` with `onOpenChange` in React, `[(open)]` in Angular, or `bind:open`
+in Svelte. `defaultOpen` initializes uncontrolled use and defaults to `false`.
+The dialog asks to close, and its owner decides: it stays open as long as `open`
+is `true`.
+
+The dialog moves to `document.body`, or to `container`. Its content is mounted
+while it is open and until its exit has played: nothing is rendered on the
+server, nor while it is closed.
+
+## Motion
+
+A basic dialog drops into place as it fades in, a full-screen one rises from the
+bottom of the screen, and the scrim fades with them. The motion is written once
+with `@udixio/motion` in `@udixio/core/dom`, so React, Angular and Svelte share
+it. Pass a `timing` in `motion` to choose the spring of the travel, such as
+`spring.fast.spatial` (or a `duration` and `easing` pair of tokens). It is read
+as the dialog opens. Under reduced motion, the dialog opens and closes at once.
+
+The dialog reserves the presence and the travel of its surface: a presence
+motion on it, or one that writes a channel of its own, is refused, and
+development names `Dialog` as the owner. See [Put the motion on an element, or on a component](/motion/choosing-an-api#element-or-component).
+
+## Accessibility
+
+- The surface has `role="dialog"` (or `alertdialog`) and `aria-modal`. It is
+  named by `title` and described by `supportingText`.
+- The rest of the page is `inert` and does not scroll while the dialog is open.
+- The focus moves to the element that asks for it (`autoFocus` in React,
+  `autofocus` in Angular and Svelte), else to the first focusable one. It returns
+  to the element that had it as the dialog closes.
+- Of several open dialogs, Escape closes the one on top.
+- `closeLabel` names the close button of the full-screen variant. It defaults to
+  `Close` followed by the title: pass it whenever the page is not in English.
