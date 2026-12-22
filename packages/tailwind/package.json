@@ -127,7 +127,13 @@
           "command": "vitest run --config search-motion.config.mts"
         },
         "dependsOn": [
-          "build"
+          "build",
+          {
+            "projects": [
+              "@udixio/icons-rounded-400"
+            ],
+            "target": "build"
+          }
         ]
       },
       "test": {
