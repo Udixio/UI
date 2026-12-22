@@ -214,6 +214,11 @@
       "file": "packages/design-check/README.md",
       "id": "verb-word",
       "reason": "the design-check probe's own vocabulary, outside apps/doc: its README still describes the old verbs; reported as a finding for its owner"
+    },
+    {
+      "file": "apps/doc/src/data/pages/get-started/migration.mdx",
+      "id": "old-preset",
+      "reason": "the migration guide names the anim-* utilities it replaces (anim-slide-up and the like), so that a reader finds them"
     }
   ],
   "pending": {}
