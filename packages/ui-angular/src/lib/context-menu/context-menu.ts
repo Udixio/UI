@@ -50,6 +50,7 @@ import { Menu } from '../menu/menu';
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'none' },
   template: `
     <div #root [class]="hostClass()" style="display: contents">
+      <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- a wrapper with no box: the focusable trigger inside it opens the menu from the keyboard. -->
       <span
         #trigger
         style="display: contents"

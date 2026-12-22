@@ -92,6 +92,7 @@ export interface TabSelectedEvent {
           (click)="scrollPage('start')"
         />
       }
+      <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- the tabs inside take the focus (roving tabindex); the list handles their arrow keys. -->
       <div
         #viewport
         role="tablist"

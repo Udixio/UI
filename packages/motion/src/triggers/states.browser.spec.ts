@@ -50,7 +50,7 @@ defineMotion('st-slide', {
 });
 
 let root: HTMLElement;
-let styles: HTMLStyleElement[] = [];
+const styles: HTMLStyleElement[] = [];
 const made: Attachment[] = [];
 
 /** Keeps an attachment the test made, so that it is detached after the test. */

@@ -137,7 +137,7 @@ describe('springParams', () => {
   });
 
   it('refuses unknown references', () => {
-    const unknownRef: string = 'spring.huge.spatial';
+    const unknownRef = 'spring.huge.spatial';
     expect(() => springParams(unknownRef as SpringRef, 'expressive')).toThrow(RangeError);
   });
 });

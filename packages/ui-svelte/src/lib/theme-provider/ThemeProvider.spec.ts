@@ -7,7 +7,7 @@ import {
   readThemeCssColors,
   ThemeProviderWorkerMock,
   UDIXIO_THEME_PROVIDER_REFERENCE,
-} from '../../../../tailwind/tests/theme-provider-test-utils';
+} from '../../../../tailwind/src/test-support/theme-provider-test-utils';
 
 const readGeneratedCss = (): string =>
   [...document.head.querySelectorAll('style')].find((style) =>

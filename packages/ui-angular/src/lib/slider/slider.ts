@@ -57,6 +57,7 @@ import { createStyle } from '../utils/create-style';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focusable through the [tabIndex] binding, which the rule does not read. -->
     <div
       #track
       role="slider"

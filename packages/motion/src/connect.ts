@@ -749,6 +749,7 @@ export function connectMotion(options: ConnectOptions = {}): () => void {
   const observer = new MutationObserver(observe);
   watchAttributes();
   // The defined triggers: those the engine has defined already, and those it defines later, as they are defined.
+  // eslint-disable-next-line prefer-const -- declared with the scanner's state, read by its disconnect, assigned once it connects.
   stopDefined = onTriggerDefined(learnDefined);
   for (const name of definedTriggers()) learnDefined(name);
   for (const el of startingUnder(root)) trackTrigger(el, false);
