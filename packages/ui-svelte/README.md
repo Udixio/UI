@@ -34,6 +34,34 @@ generated on the server. `generateThemeCss` is exported from both
 </ThemeProvider>
 ```
 
+### SvelteKit
+
+The components render on the server and hydrate as they are. Generate the dynamic CSS in the `load` of the root layout, and
+pass it to the provider as `initialCss`, so that the first paint already has it:
+
+```ts
+// src/routes/+layout.server.ts
+import { generateThemeCss } from '@udixio/ui-svelte';
+import themeConfig from '../../theme.config';
+
+export const load = async () => ({
+  themeCss: await generateThemeCss(themeConfig),
+});
+```
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import { ThemeProvider } from '@udixio/ui-svelte';
+  import themeConfig from '../../theme.config';
+
+  let { data, children } = $props();
+</script>
+
+<ThemeProvider config={themeConfig} initialCss={data.themeCss} />
+{@render children()}
+```
+
 See `docs/component-authoring.md` at the repository root for the authoring standard.
 
 ## Motion

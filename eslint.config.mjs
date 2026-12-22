@@ -12,6 +12,8 @@ export default [
       '**/vitest.config.*.timestamp*',
       '**/*.stories.tsx',
       '**/*.d.ts',
+      '**/.next',
+      '**/.ui-angular',
     ],
   },
   {

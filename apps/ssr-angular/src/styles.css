@@ -1,0 +1,5 @@
+@import 'tailwindcss';
+@import './udixio.generated.css';
+
+@source '../../../dist/packages/ui-angular';
+@source '../../../packages/core/dist';
