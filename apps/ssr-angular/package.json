@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "ui": "node link-ui-angular.mjs",
-    "theme": "udixio-theme build",
+    "theme": "node node_modules/@udixio/theme/dist/bin.js build",
     "dev": "pnpm ui && pnpm theme && ng serve",
     "build": "pnpm ui && pnpm theme && ng build",
     "start": "node dist/ssr-angular/server/server.mjs",

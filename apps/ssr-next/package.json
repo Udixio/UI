@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "udixio-theme build && next dev",
-    "build": "udixio-theme build && next build",
+    "dev": "node node_modules/@udixio/theme/dist/bin.js build && next dev",
+    "build": "node node_modules/@udixio/theme/dist/bin.js build && next build",
     "start": "next start",
     "test": "node --test ssr.test.mjs"
   },
