@@ -103,6 +103,11 @@ describe('Select (Angular, consuming @udixio/core)', () => {
     Array.from<HTMLElement>(
       fixture.nativeElement.querySelectorAll('[role="option"]'),
     ).find((element) => element.textContent?.trim() === name) as HTMLElement;
+  /** The list stays until the event that closed it has been handled. */
+  const listRemoved = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await settle();
+  };
   const press = async (key: string) => {
     document.activeElement?.dispatchEvent(
       new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
@@ -137,6 +142,7 @@ describe('Select (Angular, consuming @udixio/core)', () => {
     expect(field().textContent?.trim()).toBe('Italy');
     expect(native().value).toBe('it');
     expect(document.activeElement).toBe(field());
+    await listRemoved();
     expect(list()).toBeNull();
   });
 
@@ -164,6 +170,7 @@ describe('Select (Angular, consuming @udixio/core)', () => {
     const page = await render(Uncontrolled);
     await click(field());
     await press('Escape');
+    await listRemoved();
     expect(list()).toBeNull();
     expect(document.activeElement).toBe(field());
     expect(page.changes).toEqual([]);
