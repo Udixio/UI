@@ -1,0 +1,94 @@
+---
+title: Versioning and support
+description: What a version number promises, what counts as a breaking change, how an API is deprecated, and which frameworks, browsers and Node.js versions are supported.
+---
+
+# Versioning and support
+
+Udixio UI follows [semantic versioning](https://semver.org). This page says what that covers, from `@udixio/ui-react` 6.0.0 and `@udixio/ui-angular` 1.0.0 on. Earlier versions were released without these rules.
+
+## Version numbers
+
+Each package has its own version number. The major numbers differ because `ui-react`, `theme` and `tailwind` had already published a 1.0 to 5.0 when the others reached their first stable version:
+
+| Packages                                                                                                                   | Stable line |
+| -------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `@udixio/ui-react`, `@udixio/theme`, `@udixio/tailwind`                                                                    | 6.x         |
+| `@udixio/ui-angular`, `@udixio/ui-svelte`, `@udixio/core`, `@udixio/motion`, `@udixio/mcp`, the `@udixio/icons-*` packages | 1.x         |
+
+The packages pin the exact version of each other, so upgrade them together, in one command. Two versions of `@udixio/core` or `@udixio/motion` in the same app are not supported.
+
+| Release | What it can hold                                                                                         | What you do                                          |
+| ------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| Patch   | Bug fixes                                                                                                | Upgrade                                              |
+| Minor   | New components, new options, deprecations, support for a new framework version, small visual refinements | Upgrade, and read the notes for what is deprecated   |
+| Major   | Breaking changes                                                                                         | Follow the [migration guide](/get-started/migration) |
+
+A version with a suffix, such as `6.1.0-next.3`, is a prerelease. It is published on the `next` or `beta` npm tag to try what is coming, and it can change without notice until the stable version.
+
+## What the promise covers
+
+A change to any of these that can break your code or your layout waits for a major version:
+
+- what a package exports from its documented entry points, and the TypeScript types of those exports;
+- the props, inputs, outputs, snippets and events of a component, their default values, and the element names that `className` and `classes` accept;
+- the options of `defineConfig`, the `udixio-theme` command and the bundler plugins;
+- the Tailwind utilities, the `--color-*` variables and the `data-motion-*` attributes;
+- the size a component takes by default;
+- the roles, names and keyboard behaviour that a component exposes to assistive technology, except to fix an accessibility defect.
+
+These can change in a minor version:
+
+- the DOM inside a component, its internal class names, and the `--udx-light-*` and `--udx-dark-*` variables;
+- exact colours, shadows and timings, when they move closer to Material Design 3, and the values of the motion presets;
+- `@udixio/core/dom`, the controllers the adapters are built on: it is public so that you can read and reuse it, but it moves with the adapters;
+- anything marked **experimental** in its documentation. Today that is the motion manifest with its validator (`@udixio/motion/manifest`), and the TypeScript motion tokens;
+- the text that the `@udixio/mcp` tools return, which is written for an agent to read.
+
+A component tagged **beta** is covered like the others. The tag says that its design or its catalogue of options is still growing, not that its API may break.
+
+A fix can change a behaviour that someone relied on. When the old behaviour contradicts the documentation, the fix is a patch, and the release notes say so.
+
+## Deprecation
+
+Nothing covered above is removed without a warning first:
+
+1. A minor version marks the API `@deprecated`, so your editor strikes it through and names the replacement. The release notes list it.
+2. The deprecated API keeps working until the next major version, and for at least three months.
+3. The major version removes it, and the migration guide shows the replacement.
+
+## Supported versions of Udixio UI
+
+| Line                                         | Features and fixes | Security fixes                   |
+| -------------------------------------------- | ------------------ | -------------------------------- |
+| Latest major version                         | Yes                | Yes                              |
+| Previous major version                       | No                 | For 6 months after the new major |
+| Before 6.0 (React) and 1.0 (Angular, Svelte) | No                 | No                               |
+
+Fixes ship in the latest minor version of a line: there are no patches for older minors. To report a vulnerability, see the [security policy](https://github.com/Udixio/UI/blob/main/SECURITY.md).
+
+## Frameworks and tools
+
+| Tool         | Supported                                |
+| ------------ | ---------------------------------------- |
+| React        | 19                                       |
+| Angular      | 21                                       |
+| Svelte       | 5, from 5.46.4                           |
+| Tailwind CSS | 4                                        |
+| Vite         | 5 and later, for `@udixio/tailwind/vite` |
+| Node.js      | 22 and later, to build your app          |
+
+Support for a new major version of a framework comes in a minor version. Dropping one is a breaking change, so it waits for a major. A Node.js version is dropped in a minor version once Node.js itself has [ended its support](https://github.com/nodejs/release#release-schedule).
+
+## Browsers
+
+Udixio UI supports the browsers of the [Browserslist](https://browsersl.ist/#q=defaults) `defaults` query (the last two versions of each major browser, Firefox ESR, and the versions above 0.5 % of use), as long as they can run [Tailwind CSS 4](https://tailwindcss.com/docs/compatibility): Chrome and Edge 111, Safari 16.4 and Firefox 128 at least. Below that, the styles do not render correctly.
+
+The automated tests run in Chromium, Firefox and WebKit, in the versions current at the time of the release. A newer platform feature is used only with a fallback: [Loading and weight](/motion/loading-and-weight) lists what each browser does without.
+
+The query follows the market, so an old browser can leave the list in a minor version.
+
+## Release notes
+
+- [CHANGELOG.md](https://github.com/Udixio/UI/blob/main/CHANGELOG.md) sums up each stable release: what is new, what changes, what to do.
+- Each package has its own changelog with every commit, for example [`@udixio/ui-react`](https://github.com/Udixio/UI/blob/main/packages/ui-react/CHANGELOG.md).

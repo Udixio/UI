@@ -1,12 +1,53 @@
-## Unreleased
+# Changelog
 
-### Breaking changes
+The stable releases of Udixio UI, summed up for the people who use it. Each package also has its own changelog, with every commit: [ui-react](packages/ui-react/CHANGELOG.md), [ui-angular](packages/ui-angular/CHANGELOG.md), [ui-svelte](packages/ui-svelte/CHANGELOG.md), [theme](packages/theme/CHANGELOG.md), [tailwind](packages/tailwind/CHANGELOG.md), [motion](packages/motion/CHANGELOG.md), [core](packages/core/CHANGELOG.md), [mcp](packages/mcp/CHANGELOG.md).
 
-* **motion:** The Anime.js provider now rejects unsupported or malformed easing
-  strings instead of silently using `linear`. Direct callers should select `linear`
-  or a valid `cubic-bezier()`; use the complete spring fallback pair for spring
-  tokens, since `linear()` stop lists are not supported by this adapter. Numeric
-  coordinates also have precision and range limits documented in the README.
+What a version number promises is written in [Versioning and support](https://ui.udixio.fr/get-started/versioning).
+
+## Unreleased: the first stable version
+
+`@udixio/ui-react`, `@udixio/theme` and `@udixio/tailwind` 6.0. `@udixio/ui-angular`, `@udixio/ui-svelte`, `@udixio/core`, `@udixio/motion`, `@udixio/mcp` and the `@udixio/icons-*` packages 1.0.
+
+From this version on, a breaking change waits for a major version. To upgrade, follow the [migration guide](https://ui.udixio.fr/get-started/migration).
+
+### New
+
+- **Svelte.** `@udixio/ui-svelte` has the same components as React and Angular.
+- **Animation.** `@udixio/motion` plays a named motion when an element appears, enters the view, is hovered or pressed, follows the scroll, or changes place. It works in React, Angular, Svelte and plain HTML, and follows the reduced motion setting. See [Motion](https://ui.udixio.fr/motion).
+- **Components.** `Badge`, `Search`, `SplitButton`, `Toolbar` and nested menus.
+- **Light and dark areas.** `.light` and `.dark` can be nested at any depth in a page.
+- **Theme.** A palette or a colour can be derived from another one. The page itself takes the colours and the type of the theme.
+- **Bundlers.** `@udixio/tailwind/vite` is a Vite plugin of its own.
+
+### Changed
+
+- **Fab** follows the sizes of Material 3: `small` is 56 px, `medium` 80 px, `large` 96 px. The default size keeps its 56 px.
+- **IconButton** and a compact **Fab** show their label in a tooltip.
+- **Button** no longer aligns a `text` button to the edge unless you ask for it with `edgeAligned`.
+- **Tabs** scroll when they do not fit, and every panel stays in the page, hidden while it is not selected.
+- **Colours.** The default variant computes its neutral colours and its dark accents in a new way, so they move by a few tones.
+- **Tooltips** follow the timing, the shape and the colours of Material 3, and they no longer block the pointer once closed.
+- **Node.js** 22 or later is needed to build an app or to run `@udixio/mcp`.
+- The components of `@udixio/ui-react` have working TypeScript types again: those of 5.0.1 did not resolve.
+
+### Removed
+
+- The `anim-*` utilities, the `data-anim-*` attributes and `initAnimateOnScroll`, replaced by `@udixio/motion`.
+- The `transition` option of the components, replaced by `motion`.
+- `SmoothScroll` and `RippleEffect` in React.
+- The `className` input in Angular, replaced by the native `class` and by `classes`.
+- The object forms `{ hex }`, `{ alias }` and `{ palette }` in the `colors` of a theme.
+- The dependency of `@udixio/core` on React, and that of `@udixio/ui-react` on `motion` and `lenis`.
+
+## Versions 1.0 to 5.0
+
+Between August 2025 and August 2026, each package was released on its own and this file was not kept up to date. The breaking changes of each major version are in the package changelogs:
+
+- `@udixio/ui-react`: [1.0](packages/ui-react/CHANGELOG.md#100-2025-08-22), [2.0](packages/ui-react/CHANGELOG.md#200-2025-10-15), [3.0](packages/ui-react/CHANGELOG.md#300-unreleased), [4.0](packages/ui-react/CHANGELOG.md#400-2026-08-10), [5.0](packages/ui-react/CHANGELOG.md#500-2026-08-11)
+- `@udixio/theme`: [1.0](packages/theme/CHANGELOG.md#100-2025-08-04), [2.0](packages/theme/CHANGELOG.md#200-2025-10-15), [3.0](packages/theme/CHANGELOG.md#300-2026-08-10), [4.0](packages/theme/CHANGELOG.md#400-2026-08-10), [5.0](packages/theme/CHANGELOG.md#500-2026-08-11)
+- `@udixio/tailwind`: [1.0](packages/tailwind/CHANGELOG.md#100-2025-08-04), [2.0](packages/tailwind/CHANGELOG.md#200-2025-10-15), [3.0](packages/tailwind/CHANGELOG.md#300-2026-08-10), [4.0](packages/tailwind/CHANGELOG.md#400-2026-08-10), [5.0](packages/tailwind/CHANGELOG.md#500-2026-08-11)
+
+Before that, all the packages shared one version, listed below.
 
 ## [1.9.4](https://github.com/Udixio/UI/compare/v1.9.3...v1.9.4) (2025-07-18)
 
