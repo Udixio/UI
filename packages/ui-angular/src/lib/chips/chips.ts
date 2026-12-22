@@ -40,7 +40,7 @@ import { createStyle } from '../utils/create-style';
           role="listitem"
           [label]="item.label"
           [icon]="item.icon"
-          [variant]="item.variant"
+          [variant]="item.variant ?? 'outlined'"
           [disabled]="item.disabled || false"
           [href]="item.href"
           [selected]="item.selected"
