@@ -1,57 +1,83 @@
 # Contributing to Udixio UI
 
-Thanks for taking the time to contribute! This document covers the practical steps for setting up the project and submitting changes.
+Thanks for taking the time to contribute! This page covers the setup, the branches and the pull requests.
 
 By participating, you're expected to follow our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Project setup
+## Set up the project
 
-This is an [Nx](https://nx.dev) monorepo managed with [pnpm](https://pnpm.io).
+This is an [Nx](https://nx.dev) monorepo managed with [pnpm](https://pnpm.io). You need Node.js 22.13 or later and the pnpm version named in `package.json` (`corepack enable` installs it).
 
 ```bash
 pnpm install
 npx nx run-many -t build
-npx nx run-many -t test
-npx nx run-many -t lint
-npx nx run apps-doc:dev   # documentation site at localhost
+npx nx run apps-doc:dev   # the documentation site, on localhost
 ```
 
-Node.js >= 18 is required (CI uses 18–24 depending on the workflow).
+The browser tests need the engines of Playwright once:
 
-## Branching model
+```bash
+pnpm --filter @udixio/motion exec playwright install chromium firefox webkit
+```
 
-We follow [GitFlow](.github/README.md):
+## Branches
 
-- `main` — production-ready, released code
-- `develop` — integration branch, target for feature PRs
-- `feature/*` — new features and fixes
-- `release/v*` — release preparation (created by the release workflow)
-- `hotfix/*` — urgent fixes on top of `main`
+- `main` holds the last stable release. It is the default branch, and **pull requests target it**.
+- A long piece of work, such as the next major version, lives on its own `feat/*` branch until it is released. If your change depends on it, open an issue first: a maintainer tells you which branch to target.
+- `release/v*` branches are created by the release workflow. Do not commit to them.
+- `develop` only receives `main` back after a release. Do not branch from it.
 
-**Open pull requests against `develop`**, not `main`. `main` only receives merges from release/hotfix branches.
+Name your branch after the kind of change: `feat/*`, `fix/*`, `refactor/*`, `docs/*` or `chore/*`.
+
+## Make a change
+
+- **Components.** The behaviour, the styles and the contract live once in `packages/core`. React, Angular and Svelte are thin adapters on top, kept in parity: a change to one goes to the three. Read [Component authoring](docs/component-authoring.md) and [Component behavior](docs/component-behavior.md) first.
+- **Styles.** Use Tailwind classes and the tokens of the theme, never a hardcoded colour, radius or spacing.
+- **Tests.** Test what a user sees or does, through the public API. Whoever writes the code writes its tests.
+- **Docs.** Update the pages of `apps/doc` with the change. Code, comments, commits and docs are in English.
+- **Format.** `npx prettier --write <files>`.
+
+[CLAUDE.md](CLAUDE.md) holds the detailed rules, for people and for coding agents.
+
+### Compatibility
+
+[Versioning and support](https://ui.udixio.fr/get-started/versioning) says what counts as a breaking change. In short:
+
+- Keep the old API working, mark it `@deprecated` and name its replacement in the comment.
+- Remove it only in a major version, and add the replacement to the [migration guide](apps/doc/src/data/pages/get-started/migration.mdx).
+
+## Check your work
+
+```bash
+npx nx affected -t lint test build --parallel=1
+```
+
+The browser tests are heavy, so keep `--parallel` at 1 or 2. To run one project, use `npx nx test @udixio/core`. For a visual change, look at the result on the documentation site, in light and dark mode, and with reduced motion if something moves.
 
 ## Commit messages
 
-We use [Conventional Commits](https://www.conventionalcommits.org/) to drive versioning and changelog generation:
+We use [Conventional Commits](https://www.conventionalcommits.org/): they drive the versions and the package changelogs.
 
-- `feat: ...` — new feature (minor bump)
-- `fix: ...` — bug fix (patch bump)
-- `docs: ...`, `chore: ...`, `refactor: ...`, `test: ...` — no version bump
-- `feat!: ...` or a `BREAKING CHANGE:` footer — major bump
+| Message                                           | Version bump |
+| ------------------------------------------------- | ------------ |
+| `fix(tabs): …`                                    | patch        |
+| `feat(chip): …`                                   | minor        |
+| `feat(theme)!: …`, or a `BREAKING CHANGE:` footer | major        |
+| `docs: …`, `test: …`, `refactor: …`, `chore: …`   | none         |
 
-## Pull requests
+The message ends up in a changelog, so write what changes for the person who uses the package.
 
-1. Fork/branch from `develop`.
-2. Make your changes, following the existing code style (`eslint` / `prettier` are enforced in CI).
-3. If you touch a component, keep the React, Angular and Svelte implementations in parity — they live under `packages/ui-react`, `packages/ui-angular` and `packages/ui-svelte` on top of the shared `packages/core` contract.
-4. Add or update tests and, if relevant, the docs in `apps/doc`.
-5. Ensure `npx nx affected --target=lint,test,build` passes locally.
-6. Open the PR against `develop` — the `PR Validation` workflow will run lint/test/build automatically.
+## Open a pull request
 
-## Reporting bugs / requesting features
+1. Fork the repository, or branch from `main`.
+2. Fill in the pull request template. A screenshot or a short video helps for a visual change.
+3. The `PR Validation` workflow runs the lint, the tests and the build of what you changed. It runs only on pull requests to `main` and `develop`: for another target, say in the description which checks you ran.
+4. A maintainer reviews and merges.
 
-Please use the issue templates when opening a GitHub issue. For security vulnerabilities, see [SECURITY.md](SECURITY.md) instead of opening a public issue.
+## Report a bug or ask for a feature
 
-## Releasing
+Use the [issue templates](https://github.com/Udixio/UI/issues/new/choose). For a vulnerability, follow [SECURITY.md](SECURITY.md) instead of opening an issue.
 
-Releases are handled by maintainers via the `Release Process` and `Publish Packages` workflows — see [.github/README.md](.github/README.md) for details. Contributors don't need to do anything beyond following the commit message convention above.
+## Releases
+
+Maintainers publish the packages with the workflows described in [.github/README.md](.github/README.md). You have nothing to do beyond the commit messages.

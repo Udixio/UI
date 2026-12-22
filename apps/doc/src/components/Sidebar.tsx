@@ -409,6 +409,13 @@ export const GETSTARTED_SECTIONS: NavSection[] = [
     ],
   },
   {
+    category: 'Versions',
+    pages: [
+      { slug: 'migration', label: 'Migration' },
+      { slug: 'versioning', label: 'Versioning and support' },
+    ],
+  },
+  {
     category: 'AI agents',
     pages: [{ slug: 'agents', label: 'Overview', href: '/agents' }],
   },
