@@ -14,5 +14,16 @@
   "angularCompilerOptions": {
     "strictTemplates": true
   },
-  "files": ["src/main.ts"]
+  "files": ["src/main.ts"],
+  "references": [
+    {
+      "path": "../../packages/tailwind"
+    },
+    {
+      "path": "../../packages/motion"
+    },
+    {
+      "path": "../../packages/icons/icons-rounded-400"
+    }
+  ]
 }
