@@ -16,6 +16,10 @@ const SERVER_TEXTS = [
   'Name',
   'Country',
   'France',
+  'Language',
+  'English',
+  'At home',
+  'Pickup point',
   'Search documentation',
   'June 2024',
   'Compact',
@@ -116,6 +120,16 @@ export function testSsrApp({ name, server: command, rewritten }) {
       const notifications = page.getByRole('switch', { name: 'Notifications' });
       await notifications.click();
       assert.equal(await notifications.getAttribute('aria-checked'), 'true');
+
+      await page.getByLabel('Pickup point').check();
+      assert.equal(await page.getByLabel('At home').isChecked(), false);
+
+      await page.getByRole('combobox', { name: 'Language' }).click();
+      await page.getByRole('option', { name: 'Spanish' }).click();
+      await page
+        .getByRole('combobox', { name: 'Language' })
+        .filter({ hasText: 'Spanish' })
+        .waitFor({ state: 'visible' });
 
       await page.getByRole('button', { name: 'Document', exact: true }).click({
         button: 'right',

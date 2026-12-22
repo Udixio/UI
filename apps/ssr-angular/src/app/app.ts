@@ -28,6 +28,7 @@ import themeConfig from '../../theme.config';
     udixio.Chips,
     udixio.ContextMenu,
     udixio.DatePicker,
+    udixio.Dialog,
     udixio.Divider,
     udixio.Fab,
     udixio.FabMenu,
@@ -43,7 +44,10 @@ import themeConfig from '../../theme.config';
     udixio.NavigationRailItem,
     udixio.NavigationRailSection,
     udixio.ProgressIndicator,
+    udixio.Radio,
+    udixio.RadioGroup,
     udixio.Search,
+    udixio.Select,
     udixio.SideSheet,
     udixio.Slider,
     udixio.Snackbar,
@@ -74,6 +78,10 @@ export class App {
   protected readonly countries = [
     { value: 'fr', label: 'France' },
     { value: 'jp', label: 'Japan' },
+  ];
+  protected readonly languages = [
+    { value: 'en', label: 'English' },
+    { value: 'es', label: 'Spanish' },
   ];
   protected readonly downloadActions = [
     { id: 'csv', label: 'Download as CSV' },

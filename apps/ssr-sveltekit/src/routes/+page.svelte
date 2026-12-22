@@ -13,6 +13,7 @@
     Chips,
     ContextMenu,
     DatePicker,
+    Dialog,
     Divider,
     Fab,
     FabMenu,
@@ -28,7 +29,10 @@
     NavigationRailItem,
     NavigationRailSection,
     ProgressIndicator,
+    Radio,
+    RadioGroup,
     Search,
+    Select,
     SideSheet,
     Slider,
     Snackbar,
@@ -47,6 +51,10 @@
   const countries = [
     { value: 'fr', label: 'France' },
     { value: 'jp', label: 'Japan' },
+  ];
+  const languages = [
+    { value: 'en', label: 'English' },
+    { value: 'es', label: 'Spanish' },
   ];
   const media = [
     { id: 'videos', label: 'Videos' },
@@ -106,6 +114,22 @@
     value="fr"
     options={countries}
   />
+  <Select
+    label="Language"
+    name="language"
+    defaultValue="en"
+    options={languages}
+  />
+  <RadioGroup name="delivery" defaultValue="home" aria-label="Delivery">
+    <label class="flex items-center gap-3">
+      <Radio value="home" />
+      At home
+    </label>
+    <label class="flex items-center gap-3">
+      <Radio value="pickup" />
+      Pickup point
+    </label>
+  </RadioGroup>
   <Search label="Search documentation" placeholder="Search components" />
   <DatePicker locale="en-US" defaultValue={new Date(2024, 5, 1)} />
 
@@ -158,6 +182,7 @@
   <SideSheet title="Details" position="right">
     <p class="p-4">Side content</p>
   </SideSheet>
+  <Dialog title="Terms of use">Closed on the server</Dialog>
   <Snackbar message="Message sent" defaultOpen />
 
   <p {@attach motion({ presence: 'fade' })}>Moving text</p>

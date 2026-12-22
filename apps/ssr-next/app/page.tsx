@@ -12,6 +12,7 @@ import {
   Chips,
   ContextMenu,
   DatePicker,
+  Dialog,
   Divider,
   Fab,
   FabMenu,
@@ -28,7 +29,10 @@ import {
   NavigationRailSection,
   Presence,
   ProgressIndicator,
+  Radio,
+  RadioGroup,
   Search,
+  Select,
   SideSheet,
   Slider,
   Snackbar,
@@ -113,6 +117,25 @@ export default function Page() {
         <MenuItem label="France" value="fr" />
         <MenuItem label="Japan" value="jp" />
       </TextField>
+      <Select
+        label="Language"
+        name="language"
+        defaultValue="en"
+        options={[
+          { value: 'en', label: 'English' },
+          { value: 'es', label: 'Spanish' },
+        ]}
+      />
+      <RadioGroup name="delivery" defaultValue="home" aria-label="Delivery">
+        <label className="flex items-center gap-3">
+          <Radio value="home" />
+          At home
+        </label>
+        <label className="flex items-center gap-3">
+          <Radio value="pickup" />
+          Pickup point
+        </label>
+      </RadioGroup>
       <Search label="Search documentation" placeholder="Search components" />
       <DatePicker locale="en-US" defaultValue={new Date(2024, 5, 1)} />
 
@@ -170,6 +193,7 @@ export default function Page() {
       <SideSheet title="Details" position="right">
         <p className="p-4">Side content</p>
       </SideSheet>
+      <Dialog title="Terms of use">Closed on the server</Dialog>
       <Snackbar message="Message sent" defaultOpen />
 
       <Motion as="p" presence="fade">

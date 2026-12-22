@@ -48,6 +48,22 @@
       value="fr"
       [options]="countries"
     />
+    <udx-select
+      label="Language"
+      name="language"
+      defaultValue="en"
+      [options]="languages"
+    />
+    <udx-radio-group name="delivery" defaultValue="home" aria-label="Delivery">
+      <label class="flex items-center gap-3">
+        <udx-radio value="home" />
+        At home
+      </label>
+      <label class="flex items-center gap-3">
+        <udx-radio value="pickup" />
+        Pickup point
+      </label>
+    </udx-radio-group>
     <udx-search label="Search documentation" placeholder="Search components" />
     <udx-date-picker locale="en-US" [defaultValue]="date" />
 
@@ -100,6 +116,7 @@
     <udx-side-sheet title="Details" position="right">
       <p class="p-4">Side content</p>
     </udx-side-sheet>
+    <udx-dialog title="Terms of use">Closed on the server</udx-dialog>
     <udx-snackbar message="Message sent" defaultOpen />
 
     <p udxPresence="fade">Moving text</p>
