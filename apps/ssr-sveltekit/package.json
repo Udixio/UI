@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prepare": "svelte-kit sync || echo ''",
+    "prepare": "node prepare.mjs",
     "dev": "vite dev",
     "build": "vite build",
     "start": "node dist",

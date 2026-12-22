@@ -18,6 +18,7 @@ interface Reading {
   readonly replayed: number;
   readonly later: number;
   readonly mounted: number;
+  readonly connected: number;
 }
 
 let markup: string;
@@ -92,10 +93,46 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           if (message.type() === 'error' || message.type() === 'warning')
             errors.push(message.text());
         });
+        // The page takes the reading itself, at the first frame after the client: a reading asked for from here arrives after a round trip,
+        // which can outlast a 200 ms entry on a slow machine.
+        await page.addInitScript(() => {
+          (window as any).readAtNextFrame = () => {
+            (window as any).atNextFrame = new Promise<Reading>((resolve) =>
+              requestAnimationFrame(() => {
+                const server = document.querySelector<HTMLElement>(
+                  '#root [data-testid="server"]',
+                );
+                const running = (element: Element | null) =>
+                  element
+                    ?.getAnimations()
+                    .filter((animation) => animation.playState === 'running')
+                    .length ?? 0;
+                const at = (selector: string) =>
+                  running(document.querySelector(selector));
+                const reading = {
+                  sameServerNode: server === (window as any).serverElement,
+                  serverAnimations: server?.getAnimations().length ?? -1,
+                  serverPhase:
+                    server?.getAttribute('data-motion-phase') ?? null,
+                  serverStyle: server?.getAttribute('style') ?? null,
+                  replayed: at('#root [data-testid="replayed"]'),
+                  later: at('#root [data-testid="later"]'),
+                  mounted: at('#client [data-testid="server"]'),
+                };
+                (window as any).connectDetached();
+                resolve({
+                  ...reading,
+                  connected: running((window as any).detachedServer),
+                });
+              }),
+            );
+          };
+        });
+        await page.goto('about:blank');
         await page.setContent(
           `<div id="root">${markup}</div><div id="client"></div><script>
             window.serverElement = document.querySelector('#root [data-testid="server"]');
-          </script><script type="module">${client}</script>`,
+          </script><script type="module">${client}</script><script type="module">readAtNextFrame()</script>`,
         );
         await page
           .waitForFunction(() => (window as any).hydrated === true, undefined, {
@@ -104,31 +141,8 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
           .catch(() => {
             throw new Error(`Client did not load: ${errors.join('; ')}`);
           });
-        const atNextFrame = await page.evaluate(
-          () =>
-            new Promise<Reading>((resolve) =>
-              requestAnimationFrame(() => {
-                const server = document.querySelector<HTMLElement>(
-                  '#root [data-testid="server"]',
-                );
-                const running = (selector: string) =>
-                  document
-                    .querySelector(selector)
-                    ?.getAnimations()
-                    .filter((animation) => animation.playState === 'running')
-                    .length ?? 0;
-                resolve({
-                  sameServerNode: server === (window as any).serverElement,
-                  serverAnimations: server?.getAnimations().length ?? -1,
-                  serverPhase:
-                    server?.getAttribute('data-motion-phase') ?? null,
-                  serverStyle: server?.getAttribute('style') ?? null,
-                  replayed: running('#root [data-testid="replayed"]'),
-                  later: running('#root [data-testid="later"]'),
-                  mounted: running('#client [data-testid="server"]'),
-                });
-              }),
-            ),
+        const atNextFrame: Reading = await page.evaluate(
+          () => (window as any).atNextFrame,
         );
         expect(atNextFrame).toMatchObject({
           sameServerNode: true,
@@ -141,19 +155,8 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         expect(atNextFrame.mounted).toBeGreaterThan(0);
         // `enterOnAttach: true` on the replayed element asks for the entry anyway.
         expect(atNextFrame.replayed).toBeGreaterThan(0);
-        // An element whose attachment ran while its subtree was detached was never painted: it plays its entry once connected.
-        await page.evaluate(() => (window as any).connectDetached());
-        const detached = await page.evaluate(() => {
-          const element: HTMLElement = (window as any).detachedServer;
-          return {
-            animations: element.getAnimations().length,
-            phase: element.getAttribute('data-motion-phase'),
-            style: element.getAttribute('style'),
-          };
-        });
-        expect(detached.animations, JSON.stringify(detached)).toBeGreaterThan(
-          0,
-        );
+        // An element whose attachment ran while its subtree was detached was never painted: its entry plays, and shows once connected.
+        expect(atNextFrame.connected).toBeGreaterThan(0);
         // The settled server element stays without an animation after its frames.
         expect(
           await page.evaluate(
