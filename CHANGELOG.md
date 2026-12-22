@@ -27,6 +27,7 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - **Tabs** scroll when they do not fit, and every panel stays in the page, hidden while it is not selected.
 - **Colours.** The default variant computes its neutral colours and its dark accents in a new way, so they move by a few tones.
 - **Tooltips** follow the timing, the shape and the colours of Material 3, and they no longer block the pointer once closed.
+- **Node.js** 22 or later is needed to build an app or to run `@udixio/mcp`.
 - The components of `@udixio/ui-react` have working TypeScript types again: those of 5.0.1 did not resolve.
 
 ### Removed
