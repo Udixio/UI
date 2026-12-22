@@ -12,6 +12,7 @@ import type {
   HTMLButtonAttributes,
 } from 'svelte/elements';
 import type { Snippet } from 'svelte';
+import type { EitherProps } from '../utils/either-props.types';
 
 type CommonForwardedAttributes = Omit<
   HTMLAttributes<HTMLElement>,
@@ -92,6 +93,7 @@ type SvelteNavigationRailItemLinkProps =
  * @a11y Exposes `aria-current="page"` when selected.
  * @limitations No arrow-key navigation between destinations.
  */
-export type SvelteNavigationRailItemProps =
-  | SvelteNavigationRailItemActionProps
-  | SvelteNavigationRailItemLinkProps;
+export type SvelteNavigationRailItemProps = EitherProps<
+  SvelteNavigationRailItemActionProps,
+  SvelteNavigationRailItemLinkProps
+>;

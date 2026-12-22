@@ -11,6 +11,7 @@ import {
   untracked,
   type AnimationCallbackEvent,
   type AfterViewInit,
+  type InputSignal,
   type OnDestroy,
   type OnInit,
 } from '@angular/core';
@@ -271,9 +272,12 @@ export class Motion implements OnInit, AfterViewInit, OnDestroy {
     alias: 'udxMotionStagger',
   });
   /** The pieces the element's event plays go to: its characters, words or lines. */
-  readonly split = input<Target['split']>(undefined, {
-    alias: 'udxMotionSplit',
-  });
+  readonly split: InputSignal<Target['split']> = input<Target['split']>(
+    undefined,
+    {
+      alias: 'udxMotionSplit',
+    },
+  );
   /** The start of a motion of the element, once per transition: the `motion-start` the core dispatches on it. */
   readonly udxMotionStart = output<MotionStartEvent>();
   /** The end of a motion of the element, once per transition: the `motion-end` the core dispatches on it. */

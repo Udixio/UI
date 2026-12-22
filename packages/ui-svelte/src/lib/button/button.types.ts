@@ -10,6 +10,7 @@ import type {
   HTMLAttributes,
   HTMLButtonAttributes,
 } from 'svelte/elements';
+import type { EitherProps } from '../utils/either-props.types';
 
 /**
  * Common native attributes forwarded to the root element, which is a `button`
@@ -91,4 +92,7 @@ type SvelteButtonLinkProps = SvelteButtonCommonProps &
  * - When `href` is set with `disabled`, the link is made inert via `aria-disabled` and `tabindex="-1"`.
  * - Navigation links ignore toggle state; use `aria-current` for the current destination.
  */
-export type SvelteButtonProps = SvelteButtonActionProps | SvelteButtonLinkProps;
+export type SvelteButtonProps = EitherProps<
+  SvelteButtonActionProps,
+  SvelteButtonLinkProps
+>;
