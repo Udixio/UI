@@ -14,6 +14,7 @@ import {
   expectFollows,
   springOracle,
 } from './test-utils/oracle.js';
+import { holdStart } from './test-utils/hold-start.js';
 
 // The params and the durations are literals, never read from the code under test. The params are those of
 // scripts/spring-source.json: a spring token is a row of its scheme (expressive for spatial, effects for effects) at the index of its
@@ -178,6 +179,7 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
       const el = element();
       attached(attach(el, { hover: 'oracle-lift' }));
       expect(await bound(el, 'hover')).toBe(true);
+      holdStart(el, 'pointerenter');
       await userEvent.hover(el);
       expect(await until(() => el.getAnimations().length > 0)).toBe(true);
       const span = { from: 1, to: HOVER_SCALE };
