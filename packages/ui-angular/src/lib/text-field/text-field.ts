@@ -326,8 +326,10 @@ export class TextField implements OnInit {
   /** Emits an accepted value transition and supports `[(value)]`. */
   readonly valueChange = output<string>();
   /** Fires when the underlying control gains focus. */
+  // eslint-disable-next-line @angular-eslint/no-output-native -- public API: named after the native event of the inner control, which does not bubble to the host.
   readonly focus = output<void>();
   /** Fires when the underlying control loses focus. */
+  // eslint-disable-next-line @angular-eslint/no-output-native -- public API, as `focus`.
   readonly blur = output<void>();
 
   protected readonly classNames: typeof classNames = classNames;

@@ -1,6 +1,6 @@
 import { loader, Variants } from '@udixio/theme';
 import { describe, expect, it } from 'vitest';
-import { UDIXIO_THEME_PROVIDER_REFERENCE } from './fixtures/udixio-theme-provider-reference';
+import { UDIXIO_THEME_PROVIDER_REFERENCE } from '../src/test-support/udixio-theme-provider-reference';
 
 const referenceCases = Object.entries(
   UDIXIO_THEME_PROVIDER_REFERENCE.cases,

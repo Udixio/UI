@@ -84,6 +84,7 @@ let nextSearchId = 0;
       (keydown)="handleRootKeyDown($event)"
     >
       <div [class]="styles()['container']">
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- a click on the field's padding focuses its input, which the keyboard reaches directly. -->
         <div
           [class]="styles()['inputField']"
           [attr.aria-disabled]="disabled() ? 'true' : null"

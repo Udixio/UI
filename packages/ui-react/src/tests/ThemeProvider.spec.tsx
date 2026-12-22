@@ -14,7 +14,7 @@ import {
   readThemeCssColors,
   ThemeProviderWorkerMock,
   UDIXIO_THEME_PROVIDER_REFERENCE,
-} from '../../../tailwind/tests/theme-provider-test-utils';
+} from '../../../tailwind/src/test-support/theme-provider-test-utils';
 
 // The hex values live in the light/dark palette; `--color-primary` is the
 // mode-resolved alias.
