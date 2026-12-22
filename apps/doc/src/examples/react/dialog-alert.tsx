@@ -30,11 +30,13 @@ export default function DialogAlertReact() {
         actions={
           <>
             <Button
+              size="small"
               variant="text"
               label="Discard"
               onClick={() => choose('The draft was discarded.')}
             />
             <Button
+              size="small"
               variant="text"
               label="Save"
               onClick={() => choose('The draft was saved.')}

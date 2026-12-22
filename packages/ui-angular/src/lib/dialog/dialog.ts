@@ -53,8 +53,9 @@ let nextDialogId = 0;
  * @category Communication
  * @devx
  * - `open` is controlled and supports `[(open)]`; `defaultOpen` initializes uncontrolled use.
- * - `udxDialogActions` marks the buttons of the dialog: on each one, or on an `ng-container` around them. Each button closes
- *   the dialog itself, by setting `open` to `false`.
+ * - `udxDialogActions` marks the buttons of the dialog: on each one, or on an `ng-container` around them. Write them as
+ *   `<udx-button variant="text" size="small">`, the size Material 3 gives them. Each button closes the dialog itself, by
+ *   setting `open` to `false`.
  * - It moves to `document.body`, or to `container`, while it is open and until its exit has played: nothing is rendered on
  *   the server, nor while it is closed.
  * - `motion` picks the timing of the surface's travel; it is read as the dialog opens.

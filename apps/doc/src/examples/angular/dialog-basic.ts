@@ -16,8 +16,18 @@ import { Button, Dialog, DialogActions } from '@udixio/ui-angular';
       [(open)]="open"
     >
       <ng-container udxDialogActions>
-        <udx-button variant="text" label="Cancel" (click)="open = false" />
-        <udx-button variant="text" label="Delete" (click)="open = false" />
+        <udx-button
+          size="small"
+          variant="text"
+          label="Cancel"
+          (click)="open = false"
+        />
+        <udx-button
+          size="small"
+          variant="text"
+          label="Delete"
+          (click)="open = false"
+        />
       </ng-container>
     </udx-dialog>
   `,

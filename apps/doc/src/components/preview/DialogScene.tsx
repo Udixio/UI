@@ -22,8 +22,8 @@ export function DialogScene() {
       </div>
       <div className={styles.content}>Its photos stay in your library.</div>
       <div className={styles.actions}>
-        <Button label="Cancel" variant="text" />
-        <Button label="Delete" variant="text" />
+        <Button size="small" variant="text" label="Cancel" />
+        <Button size="small" variant="text" label="Delete" />
       </div>
     </div>
   );

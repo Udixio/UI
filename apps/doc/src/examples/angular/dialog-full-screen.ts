@@ -22,6 +22,7 @@ import {
     >
       <udx-button
         udxDialogActions
+        size="small"
         variant="text"
         label="Save"
         (click)="open = false"

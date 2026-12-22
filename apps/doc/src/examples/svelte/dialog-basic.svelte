@@ -14,7 +14,7 @@
   bind:open
 >
   {#snippet actions()}
-    <Button variant="text" label="Cancel" onclick={close} />
-    <Button variant="text" label="Delete" onclick={close} />
+    <Button size="small" variant="text" label="Cancel" onclick={close} />
+    <Button size="small" variant="text" label="Delete" onclick={close} />
   {/snippet}
 </Dialog>

@@ -33,10 +33,10 @@ const Page = ({
         supportingText="The app goes back to its default settings."
         actions={
           <>
-            <Button variant="text" onClick={() => setOpen(false)}>
+            <Button size="small" variant="text" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-            <Button variant="text" onClick={() => setOpen(false)}>
+            <Button size="small" variant="text" onClick={() => setOpen(false)}>
               Accept
             </Button>
           </>
@@ -96,6 +96,14 @@ describe('Dialog in the browser', () => {
     const last = (buttons.at(-1) as HTMLElement).getBoundingClientRect();
     expect(box.right - last.right).toBeCloseTo(24, 0);
     expect(box.bottom - last.bottom).toBeCloseTo(24, 0);
+    // The labels, which are all that shows of the text buttons.
+    expect(last.height).toBe(40);
+    const [cancel, accept] = Array.from(
+      dialog().querySelectorAll('.actions .label'),
+      (label) => label.getBoundingClientRect(),
+    );
+    expect(box.right - accept.right).toBeCloseTo(40, 0);
+    expect(accept.left - cancel.right).toBeCloseTo(40, 0);
   });
 
   it('keeps its headline and its actions in view when its content is taller than the screen', async () => {

@@ -24,7 +24,8 @@ type ForwardedAttributes = Omit<
  * @category Communication
  * @devx
  * - `open` is bindable (`bind:open`); `defaultOpen` initializes uncontrolled use.
- * - The `actions` snippet takes the buttons. Each one closes the dialog itself, by setting `open` to `false`.
+ * - The `actions` snippet takes the buttons, as `<Button variant="text" size="small">`: the size Material 3 gives them. Each one
+ *   closes the dialog itself, by setting `open` to `false`.
  * - It moves to `document.body`, or to `container`. Its content is mounted while it is open and until its exit has played:
  *   nothing is rendered on the server, nor while it is closed.
  * - `motion` picks the timing of the surface's travel; it is read as the dialog opens.

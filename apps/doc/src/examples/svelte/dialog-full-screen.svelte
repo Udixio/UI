@@ -19,7 +19,12 @@
   bind:open
 >
   {#snippet actions()}
-    <Button variant="text" label="Save" onclick={() => (open = false)} />
+    <Button
+      size="small"
+      variant="text"
+      label="Save"
+      onclick={() => (open = false)}
+    />
   {/snippet}
   <div class="mx-auto flex max-w-xl flex-col gap-4">
     <TextField variant="outlined" label="Event name" bind:value={name} />

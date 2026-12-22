@@ -25,11 +25,13 @@ import { Button, Dialog, DialogActions } from '@udixio/ui-angular';
       >
         <ng-container udxDialogActions>
           <udx-button
+            size="small"
             variant="text"
             label="Discard"
             (click)="choose('The draft was discarded.')"
           />
           <udx-button
+            size="small"
             variant="text"
             label="Save"
             (click)="choose('The draft was saved.')"

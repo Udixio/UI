@@ -26,7 +26,7 @@ export default function DialogFullScreenReact() {
         open={open}
         onOpenChange={setOpen}
         actions={
-          <Button variant="text" label="Save" onClick={() => setOpen(false)} />
+          <Button size="small" variant="text" label="Save" onClick={() => setOpen(false)} />
         }
       >
         <div className="mx-auto flex max-w-xl flex-col gap-4">

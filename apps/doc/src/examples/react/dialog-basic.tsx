@@ -17,8 +17,8 @@ export default function DialogBasicReact() {
         onOpenChange={setOpen}
         actions={
           <>
-            <Button variant="text" label="Cancel" onClick={close} />
-            <Button variant="text" label="Delete" onClick={close} />
+            <Button size="small" variant="text" label="Cancel" onClick={close} />
+            <Button size="small" variant="text" label="Delete" onClick={close} />
           </>
         }
       />

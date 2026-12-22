@@ -51,7 +51,8 @@ export const useDialogStyle = createUseStyle(dialogStyle);
  * @category Communication
  * @devx
  * - Use `open` with `onOpenChange` for controlled state, or `defaultOpen` for uncontrolled state.
- * - `actions` takes the buttons. Each one closes the dialog itself, by setting `open` to `false`.
+ * - `actions` takes the buttons, as `<Button variant="text" size="small">`: the size Material 3 gives them. Each one closes the
+ *   dialog itself, by setting `open` to `false`.
  * - It renders into a portal on `document.body`, or in `container`. Its content is mounted while it is open and until its
  *   exit has played: nothing is rendered on the server, nor while it is closed.
  * - `motion` picks the timing of the surface's travel; it is read as the dialog opens.

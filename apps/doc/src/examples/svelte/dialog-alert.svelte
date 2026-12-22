@@ -26,11 +26,13 @@
   >
     {#snippet actions()}
       <Button
+        size="small"
         variant="text"
         label="Discard"
         onclick={() => choose('The draft was discarded.')}
       />
       <Button
+        size="small"
         variant="text"
         label="Save"
         onclick={() => choose('The draft was saved.')}
