@@ -76,10 +76,13 @@ import { createStyle } from '../utils/create-style';
           ></div>
           <div
             #trailingBar
-            style="flex-shrink: 0; width: 20%; margin-left: 6px"
+            style="flex-shrink: 0; width: 20%; margin-inline-start: 6px"
             [class]="styles()['activeIndicator']"
           ></div>
-          <div style="margin-left: 6px" [class]="styles()['lastTrack']"></div>
+          <div
+            style="margin-inline-start: 6px"
+            [class]="styles()['lastTrack']"
+          ></div>
         </div>
       }
       @case ('linear-determinate') {
@@ -98,7 +101,7 @@ import { createStyle } from '../utils/create-style';
             [class]="styles()['activeIndicator']"
           ></div>
           <div
-            [style.marginLeft]="lastTrackMarginLeft()"
+            [style.margin-inline-start]="lastTrackMarginStart()"
             [style.transition]="lastTrackTransition()"
             [class]="styles()['lastTrack']"
           ></div>
@@ -224,14 +227,14 @@ export class ProgressIndicator {
           : ''
       }`,
   );
-  protected readonly lastTrackMarginLeft = computed(() =>
+  protected readonly lastTrackMarginStart = computed(() =>
     this.completedPercentage() !== 100 ? '6px' : '0px',
   );
   protected readonly lastTrackTransition = computed(() => {
     const duration = this.transitionDuration();
     return `width ${duration}ms ${PROGRESS_VALUE_EASING}${
       this.completedPercentage() === 100
-        ? `, max-height 200ms 0.5s ease-in-out, margin-left ${duration}ms ${duration / 1.5}ms`
+        ? `, max-height 200ms 0.5s ease-in-out, margin-inline-start ${duration}ms ${duration / 1.5}ms`
         : ''
     }`;
   });

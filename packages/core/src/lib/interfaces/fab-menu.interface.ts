@@ -29,9 +29,9 @@ export interface FabMenuProps {
   actions: readonly FabMenuAction[];
   /** Optional icon shown while the menu is open. */
   closeIcon?: Icon;
-  /** Accessible name of the open/close trigger while open. */
+  /** Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English. */
   closeLabel?: string;
-  /** Accessible name applied to the action group. */
+  /** Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English. */
   actionsLabel?: string;
   /** Trigger and action color family. @default 'primary' */
   variant?: FabMenuVariant;

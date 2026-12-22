@@ -1,5 +1,6 @@
 import { type HTMLAttributes, type Ref, useEffect, useId, useRef } from 'react';
 import {
+  formatMessage,
   type ComponentClassName,
   DEFAULT_FAB_MENU_CLOSE_ICON,
   type FabMenuAction,
@@ -11,6 +12,7 @@ import {
   createFabMenuController,
   type FabMenuController,
 } from '@udixio/core/dom';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { Fab } from './Fab';
@@ -61,8 +63,8 @@ export const FabMenu = (props: ReactFabMenuProps) => {
     icon,
     actions,
     closeIcon = DEFAULT_FAB_MENU_CLOSE_ICON,
-    closeLabel = `Close ${label}`,
-    actionsLabel = `${label} actions`,
+    closeLabel: closeLabelProp,
+    actionsLabel: actionsLabelProp,
     variant = 'primary',
     size = 'small',
     extended = false,
@@ -75,6 +77,10 @@ export const FabMenu = (props: ReactFabMenuProps) => {
     ref,
     ...nativeProps
   } = props;
+  const { fabMenu: messages } = useLocale().messages;
+  const closeLabel = closeLabelProp ?? formatMessage(messages.close, { label });
+  const actionsLabel =
+    actionsLabelProp ?? formatMessage(messages.actions, { label });
   const [open, setOpen] = useControllableState({
     value: openProp,
     defaultValue: defaultOpen,

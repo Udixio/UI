@@ -5,6 +5,7 @@ import {
   type SpringRef,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
+import { getSwitchHandleTranslate } from '../behaviors/switch.behavior.js';
 
 /** The thumb moves on the fast spatial spring of its role: quick, and it does not overshoot the track. */
 const DEFAULT_TIMING: SpringRef = 'spring.fast.spatial';
@@ -48,7 +49,7 @@ export function createSwitchThumbController({
 
   /** Sets the offset at once, with no motion: the translate it sets is kept until `destroy` gives it back. */
   const jumpTo = (offset: number) => {
-    animateStyle(root, { translate: `${offset}px` }, { atOnce: true });
+    animateStyle(root, { translate: getSwitchHandleTranslate(offset) }, { atOnce: true });
   };
 
   motionPolicy.retain();
@@ -84,7 +85,10 @@ export function createSwitchThumbController({
       const interrupted = motion !== undefined;
       const handle = animateStyle(
         root,
-        [{ translate: `${from}px` }, { translate: `${to}px` }],
+        [
+          { translate: getSwitchHandleTranslate(from) },
+          { translate: getSwitchHandleTranslate(to) },
+        ],
         { timing, carry: interrupted },
       );
       motion = handle;

@@ -10,6 +10,7 @@ import type { ReactProps } from '../utils/react-props';
 import {
   createSliderIndicatorController,
   createSliderPointerController,
+  resolveInlineKey,
   type SliderIndicatorController,
   type SliderPointerController,
 } from '@udixio/core/dom';
@@ -185,7 +186,7 @@ export const Slider = ({
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     const transition = getSliderKeyboardTransition({
-      key: event.key,
+      key: resolveInlineKey(event.key, event.currentTarget),
       value: resolvedValue,
       min,
       max,
@@ -283,7 +284,7 @@ export const Slider = ({
                 'bg-primary': isUnderActiveTrack != null && !isUnderActiveTrack,
               })}
               style={{
-                left: `${markPercent}%`,
+                insetInlineStart: `${markPercent}%`,
               }}
             ></div>
           );

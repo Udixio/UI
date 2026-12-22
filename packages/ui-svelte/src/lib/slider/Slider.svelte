@@ -10,6 +10,7 @@
   import {
     createSliderIndicatorController,
     createSliderPointerController,
+    resolveInlineKey,
     type SliderIndicatorController,
     type SliderPointerController,
   } from '@udixio/core/dom';
@@ -181,7 +182,7 @@
     event: KeyboardEvent & { currentTarget: EventTarget & HTMLDivElement },
   ) => {
     const transition = getSliderKeyboardTransition({
-      key: event.key,
+      key: resolveInlineKey(event.key, event.currentTarget),
       value: resolvedValue,
       min,
       max,
@@ -243,7 +244,7 @@
   <div class={styles.current['inactiveTrack']} style:flex={1 - percent / 100}></div>
   <div class="w-[calc(100%-12px)] h-full absolute -translate-x-1/2 transform left-1/2">
     {#each resolvedMarks as mark (mark.value)}
-      <div class={dotClass(mark.value)} style:left={`${markPercent(mark.value)}%`}></div>
+      <div class={dotClass(mark.value)} style:inset-inline-start={`${markPercent(mark.value)}%`}></div>
     {/each}
   </div>
 </div>

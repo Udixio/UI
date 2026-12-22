@@ -2,3 +2,4 @@
 @import 'tailwindcss';
 @import '../udixio.generated.css';
 @source "../../../core/src";
+@source "../lib";

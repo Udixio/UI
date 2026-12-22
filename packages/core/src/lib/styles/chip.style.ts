@@ -16,8 +16,8 @@ const chipConfig: ClassNameComponent<ChipInterface> = ({
   chip: cx(
     ' group/chip px-3 py-1.5  rounded-lg flex items-center gap-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary',
     {
-      'pl-2': icon,
-      'pr-2': trailingIcon,
+      'ps-2': icon,
+      'pe-2': trailingIcon,
       'cursor-pointer': !disabled && isInteractive,
     },
     {

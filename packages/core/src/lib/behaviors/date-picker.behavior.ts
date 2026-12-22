@@ -158,9 +158,13 @@ export function getWeekDayLabels(
   });
 }
 
-/** Localized "Month YYYY" label for the header. */
+/**
+ * Localized "Month YYYY" label for the header. The grid is Gregorian, so the label is too, whatever the calendar of the locale
+ * (Persian for `fa`, Buddhist for `th`).
+ */
 export function formatMonthLabel(viewDate: Date, locale: string): string {
   return new Intl.DateTimeFormat(locale, {
+    calendar: 'gregory',
     month: 'long',
     year: 'numeric',
   }).format(viewDate);

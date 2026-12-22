@@ -9,6 +9,7 @@ import {
   reserveMotion,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
+import { isRtl } from './direction.js';
 import type { FabMenuDismissReason } from '../behaviors/fab-menu.behavior.js';
 
 export interface FabMenuControllerOptions {
@@ -36,9 +37,9 @@ const ACTION_WIPE_TIMING: SpringRef = 'spring.fast.spatial';
 const ACTION_FADE_TIMING: SpringRef = 'spring.fast.effects';
 /** An opening action fades in this many ms after its wipe starts, plus its own stagger delay. */
 const ACTION_FADE_IN_DELAY = 150;
-/** The clip of an action that is hidden, and the clip of one that is fully shown. */
-const CLIPPED = 'inset(0 0 0 100%)';
-const REVEALED = 'inset(0 0 0 0%)';
+/** The clip of an action that is hidden, and of one that is fully shown. The actions wipe from the end edge, which the trigger is on. */
+const CLIPPED = { ltr: 'inset(0 0 0 100%)', rtl: 'inset(0 100% 0 0)' };
+const REVEALED = { ltr: 'inset(0 0 0 0%)', rtl: 'inset(0 0% 0 0)' };
 
 function getEffectiveBorderRadius(element: HTMLElement, rect: DOMRect): number {
   const computedRadius =
@@ -104,6 +105,8 @@ export function createFabMenuController({
   let triggerRadius = isOpen
     ? Math.min(triggerRect.width, triggerRect.height) / 2
     : getEffectiveBorderRadius(initialTarget, triggerRect);
+
+  const inlineDirection = () => (isRtl(root) ? 'rtl' : 'ltr');
 
   const getActions = () =>
     Array.from(panel.querySelectorAll<HTMLElement>('[data-fab-menu-action]'));
@@ -248,6 +251,7 @@ export function createFabMenuController({
     const style = (root.ownerDocument.defaultView ?? window).getComputedStyle(
       root,
     );
+    const inline = inlineDirection();
     const step = staggerStep(style, 'normal');
     const cap = staggerCap(style);
     return actions.map((action, index) => {
@@ -256,8 +260,8 @@ export function createFabMenuController({
       const wipe = animateStyle(
         action,
         open
-          ? [{ clipPath: CLIPPED }, { clipPath: REVEALED }]
-          : [{ clipPath: REVEALED }, { clipPath: CLIPPED }],
+          ? [{ clipPath: CLIPPED[inline] }, { clipPath: REVEALED[inline] }]
+          : [{ clipPath: REVEALED[inline] }, { clipPath: CLIPPED[inline] }],
         { timing: ACTION_WIPE_TIMING, delay, carry: interrupted },
       );
       const fade = animateStyle(
@@ -338,7 +342,7 @@ export function createFabMenuController({
 
     if (initial || instant || actions.length === 0) {
       cancelActionMotions();
-      setActionStyles(actions, CLIPPED, 0, 'hidden');
+      setActionStyles(actions, CLIPPED[inlineDirection()], 0, 'hidden');
       panel.style.opacity = '0';
       panel.hidden = true;
       return;

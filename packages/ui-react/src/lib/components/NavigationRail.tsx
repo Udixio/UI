@@ -29,6 +29,7 @@ import {
 } from './NavigationRailItem';
 import { NavigationRailSection } from './NavigationRailSection';
 import { Fab, type ReactFabProps } from './Fab';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { iClose } from '@udixio/icons-rounded-400/close';
@@ -70,21 +71,17 @@ export const NavigationRail = ({
   extended,
   defaultExtended,
   alignment = 'top',
-  menu = {
-    closed: {
-      icon: iMenu,
-      label: 'Open menu',
-    },
-    opened: {
-      icon: iClose,
-      label: 'Close menu',
-    },
-  },
+  menu: menuProp,
   style,
   onExtendedChange,
   motion,
   setSelectedItem: externalSetSelectedItem,
 }: ReactNavigationRailProps) => {
+  const { navigationRail: messages } = useLocale().messages;
+  const menu = menuProp ?? {
+    closed: { icon: iMenu, label: messages.openMenu },
+    opened: { icon: iClose, label: messages.closeMenu },
+  };
   const [internalSelectedItem, internalSetSelectedItem] = useState<
     number | null
   >(null);

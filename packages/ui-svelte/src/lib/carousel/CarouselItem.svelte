@@ -1,11 +1,13 @@
 <script lang="ts">
-  import { carouselItemStyle, mergeClassNames, type CarouselItemInterface } from '@udixio/core';
+  import { carouselItemStyle, formatMessage, mergeClassNames, type CarouselItemInterface } from '@udixio/core';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import { getCarouselContext, type CarouselItemRegistration } from './carousel-context.svelte';
   import type { SvelteCarouselItemProps } from './carousel-item.types';
 
   let { children, outputRange, class: hostClass = '', classes, ...rest }: SvelteCarouselItemProps = $props();
   const context = getCarouselContext();
+  const locale = getLocale();
   const resolvedOutputRange = $derived(outputRange ?? context?.outputRange());
   const registration = $state<CarouselItemRegistration>({});
   const index = $derived(context?.indexOf(registration));
@@ -26,9 +28,10 @@
     if (!context || !element) return;
     element.tabIndex = index === selectedIndex ? 0 : -1;
     element.setAttribute('role', 'group');
-    element.setAttribute('aria-roledescription', 'slide');
+    const messages = locale.current.messages.carousel;
+    element.setAttribute('aria-roledescription', messages.slideRoleDescription);
     const total = element.parentElement?.querySelectorAll('[data-carousel-item]').length ?? 0;
-    element.setAttribute('aria-label', `${(index ?? 0) + 1} / ${total}`);
+    element.setAttribute('aria-label', formatMessage(messages.slideLabel, { position: (index ?? 0) + 1, total }));
   });
 </script>
 

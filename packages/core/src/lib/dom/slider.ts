@@ -7,6 +7,7 @@ import {
 import { motionPolicy } from '@udixio/motion/policy';
 import { getSliderValueFromPercent } from '../behaviors/slider.behavior.js';
 import type { SliderMark } from '../interfaces/slider.interface.js';
+import { isRtl } from './direction.js';
 
 export interface SliderPointerControllerOptions {
   /** The element whose width defines the 0..100% drag range. */
@@ -63,7 +64,8 @@ export function createSliderPointerController({
     if (clientX == null) return;
     const rect = track.getBoundingClientRect();
     if (rect.width === 0) return;
-    const percent = ((clientX - rect.left) / rect.width) * 100;
+    const distance = isRtl(track) ? rect.right - clientX : clientX - rect.left;
+    const percent = (distance / rect.width) * 100;
     onValueChange(
       getSliderValueFromPercent(percent, {
         min: min(),

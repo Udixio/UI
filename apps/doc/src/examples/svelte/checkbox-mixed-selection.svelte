@@ -26,7 +26,7 @@
     />
     <label for="checkbox-svelte-notifications">Notifications</label>
   </div>
-  <div class="ml-6 flex flex-col gap-3">
+  <div class="ms-6 flex flex-col gap-3">
     <div class="flex items-center gap-3">
       <Checkbox
         id="checkbox-svelte-email"

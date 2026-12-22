@@ -2,6 +2,7 @@
   import {
     getSwitchChangeTransition,
     getSwitchHandleOffset,
+    getSwitchHandleTranslate,
     mergeClassNames,
     switchStyle,
     type SwitchInterface,
@@ -123,7 +124,7 @@
   <div
     bind:this={handleContainer}
     class={styles.current['handleContainer']}
-    style:translate={`${handleOffset}px`}
+    style:translate={getSwitchHandleTranslate(handleOffset)}
   >
     <StateLayer
       class={styles.current['stateLayer']}

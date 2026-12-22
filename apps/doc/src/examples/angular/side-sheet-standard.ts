@@ -18,7 +18,7 @@ import { SideSheet } from '@udixio/ui-angular';
           way this documentation site's own navigation sidebar does.
         </p>
       </div>
-      <udx-side-sheet title="Details" position="right">
+      <udx-side-sheet title="Details">
         <p class="p-4 text-body-medium text-on-surface-variant">
           Side content
         </p>

@@ -145,10 +145,13 @@ export const ProgressIndicator = ({
           />
           <div
             ref={trailingBarRef}
-            style={{ flexShrink: 0, width: '20%', marginLeft: '6px' }}
+            style={{ flexShrink: 0, width: '20%', marginInlineStart: '6px' }}
             className={styles.activeIndicator}
           />
-          <div style={{ marginLeft: '6px' }} className={styles.lastTrack} />
+          <div
+            style={{ marginInlineStart: '6px' }}
+            className={styles.lastTrack}
+          />
         </div>
       )}
       {variant === 'linear-determinate' && (
@@ -166,8 +169,8 @@ export const ProgressIndicator = ({
           ></div>
           <div
             style={{
-              marginLeft: completedPercentage != 100 ? '6px' : '0px',
-              transition: `width ${transitionDuration}ms ${PROGRESS_VALUE_EASING} ${completedPercentage == 100 ? `, max-height 200ms 0.5s ease-in-out, margin-left ${transitionDuration}ms ${transitionDuration / 1.5}ms` : ''}`,
+              marginInlineStart: completedPercentage != 100 ? '6px' : '0px',
+              transition: `width ${transitionDuration}ms ${PROGRESS_VALUE_EASING} ${completedPercentage == 100 ? `, max-height 200ms 0.5s ease-in-out, margin-inline-start ${transitionDuration}ms ${transitionDuration / 1.5}ms` : ''}`,
             }}
             className={styles.lastTrack}
           ></div>

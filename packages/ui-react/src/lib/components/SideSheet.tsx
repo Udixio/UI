@@ -13,6 +13,7 @@ import {
   createSideSheetTransitionController,
   type SideSheetTransitionController,
 } from '@udixio/core/dom';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { Divider } from './Divider';
@@ -65,7 +66,7 @@ export const SideSheet = ({
   className,
   children,
   title,
-  position = 'right',
+  position = 'end',
   open: openProp,
   defaultOpen = true,
   divider,
@@ -76,6 +77,7 @@ export const SideSheet = ({
   container,
   ...rest
 }: ReactSideSheetProps) => {
+  const { messages } = useLocale();
   const isModal = variant === 'modal';
 
   const [isOpen, setOpen] = useControllableState({
@@ -187,7 +189,10 @@ export const SideSheet = ({
             )}
             <IconButton
               size={'small'}
-              label={resolveSideSheetCloseLabel({ closeLabel, title })}
+              label={resolveSideSheetCloseLabel(
+                { closeLabel, title },
+                messages,
+              )}
               icon={closeIcon}
               onClick={() => setOpen(false)}
               className={styles.closeButton}

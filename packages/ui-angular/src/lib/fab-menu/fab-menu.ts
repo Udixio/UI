@@ -20,12 +20,14 @@ import {
   type FabMenuInterface,
   type FabMenuProps,
   fabMenuStyle,
+  formatMessage,
 } from '@udixio/core';
 import {
   createFabMenuController,
   type FabMenuController,
 } from '@udixio/core/dom';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 import { Fab } from '../fab/fab';
 import { Button } from '../button/button';
@@ -89,7 +91,7 @@ export interface FabMenuActionSelectEvent {
         />
         <span #openTriggerHost [class]="styles()['triggerPositioner']">
           <udx-fab
-            [label]="closeLabel() ?? 'Close ' + label()"
+            [label]="resolvedCloseLabel()"
             [icon]="closeIcon() || defaultCloseIcon"
             [variant]="variant()"
             size="small"
@@ -181,10 +183,16 @@ export class FabMenu implements OnInit {
   protected readonly hasAccessibleLabel = computed(
     () => this.label().trim() !== '',
   );
+  private readonly locale = injectLocale();
+  protected readonly resolvedCloseLabel = computed(
+    () =>
+      this.closeLabel() ??
+      formatMessage(this.locale().messages.fabMenu.close, {
+        label: this.label(),
+      }),
+  );
   protected readonly resolvedTriggerLabel = computed(() =>
-    this.isOpen()
-      ? (this.closeLabel() ?? `Close ${this.label()}`)
-      : this.label(),
+    this.isOpen() ? this.resolvedCloseLabel() : this.label(),
   );
   protected readonly resolvedTriggerIcon = computed(
     () =>
@@ -192,7 +200,11 @@ export class FabMenu implements OnInit {
       (this.isOpen() ? DEFAULT_FAB_MENU_CLOSE_ICON : this.icon()),
   );
   protected readonly resolvedActionsLabel = computed(
-    () => this.actionsLabel() ?? `${this.label()} actions`,
+    () =>
+      this.actionsLabel() ??
+      formatMessage(this.locale().messages.fabMenu.actions, {
+        label: this.label(),
+      }),
   );
   protected readonly triggerVariant = computed(
     () =>

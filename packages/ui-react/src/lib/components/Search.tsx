@@ -26,6 +26,7 @@ import {
   type SearchOutsideDismissController,
   type SearchResultsTransitionController,
 } from '@udixio/core/dom';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { StateLayer } from './StateLayer';
@@ -106,7 +107,7 @@ export const Search = ({
   defaultExpanded = false,
   onExpandedChange,
   onSearch,
-  placeholder = 'Search',
+  placeholder: placeholderProp,
   leadingIcon,
   trailingActions,
   avatar,
@@ -123,8 +124,8 @@ export const Search = ({
   readOnly,
   spellCheck = true,
   resultsRole = 'listbox',
-  resultsLabel = 'Search suggestions',
-  clearLabel = 'Clear search',
+  resultsLabel: resultsLabelProp,
+  clearLabel: clearLabelProp,
   onFocus,
   onBlur,
   className,
@@ -135,6 +136,10 @@ export const Search = ({
   onKeyDown,
   ...restProps
 }: ReactSearchProps) => {
+  const { search: messages } = useLocale().messages;
+  const placeholder = placeholderProp ?? messages.placeholder;
+  const resultsLabel = resultsLabelProp ?? messages.results;
+  const clearLabel = clearLabelProp ?? messages.clear;
   const generatedId = useId();
   const inputId = idProp ?? generatedId;
   const resultsId = `${inputId}-results`;

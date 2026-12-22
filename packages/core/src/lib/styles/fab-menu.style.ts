@@ -9,7 +9,7 @@ const fabMenuConfig: ClassNameComponent<FabMenuInterface> = ({
 }) => ({
   fabMenu: cx('relative inline-flex flex-col items-end'),
   triggerSizer: cx('invisible pointer-events-none'),
-  triggerPositioner: cx('absolute right-0 top-0'),
+  triggerPositioner: cx('absolute end-0 top-0'),
   fab: cx(
     'transition-[background-color,color]',
     FAB_MOTION_TIMING_CLASS,
@@ -17,10 +17,10 @@ const fabMenuConfig: ClassNameComponent<FabMenuInterface> = ({
     isOpen && 'rounded-full shadow-none hover:shadow-none',
   ),
   actions: cx(
-    'absolute bottom-[calc(100%_+_8px)] right-0 z-10 flex min-w-max flex-col items-end gap-1',
+    'absolute bottom-[calc(100%_+_8px)] end-0 z-10 flex min-w-max flex-col items-end gap-1',
     isOpen ? 'opacity-100' : 'pointer-events-none opacity-0',
   ),
-  actionContainer: cx('inline-flex origin-bottom-right'),
+  actionContainer: cx('inline-flex origin-bottom-right rtl:origin-bottom-left'),
   action: cx(
     'max-w-full overflow-hidden text-nowrap',
     variant === 'primary' && 'bg-primary-container text-on-primary-container',
