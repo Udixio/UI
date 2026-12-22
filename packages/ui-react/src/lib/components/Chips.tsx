@@ -2,7 +2,9 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { chipsStyle, type ChipItem, type ChipsInterface } from '@udixio/core';
+import { isRtl, resolveInlineKey } from '@udixio/core/dom';
 import type { ReactProps } from '../utils/react-props';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { Chip } from './Chip';
 import { Divider } from './Divider';
@@ -27,13 +29,15 @@ export const useChipsStyle = createUseStyle(chipsStyle);
  */
 export const Chips = ({
   variant = 'input',
-  label = 'Chips',
+  label: labelProp,
   className,
   scrollable = true,
   draggable = false,
   items,
   onItemsChange,
 }: ReactChipsProps) => {
+  const { chips: messages } = useLocale().messages;
+  const label = labelProp ?? messages.label;
   const list = items ?? [];
 
   const ref = React.useRef<HTMLDivElement>(null);
@@ -164,7 +168,7 @@ export const Chips = ({
       onKeyDown={(e) => {
         if (variant !== 'input') return;
 
-        const key = e.key;
+        const key = resolveInlineKey(e.key, e.currentTarget);
         const target = e.target as HTMLElement;
         const isContainerFocused = target === e.currentTarget;
 
@@ -247,7 +251,8 @@ export const Chips = ({
                   if (!el) return;
                   requestAnimationFrame(() => {
                     el.scrollTo({
-                      left: el.scrollWidth,
+                      // The end of the row: `scrollLeft` counts down from 0 in RTL.
+                      left: isRtl(el) ? -el.scrollWidth : el.scrollWidth,
                       behavior: 'smooth',
                     });
                   });

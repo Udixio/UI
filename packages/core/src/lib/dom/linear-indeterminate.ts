@@ -7,14 +7,14 @@ import { easedLoopKeyframes, playReducedPulse } from './progress-loop.js';
 const REST = {
   leading: { width: '20%', marginLeft: '0px', marginRight: '0px' },
   gap: { width: '20%' },
-  trailing: { width: '20%', marginLeft: '6px' },
+  trailing: { width: '20%', marginInlineStart: '6px' },
 };
 
 /** The reduced frame: one whole bar across the track, the gap and the trailing bar closed. */
 const WHOLE = {
   leading: { width: '100%', marginLeft: '0px', marginRight: '0px' },
   gap: { width: '0%' },
-  trailing: { width: '0%', marginLeft: '0px' },
+  trailing: { width: '0%', marginInlineStart: '0px' },
 };
 
 export interface LinearIndeterminateControllerOptions {
@@ -52,7 +52,7 @@ export function createLinearIndeterminateController({
     animateStyle(gapTrack, { width: null }, { atOnce: true });
     animateStyle(
       trailingBar,
-      { width: null, marginLeft: null },
+      { width: null, marginInlineStart: null },
       { atOnce: true },
     );
   };
@@ -70,7 +70,11 @@ export function createLinearIndeterminateController({
       owned.style(leadingBar, 'margin-right', frame.leading.marginRight);
       owned.style(gapTrack, 'width', frame.gap.width);
       owned.style(trailingBar, 'width', frame.trailing.width);
-      owned.style(trailingBar, 'margin-left', frame.trailing.marginLeft);
+      owned.style(
+        trailingBar,
+        'margin-inline-start',
+        frame.trailing.marginInlineStart,
+      );
     },
     start: (animations) => {
       // The leading bar's margins jump to 6 px at the middle of the cycle, where its width starts to grow.

@@ -6,6 +6,7 @@
   import {
     DEFAULT_FAB_MENU_CLOSE_ICON,
     fabMenuStyle,
+    formatMessage,
     mergeClassNames,
     type ButtonInterface,
     type ClassNameComponent,
@@ -16,6 +17,7 @@
   import Button from '../button/Button.svelte';
   import Fab from '../fab/Fab.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteFabMenuProps } from './fab-menu.types';
 
@@ -24,8 +26,8 @@
     icon,
     actions,
     closeIcon = DEFAULT_FAB_MENU_CLOSE_ICON,
-    closeLabel = `Close ${label}`,
-    actionsLabel = `${label} actions`,
+    closeLabel: closeLabelProp,
+    actionsLabel: actionsLabelProp,
     variant = 'primary',
     size = 'small',
     extended = false,
@@ -38,6 +40,10 @@
     classes,
     ...rest
   }: SvelteFabMenuProps = $props();
+
+  const locale = getLocale();
+  const closeLabel = $derived(closeLabelProp ?? formatMessage(locale.current.messages.fabMenu.close, { label }));
+  const actionsLabel = $derived(actionsLabelProp ?? formatMessage(locale.current.messages.fabMenu.actions, { label }));
 
   let root: HTMLDivElement | undefined = $state();
   let triggerHost: HTMLSpanElement | undefined = $state();

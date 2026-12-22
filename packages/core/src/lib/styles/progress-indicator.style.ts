@@ -25,7 +25,7 @@ const progressIndicatorConfig: ClassNameComponent<
   activeIndicator: cx(
     'h-full rounded-full bg-primary',
     variant === 'linear-determinate' && {
-      'rounded-l-full': true,
+      'rounded-s-full': true,
     },
     (variant === 'linear-indeterminate' ||
       variant === 'linear-determinate') && {
@@ -50,7 +50,7 @@ const progressIndicatorConfig: ClassNameComponent<
     },
   ),
   stop: cx(
-    'absolute top-1/2 -translate-y-1/2 right-0 bg-primary rounded-full size-1',
+    'absolute top-1/2 -translate-y-1/2 end-0 bg-primary rounded-full size-1',
     {
       'max-h-0': !isVisible,
       'max-h-full': isVisible,

@@ -11,6 +11,7 @@ import {
 } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { AnchorPositioner } from './AnchorPositioner';
 import { IconButton } from './IconButton';
@@ -103,6 +104,7 @@ export const Toolbar = (props: ReactToolbarProps) => {
     'aria-orientation': ariaOrientation,
     ...restProps
   } = props;
+  const { toolbar: messages } = useLocale().messages;
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -150,7 +152,7 @@ export const Toolbar = (props: ReactToolbarProps) => {
   );
   const visibleActions = split.visible as readonly ReactToolbarAction[];
   const overflowActions = split.overflow as readonly ReactToolbarAction[];
-  const moreLabel = more?.label ?? 'More actions';
+  const moreLabel = more?.label ?? messages.moreActions;
   const moreIcon = more?.icon ?? iMoreVert;
   const moreVariant = more?.variant ?? 'standard';
   const moreSize = more?.size ?? 'small';

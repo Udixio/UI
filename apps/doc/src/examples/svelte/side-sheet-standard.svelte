@@ -7,7 +7,7 @@
     <p class="text-title-medium">Page content</p>
     <p class="text-body-medium text-on-surface-variant">The standard side sheet is persistent layout chrome that spans the full height of the page next to the content it supports.</p>
   </div>
-  <SideSheet title="Details" position="right">
+  <SideSheet title="Details">
     <p class="p-4 text-body-medium text-on-surface-variant">Side content</p>
   </SideSheet>
 </div>

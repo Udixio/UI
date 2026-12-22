@@ -15,16 +15,11 @@
   import { iMenu } from '@udixio/icons-rounded-400/menu';
   import IconButton from '../icon-button/IconButton.svelte';
 import { createControllableState } from '../utils/create-controllable-state.svelte';
+import { getLocale } from '../locale/locale-context.svelte';
 import { createStyle } from '../utils/create-style.svelte';
 import { untrack } from 'svelte';
   import { setNavigationRailContext, type RailItemRegistration } from './navigation-rail-context.svelte';
   import type { SvelteNavigationRailProps } from './navigation-rail.types';
-
-  // Keep the menu model local to the adapter; it is part of the shared contract but not a core export.
-  const DEFAULT_MENU: { closed: NavigationRailMenuState; opened: NavigationRailMenuState } = {
-    closed: { icon: iMenu, label: 'Open menu' },
-    opened: { icon: iClose, label: 'Close menu' },
-  };
 
   let {
     children,
@@ -32,7 +27,7 @@ import { untrack } from 'svelte';
     fab,
     variant = 'standard',
     alignment = 'top',
-    menu = DEFAULT_MENU,
+    menu: menuProp,
     extended = $bindable(),
     defaultExtended = false,
     selectedItem = $bindable(),
@@ -46,6 +41,15 @@ import { untrack } from 'svelte';
     classes,
     ...rest
   }: SvelteNavigationRailProps = $props();
+
+  const locale = getLocale();
+  const menu = $derived.by((): { closed: NavigationRailMenuState; opened: NavigationRailMenuState } => {
+    const messages = locale.current.messages.navigationRail;
+    return menuProp ?? {
+      closed: { icon: iMenu, label: messages.openMenu },
+      opened: { icon: iClose, label: messages.closeMenu },
+    };
+  });
 
   let registrations = $state<RailItemRegistration[]>([]);
   let hasSection = $state(false);

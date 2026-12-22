@@ -19,7 +19,7 @@ type Channel = 'email' | 'sms';
         />
         <label for="checkbox-angular-notifications">Notifications</label>
       </div>
-      <div class="ml-6 flex flex-col gap-3">
+      <div class="ms-6 flex flex-col gap-3">
         <div class="flex items-center gap-3">
           <udx-checkbox
             id="checkbox-angular-email"

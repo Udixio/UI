@@ -75,14 +75,12 @@
         },
         "menu": {
           "name": "menu",
-          "description": "Icon and label shown by the menu toggle button in each extended/closed state.",
+          "description": "Icon and label shown by the menu toggle button in each extended/closed state. The default labels are the `navigationRail` messages.",
           "required": false,
           "type": {
             "name": "{ closed: NavigationRailMenuState; opened: NavigationRailMenuState; }"
           },
-          "defaultValue": {
-            "value": "{\n    closed: {\n      icon: iMenu,\n      label: 'Open menu',\n    },\n    opened: {\n      icon: iClose,\n      label: 'Close menu',\n    },\n  }"
-          }
+          "defaultValue": null
         },
         "motion": {
           "name": "motion",
@@ -139,14 +137,12 @@
         },
         "menu": {
           "name": "menu",
-          "description": "Icon and label shown by the menu toggle button in each extended/closed state.",
+          "description": "Icon and label of the menu toggle in each state. The default labels are the `navigationRail` messages.",
           "required": false,
           "type": {
             "name": "{ closed: NavigationRailMenuState; opened: NavigationRailMenuState; }"
           },
-          "defaultValue": {
-            "value": "DEFAULT_MENU"
-          }
+          "defaultValue": null
         },
         "extended": {
           "name": "extended",
@@ -398,14 +394,12 @@
         },
         "menu": {
           "name": "menu",
-          "description": "Icon and label shown by the menu toggle button in each extended/closed state.",
+          "description": "Icon and label shown by the menu toggle button in each extended/closed state. The default labels are the `navigationRail` messages.",
           "required": false,
           "type": {
             "name": "{ closed: NavigationRailMenuState; opened: NavigationRailMenuState; }"
           },
-          "defaultValue": {
-            "value": "DEFAULT_MENU"
-          }
+          "defaultValue": null
         },
         "motion": {
           "name": "motion",

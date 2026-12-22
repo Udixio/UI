@@ -13,6 +13,7 @@ import {
   createSnackbarTransitionController,
   type SnackbarTransitionController,
 } from '@udixio/core/dom';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { IconButton } from './IconButton';
@@ -57,6 +58,7 @@ export const Snackbar = ({
   style,
   ...restProps
 }: ReactSnackbarProps) => {
+  const { messages } = useLocale();
   const [isOpen, setOpen] = useControllableState({
     value: openProp,
     defaultValue: defaultOpen,
@@ -132,7 +134,7 @@ export const Snackbar = ({
           className={styles.icon}
           stateColor="inverse-on-surface"
           icon={closeIcon}
-          label={resolveSnackbarCloseLabel({ closeLabel })}
+          label={resolveSnackbarCloseLabel({ closeLabel }, messages)}
         />
       </div>
     </div>

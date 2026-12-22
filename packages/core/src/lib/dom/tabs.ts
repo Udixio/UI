@@ -12,6 +12,7 @@ import {
   resolveTabsPageStep,
   type TabsOverflow,
 } from '../behaviors/tabs.behavior.js';
+import { isRtl } from './direction.js';
 
 /** The indicator follows the selected tab on the default spatial spring: a fast spring overshoots a tab-wide move by 16 px. */
 const DEFAULT_INDICATOR_TIMING: SpringRef = 'spring.default.spatial';
@@ -187,7 +188,6 @@ export function createTabsScrollController({
   let destroyed = false;
   let centred = false;
 
-  const isRtl = () => getComputedStyle(viewport).direction === 'rtl';
   const behavior = (): ScrollBehavior =>
     motionPolicy.reduced || reducedMotion() ? 'auto' : 'smooth';
 
@@ -214,7 +214,7 @@ export function createTabsScrollController({
       scrollLeft,
       scrollWidth: viewport.scrollWidth,
       clientWidth: viewport.clientWidth,
-      rtl: isRtl(),
+      rtl: isRtl(viewport),
     });
 
   const setOverflow = (overflow: TabsOverflow) => {
@@ -262,7 +262,7 @@ export function createTabsScrollController({
         left: resolveTabsPageStep({
           side,
           clientWidth: viewport.clientWidth,
-          rtl: isRtl(),
+          rtl: isRtl(viewport),
         }),
         behavior: behavior(),
       });
@@ -309,7 +309,7 @@ export function createTabsScrollController({
  * panel that enters with it, comes from the left there.
  */
 function inlineDirection(panel: HTMLElement, direction: number): number {
-  return getComputedStyle(panel).direction === 'rtl' ? -direction : direction;
+  return isRtl(panel) ? -direction : direction;
 }
 
 /**

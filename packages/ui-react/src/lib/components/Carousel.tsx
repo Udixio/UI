@@ -9,16 +9,19 @@ import React, {
 } from 'react';
 import {
   carouselStyle,
+  formatMessage,
   type CarouselInterface,
   type CarouselItemInterface,
 } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import {
   createCarouselController,
+  resolveInlineKey,
   type CarouselController,
 } from '@udixio/core/dom';
 
 import { CustomScroll } from '../effects';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
@@ -67,6 +70,7 @@ export const Carousel = ({
   scrollSensitivity = 1.25,
   ...restProps
 }: ReactCarouselProps) => {
+  const { carousel: messages } = useLocale().messages;
   const defaultRef = useRef<HTMLDivElement>(null);
   const ref = optionalRef || defaultRef;
 
@@ -310,7 +314,7 @@ export const Carousel = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (!items.length) return;
     const idx = focusedIndex ?? selectedItem;
-    switch (e.key) {
+    switch (resolveInlineKey(e.key, e.currentTarget)) {
       case 'ArrowLeft':
         e.preventDefault();
         centerOnIndex(Math.max(0, idx - 1));
@@ -358,8 +362,11 @@ export const Carousel = ({
         ref: itemRefs[idx],
         key: idx,
         role: 'group',
-        'aria-roledescription': 'slide',
-        'aria-label': `${idx + 1} / ${items.length}`,
+        'aria-roledescription': messages.slideRoleDescription,
+        'aria-label': formatMessage(messages.slideLabel, {
+          position: idx + 1,
+          total: items.length,
+        }),
         tabIndex: selectedItem === idx ? 0 : -1,
         onFocus: () => setFocusedIndex(idx),
       } as ReactProps<CarouselItemInterface> & Record<string, unknown>,
@@ -371,7 +378,7 @@ export const Carousel = ({
       className={styles.carousel}
       ref={ref}
       role="region"
-      aria-roledescription="carousel"
+      aria-roledescription={messages.roleDescription}
       onKeyDown={handleKeyDown}
       {...restProps}
     >

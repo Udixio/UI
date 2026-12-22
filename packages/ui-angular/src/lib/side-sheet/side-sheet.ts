@@ -33,6 +33,7 @@ import {
 } from '@udixio/core/dom';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 import { Divider } from '../divider/divider';
 import { IconButton } from '../icon-button/icon-button';
@@ -134,13 +135,13 @@ let nextSideSheetId = 0;
 export class SideSheet implements OnInit, OnDestroy {
   readonly variant = input<SideSheetProps['variant']>('standard');
   readonly title = input<SideSheetProps['title']>();
-  readonly position = input<SideSheetProps['position']>('right');
+  readonly position = input<SideSheetProps['position']>('end');
   readonly open = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
   });
   readonly defaultOpen = input(true, { transform: booleanAttribute });
   readonly closeIcon = input<NonNullable<SideSheetProps['closeIcon']>>(iClose);
-  /** Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a title. */
+  /** Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages: `Close <title>`, or `Close` without a title, in English. */
   readonly closeLabel = input<SideSheetProps['closeLabel']>();
   readonly divider = input<boolean | undefined, unknown>(undefined, {
     transform: optionalBooleanAttribute,
@@ -174,11 +175,12 @@ export class SideSheet implements OnInit, OnDestroy {
   protected readonly showDivider = computed(() =>
     this.isModal() ? false : (this.divider() ?? true),
   );
+  private readonly locale = injectLocale();
   protected readonly resolvedCloseLabel = computed(() =>
-    resolveSideSheetCloseLabel({
-      closeLabel: this.closeLabel(),
-      title: this.title(),
-    }),
+    resolveSideSheetCloseLabel(
+      { closeLabel: this.closeLabel(), title: this.title() },
+      this.locale().messages,
+    ),
   );
   protected readonly styles = createStyle(sideSheetStyle, () => ({
     variant: this.variant(),

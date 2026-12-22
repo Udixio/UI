@@ -5,6 +5,7 @@ export * from './circular-progress.js';
 export * from './component-motion.js';
 export * from './custom-scroll.js';
 export * from './date-picker.js';
+export * from './direction.js';
 export * from './fab.js';
 export * from './fab-menu.js';
 export * from './linear-indeterminate.js';

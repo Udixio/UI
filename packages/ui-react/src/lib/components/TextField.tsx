@@ -39,6 +39,7 @@ import {
   type TextFieldLabelController,
   type TextareaAutosizeController,
 } from '@udixio/core/dom';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
@@ -117,6 +118,7 @@ export const TextField = ({
   children,
   ...restProps
 }: ReactTextFieldProps) => {
+  const { textField: messages } = useLocale().messages;
   const generatedId = useId();
   const id = idProp || generatedId;
   const helperTextId = `${id}-helper`;
@@ -505,7 +507,8 @@ export const TextField = ({
             name={name}
             placeholder={
               isFocused
-                ? (placeholder ?? (isDateInput ? 'YYYY-MM-DD' : undefined))
+                ? (placeholder ??
+                  (isDateInput ? messages.datePlaceholder : undefined))
                 : ''
             }
             onFocus={() => {
@@ -535,7 +538,9 @@ export const TextField = ({
                   ref={isDateInput ? calendarTriggerRef : undefined}
                   type="button"
                   disabled={disabled}
-                  aria-label={isDateInput ? 'Choose date' : 'Show options'}
+                  aria-label={
+                    isDateInput ? messages.chooseDate : messages.showOptions
+                  }
                   aria-expanded={isDateInput ? showDatePicker : showMenu}
                   onClick={(event) => {
                     event.stopPropagation();
@@ -564,7 +569,7 @@ export const TextField = ({
         {showErrorIcon && (
           <div
             className={classNames(styles.trailingIcon, {
-              ' absolute right-0': !effectiveTrailingIcon,
+              ' absolute end-0': !effectiveTrailingIcon,
             })}
           >
             <Icon className={'h-5 text-error'} icon={iError}></Icon>
@@ -600,14 +605,14 @@ export const TextField = ({
                   size="small"
                   onClick={() => setShowDatePicker(false)}
                 >
-                  Cancel
+                  {messages.cancel}
                 </Button>
                 <Button
                   variant="filled"
                   size="small"
                   onClick={handleDateConfirm}
                 >
-                  OK
+                  {messages.confirm}
                 </Button>
               </div>
             </div>
@@ -625,7 +630,7 @@ export const TextField = ({
             <Menu
               className="max-w-full"
               purpose="selection"
-              accessibleLabel={label || 'Options'}
+              accessibleLabel={label || messages.options}
             >
               {children
                 ? React.Children.map(children, (child) => {

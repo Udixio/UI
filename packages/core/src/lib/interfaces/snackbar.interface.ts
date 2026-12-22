@@ -17,8 +17,8 @@ export interface SnackbarProps {
   /** Icon for the built-in close button. */
   closeIcon?: Icon;
   /**
-   * Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`: pass it whenever the
-   * page is not in English.
+   * Accessible name (and tooltip) of the built-in close button. Defaults to the `snackbar.close` message of the locale
+   * provider, `Close the snackbar` in English.
    */
   closeLabel?: string;
   /**

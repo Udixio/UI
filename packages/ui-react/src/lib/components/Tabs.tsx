@@ -13,6 +13,7 @@ import type { ReactProps } from '../utils/react-props';
 import {
   createTabsIndicatorController,
   createTabsScrollController,
+  resolveInlineKey,
   type TabsIndicatorController,
   type TabsScrollController,
 } from '@udixio/core/dom';
@@ -149,7 +150,7 @@ export const Tabs = ({
   const selectTab = (index: number) => setSelectedIndex(index);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const key = event.key;
+    const key = resolveInlineKey(event.key, event.currentTarget);
     if (
       key !== 'ArrowLeft' &&
       key !== 'ArrowRight' &&

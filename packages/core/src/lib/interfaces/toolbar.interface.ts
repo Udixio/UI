@@ -33,7 +33,7 @@ export interface ToolbarAction extends Pick<
 
 /** Presentation options for the automatically rendered overflow trigger. */
 export interface ToolbarMoreProps {
-  /** Accessible name of the overflow trigger. @default 'More actions' */
+  /** Accessible name of the overflow trigger. Defaults to the `toolbar.moreActions` message, `More actions` in English. */
   label?: string;
   /** Icon shown by the overflow trigger. */
   icon?: IconButtonProps['icon'];
