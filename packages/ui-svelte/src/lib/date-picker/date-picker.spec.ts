@@ -34,11 +34,12 @@ describe('DatePicker', () => {
     expect(month).not.toHaveClass('text-primary');
 
     await fireEvent.click(month);
-    const otherYear = screen.getByRole('button', { name: '2023' });
+    // By text: a query by role computes the name of each of the 200 years, which takes seconds in jsdom.
+    const otherYear = screen.getByText('2023').closest('button');
     expect(otherYear).toHaveClass('text-on-surface');
     expect(otherYear).not.toHaveClass('text-primary');
-    const [, shownYear] = screen.getAllByRole('button', { name: '2024' });
-    expect(shownYear).toHaveClass('bg-primary', 'text-on-primary');
+    const [, shownYear] = screen.getAllByText('2024');
+    expect(shownYear.closest('button')).toHaveClass('bg-primary', 'text-on-primary');
   });
 
   describe('first render', () => {
