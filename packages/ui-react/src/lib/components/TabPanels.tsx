@@ -1,3 +1,5 @@
+'use client';
+
 import React, {
   type ReactNode,
   useContext,
@@ -10,6 +12,7 @@ import { type TabPanelsInterface, tabPanelsStyle } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import { createTabPanelsController } from '@udixio/core/dom';
 import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
 import { TabGroupContext } from './TabGroupContext';
 import { TabPanel, type ReactTabPanelProps } from './TabPanel';
 
@@ -42,8 +45,8 @@ export const TabPanels = ({ children, className }: ReactTabPanelsProps) => {
   const selectedTab = context?.selectedTab ?? null;
   const tabsId = context?.tabsId;
 
-  const panelChildren = React.Children.toArray(children).filter(
-    (child) => React.isValidElement(child) && child.type === TabPanel,
+  const panelChildren = React.Children.toArray(children).filter((child) =>
+    isElementOf(child, TabPanel),
   ) as React.ReactElement<ReactTabPanelProps>[];
 
   const styles = useTabPanelsStyle({ className });

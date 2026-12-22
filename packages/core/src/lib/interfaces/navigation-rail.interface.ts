@@ -21,7 +21,7 @@ export type NavigationRailProps = {
   onExtendedChange?: (extended: boolean) => void;
   /** Vertical distribution of items: `top`-anchored or `middle` of the rail. */
   alignment?: 'middle' | 'top';
-  /** Icon and label shown by the menu toggle button in each extended/closed state. */
+  /** Icon and label shown by the menu toggle button in each extended/closed state. The default labels are the `navigationRail` messages. */
   menu?: {
     closed: NavigationRailMenuState;
     opened: NavigationRailMenuState;

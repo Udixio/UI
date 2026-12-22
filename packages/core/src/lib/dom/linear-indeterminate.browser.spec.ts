@@ -11,13 +11,13 @@ import {
 
 /**
  * Mounts a 300 px track holding the leading bar, the gap and the trailing bar, with the inline rest the adapters render
- * (`ProgressIndicator`): `width: 20%` on the three bars and the gap, `margin-left: 6px` on the trailing bar.
+ * (`ProgressIndicator`): `width: 20%` on the three bars and the gap, `margin-inline-start: 6px` on the trailing bar.
  */
 function mount() {
   document.body.innerHTML = `<div id="track" style="width: 300px">
     <div id="leading" style="flex-shrink: 0; width: 20%; height: 4px"></div>
     <div id="gap" style="flex-shrink: 0; width: 20%; height: 4px"></div>
-    <div id="trailing" style="flex-shrink: 0; width: 20%; margin-left: 6px; height: 4px"></div>
+    <div id="trailing" style="flex-shrink: 0; width: 20%; margin-inline-start: 6px; height: 4px"></div>
   </div>`;
   return {
     leading: document.querySelector<HTMLElement>('#leading')!,
@@ -66,7 +66,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 const px = (
   element: HTMLElement,
-  property: 'width' | 'marginLeft' | 'marginRight',
+  property: 'width' | 'marginLeft' | 'marginRight' | 'marginInlineStart',
 ) => parseFloat(getComputedStyle(element)[property]);
 
 /** The loops of the leading bar, the gap and the trailing bar, and the properties each one writes. */
@@ -74,7 +74,7 @@ const LEADING = ['marginLeft', 'marginRight', 'width'];
 const GAP = ['width'];
 const TRAILING = ['width'];
 /** The reduced form of the trailing bar keeps its margin too (`reduced`), so under `--udx-motion: none` it is kept. */
-const TRAILING_REDUCED = ['marginLeft', 'width'];
+const TRAILING_REDUCED = ['marginInlineStart', 'width'];
 
 describe('createLinearIndeterminateController in the browser', () => {
   let cleanups: (() => void)[] = [];
@@ -174,7 +174,7 @@ describe('createLinearIndeterminateController in the browser', () => {
         `trailing at ${sample.time} ms`,
       ).toBeLessThan(1);
       expect(
-        Math.abs(px(trailing, 'marginLeft') - sample.trailingLeftMargin),
+        Math.abs(px(trailing, 'marginInlineStart') - sample.trailingLeftMargin),
         `trailing margin at ${sample.time} ms`,
       ).toBeLessThan(1);
     }
@@ -200,14 +200,14 @@ describe('createLinearIndeterminateController in the browser', () => {
     expect(leading.style.marginRight).toBe('0px');
     expect(gap.style.width).toBe('0%');
     expect(trailing.style.width).toBe('0%');
-    expect(trailing.style.marginLeft).toBe('0px');
+    expect(trailing.style.marginInlineStart).toBe('0px');
     // The whole track, 300 px, is the leading bar; the gap and the trailing bar have no width.
     expect(px(leading, 'width')).toBe(300);
     expect(px(leading, 'marginLeft')).toBe(0);
     expect(px(leading, 'marginRight')).toBe(0);
     expect(px(gap, 'width')).toBe(0);
     expect(px(trailing, 'width')).toBe(0);
-    expect(px(trailing, 'marginLeft')).toBe(0);
+    expect(px(trailing, 'marginInlineStart')).toBe(0);
 
     document.documentElement.removeAttribute('data-motion-policy');
     await settle();
@@ -301,7 +301,7 @@ describe('createLinearIndeterminateController in the browser', () => {
       expect(writersOf(leading, property).length).toBeGreaterThan(0);
     // The reduced frame of the bars is one whole bar; under `--udx-motion: none` nothing pulses.
     expect(px(leading, 'width')).toBe(300);
-    expect(px(trailing, 'marginLeft')).toBe(0);
+    expect(px(trailing, 'marginInlineStart')).toBe(0);
     expect(writersOf(leading, 'opacity')).toEqual([]);
 
     document.documentElement.setAttribute('data-motion-policy', 'reduce');
@@ -319,7 +319,7 @@ describe('createLinearIndeterminateController in the browser', () => {
     expect(px(leading, 'marginLeft')).toBe(0);
     expect(px(gap, 'width')).toBe(0);
     expect(px(trailing, 'width')).toBe(0);
-    expect(px(trailing, 'marginLeft')).toBe(0);
+    expect(px(trailing, 'marginInlineStart')).toBe(0);
   });
 
   it('reduce, then lift: the loops restart, and no kept frame is left over or doubled', async () => {
@@ -349,9 +349,9 @@ describe('createLinearIndeterminateController in the browser', () => {
       expect(writersOf(leading, property)).toHaveLength(1);
     expect(writersOf(gap, 'width')).toHaveLength(1);
     expect(writersOf(trailing, 'width')).toHaveLength(1);
-    expect(writersOf(trailing, 'marginLeft')).toHaveLength(1);
+    expect(writersOf(trailing, 'marginInlineStart')).toHaveLength(1);
     expect(px(leading, 'width')).toBe(300);
-    expect(px(trailing, 'marginLeft')).toBe(0);
+    expect(px(trailing, 'marginInlineStart')).toBe(0);
     expect(writersOf(leading, 'opacity')).toEqual([]);
   });
 
@@ -379,7 +379,7 @@ describe('createLinearIndeterminateController in the browser', () => {
     expect(gap.style.cssText).toBe(styles[1]);
     expect(trailing.style.cssText).toBe(styles[2]);
     expect(px(leading, 'width')).toBe(60);
-    expect(px(trailing, 'marginLeft')).toBe(6);
+    expect(px(trailing, 'marginInlineStart')).toBe(6);
     expect(() => cleanup()).not.toThrow();
   });
 

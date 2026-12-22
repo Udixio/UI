@@ -1,3 +1,5 @@
+'use client';
+
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   addDays,
@@ -18,7 +20,11 @@ import {
   resolveDatePickerSelection,
 } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
-import { createMonthTransitionController } from '@udixio/core/dom';
+import {
+  createMonthTransitionController,
+  resolveInlineKey,
+} from '@udixio/core/dom';
+import { useLocale } from '../locale';
 import { createUseStyle } from '../utils/create-use-style';
 import { useControllableState } from '../utils/use-controllable-state';
 import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
@@ -64,13 +70,17 @@ export const DatePicker = ({
   minDate,
   maxDate,
   shouldDisableDate,
-  locale = 'default',
-  weekStartDay = 0,
+  locale: localeProp,
+  weekStartDay: weekStartDayProp,
   className,
   style,
   mode = 'single',
   ...restProps
 }: ReactDatePickerProps) => {
+  const provided = useLocale();
+  const { datePicker: messages } = provided.messages;
+  const locale = localeProp ?? provided.locale;
+  const weekStartDay = weekStartDayProp ?? provided.weekStartDay;
   const [value, setValue] = useControllableState<DatePickerValue>({
     value: valueProp,
     defaultValue: defaultValue ?? null,
@@ -193,7 +203,7 @@ export const DatePicker = ({
     date: Date,
   ) => {
     let next: Date | undefined;
-    switch (event.key) {
+    switch (resolveInlineKey(event.key, event.currentTarget)) {
       case 'ArrowLeft':
         next = addDays(date, -1);
         break;
@@ -267,7 +277,7 @@ export const DatePicker = ({
             'hover:bg-surface-container-highest',
           )}
         >
-          <span className="mr-2">
+          <span className="me-2">
             {viewMode === 'day'
               ? showsDate
                 ? monthLabel
@@ -290,14 +300,16 @@ export const DatePicker = ({
               shapeFeedback="none"
               onClick={handlePrevMonth}
               icon={iChevronLeft}
-              label="Previous month"
+              className="rtl:rotate-180"
+              label={messages.previousMonth}
             />
             <IconButton
               size="xSmall"
               shapeFeedback="none"
               onClick={handleNextMonth}
               icon={iChevronRight}
-              label="Next month"
+              className="rtl:rotate-180"
+              label={messages.nextMonth}
             />
           </div>
         )}
@@ -393,10 +405,10 @@ export const DatePicker = ({
                           isInRange && 'bg-primary/20',
                           isStart &&
                             (value as DateRange)?.[1] &&
-                            'bg-gradient-to-r from-transparent to-primary/20',
+                            'bg-gradient-to-r rtl:bg-gradient-to-l from-transparent to-primary/20',
                           isEnd &&
                             (value as DateRange)?.[0] &&
-                            'bg-gradient-to-l from-transparent to-primary/20',
+                            'bg-gradient-to-l rtl:bg-gradient-to-r from-transparent to-primary/20',
                         )}
                       >
                         <Button

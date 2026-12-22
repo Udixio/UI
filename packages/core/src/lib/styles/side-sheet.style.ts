@@ -13,7 +13,10 @@ export const sideSheetConfig: ClassNameComponent<SideSheetInterface> = ({
   sideSheet: cx(
     'bg-surface flex justify-between overflow-hidden max-w-xs',
     {
-      'flex-row-reverse': position == 'right',
+      // The divider sits on the inner edge: the logical positions follow the reading direction, the physical ones do not.
+      'flex-row-reverse': position == 'end',
+      'ltr:flex-row-reverse': position == 'right',
+      'rtl:flex-row-reverse': position == 'left',
       'h-full': variant == 'standard',
       // A modal sheet layers above the page chrome, which sits at z-20 in the documentation, and above its backdrop.
       'z-50': variant == 'modal',
@@ -22,6 +25,8 @@ export const sideSheetConfig: ClassNameComponent<SideSheetInterface> = ({
     variant == 'modal' && [
       'rounded-2xl fixed top-[1rem] bottom-[1rem] mx-[1rem]',
       {
+        'start-0': position == 'start',
+        'end-0': position == 'end',
         'right-0': position == 'right',
         'left-0': position == 'left',
       },
@@ -31,7 +36,7 @@ export const sideSheetConfig: ClassNameComponent<SideSheetInterface> = ({
   header: cx('p-4 flex items-center gap-2'),
   content: cx('flex-1 overflow-y-auto'),
   title: cx('text-on-surface-variant text-title-large'),
-  closeButton: cx('ml-auto'),
+  closeButton: cx('ms-auto'),
   divider: '',
   overlay: cx('bg-[black]/[0.32] fixed inset-0 z-40'),
 });

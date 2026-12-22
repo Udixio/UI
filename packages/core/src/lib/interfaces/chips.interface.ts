@@ -19,7 +19,7 @@ export type ChipsVariant = 'input';
  * Chip sets group related chips into one input, filter, or selection list.
  */
 export type ChipsProps = {
-  /** Accessible name for the chip collection. */
+  /** Accessible name for the chip collection. Defaults to the `chips.label` message, `Chips` in English. */
   label?: string;
   /** Enables inline input and removal behavior. */
   variant?: ChipsVariant;

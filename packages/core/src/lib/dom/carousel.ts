@@ -1,5 +1,6 @@
 import { createSpring, type SpringRef } from '@udixio/motion/animate';
 import { computeCarouselLayout } from '../behaviors/carousel.behavior.js';
+import { isRtl } from './direction.js';
 
 // The critically damped effects spring closest to the former carousel spring (settling to 99.9 % in 0.37 s, against 0.72 s).
 /** Spring that smooths the carousel's scroll progress, the same in every framework adapter. */
@@ -78,7 +79,9 @@ export function createCarouselController({
       element.style.setProperty('--carousel-item-width', `${item.width}px`);
       element.style.display = item.visible ? 'block' : 'none';
     }
-    track.style.transform = `translateX(${layout.translate}px)`;
+    // The items run from the start edge, so the track moves towards it: `translateX` is physical, and changes sign in RTL.
+    const translate = isRtl(track) ? -layout.translate : layout.translate;
+    track.style.transform = `translateX(${translate}px)`;
 
     if (layout.selectedIndex !== selectedIndex) {
       selectedIndex = layout.selectedIndex;

@@ -5,6 +5,10 @@
   "references": [
     { "path": "./packages/ui-angular" },
     { "path": "./apps/doc" },
+    { "path": "./apps/ssr-angular" },
+    { "path": "./apps/ssr-next" },
+    { "path": "./apps/ssr-sveltekit" },
+    { "path": "./apps/angular-22" },
     {
       "path": "./packages/tailwind"
     },

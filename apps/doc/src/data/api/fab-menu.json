@@ -55,25 +55,21 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name of the open/close trigger while open.",
+          "description": "Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "`Close ${label}`"
-          }
+          "defaultValue": null
         },
         "actionsLabel": {
           "name": "actionsLabel",
-          "description": "Accessible name applied to the action group.",
+          "description": "Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "`${label} actions`"
-          }
+          "defaultValue": null
         },
         "variant": {
           "name": "variant",
@@ -217,7 +213,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name of the open/close trigger while open.",
+          "description": "Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English.",
           "required": false,
           "type": {
             "name": "string"
@@ -226,7 +222,7 @@
         },
         "actionsLabel": {
           "name": "actionsLabel",
-          "description": "Accessible name applied to the action group.",
+          "description": "Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English.",
           "required": false,
           "type": {
             "name": "string"
@@ -438,25 +434,21 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name of the open/close trigger while open.",
+          "description": "Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "`Close ${label}`"
-          }
+          "defaultValue": null
         },
         "actionsLabel": {
           "name": "actionsLabel",
-          "description": "Accessible name applied to the action group.",
+          "description": "Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English.",
           "required": false,
           "type": {
             "name": "string"
           },
-          "defaultValue": {
-            "value": "`${label} actions`"
-          }
+          "defaultValue": null
         },
         "variant": {
           "name": "variant",

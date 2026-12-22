@@ -48,6 +48,7 @@ export class ThemeProvider implements OnDestroy {
   /** CSS generated on the server; rendered before browser generation completes. */
   readonly initialCss = input<string>();
   /** Emits the theme API after each successful stylesheet generation. */
+  // eslint-disable-next-line @angular-eslint/no-output-native -- public API: the host is not an element that loads a resource.
   readonly load = output<API>();
 
   protected readonly css = signal<string | null>(null);

@@ -26,7 +26,7 @@ export type SearchProps = {
   onExpandedChange?: (expanded: boolean) => void;
   /** Called when the user submits the current query with the search action. */
   onSearch?: (query: string) => void;
-  /** Hint displayed while the query is empty. @default 'Search' */
+  /** Hint displayed while the query is empty. Defaults to the `search.placeholder` message, `Search` in English. */
   placeholder?: string;
   /** Decorative icon shown in the leading 48 px slot; the search icon is used by default. */
   leadingIcon?: Icon;
@@ -56,9 +56,9 @@ export type SearchProps = {
   spellCheck?: boolean;
   /** Role used by the projected results surface. @default 'listbox' */
   resultsRole?: SearchResultsRole;
-  /** Accessible name for the projected results surface. @default 'Search suggestions' */
+  /** Accessible name for the projected results surface. Defaults to the `search.results` message, `Search suggestions` in English. */
   resultsLabel?: string;
-  /** Accessible name of the clear action. @default 'Clear search' */
+  /** Accessible name of the clear action. Defaults to the `search.clear` message, `Clear search` in English. */
   clearLabel?: string;
   /** Fires when the input gains focus. */
   onFocus?: () => void;

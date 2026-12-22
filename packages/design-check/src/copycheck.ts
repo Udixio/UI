@@ -63,7 +63,7 @@ const GENERIC_HEADING = /^(nos|notre|vos|votre|à propos|a propos)\b/i;
 // dotted or comma chain that is none of those forms, is no figure: "F-2026-1182", "14:00", "24/7", "2.0.1",
 // "192.168.1.1" and "1,234,567" hold none. A unit sign may be followed by a slash or a colon: "49 €/mois" holds 49 €.
 const FIGURE =
-  /(?<![\p{L}\p{N}:\/.,-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+(?:[,.]\d+)?|\d{1,3}(?:\.\d{3})+,\d+|\d+(?:[,.]\d+)?))(?:[ \u{a0}\u{202f}]?([%€$£])(?![\p{L}\p{N}-]|[,.]\d)|(?![\p{L}\p{N}:\/-]|[,.]\d))/gu;
+  /(?<![\p{L}\p{N}:/.,-])((?:\d{1,3}(?:[ \u{a0}\u{202f}]\d{3})+(?:[,.]\d+)?|\d{1,3}(?:\.\d{3})+,\d+|\d+(?:[,.]\d+)?))(?:[ \u{a0}\u{202f}]?([%€$£])(?![\p{L}\p{N}-]|[,.]\d)|(?![\p{L}\p{N}:/-]|[,.]\d))/gu;
 const SEPARATORS = /[ \u{a0}\u{202f}]/gu;
 
 // A section of the page, as readSections reads it: its name, its tag, its text, the text of its calls to action and

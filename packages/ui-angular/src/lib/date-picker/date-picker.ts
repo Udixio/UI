@@ -38,7 +38,10 @@ import {
   type DatePickerValue,
   type DateRange,
 } from '@udixio/core';
-import { createMonthTransitionController } from '@udixio/core/dom';
+import {
+  createMonthTransitionController,
+  resolveInlineKey,
+} from '@udixio/core/dom';
 import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
 import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
 import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
@@ -47,6 +50,7 @@ import { IconButton } from '../icon-button/icon-button';
 import { Icon } from '../icon/icon';
 import { StateLayer } from '../state-layer/state-layer';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 
 function extractAnchorDate(
@@ -91,7 +95,7 @@ function extractAnchorDate(
           aria-live="polite"
           [class]="headerButtonClassName()"
         >
-          <span class="mr-2">{{
+          <span class="me-2">{{
             viewMode() === 'day'
               ? showsDate()
                 ? monthLabel()
@@ -114,14 +118,16 @@ function extractAnchorDate(
               shapeFeedback="none"
               (click)="handlePrevMonth()"
               [icon]="chevronLeftIcon"
-              label="Previous month"
+              class="rtl:rotate-180"
+              [label]="messages().previousMonth"
             />
             <udx-icon-button
               size="xSmall"
               shapeFeedback="none"
               (click)="handleNextMonth()"
               [icon]="chevronRightIcon"
-              label="Next month"
+              class="rtl:rotate-180"
+              [label]="messages().nextMonth"
             />
           </div>
         }
@@ -237,8 +243,10 @@ export class DatePicker implements OnInit {
   readonly minDate = input<Date>();
   readonly maxDate = input<Date>();
   readonly shouldDisableDate = input<(date: Date) => boolean>();
-  readonly locale = input('default');
-  readonly weekStartDay = input<0 | 1 | 2 | 3 | 4 | 5 | 6>(0);
+  /** Locale of the month name and of the weekday letters. Defaults to the one of `provideLocale`, or the locale of the browser. */
+  readonly locale = input<string>();
+  /** First day of the week, 0 for Sunday. Defaults to the one of `provideLocale`, or Sunday. */
+  readonly weekStartDay = input<0 | 1 | 2 | 3 | 4 | 5 | 6>();
   /** Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes. */
   readonly hostClass = input<string>('', { alias: 'class' });
 
@@ -249,6 +257,17 @@ export class DatePicker implements OnInit {
 
   /** Emits an accepted selection request and supports `[(value)]`. */
   readonly valueChange = output<DatePickerValue>();
+
+  private readonly provided = injectLocale();
+  protected readonly messages = computed(
+    () => this.provided().messages.datePicker,
+  );
+  private readonly resolvedLocale = computed(
+    () => this.locale() ?? this.provided().locale,
+  );
+  private readonly resolvedWeekStartDay = computed(
+    () => this.weekStartDay() ?? this.provided().weekStartDay,
+  );
 
   protected readonly chevronDownIcon = iKeyboardArrowDown;
   protected readonly chevronLeftIcon = iChevronLeft;
@@ -287,7 +306,7 @@ export class DatePicker implements OnInit {
   private readonly hydrated = signal(false);
   private readonly pinned = computed(
     () =>
-      this.locale() !== 'default' &&
+      this.resolvedLocale() !== 'default' &&
       (extractAnchorDate(this.value()) ??
         extractAnchorDate(this.defaultValue())) !== null,
   );
@@ -298,13 +317,13 @@ export class DatePicker implements OnInit {
   protected readonly resolvedValue = this.valueState.value;
   protected readonly hasSelected = computed(() => this.resolvedValue() !== null);
   protected readonly weeks = computed(() =>
-    getCalendarWeeks(this.viewDate(), this.weekStartDay()),
+    getCalendarWeeks(this.viewDate(), this.resolvedWeekStartDay()),
   );
   protected readonly weekDayLabels = computed(() =>
-    getWeekDayLabels(this.locale(), this.weekStartDay()),
+    getWeekDayLabels(this.resolvedLocale(), this.resolvedWeekStartDay()),
   );
   protected readonly monthLabel = computed(() =>
-    formatMonthLabel(this.viewDate(), this.locale()),
+    formatMonthLabel(this.viewDate(), this.resolvedLocale()),
   );
 
   protected readonly styles = createStyle(datePickerStyle, () => ({
@@ -314,8 +333,8 @@ export class DatePicker implements OnInit {
     minDate: this.minDate(),
     maxDate: this.maxDate(),
     shouldDisableDate: this.shouldDisableDate(),
-    locale: this.locale(),
-    weekStartDay: this.weekStartDay(),
+    locale: this.resolvedLocale(),
+    weekStartDay: this.resolvedWeekStartDay(),
     hasSelected: this.hasSelected(),
     className: mergeClassNames<DatePickerInterface>(
       'datePicker',
@@ -460,7 +479,7 @@ export class DatePicker implements OnInit {
 
   protected handleDayKeyDown(event: KeyboardEvent, date: Date): void {
     let next: Date | undefined;
-    switch (event.key) {
+    switch (resolveInlineKey(event.key, event.currentTarget as Element)) {
       case 'ArrowLeft':
         next = addDays(date, -1);
         break;
@@ -474,10 +493,10 @@ export class DatePicker implements OnInit {
         next = addDays(date, 7);
         break;
       case 'Home':
-        next = getStartOfWeek(date, this.weekStartDay());
+        next = getStartOfWeek(date, this.resolvedWeekStartDay());
         break;
       case 'End':
-        next = addDays(getStartOfWeek(date, this.weekStartDay()), 6);
+        next = addDays(getStartOfWeek(date, this.resolvedWeekStartDay()), 6);
         break;
       case 'PageUp':
         next = addMonthsClamped(date, event.shiftKey ? -12 : -1);
@@ -540,10 +559,10 @@ export class DatePicker implements OnInit {
       selection.isInRange && 'bg-primary/20',
       selection.isStart &&
         range?.[1] &&
-        'bg-gradient-to-r from-transparent to-primary/20',
+        'bg-gradient-to-r rtl:bg-gradient-to-l from-transparent to-primary/20',
       selection.isEnd &&
         range?.[0] &&
-        'bg-gradient-to-l from-transparent to-primary/20',
+        'bg-gradient-to-l rtl:bg-gradient-to-r from-transparent to-primary/20',
     );
   }
 

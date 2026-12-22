@@ -24,14 +24,17 @@ import {
   type ClassNameComponent,
   type ElementClasses,
   mergeClassNames,
+  formatMessage,
 } from '@udixio/core';
 import {
   createCarouselController,
   createCustomScrollController,
   type CarouselController,
   type CustomScrollController,
+  resolveInlineKey,
 } from '@udixio/core/dom';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 import { CAROUSEL_CONTEXT } from './carousel-context';
 import { CarouselItem } from './carousel-item';
@@ -63,7 +66,7 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
       [class]="styles()['carousel']"
       role="region"
       [attr.aria-label]="accessibleLabel() || null"
-      aria-roledescription="carousel"
+      [attr.aria-roledescription]="messages().roleDescription"
       (keydown)="handleKeyDown($event)"
     >
       <div #scrollContainer [class]="scrollStyles()['customScroll']">
@@ -143,6 +146,11 @@ export class Carousel implements OnInit {
   // Index last reported by the DOM controller itself (i.e. the outcome of
   // the user's own scroll/drag), as opposed to one requested externally.
   private lastReportedSelectedIndex: number | undefined;
+
+  private readonly locale = injectLocale();
+  protected readonly messages = computed(
+    () => this.locale().messages.carousel,
+  );
 
   protected readonly styles = createStyle(carouselStyle, () => ({
     variant: this.variant(),
@@ -269,10 +277,17 @@ export class Carousel implements OnInit {
     afterRenderEffect((onCleanup) => {
       const elements = this.items().map((ref) => ref.nativeElement);
       const total = elements.length;
+      const messages = this.messages();
       const unlisten = elements.map((element, i) => {
         element.setAttribute('role', 'group');
-        element.setAttribute('aria-roledescription', 'slide');
-        element.setAttribute('aria-label', `${i + 1} / ${total}`);
+        element.setAttribute(
+          'aria-roledescription',
+          messages.slideRoleDescription,
+        );
+        element.setAttribute(
+          'aria-label',
+          formatMessage(messages.slideLabel, { position: i + 1, total }),
+        );
         const onFocus = () => this.focusedIndex.set(i);
         element.addEventListener('focus', onFocus);
         return () => element.removeEventListener('focus', onFocus);
@@ -386,7 +401,7 @@ export class Carousel implements OnInit {
     const count = this.items().length;
     if (count === 0) return;
     const idx = this.focusedIndex();
-    switch (event.key) {
+    switch (resolveInlineKey(event.key, event.currentTarget as Element)) {
       case 'ArrowLeft':
         event.preventDefault();
         this.centerOnIndex(Math.max(0, idx - 1));

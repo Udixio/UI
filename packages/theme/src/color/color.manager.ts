@@ -13,8 +13,6 @@ export class ColorManager {
     return this._version;
   }
 
-  constructor() {}
-
   createOrUpdate(key: string, args: ColorInput): Color {
     let colorEntity: Color;
     if (args instanceof Color) {

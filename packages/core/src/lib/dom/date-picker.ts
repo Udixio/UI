@@ -7,6 +7,7 @@ import {
   reserveMotion,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
+import { isRtl } from './direction.js';
 
 /** The slide into a new month rides the default spatial spring: a grid of 42 cells must not jitter with a fast overshoot. */
 const DEFAULT_MONTH_TIMING: SpringRef = 'spring.default.spatial';
@@ -28,8 +29,8 @@ export interface MonthTransitionControllerOptions {
 export interface MonthTransitionController {
   /**
    * Plays the enter transition for a newly displayed month. `direction` > 0
-   * slides in from the right (next month), < 0 from the left (previous
-   * month), `0` skips the animation.
+   * slides in from the end edge (next month), < 0 from the start edge
+   * (previous month), `0` skips the animation.
    */
   play(direction: number): void;
   destroy(): void;
@@ -78,7 +79,9 @@ export function createMonthTransitionController({
       // An interrupted change continues from the position and opacity the grid
       // shows; a fresh one starts from the offset of its direction.
       const interrupted = motion !== undefined;
-      const offset = direction > 0 ? distance : -distance;
+      // The next month comes from the end edge: the right in LTR, the left in RTL.
+      const fromRight = direction > 0 !== isRtl(container);
+      const offset = fromRight ? distance : -distance;
       const slide = animateStyle(
         container,
         [{ translate: `${offset}px 0` }, { translate: '0 0' }],

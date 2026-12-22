@@ -32,6 +32,7 @@ import { AnchorPositioner } from '../anchor-positioner/anchor-positioner';
 import { IconButton } from '../icon-button/icon-button';
 import { Menu } from '../menu/menu';
 import { MenuItem } from '../menu/menu-item';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 
 export interface AngularToolbarAction extends ToolbarAction {
@@ -245,8 +246,9 @@ export class Toolbar {
   protected readonly overflowActions = computed(
     () => this.split().overflow as readonly AngularToolbarAction[],
   );
+  private readonly locale = injectLocale();
   protected readonly moreLabel = computed(
-    () => this.more()?.label ?? 'More actions',
+    () => this.more()?.label ?? this.locale().messages.toolbar.moreActions,
   );
   protected readonly moreIcon = computed(() => this.more()?.icon ?? iMoreVert);
   protected readonly moreVariant = computed(

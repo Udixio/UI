@@ -4,6 +4,7 @@ import {
   type SpringRef,
 } from '@udixio/motion/animate';
 import type { SplitButtonSize } from '../interfaces/split-button.interface';
+import { isRtl } from './direction.js';
 
 export type SplitButtonDismissReason = 'escape' | 'outside';
 
@@ -112,9 +113,7 @@ export function createSplitButtonController({
   const ownerDocument = root.ownerDocument;
   const restingInnerRadius = RESTING_INNER_RADIUS[size];
   const getInnerCornerProperties = () => {
-    const isRtl =
-      ownerDocument.defaultView?.getComputedStyle(root).direction === 'rtl';
-    return isRtl
+    return isRtl(root)
       ? {
           primary: {
             top: 'borderTopLeftRadius',

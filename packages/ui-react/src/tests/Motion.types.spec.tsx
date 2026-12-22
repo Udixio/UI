@@ -71,8 +71,8 @@ type NoOwnClash<
   : false;
 
 // Type-only checks, in the form of the package's other type specs: `tsc` reads each `@ts-expect-error` line, and the
-// case passes only when the line fails to compile. The function is never called.
-function typeChecks() {
+// case passes only when the line fails to compile. The function is never called; its name makes it a hook for the hook rules.
+function useTypeChecks() {
   // T4: the props of Motion.
   const hover = <Motion hover="dip" />;
   const pressed = <Motion as={Button} press="dip" label="Save" />;
@@ -531,7 +531,7 @@ function typeChecks() {
 
 describe('Motion types', () => {
   it('compile as the checks of the design say', () => {
-    expect(typeChecks).toBeTypeOf('function');
+    expect(useTypeChecks).toBeTypeOf('function');
     expect(mainPress).toBeTypeOf('function');
   });
 });

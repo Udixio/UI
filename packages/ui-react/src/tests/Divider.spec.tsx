@@ -20,7 +20,7 @@ describe('Divider', () => {
     render(<Divider data-testid="divider" orientation="vertical" />);
 
     const divider = screen.getByTestId('divider');
-    expect(divider).toHaveClass('border-l');
+    expect(divider).toHaveClass('border-s');
     expect(divider).toHaveAttribute('aria-orientation', 'vertical');
   });
 

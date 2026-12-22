@@ -46,7 +46,7 @@ describe('Divider (Angular, consuming @udixio/core)', () => {
     fixture.detectChanges();
 
     const divider: HTMLHRElement = fixture.nativeElement.querySelector('hr');
-    expect(divider.className).toContain('border-l');
+    expect(divider.className).toContain('border-s');
     expect(divider.getAttribute('aria-orientation')).toBe('vertical');
   });
 

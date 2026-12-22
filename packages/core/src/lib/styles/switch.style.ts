@@ -7,6 +7,9 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
   inactiveIcon,
 }) => ({
   switch: cx(
+    // `translate` has no logical form: this sign turns the resting offset of the handle into one that follows the reading
+    // direction. `:dir()` rather than the `rtl:` variant, which also matches a left-to-right part of a right-to-left page.
+    '[--udx-switch-inline-sign:1] [&:dir(rtl)]:[--udx-switch-inline-sign:-1]',
     'group/switch relative inline-flex h-[32px] w-[52px] shrink-0 items-center rounded-full border-2',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary',
     disabled
@@ -25,12 +28,12 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
         ],
   ),
   // A fixed 28px box (the handle's own largest, pressed size) at a fixed
-  // `left-0`; the adapter applies the actual resting offset as an inline
-  // `translate` (from `getSwitchHandleOffset`), not as a `left`/`right`
+  // `start-0`; the adapter applies the actual resting offset as an inline
+  // `translate` (from `getSwitchHandleTranslate`), not as a `start`/`end`
   // class, so the thumb controller (switch.ts) has a single numeric
   // CSS property to animate between the two known resting offsets (see
   // switch.behavior.ts).
-  handleContainer: cx('absolute left-0 size-7'),
+  handleContainer: cx('absolute start-0 size-7'),
   // Centered inside `handleContainer` independently of its own current size,
   // so `group-active/switch:size-7` (a pure `:active` pseudo-class effect,
   // with no JS state to recompute an offset from) grows the handle from a

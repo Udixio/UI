@@ -20,6 +20,8 @@ can fetch with zero setup.
 
 ## Install
 
+Works with Angular 21 and 22.
+
 ```bash
 npm install @udixio/ui-angular @udixio/theme @udixio/tailwind
 npm install -D tailwindcss @tailwindcss/postcss postcss

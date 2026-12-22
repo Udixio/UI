@@ -31,7 +31,7 @@ export default function CheckboxMixedSelectionReact() {
         />
         <label htmlFor="checkbox-react-notifications">Notifications</label>
       </div>
-      <div className="ml-6 flex flex-col gap-3">
+      <div className="ms-6 flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <Checkbox
             id="checkbox-react-email"

@@ -385,7 +385,8 @@ describe('waapi provider start time', () => {
     document.body.append(target);
     const at = Number(document.timeline.currentTime) + 500;
     const timed = waapiProvider.animate({ target, keyframes: [{ scaleX: 0 }, { scaleX: 1 }], timing: { duration: 1000, easing: 'linear' }, startTime: at });
-    expect(target.getAnimations()[0].startTime).toBeCloseTo(at, 3);
+    // Firefox reduces the precision of its timers to 20 µs: the start time may differ from the given one by that step.
+    expect(target.getAnimations()[0].startTime).toBeCloseTo(at, 1);
     timed.cancel();
     const untimed = waapiProvider.animate({ target, keyframes: [{ scaleX: 0 }, { scaleX: 1 }], timing: { duration: 1000, easing: 'linear' } });
     expect(target.getAnimations()[0].startTime).not.toBe(at);

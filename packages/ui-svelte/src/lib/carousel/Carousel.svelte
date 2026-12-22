@@ -6,11 +6,12 @@
     type CarouselInterface,
     type CarouselMetrics,
   } from '@udixio/core';
-  import { createCarouselController, createCustomScrollController, type CarouselController, type CustomScrollController } from '@udixio/core/dom';
+  import { createCarouselController, createCustomScrollController, resolveInlineKey, type CarouselController, type CustomScrollController } from '@udixio/core/dom';
   import { untrack } from 'svelte';
   import { setCarouselContext } from './carousel-context.svelte';
   import type { CarouselItemRegistration } from './carousel-item-registration.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteCarouselProps } from './carousel.types';
 
@@ -59,6 +60,7 @@
   const selectedIndex = $derived(indexState.current);
   const scrollSize = $derived(((Math.min(outputRange[1], viewportWidth || outputRange[1]) + gap) * items.length) / scrollSensitivity || 400);
   const spacerWidth = $derived(Math.max(0, scrollSize - viewportWidth));
+  const locale = getLocale();
   const styles = createStyle(carouselStyle, () => ({
     variant,
     gap,
@@ -132,10 +134,11 @@
 
   const handleKeydown = (event: KeyboardEvent) => {
     if (!items.length) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); centerOnIndex(focusedIndex - 1); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); centerOnIndex(focusedIndex + 1); }
-    else if (event.key === 'Home') { event.preventDefault(); centerOnIndex(0); }
-    else if (event.key === 'End') { event.preventDefault(); centerOnIndex(items.length - 1); }
+    const key = resolveInlineKey(event.key, event.currentTarget as HTMLElement);
+    if (key === 'ArrowLeft') { event.preventDefault(); centerOnIndex(focusedIndex - 1); }
+    else if (key === 'ArrowRight') { event.preventDefault(); centerOnIndex(focusedIndex + 1); }
+    else if (key === 'Home') { event.preventDefault(); centerOnIndex(0); }
+    else if (key === 'End') { event.preventDefault(); centerOnIndex(items.length - 1); }
     onkeydown?.(event);
   };
 
@@ -206,7 +209,7 @@
   style={hostStyle}
   role="region"
   aria-label={accessibleLabel}
-  aria-roledescription="carousel"
+  aria-roledescription={locale.current.messages.carousel.roleDescription}
   onkeydown={handleKeydown}
 >
   <div bind:this={scrollContainer} class={scrollStyles.current['customScroll']}>

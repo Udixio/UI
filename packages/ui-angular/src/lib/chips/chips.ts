@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   booleanAttribute,
+  computed,
   input,
   output,
 } from '@angular/core';
@@ -15,6 +16,7 @@ import {
   mergeClassNames,
 } from '@udixio/core';
 import { Chip } from '../chip/chip';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 
 /**
@@ -34,13 +36,17 @@ import { createStyle } from '../utils/create-style';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
-    <div role="list" [attr.aria-label]="label()" [class]="styles()['chips']">
+    <div
+      role="list"
+      [attr.aria-label]="resolvedLabel()"
+      [class]="styles()['chips']"
+    >
       @for (item of items(); track item.id ?? $index) {
         <udx-chip
           role="listitem"
           [label]="item.label"
           [icon]="item.icon"
-          [variant]="item.variant"
+          [variant]="item.variant ?? 'outlined'"
           [disabled]="item.disabled || false"
           [href]="item.href"
           [selected]="item.selected"
@@ -56,7 +62,8 @@ import { createStyle } from '../utils/create-style';
   `,
 })
 export class Chips {
-  readonly label = input('Chips');
+  /** Accessible name of the list. Defaults to the `chips.label` message, `Chips` in English. */
+  readonly label = input<string>();
   readonly variant = input<ChipsProps['variant']>('input');
   readonly items = input.required<readonly ChipItem[]>();
   readonly scrollable = input(true, { transform: booleanAttribute });
@@ -72,8 +79,13 @@ export class Chips {
   /** Notifies list changes caused by selection, editing, or removal. */
   readonly itemsChange = output<ChipItem[]>();
 
+  private readonly locale = injectLocale();
+  protected readonly resolvedLabel = computed(
+    () => this.label() ?? this.locale().messages.chips.label,
+  );
+
   protected readonly styles = createStyle(chipsStyle, () => ({
-    label: this.label(),
+    label: this.resolvedLabel(),
     variant: this.variant(),
     items: [...this.items()],
     onItemsChange: () => undefined,

@@ -11,6 +11,7 @@
   import IconButton from '../icon-button/IconButton.svelte';
   import Menu from '../menu/Menu.svelte';
   import MenuItem from '../menu/MenuItem.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type {
     SvelteToolbarAction,
@@ -72,7 +73,8 @@
   );
   const visibleActions = $derived(split.visible as readonly SvelteToolbarAction[]);
   const overflowActions = $derived(split.overflow as readonly SvelteToolbarAction[]);
-  const moreLabel = $derived(more?.label ?? 'More actions');
+  const locale = getLocale();
+  const moreLabel = $derived(more?.label ?? locale.current.messages.toolbar.moreActions);
   const moreIcon = $derived(more?.icon ?? iMoreVert);
   const moreVariant = $derived(more?.variant ?? 'standard');
   const moreSize = $derived(more?.size ?? 'small');

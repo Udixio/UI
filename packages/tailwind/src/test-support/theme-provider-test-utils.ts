@@ -2,12 +2,12 @@ import type {
   DynamicThemeWorker,
   DynamicThemeWorkerInboundMessage,
   DynamicThemeWorkerOutboundMessage,
-} from '../src/dynamic-theme-runtime';
-import { DynamicThemeWorkerProcessor } from '../src/dynamic-theme-worker.processor';
+} from '../dynamic-theme-runtime';
+import { DynamicThemeWorkerProcessor } from '../dynamic-theme-worker.processor';
 // Preserve package export conditions for each adapter's test environment.
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import { defineConfig } from '@udixio/tailwind';
-import { UDIXIO_THEME_PROVIDER_REFERENCE } from './fixtures/udixio-theme-provider-reference';
+import { UDIXIO_THEME_PROVIDER_REFERENCE } from './udixio-theme-provider-reference';
 
 export { UDIXIO_THEME_PROVIDER_REFERENCE };
 

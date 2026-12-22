@@ -45,11 +45,11 @@
       completedPercentage === 100 ? ', max-height 200ms 0.5s ease-in-out' : ''
     }`,
   );
-  const lastTrackMarginLeft = $derived(completedPercentage !== 100 ? '6px' : '0px');
+  const lastTrackMarginStart = $derived(completedPercentage !== 100 ? '6px' : '0px');
   const lastTrackTransition = $derived(
     `width ${transitionDuration}ms ${PROGRESS_VALUE_EASING}${
       completedPercentage === 100
-        ? `, max-height 200ms 0.5s ease-in-out, margin-left ${transitionDuration}ms ${transitionDuration / 1.5}ms`
+        ? `, max-height 200ms 0.5s ease-in-out, margin-inline-start ${transitionDuration}ms ${transitionDuration / 1.5}ms`
         : ''
     }`,
   );
@@ -100,10 +100,10 @@
       bind:this={trailingBar}
       style:flex-shrink={0}
       style:width="20%"
-      style:margin-left="6px"
+      style:margin-inline-start="6px"
       class={styles.current['activeIndicator']}
     ></div>
-    <div style:margin-left="6px" class={styles.current['lastTrack']}></div>
+    <div style:margin-inline-start="6px" class={styles.current['lastTrack']}></div>
   </div>
 {:else if variant === 'linear-determinate'}
   <div
@@ -120,7 +120,7 @@
       class={styles.current['activeIndicator']}
     ></div>
     <div
-      style:margin-left={lastTrackMarginLeft}
+      style:margin-inline-start={lastTrackMarginStart}
       style:transition={lastTrackTransition}
       class={styles.current['lastTrack']}
     ></div>

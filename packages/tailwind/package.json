@@ -125,7 +125,16 @@
         "options": {
           "cwd": "packages/tailwind",
           "command": "vitest run --config search-motion.config.mts"
-        }
+        },
+        "dependsOn": [
+          "build",
+          {
+            "projects": [
+              "@udixio/icons-rounded-400"
+            ],
+            "target": "build"
+          }
+        ]
       },
       "test": {
         "executor": "nx:run-commands",

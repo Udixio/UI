@@ -20,13 +20,13 @@ export type DatePickerSharedProps = {
   shouldDisableDate?: (date: Date) => boolean;
 
   /**
-   * Locale for formatting dates.
+   * Locale of the month name and of the weekday letters, as a BCP 47 tag. Defaults to the one of the locale provider, or the
+   * locale of the runtime.
    */
   locale?: string;
 
   /**
-   * First day of the week (0=Sunday, 1=Monday).
-   * @default 0
+   * First day of the week (0=Sunday, 1=Monday). Defaults to the one of the locale provider, or Sunday.
    */
   weekStartDay?: 0 | 1 | 2 | 3 | 4 | 5 | 6;
 };

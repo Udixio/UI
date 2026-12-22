@@ -66,7 +66,7 @@ export interface SequenceStep {
  * the step names of its sequences to this interface with declaration merging (`interface SequenceStepRegistry { title:
  * true }`). A name missing here still works, as a string: see `SequenceStepName`.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type -- filled by the app's declaration merging.
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-empty-interface -- filled by the app's declaration merging.
 export interface SequenceStepRegistry {}
 
 /** A step name: one of the registered names, or any string, so that the names that are not registered keep working. */

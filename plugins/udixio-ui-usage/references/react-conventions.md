@@ -5,6 +5,7 @@
 - Requires `react` and `react-dom` `>19`.
 - Install `@udixio/theme` and `@udixio/tailwind` alongside `@udixio/ui-react` (`npm install @udixio/ui-react @udixio/theme @udixio/tailwind`) — they power the color/typography engine. `defineConfig` (re-exported from `@udixio/ui-react`) wires `TailwindPlugin`/`FontPlugin` for you automatically — you only need to pass `sourceColor` and an `outFile`.
 - Mount `ThemeProvider` (from `@udixio/ui-react`) once near the app root, passing it the `theme.config.ts` output. It recomputes and injects the *dynamic* layer (live color/dark-mode changes) at runtime — without it, the static generated CSS still applies, but nothing updates live. See `https://ui.udixio.fr/get-started/react.md` for the full build-plugin wiring.
+- In a Next.js app, Server Components render the components directly: they declare `'use client'` themselves. Put `ThemeProvider` in a `'use client'` module that imports `theme.config.ts` (its plugins cannot be passed from a Server Component), and give it `initialCss={await generateThemeCss(themeConfig)}` from the layout. See the Next.js section of `https://ui.udixio.fr/get-started/react.md`.
 
 ## Props
 

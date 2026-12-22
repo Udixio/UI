@@ -92,6 +92,71 @@ The generated stylesheet has two layers: a static one Tailwind compiles at build
 
 If your theme never changes at runtime, you can drop `ThemeProvider` and keep the static layer alone. See [Theme — Dark mode](/theme/dark-mode) for both setups.
 
+## Next.js
+
+The components render on the server, and a Server Component uses them as they are: each one declares `'use client'` itself. `Tab`, `MenuItem`, `CarouselItem` and the other children that a parent looks for can be written in a Server Component too.
+
+Run the generator from the npm scripts, and let PostCSS run Tailwind:
+
+```bash
+npm install -D tailwindcss @tailwindcss/postcss
+```
+
+```json
+{
+  "scripts": {
+    "dev": "udixio-theme build && next dev",
+    "build": "udixio-theme build && next build"
+  }
+}
+```
+
+```js
+// postcss.config.mjs
+export default { plugins: { '@tailwindcss/postcss': {} } };
+```
+
+Set `outFile: 'app/udixio.generated.css'` in `theme.config.ts`, and put the stylesheet of step 3 in `app/global.css`: its `@source` paths are relative to it.
+
+`ThemeProvider` takes the theme config, which holds plugins: a Server Component cannot pass it as a prop, so a client module imports it. If you use the motion presets, import them there too, since the browser is where they play (`npm install @udixio/motion`):
+
+```tsx
+// app/providers.tsx
+'use client';
+
+import '@udixio/motion/presets';
+import { ThemeProvider } from '@udixio/ui-react';
+import themeConfig from '../theme.config';
+
+export function Providers({ initialCss }: { initialCss: string }) {
+  return <ThemeProvider config={themeConfig} initialCss={initialCss} />;
+}
+```
+
+The layout generates the CSS of the dynamic layer, so that the first paint already has it:
+
+```tsx
+// app/layout.tsx
+import type { ReactNode } from 'react';
+import { generateThemeCss } from '@udixio/ui-react';
+import themeConfig from '../theme.config';
+import { Providers } from './providers';
+import './global.css';
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body className="dynamic">
+        <Providers initialCss={await generateThemeCss(themeConfig)} />
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+As with any client component, an event handler such as `onClick` needs a file of yours that starts with `'use client'`: a Server Component cannot pass a function.
+
 ## Next steps
 
 | Page | What you'll learn |

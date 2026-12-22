@@ -53,6 +53,7 @@
 </script>
 
 <svelte:head>
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- the CSS the theme generates from the app's own config, not user content. -->
   {@html outputCss ? '<style>' + outputCss + '</style>' : ''}
 </svelte:head>
 

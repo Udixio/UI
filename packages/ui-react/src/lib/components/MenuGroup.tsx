@@ -1,3 +1,5 @@
+'use client';
+
 import { useId, type ReactNode } from 'react';
 import { type MenuGroupInterface, menuGroupStyle } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';

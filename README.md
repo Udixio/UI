@@ -20,8 +20,9 @@ A dynamic **Material Design 3** component library for React, Angular and Svelte,
 | [`@udixio/core`](packages/core) | Framework-agnostic behaviors, style engine and shared interfaces |
 | [`@udixio/ui-react`](packages/ui-react) | React components (Button, TextField, DatePicker, Tabs, Switch, Tooltip, …) |
 | [`@udixio/ui-angular`](packages/ui-angular) | Angular adapters for the same component set |
-| [`@udixio/ui-svelte`](packages/ui-svelte) | Svelte 5 adapters for the same component set (in progress) |
+| [`@udixio/ui-svelte`](packages/ui-svelte) | Svelte 5 adapters for the same component set |
 | [`@udixio/theme`](packages/theme) | Runtime MD3 theme engine (`ThemeProvider`, dynamic color) |
+| [`@udixio/motion`](packages/motion) | Animation engine and named motions, for HTML and every adapter |
 | [`@udixio/tailwind`](packages/tailwind) | Tailwind CSS plugin exposing MD3 semantic tokens as utilities |
 | [`@udixio/mcp`](packages/mcp) | MCP server for AI-assisted development with Udixio UI |
 | `@udixio/icons-*` | Material Symbols icon sets (outlined / rounded / sharp, multiple weights) |
@@ -34,6 +35,10 @@ npm install @udixio/ui-react @udixio/theme
 
 See the [installation guide](https://ui.udixio.fr/theme/introduction) for the Angular setup and Tailwind configuration.
 
+## Versions
+
+The packages follow semantic versioning. [Versioning and support](https://ui.udixio.fr/get-started/versioning) says what that covers and which frameworks and browsers are supported, the [migration guide](https://ui.udixio.fr/get-started/migration) moves an app from 5.0 to the stable version, and the [changelog](CHANGELOG.md) sums up each release.
+
 ## Development
 
 This is an [Nx](https://nx.dev) monorepo managed with `pnpm`.
@@ -41,12 +46,12 @@ This is an [Nx](https://nx.dev) monorepo managed with `pnpm`.
 ```bash
 pnpm install
 npx nx run-many -t build     # build all packages
-npx nx run-many -t test      # run all tests
+npx nx run-many -t test --parallel=1   # run all tests
 npx nx run-many -t lint      # lint all projects
 npx nx run apps-doc:dev      # run the documentation site locally
 ```
 
-Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the branching model, commit conventions, and PR process, and [.github/README.md](.github/README.md) for details on the release workflow.
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the branches, commit conventions and pull requests, and [.github/README.md](.github/README.md) for the release workflow.
 
 ## License
 

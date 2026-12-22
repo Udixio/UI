@@ -102,6 +102,7 @@ it('accepts dynamically selected correlated timing arguments', () => {
   const springArgs = ['spring.fast.spatial', { scheme: 'standard', backend: 'waapi', support: { linear: 'supported', fallback: 'refused' } }] as const;
   const curveArgs = [{ duration: 'duration.short1', easing: 'easing.linear' }, { scheme: 'standard', backend: 'waapi', support: { curve: 'supported' } }] as const;
   for (const args of [springArgs, curveArgs]) expect(routeTiming(...args).status).toBe('resolved');
+  // eslint-disable-next-line no-constant-condition -- a type-only block: tsc reads it, it never runs.
   if (false) {
     // @ts-expect-error A spring requires spring support flags.
     routeTiming(springArgs[0], curveArgs[1]);

@@ -29,6 +29,7 @@
     createTextFieldLabelController,
     createMonthTransitionController,
     createTextareaAutosizeController,
+    resolveInlineKey,
     type MonthTransitionController,
     type TextFieldLabelController,
     type TextareaAutosizeController,
@@ -44,6 +45,7 @@
   import Button from '../button/Button.svelte';
   import Icon from '../icon/Icon.svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteTextFieldProps } from './text-field.types';
 
@@ -81,6 +83,9 @@
     classes,
     ...rest
   }: SvelteTextFieldProps = $props();
+
+  const locale = getLocale();
+  const messages = $derived(locale.current.messages);
 
   // TRIAL (review 5, Q3): an attachment (a symbol key, such as `{@attach motion({ change: 'shake' })}`) goes to the root only; the
   // control takes the rest without it, so that a motion is not bound twice.
@@ -206,8 +211,8 @@
         minDate: undefined,
         maxDate: undefined,
         shouldDisableDate: undefined,
-        locale: 'default',
-        weekStartDay: 0,
+        locale: locale.current.locale,
+        weekStartDay: locale.current.weekStartDay,
         hasSelected: tempDate !== null,
         className: 'datePicker',
       }) as Parameters<typeof datePickerStyle>[0],
@@ -440,14 +445,15 @@
 
   const handleDateDayKeyDown = (event: KeyboardEvent, date: Date) => {
     let next: Date | undefined;
-    if (event.key === 'ArrowLeft') next = addDays(date, -1);
-    else if (event.key === 'ArrowRight') next = addDays(date, 1);
-    else if (event.key === 'ArrowUp') next = addDays(date, -7);
-    else if (event.key === 'ArrowDown') next = addDays(date, 7);
-    else if (event.key === 'Home') next = getStartOfWeek(date, 0);
-    else if (event.key === 'End') next = addDays(getStartOfWeek(date, 0), 6);
-    else if (event.key === 'PageUp') next = addMonthsClamped(date, event.shiftKey ? -12 : -1);
-    else if (event.key === 'PageDown') next = addMonthsClamped(date, event.shiftKey ? 12 : 1);
+    const key = resolveInlineKey(event.key, event.currentTarget as HTMLElement);
+    if (key === 'ArrowLeft') next = addDays(date, -1);
+    else if (key === 'ArrowRight') next = addDays(date, 1);
+    else if (key === 'ArrowUp') next = addDays(date, -7);
+    else if (key === 'ArrowDown') next = addDays(date, 7);
+    else if (key === 'Home') next = getStartOfWeek(date, locale.current.weekStartDay);
+    else if (key === 'End') next = addDays(getStartOfWeek(date, locale.current.weekStartDay), 6);
+    else if (key === 'PageUp') next = addMonthsClamped(date, event.shiftKey ? -12 : -1);
+    else if (key === 'PageDown') next = addMonthsClamped(date, event.shiftKey ? 12 : 1);
     if (!next) return;
     event.preventDefault();
     focusedDate = next;
@@ -487,9 +493,9 @@
     }
   };
 
-  const dateWeeks = $derived(getCalendarWeeks(viewDate, 0));
-  const dateWeekDayLabels = $derived(getWeekDayLabels('default', 0));
-  const dateMonthLabel = $derived(formatMonthLabel(viewDate, 'default'));
+  const dateWeeks = $derived(getCalendarWeeks(viewDate, locale.current.weekStartDay));
+  const dateWeekDayLabels = $derived(getWeekDayLabels(locale.current.locale, locale.current.weekStartDay));
+  const dateMonthLabel = $derived(formatMonthLabel(viewDate, locale.current.locale));
   const dateYears = $derived(getYearRange(new Date().getFullYear()));
 
   const isToday = (date: Date) => {
@@ -555,7 +561,7 @@
           readonly={isSelectInput}
           value={displayValue}
           class={classNames(styles.current['input'], inputSpecialClass)}
-          placeholder={isFocused ? (placeholder ?? (isDateInput ? 'YYYY-MM-DD' : '')) : ''}
+          placeholder={isFocused ? (placeholder ?? (isDateInput ? messages.textField.datePlaceholder : '')) : ''}
           disabled={disabled}
           autocomplete={autoComplete as never}
           inputmode={isDateInput ? 'numeric' : undefined}
@@ -580,7 +586,7 @@
           <button
             type="button"
             disabled={disabled}
-            aria-label={isDateInput ? 'Choose date' : 'Show options'}
+            aria-label={isDateInput ? messages.textField.chooseDate : messages.textField.showOptions}
             aria-expanded={isDateInput ? showDatePicker : showMenu}
             class={classNames(styles.current['trailingIcon'], 'cursor-pointer')}
             onclick={handleTrailingClick}
@@ -600,7 +606,7 @@
         <span class={styles.current['suffix']}>{suffix}</span>
       {/if}
     {:else}
-      <div class={classNames(styles.current['trailingIcon'], { 'absolute right-0': !effectiveTrailingIcon })}>
+      <div class={classNames(styles.current['trailingIcon'], { 'absolute end-0': !effectiveTrailingIcon })}>
         <Icon icon={iError} class="h-5 text-error" />
       </div>
     {/if}
@@ -627,7 +633,7 @@
             icon={iKeyboardArrowDown}
             iconPosition="end"
             aria-live="polite"
-            aria-label={viewMode === 'day' ? 'Choose year' : 'Choose month'}
+            aria-label={viewMode === 'day' ? messages.datePicker.chooseYear : messages.datePicker.chooseMonth}
             class={classNames(dateStyles.current['monthLabel'], 'hover:bg-surface-container-highest')}
             onclick={() => (viewMode = viewMode === 'day' ? 'year' : 'day')}
           />
@@ -635,24 +641,24 @@
             <div class={dateStyles.current['monthNav']}>
               <button
                 type="button"
-                aria-label="Previous month"
+                aria-label={messages.datePicker.previousMonth}
                 class="w-10 h-10 rounded-full flex items-center justify-center"
                 onclick={() => {
                   viewDate = addMonthsClamped(viewDate, -1);
                   focusedDate = viewDate;
                   shouldFocusDate = true;
                 }}
-              ><Icon icon={iChevronLeft} class="w-5 h-5" /></button>
+              ><Icon icon={iChevronLeft} class="w-5 h-5 rtl:rotate-180" /></button>
               <button
                 type="button"
-                aria-label="Next month"
+                aria-label={messages.datePicker.nextMonth}
                 class="w-10 h-10 rounded-full flex items-center justify-center"
                 onclick={() => {
                   viewDate = addMonthsClamped(viewDate, 1);
                   focusedDate = viewDate;
                   shouldFocusDate = true;
                 }}
-              ><Icon icon={iChevronRight} class="w-5 h-5" /></button>
+              ><Icon icon={iChevronRight} class="w-5 h-5 rtl:rotate-180" /></button>
             </div>
           {/if}
         </div>
@@ -707,8 +713,8 @@
         {/if}
       </div>
       <div class="flex justify-end gap-2 p-4 pt-0">
-        <Button variant="text" size="small" label="Cancel" onclick={closeDatePicker} />
-        <Button variant="filled" size="small" label="OK" onclick={handleDateConfirm} />
+        <Button variant="text" size="small" label={messages.textField.cancel} onclick={closeDatePicker} />
+        <Button variant="filled" size="small" label={messages.textField.confirm} onclick={handleDateConfirm} />
       </div>
     </div>
   </AnchorPositioner>
@@ -716,7 +722,7 @@
 
 {#if showMenu}
   <AnchorPositioner anchor={fieldRoot!} position="bottom">
-    <div bind:this={menuPopup} class="z-50 min-w-[112px] max-w-[280px] max-h-[300px] overflow-y-auto flex flex-col bg-surface-container py-0.5 shadow-2 px-1 rounded-2xl" role="listbox" aria-label={label || 'Options'}>
+    <div bind:this={menuPopup} class="z-50 min-w-[112px] max-w-[280px] max-h-[300px] overflow-y-auto flex flex-col bg-surface-container py-0.5 shadow-2 px-1 rounded-2xl" role="listbox" aria-label={label || messages.textField.options}>
       {#each options as option, index (`${option.type ?? 'option'}:${String(option.value)}:${index}`)}
         {#if option.type === 'divider'}
           <div role="separator" class="my-1 h-px bg-outline-variant"></div>
@@ -740,13 +746,13 @@
             onclick={() => handleSelectOption(option.value, option.disabled)}
           >
             {#if selected || option.leadingIcon}
-              <span class="mr-3 w-6 h-6 flex items-center justify-center menu-item-icon">
+              <span class="me-3 w-6 h-6 flex items-center justify-center menu-item-icon">
                 <Icon icon={selected ? iCheck : option.leadingIcon!} class="w-6 h-6" />
               </span>
             {/if}
             <span class="flex-1 truncate">{option.label ?? String(option.value)}</span>
             {#if option.trailingIcon}
-              <span class="ml-3 w-6 h-6 flex items-center justify-center"><Icon icon={option.trailingIcon} class="w-6 h-6" /></span>
+              <span class="ms-3 w-6 h-6 flex items-center justify-center"><Icon icon={option.trailingIcon} class="w-6 h-6" /></span>
             {/if}
           </button>
         {/if}

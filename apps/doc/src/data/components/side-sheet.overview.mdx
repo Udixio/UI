@@ -17,8 +17,8 @@ import sideSheetModalSvelteSource from '@/examples/svelte/side-sheet-modal.svelt
 
 ## Usage
 
-`SideSheet` shows secondary content anchored to the left or right edge of the
-screen. `variant="standard"` renders persistent layout chrome next to page
+`SideSheet` shows secondary content anchored to the start or the end edge of
+the screen. `variant="standard"` renders persistent layout chrome next to page
 content; `variant="modal"` renders a dismissible overlay above it.
 
 ## Standard
@@ -56,6 +56,13 @@ focus to the element that opened it.
   <SideSheetModalAngular slot="angular" client:load />
   <SideSheetModalSvelte slot="svelte" client:load />
 </Code>
+
+## Position
+
+`position="end"`, the default, is the edge a line of text ends at: the right in
+a left-to-right page, the left in a right-to-left one. `start` is the opposite
+edge. `left` and `right` keep the sheet on one side whatever the reading
+direction. See [Languages and right to left](/get-started/languages).
 
 ## Controlled state
 

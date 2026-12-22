@@ -46,13 +46,13 @@
         },
         "position": {
           "name": "position",
-          "description": "Edge of the screen the panel is anchored to.",
+          "description": "Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.",
           "required": false,
           "type": {
             "name": "SideSheetPosition"
           },
           "defaultValue": {
-            "value": "'right'"
+            "value": "'end'"
           }
         },
         "open": {
@@ -88,7 +88,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a\ntitle: pass it whenever the page is not in English.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages of the locale\nprovider: `Close <title>`, or `Close` without a title, in English.",
           "required": false,
           "type": {
             "name": "string"
@@ -166,13 +166,13 @@
         },
         "position": {
           "name": "position",
-          "description": "Edge of the screen the panel is anchored to.",
+          "description": "Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.",
           "required": false,
           "type": {
             "name": "SideSheetPosition | undefined"
           },
           "defaultValue": {
-            "value": "'right'"
+            "value": "'end'"
           }
         },
         "open": {
@@ -208,7 +208,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a title.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages: `Close <title>`, or `Close` without a title, in English.",
           "required": false,
           "type": {
             "name": "string | undefined"
@@ -372,13 +372,13 @@
         },
         "position": {
           "name": "position",
-          "description": "Edge of the screen the panel is anchored to.",
+          "description": "Edge of the screen the panel is anchored to. `start` and `end` follow the reading direction; `left` and `right` do not.",
           "required": false,
           "type": {
             "name": "SideSheetPosition"
           },
           "defaultValue": {
-            "value": "'right'"
+            "value": "'end'"
           }
         },
         "defaultOpen": {
@@ -405,7 +405,7 @@
         },
         "closeLabel": {
           "name": "closeLabel",
-          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to `Close <title>`, or `Close` without a\ntitle: pass it whenever the page is not in English.",
+          "description": "Accessible name (and tooltip) of the built-in close button. Defaults to the `sideSheet` messages of the locale\nprovider: `Close <title>`, or `Close` without a title, in English.",
           "required": false,
           "type": {
             "name": "string"

@@ -29,6 +29,7 @@ import {
   createSliderIndicatorController,
   createSliderPointerController,
   type SliderIndicatorController,
+  resolveInlineKey,
 } from '@udixio/core/dom';
 import { createControllableState } from '../utils/create-controllable-state';
 import { createStyle } from '../utils/create-style';
@@ -57,6 +58,7 @@ import { createStyle } from '../utils/create-style';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- focusable through the [tabIndex] binding, which the rule does not read. -->
     <div
       #track
       role="slider"
@@ -103,7 +105,7 @@ import { createStyle } from '../utils/create-style';
         @for (mark of resolvedMarks(); track mark.value) {
           <div
             [class]="dotClass(mark.value)"
-            [style.left.%]="markPercent(mark.value)"
+            [style.inset-inline-start.%]="markPercent(mark.value)"
           ></div>
         }
       </div>
@@ -292,7 +294,7 @@ export class Slider implements OnInit {
 
   protected handleKeyDown(event: KeyboardEvent): void {
     const transition = getSliderKeyboardTransition({
-      key: event.key,
+      key: resolveInlineKey(event.key, event.currentTarget as Element),
       value: this.resolvedValue(),
       min: this.min(),
       max: this.max(),

@@ -28,6 +28,7 @@ import {
 } from '@udixio/core/dom';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import { createControllableState } from '../utils/create-controllable-state';
+import { injectLocale } from '../locale/locale';
 import { createStyle } from '../utils/create-style';
 import { IconButton } from '../icon-button/icon-button';
 
@@ -92,7 +93,7 @@ export class Snackbar implements OnInit {
   readonly defaultOpen = input(true, { transform: booleanAttribute });
   readonly duration = input<SnackbarProps['duration']>();
   readonly closeIcon = input<NonNullable<SnackbarProps['closeIcon']>>(iClose);
-  /** Accessible name (and tooltip) of the built-in close button. Defaults to `Close the snackbar`. */
+  /** Accessible name (and tooltip) of the built-in close button. Defaults to the `snackbar.close` message, `Close the snackbar` in English. */
   readonly closeLabel = input<SnackbarProps['closeLabel']>();
   /** The motion of the open/close scale, shared by every framework. */
   readonly motion: InputSignal<SnackbarProps['motion']> =
@@ -117,8 +118,12 @@ export class Snackbar implements OnInit {
   });
 
   protected readonly isOpen = this.openState.value;
+  private readonly locale = injectLocale();
   protected readonly resolvedCloseLabel = computed(() =>
-    resolveSnackbarCloseLabel({ closeLabel: this.closeLabel() }),
+    resolveSnackbarCloseLabel(
+      { closeLabel: this.closeLabel() },
+      this.locale().messages,
+    ),
   );
   protected readonly styles = createStyle(snackbarStyle, () => ({
     message: this.message(),

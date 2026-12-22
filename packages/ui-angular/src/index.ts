@@ -56,6 +56,7 @@ export * from './lib/search/search';
 export * from './lib/tooltip/tooltip';
 export * from './lib/tooltip/tooltip-surface';
 export * from './lib/theme-provider/theme-provider';
+export * from './lib/locale/locale';
 export * from './lib/utils/create-controllable-state';
 
 // `Icon` exists both as a type in @udixio/core and as the Angular component in
