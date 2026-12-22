@@ -22,6 +22,7 @@ import { sharedOf } from './shared-registry.js';
 import { getSplit } from './text.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import { connectMotion } from './connect.js';
+import { holdStart } from './test-utils/hold-start.js';
 
 // The target of an element (spec §3.10): a `stagger` on the element cascades the event plays of its presence and of its in-view, among
 // the elements that start with it in the same task, by visual rank. Hover, change and manual plays have no delay.
@@ -152,14 +153,27 @@ it('gives an exit played backwards the delay of the cascade, and none of its ent
 });
 
 it('gives a hover on a staggered element no delay', async () => {
+  // The pointer waits outside the column, so that each item is entered by its own hover.
+  const parking = document.createElement('div');
+  parking.style.cssText =
+    'position: fixed; right: 40px; bottom: 40px; width: 40px; height: 40px;';
+  root.append(parking);
+  await userEvent.hover(parking);
   const items = column(3);
   for (const item of items)
     attached(attach(item, { hover: 'tgt-rise', stagger: 'tight' }));
-  for (const item of items) await userEvent.hover(item);
   expect(
-    await until(() => items.every((item) => item.getAnimations().length > 0)),
+    await until(() =>
+      items.every((item) => getBinding(item, 'hover') !== undefined),
+    ),
   ).toBe(true);
-  expect(items.map(delayOf)).toEqual([0, 0, 0]);
+  // Read as each hover starts: the next one releases it.
+  const delays: (number | undefined)[] = [];
+  for (const item of items) {
+    holdStart(item, 'pointerenter', () => delays.push(delayOf(item)));
+    await userEvent.hover(item);
+  }
+  expect(delays).toEqual([0, 0, 0]);
 });
 
 it('cascades the elements that enter the view in one task', async () => {

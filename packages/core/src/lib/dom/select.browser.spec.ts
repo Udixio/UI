@@ -134,8 +134,8 @@ describe('createSelectController in the browser', () => {
   it('opens again before its exit has ended, on the same list', async () => {
     await userEvent.keyboard('{ArrowDown}');
     const popup = get('popup');
-    await userEvent.keyboard('{Escape}');
-    await userEvent.keyboard('{ArrowDown}');
+    // One command for both keys: a round trip between them can outlast the exit.
+    await userEvent.keyboard('{Escape}{ArrowDown}');
     await finishMotions(popup.querySelector('[role="listbox"]')!);
     expect(get('popup')).toBe(popup);
     expect(document.activeElement).toBe(get('fr'));
