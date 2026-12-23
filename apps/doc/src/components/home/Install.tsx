@@ -21,8 +21,18 @@ const FRAMEWORKS = [
   'svelte',
 ] as const satisfies readonly ComponentFramework[];
 
+/**
+ * The packages each guide installs. `@udixio/core` is among them because Tailwind reads the components' styles from
+ * `node_modules/@udixio/core`, a folder that pnpm only makes for a package the app installs itself.
+ */
+const PACKAGES: Record<ComponentFramework, readonly string[]> = {
+  react: ['ui-react', 'core', 'theme', 'tailwind'],
+  angular: ['ui-angular', 'core', 'motion', 'theme', 'tailwind'],
+  svelte: ['ui-svelte', 'core', 'motion', 'theme', 'tailwind'],
+};
+
 const command = (framework: ComponentFramework) =>
-  `npm install @udixio/ui-${framework} @udixio/theme @udixio/tailwind`;
+  `npm install ${PACKAGES[framework].map((name) => `@udixio/${name}`).join(' ')}`;
 
 export type InstallProps = {
   /** The page that sets up each framework. */

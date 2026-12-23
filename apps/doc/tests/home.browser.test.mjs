@@ -140,6 +140,37 @@ for (const name of browsers) {
     );
 
     await t.test(
+      'each framework gives an install command with the package its styles are read from, and a guide that exists',
+      async () => {
+        const { page, errors } = await open();
+        for (const framework of ['Angular', 'Svelte', 'React']) {
+          const tab = page.getByRole('tab', { name: framework, exact: true });
+          await until(async () => {
+            await tab.click();
+            return tab.getAttribute('aria-selected');
+          }, 'true');
+          const command = page.locator('code', { hasText: 'npm install' });
+          await until(
+            async () =>
+              (await command.innerText()).includes(
+                `@udixio/ui-${framework.toLowerCase()} `,
+              ),
+            true,
+            framework,
+          );
+          assert.match(await command.innerText(), /@udixio\/core(\s|$)/);
+          const guide = await page
+            .getByRole('link', { name: `Set up ${framework}` })
+            .getAttribute('href');
+          const response = await page.request.get(new URL(guide, base).href);
+          assert.equal(response.status(), 200, guide);
+        }
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
       'the keyboard brings the scene it enters into view',
       async () => {
         const { page } = await open();
