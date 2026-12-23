@@ -139,7 +139,7 @@ jobs:
       - run: node .github/scripts/validate-motion-report.mjs packages/motion/bench/report.json
       - name: Upload benchmark report
         id: upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: motion-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
           path: packages/motion/bench/report.json
