@@ -194,9 +194,9 @@ export class ColorApi {
         },
         adjustTone: [
           applyToneDelta({
-            relativeTo: colorDimKey,
+            relativeTo: colorKey,
             delta: 5,
-            polarity: 'lighter',
+            polarity: 'darker',
             constraint: 'farther',
           }),
           contrastAgainst('surfaceContainerHigh', 4.5),
@@ -259,9 +259,9 @@ export class ColorApi {
       [colorFixedDimKey]: Color.fromPalette(colorKey, {
         tone: () => this.get(colorFixedKey).tone,
         adjustTone: applyToneDelta({
-          relativeTo: colorFixedDimKey,
+          relativeTo: colorFixedKey,
           delta: 5,
-          polarity: 'lighter',
+          polarity: 'darker',
           constraint: 'exact',
         }),
       }),
