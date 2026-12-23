@@ -1,5 +1,5 @@
 /**
- * The look of the home page's room control, shared by its React, Angular and Svelte versions (`src/examples/<framework>/home-room`):
+ * The look of the home page's room control, shared by its React, Angular and Svelte versions (`room/`):
  * the page lays them exactly over each other, so they take the same classes.
  */
 export const roomPanel = {
