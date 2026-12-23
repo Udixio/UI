@@ -46,7 +46,7 @@ export function Install({ guides }: InstallProps) {
   const { copied, copy, liveRef } = useCopyToClipboard();
 
   return (
-    <div className="flex w-full max-w-140 flex-col gap-7 rounded-[2.5rem] bg-surface-container-lowest p-6 text-on-surface shadow-4 lg:p-9">
+    <div className="flex w-full flex-col gap-7 rounded-[2.5rem] bg-surface-container-lowest p-6 text-on-surface shadow-4 lg:p-9">
       <Tabs
         selectedTab={FRAMEWORKS.indexOf(framework)}
         onSelectedTabChange={(index) =>
@@ -83,6 +83,16 @@ export function Install({ guides }: InstallProps) {
         iconPosition="end"
         label={`Set up ${FRAMEWORK_LABELS[framework]}`}
       />
+      <p className="mt-auto text-body-large text-on-surface-variant">
+        Working with a coding agent? It can read the API you installed, with{' '}
+        <a
+          className="rounded-sm text-on-surface underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+          href="/agents"
+        >
+          the plugin or the MCP server
+        </a>
+        .
+      </p>
     </div>
   );
 }

@@ -59,17 +59,17 @@ defineMotion('home-role', {
   keyframes: [{ y: '100%' }, { y: '0%' }],
 });
 
-/** The other mode comes in from the bottom of the panel and leaves by its top. */
+/** The other mode comes in from the bottom of the stage and leaves by its top. */
 defineMotion('home-mode-wipe', {
   keyframes: [
     { clipPath: 'inset(100% 0% 0% 0%)', offset: 0 },
-    { clipPath: 'inset(0% 0% 0% 0%)', offset: 0.42 },
+    { clipPath: 'inset(0% 0% 0% 0%)', offset: 0.4 },
     { clipPath: 'inset(0% 0% 0% 0%)', offset: 0.62 },
     { clipPath: 'inset(0% 0% 100% 0%)', offset: 1 },
   ],
 });
 
-/** A framework is uncovered in place: nothing in it moves, so a panel drawn at the same place seems to be the same one. */
+/** A step or a framework is uncovered in place: nothing in it moves, so a panel drawn at the same place seems to be the same one. */
 defineMotion('home-uncover', {
   keyframes: [
     { clipPath: 'inset(100% 0% 0% 0% round 4rem 4rem 0rem 0rem)' },

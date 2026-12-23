@@ -36,7 +36,7 @@ export function SourceColors({ label }: SourceColorsProps) {
   return (
     <div className="flex flex-col gap-3" role="group" aria-label="Source color">
       <span className="text-title-medium">{label}</span>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 max-lg:gap-1.5">
         {COLORS.map(({ name, hex }) => {
           const selected = current === hex.toLowerCase();
           return (
@@ -52,15 +52,15 @@ export function SourceColors({ label }: SourceColorsProps) {
               style={{ backgroundColor: hex }}
               className={
                 selected
-                  ? 'max-lg:p-2 text-[black] outline-2 outline-offset-2 outline-current/40'
-                  : 'max-lg:p-2 text-transparent'
+                  ? 'max-lg:p-1.5 text-[black] outline-2 outline-offset-2 outline-current/40'
+                  : 'max-lg:p-1.5 text-transparent'
               }
               stateColor="on-primary-fixed"
             />
           );
         })}
         {/* The browser's colour picker, which Udixio UI has no component for: a native input, invisible over its icon. */}
-        <span className="relative grid size-10 place-items-center rounded-full border border-current has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-current">
+        <span className="relative grid size-10 max-lg:size-9 place-items-center rounded-full border border-current has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-current">
           <Icon icon={iColorize} className="size-5" />
           <input
             type="color"

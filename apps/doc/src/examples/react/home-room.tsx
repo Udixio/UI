@@ -12,8 +12,13 @@ import {
   setTarget,
 } from '@/stores/homeRoomStore';
 
+export type HomeRoomReactProps = {
+  /** Classes added to the Save button: the page shows it wearing a brand color. */
+  saveClass?: string;
+};
+
 /** The room control of the home page, rendered by `@udixio/ui-react`. */
-export function HomeRoomReact() {
+export function HomeRoomReact({ saveClass = '' }: HomeRoomReactProps) {
   const { heating, target } = useStore(homeRoomStore, { ssr: 'initial' });
 
   return (
@@ -52,7 +57,7 @@ export function HomeRoomReact() {
       </div>
       <div className={roomPanel.actions}>
         <Button
-          className={roomPanel.save}
+          className={`${roomPanel.save} ${saveClass}`}
           size="medium"
           icon={iCheck}
           label="Save"

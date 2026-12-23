@@ -1,0 +1,51 @@
+---
+/**
+ * One step of the theme act: the whole stage in the colors that the engine computes for this step, with the room control where it
+ * always stands. Behind it, the palette of the step stands as bars.
+ */
+import { JOURNEY } from './journeyBeats';
+import { covered, scene, scrolled, slot, words } from './stage';
+import type { ThemeStepColors, ThemeStepId } from './themeSteps';
+
+interface Props {
+  id: ThemeStepId;
+  colors: ThemeStepColors;
+  /** The bars behind the panel, from the words to the edge: the classes of each one. */
+  bars?: { color: string; height: string; label?: string }[];
+  /** The classes of the background and of the words on it. */
+  field?: string;
+  /** Whether the stage wears the sub-theme. */
+  ocean?: boolean;
+}
+
+const BARS = [
+  { color: 'bg-secondary', height: 'h-[62%] lg:h-[64%]' },
+  { color: 'bg-tertiary', height: 'h-[66%] lg:h-[86%]' },
+  { color: 'bg-primary', height: 'h-[61%] lg:h-[95%]' },
+  { color: 'bg-tertiary-container', height: 'h-[64%] lg:h-[90%]' },
+  { color: 'bg-surface-container-high', height: 'h-[60%] lg:h-[78%]' },
+  { color: 'bg-secondary-container', height: 'h-[65%] lg:h-[92%]' },
+];
+const { id, colors, bars = BARS, field = 'bg-primary-container text-on-primary-container', ocean = false } = Astro.props;
+const paint = ocean ? { 'data-theme-ocean': id, style: colors.ocean } : { 'data-theme-step': id, style: colors.theme };
+---
+<div
+  class:list={[scene, covered, field]}
+  {...paint}
+  {...scrolled('home-uncover', JOURNEY[id])}
+>
+  <div class="absolute inset-x-0 bottom-0 flex h-full items-end gap-1 px-1.5 lg:left-[54%]" aria-hidden="true">
+    {bars.map(({ color, height, label }) => (
+      <div class:list={['flex min-w-0 flex-1 justify-center rounded-t-full pt-10', color, height]}>
+        {label !== undefined && <span class="text-title-small max-lg:hidden whitespace-nowrap [writing-mode:vertical-rl]">{label}</span>}
+      </div>
+    ))}
+  </div>
+  <div class={words}>
+    <slot />
+  </div>
+  {/* A picture of the panel: the one to use is in the opening scene and in the frameworks. */}
+  <div class={slot} aria-hidden="true" inert>
+    <slot name="panel" />
+  </div>
+</div>

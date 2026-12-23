@@ -8,7 +8,7 @@ import Journey from '@/components/home/Journey.astro';
 import { ComponentWall } from '@/components/home/ComponentWall';
 import { Playground } from '@/components/home/Playground';
 import { Install, type ComponentFramework } from '@/components/home/Install';
-import { SourceColors } from '@/components/home/SourceColors';
+import { ThemeControls } from '@/components/home/ThemeControls';
 import { display } from '@/components/home/type';
 
 /**
@@ -45,7 +45,7 @@ const links = [
       </h2>
       <div class="flex max-w-90 shrink-0 flex-col items-start gap-6 lg:w-90 lg:pb-3">
         <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          The same ones in React, Angular and Svelte. Pick a date, flip a switch, tick a box.
+          Each one reads your theme, renders on the server with Next.js, Angular and SvelteKit, and follows right-to-left pages. Restyle any part with Tailwind classes.
         </p>
         <Button href="/components" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See them all" />
       </div>
@@ -56,10 +56,10 @@ const links = [
   <section class="relative h-svh min-h-170 overflow-clip bg-surface">
     <Playground client:visible />
     <div class="pointer-events-none relative flex h-full flex-col justify-between px-6 py-16 lg:justify-center lg:gap-10 lg:px-[6%] lg:py-0">
-      <h2 class={`${heading} text-on-surface`}>Go on,<br />throw one</h2>
-      <div class="flex max-w-[34ch] flex-col items-start gap-6">
+      <h2 class={`${heading} text-on-surface`}>Motion<br />is included</h2>
+      <div class="flex max-w-[42ch] flex-col items-start gap-6">
         <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          Let go of a shape and it keeps the speed of your hand, until its spring brings it to rest.
+          Throw a shape: it keeps the speed of your hand. The same package moves this page. It works in React, Angular, Svelte and plain HTML, and respects reduced motion.
         </p>
         <Button href="/motion" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See what moves" className="pointer-events-auto" />
       </div>
@@ -67,12 +67,12 @@ const links = [
   </section>
 
   <section class="flex min-h-svh flex-col justify-between gap-16 bg-primary px-6 pt-20 pb-8 text-on-primary lg:px-[6%] lg:pt-28">
-    <div class="flex flex-1 flex-col justify-center gap-12 lg:flex-row lg:items-center lg:justify-between">
-      <div class="flex flex-col gap-10">
-        <h2 class={heading}>Now make<br />it yours</h2>
-        <SourceColors client:visible label="Pick a color for this whole site" />
+    <div class="flex flex-1 flex-col justify-center gap-10 lg:gap-14">
+      <h2 class={heading}>Now recolor<br />this whole site</h2>
+      <div class="grid gap-4 lg:grid-cols-2 lg:gap-6">
+        <ThemeControls client:visible />
+        <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
       </div>
-      <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
     </div>
     <nav class="flex flex-wrap gap-x-8 gap-y-3 text-title-small" aria-label="About the project">
       {links.map(({ label, href }) => (

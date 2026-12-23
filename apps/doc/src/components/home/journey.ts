@@ -1,4 +1,5 @@
 import { JOURNEY_RESTS, JOURNEY_SCREENS } from './journeyBeats';
+import { connectThemeAct } from './themeAct';
 import './homeMotions';
 
 /**
@@ -54,7 +55,9 @@ function connectJourney(frame: HTMLElement): () => void {
   observer.observe(stage);
   observer.observe(document.documentElement);
   frame.addEventListener('focusin', reveal);
+  const disconnectThemeAct = connectThemeAct(frame);
   return () => {
+    disconnectThemeAct();
     observer.disconnect();
     frame.removeEventListener('focusin', reveal);
   };

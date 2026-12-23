@@ -13,7 +13,9 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
 const FRAMEWORKS = ['react', 'angular', 'svelte'];
 /** The scroll, in screens, where each scene of the pinned stage rests (src/components/home/journeyBeats.ts). */
-const REST = { react: 3.4, angular: 4.4, svelte: 5.4 };
+const REST = { react: 10.05, angular: 10.9, svelte: 11.75 };
+/** The headings of the stage: the opening, the roles, five variants, the brand, the sub-theme, two contrasts, the file, three frameworks. */
+const HEADINGS = 15;
 
 const scene = (page, name) => page.locator(`[data-journey-scene="${name}"]`);
 /** The room control of a framework's scene: the panel that holds its heading. */
@@ -95,6 +97,75 @@ for (const name of browsers) {
     });
 
     await t.test(
+      'the theme file and its steps are computed again from the color the visitor picks',
+      async () => {
+        const { page, errors } = await open();
+        const step = (id) => page.locator(`[data-theme-step="${id}"]`).first();
+        const read = () =>
+          page.evaluate(() => ({
+            source: [
+              ...new Set(
+                [...document.querySelectorAll('[data-theme-source]')].map(
+                  (element) => element.textContent,
+                ),
+              ),
+            ],
+            contrasts: [
+              ...document.querySelectorAll('[data-theme-contrast]'),
+            ].map((element) => parseFloat(element.textContent)),
+          }));
+        const field = (id) =>
+          step(id).evaluate((element) => getComputedStyle(element).color);
+        const before = await field('vibrant');
+        const lagoon = page.getByRole('button', { name: 'Lagoon' }).first();
+        await until(async () => {
+          await lagoon.click();
+          return (await read()).source.join();
+        }, '#00C2A8');
+        assert.notEqual(await field('vibrant'), before);
+        const [standard, high] = (await read()).contrasts;
+        assert.ok(high > standard + 1, `${standard} to ${high}`);
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'the settings at the end change the theme of the whole site',
+      async () => {
+        const { page, errors } = await open();
+        const colors = () =>
+          page.evaluate(() => {
+            const style = getComputedStyle(document.body);
+            return [
+              style.getPropertyValue('--color-secondary'),
+              style.getPropertyValue('--color-on-surface-variant'),
+            ].join();
+          });
+        const start = await colors();
+        const vibrant = page.getByRole('button', {
+          name: 'Vibrant',
+          exact: true,
+        });
+        await vibrant.scrollIntoViewIfNeeded();
+        await until(async () => {
+          await vibrant.click();
+          return vibrant.getAttribute('aria-pressed');
+        }, 'true');
+        await until(async () => (await colors()) !== start, true, 'variant');
+
+        const variant = await colors();
+        const contrast = page.getByRole('slider', { name: 'Contrast' });
+        await contrast.focus();
+        await page.keyboard.press('End');
+        assert.equal(await contrast.getAttribute('aria-valuenow'), '1');
+        await until(async () => (await colors()) !== variant, true, 'contrast');
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
       'each framework uncovers the panel at the same place, with the same state',
       async () => {
         const { page, errors } = await open();
@@ -174,16 +245,23 @@ for (const name of browsers) {
       'the keyboard brings the scene it enters into view',
       async () => {
         const { page } = await open();
-        // The last control of the first panel: the next one is in a scene that is still covered.
-        await scene(page, 'hero')
-          .getByRole('button', { name: 'Schedule' })
-          .first()
-          .focus();
-        await page.keyboard.press('Tab');
-        await until(
-          () => isUncovered(scene(page, 'react').getByRole('heading')),
-          true,
-        );
+        // From the last control of a panel, the next one is in a scene that is still covered.
+        for (const [from, to] of [
+          ['hero', 'file'],
+          ['file', 'react'],
+          ['react', 'angular'],
+        ]) {
+          await scene(page, from)
+            .getByRole('button', { name: 'Schedule' })
+            .first()
+            .focus();
+          await page.keyboard.press('Tab');
+          await until(
+            () => isUncovered(scene(page, to).getByRole('heading')),
+            true,
+            `${to} is shown`,
+          );
+        }
         await page.context().close();
       },
     );
@@ -193,19 +271,20 @@ for (const name of browsers) {
       async () => {
         const { page } = await open({ reducedMotion: 'reduce' });
         const tops = await page.evaluate(() =>
-          [
-            ...document.querySelectorAll('[data-journey-stage] :is(h1, h2)'),
-          ].map(
-            (heading) => heading.getBoundingClientRect().top + window.scrollY,
-          ),
+          [...document.querySelectorAll('[data-journey-stage] :is(h1, h2)')]
+            .filter((heading) => heading.checkVisibility())
+            .map(
+              (heading) => heading.getBoundingClientRect().top + window.scrollY,
+            ),
         );
-        assert.equal(tops.length, 5);
+        assert.equal(tops.length, HEADINGS);
         tops.reduce((previous, top) => {
           assert.ok(top > previous + 300, 'each heading has its own screen');
           return top;
         });
         for (const heading of await page
           .locator('[data-journey-stage] :is(h1, h2)')
+          .filter({ visible: true })
           .all()) {
           await heading.scrollIntoViewIfNeeded();
           assert.equal(await isUncovered(heading), true);
