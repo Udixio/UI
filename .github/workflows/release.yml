@@ -75,13 +75,15 @@ jobs:
         id: stable
         run: |
           PROJECTS=$(node .github/scripts/stable-projects.mjs)
+          PACKAGES=$(node .github/scripts/stable-projects.mjs --packages)
           echo "projects=$PROJECTS" >> "$GITHUB_OUTPUT"
+          echo "packages=$PACKAGES" >> "$GITHUB_OUTPUT"
 
       # One package npm refuses would leave the release half published.
       - name: Check that npm accepts every package
-        run: node .github/scripts/assert-publishable.mjs "$PROJECTS"
+        run: node .github/scripts/assert-publishable.mjs "$PACKAGES"
         env:
-          PROJECTS: ${{ steps.stable.outputs.projects }}
+          PACKAGES: ${{ steps.stable.outputs.packages }}
 
       - name: Build packages
         run: npm run build

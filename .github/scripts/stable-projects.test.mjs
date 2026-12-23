@@ -23,3 +23,22 @@ test('leaves out prereleases, private packages and missing versions', () => {
     ['@udixio/core'],
   );
 });
+
+test('gives the npm names, which differ from the names of the projects', () => {
+  const packages = [
+    {
+      name: 'ui-angular',
+      packageName: '@udixio/ui-angular',
+      version: '1.0.0',
+    },
+    {
+      name: '@udixio/core',
+      packageName: '@udixio/core',
+      version: '1.0.0-next.1',
+    },
+  ];
+  assert.deepEqual(stableProjects(packages), ['ui-angular']);
+  assert.deepEqual(stableProjects(packages, 'packageName'), [
+    '@udixio/ui-angular',
+  ]);
+});
