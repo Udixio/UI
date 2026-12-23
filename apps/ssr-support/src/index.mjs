@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
 import { chromium } from 'playwright';
+import {
+  KEYBOARD_SCENARIOS,
+  OPENED_STATES,
+  expectNoViolation,
+  expectVisibleInForcedColors,
+} from './accessibility.mjs';
 import { startServer } from './server.mjs';
 
 /** What the page of each app holds, one text at least per component: the server HTML has them all. */
@@ -44,7 +50,8 @@ const withoutScripts = (html) =>
 
 /**
  * The tests of an app that renders the components on the server, against its production build: the server HTML is complete,
- * the browser hydrates it as it is, and the components then respond. The page of each app has the same components and labels.
+ * the browser hydrates it as it is, and the components then respond, to the pointer and to the keyboard alone, and follow the
+ * rules of accessibility. The page of each app has the same components and labels.
  *
  * @param {object} app
  * @param {string} app.name
@@ -63,9 +70,14 @@ export function testSsrApp({ name, server: command, rewritten }) {
     });
     after(() => Promise.all([server?.stop(), browser?.close()]));
 
-    /** Opens the page and waits for it to be interactive. `problems` are the errors and warnings of the browser. */
-    async function open() {
-      const page = await browser.newPage();
+    /**
+     * Opens the page and waits for it to be interactive. `problems` are the errors and warnings of the browser.
+     * @param {import('playwright').BrowserContextOptions} [options]
+     */
+    async function open(options) {
+      const page = await browser.newPage(options);
+      // What does not come soon does not come: a failure should not take half a minute to say so.
+      page.setDefaultTimeout(10_000);
       const problems = [];
       page.on('pageerror', (error) => problems.push(error.message));
       page.on('console', (message) => {
@@ -144,6 +156,47 @@ export function testSsrApp({ name, server: command, rewritten }) {
 
       assert.deepEqual(problems, []);
       await page.close();
+    });
+
+    // The states are what is checked here, not the way to them: nothing moves.
+    const STILL = { reducedMotion: 'reduce' };
+
+    describe('with the keyboard alone', { concurrency: 3 }, () => {
+      for (const [scenario, play] of Object.entries(KEYBOARD_SCENARIOS)) {
+        it(scenario, async () => {
+          const { page, problems } = await open(STILL);
+          await play(page);
+          assert.deepEqual(problems, []);
+          await page.close();
+        });
+      }
+    });
+
+    describe('follows the rules of accessibility', { concurrency: 3 }, () => {
+      for (const theme of ['light', 'dark']) {
+        it(`in the ${theme} theme`, async () => {
+          const { page } = await open(STILL);
+          await page.evaluate(
+            (dark) => document.documentElement.classList.toggle('dark', dark),
+            theme === 'dark',
+          );
+          await expectNoViolation(page);
+          await page.close();
+        });
+      }
+      for (const [state, show] of Object.entries(OPENED_STATES)) {
+        it(`with ${state} shown`, async () => {
+          const { page } = await open(STILL);
+          await show(page);
+          await expectNoViolation(page);
+          await page.close();
+        });
+      }
+      it('in forced colours', async () => {
+        const { page } = await open({ ...STILL, forcedColors: 'active' });
+        await expectVisibleInForcedColors(page);
+        await page.close();
+      });
     });
   });
 }
