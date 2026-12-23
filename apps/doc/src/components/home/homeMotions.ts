@@ -18,6 +18,13 @@ defineMotion('home-from-above', {
   ...strip,
 });
 
+/** The panel in the other mode appears once the two are in place, slowly enough for the eyes to follow. */
+defineMotion('home-dawn', {
+  keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  timing: { duration: 1400, easing: 'easing.linear' },
+  delay: 500,
+});
+
 /** The columns of the component wall pass each other as the page scrolls. */
 defineMotion('home-drift-up', {
   keyframes: [{ y: '9%' }, { y: '-9%' }],

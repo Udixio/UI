@@ -306,14 +306,14 @@ for (const name of browsers) {
             watch();
           });
           await use();
-          await page.waitForTimeout(1500);
+          await page.waitForTimeout(2500);
           return page.evaluate(() => window.dissolve);
         };
         const mode = layer(page, 'hero').getByRole('switch', { name: 'Dark' });
         const surface = () =>
           page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         const dark = await surface();
-        assert.ok((await longestDissolve(() => mode.click())) >= 500);
+        assert.ok((await longestDissolve(() => mode.click())) >= 1200);
         assert.notEqual(await surface(), dark);
         assert.doesNotMatch(
           await page.locator('main').innerText(),
