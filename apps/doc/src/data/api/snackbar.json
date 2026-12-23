@@ -10,7 +10,7 @@
         "status": "beta",
         "category": "Communication",
         "devx": "- `open` is controlled; `defaultOpen` initializes uncontrolled usage. Defaults to `true`.\n- `duration` (ms) auto-dismisses the snackbar; omit it to require an explicit `onOpenChange`\n  or a click on the built-in close button.\n- Renders in normal document flow at the call site. Fixed/bottom positioning, stacking, and\n  queueing multiple snackbars are the caller's responsibility.\n- The open and close transition (fade and scale, not height) is implemented once on\n  `@udixio/motion` in `@udixio/core/dom`, shared with Angular. It applies the initial `open`\n  state immediately; only transitions after the first render animate.",
-        "a11y": "- Renders `role=\"status\"` and `aria-live=\"polite\"` so assistive technology announces the\n  message without interrupting the user. The element stays mounted and `inert` while closed\n  instead of unmounting, so the live region is reliably present before it announces.",
+        "a11y": "- Renders `role=\"status\"` and `aria-live=\"polite\"` so assistive technology announces the\n  message without interrupting the user. The live region is around the snackbar: it stays exposed while the\n  snackbar is closed and `inert`, so that it is there before the message it announces.\n- The auto-dismissal waits while the pointer or the focus is on the snackbar, and starts again once they leave.\n- A snackbar that closes with the focus gives it back to the element that had it before.",
         "limitations": "- No built-in queue/stacking for multiple simultaneous snackbars."
       },
       "methods": [],
@@ -109,7 +109,7 @@
         "status": "beta",
         "category": "Communication",
         "devx": "- `open` is controlled; `defaultOpen` initializes uncontrolled usage. Defaults to `true`.\n- `duration` (ms) auto-dismisses the snackbar; omit it to require an explicit `openChange`\n  or a click on the built-in close button.\n- Renders in normal document flow at the call site. Fixed/bottom positioning, stacking, and\n  queueing multiple snackbars are the caller's responsibility.\n- The open and close transition (fade and scale, not height) is implemented once on\n  `@udixio/motion` in `@udixio/core/dom`, shared with React. It applies the initial `open`\n  state immediately; only transitions after the first render animate.",
-        "a11y": "- Renders `role=\"status\"` and `aria-live=\"polite\"` so assistive technology announces the\n  message without interrupting the user. The element stays mounted and `inert` while closed\n  instead of unmounting, so the live region is reliably present before it announces.",
+        "a11y": "- Renders `role=\"status\"` and `aria-live=\"polite\"` so assistive technology announces the\n  message without interrupting the user. The live region is around the snackbar: it stays exposed while the\n  snackbar is closed and `inert`, so that it is there before the message it announces.\n- The auto-dismissal waits while the pointer or the focus is on the snackbar, and starts again once they leave.\n- A snackbar that closes with the focus gives it back to the element that had it before.",
         "limitations": "- No built-in queue/stacking for multiple simultaneous snackbars.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
@@ -220,7 +220,7 @@
         "status": "beta",
         "category": "Communication",
         "devx": "`open` is bindable; `defaultOpen` initializes uncontrolled use. `duration` auto-dismisses in milliseconds.",
-        "a11y": "Renders a polite status live region and stays mounted while closed.",
+        "a11y": "A polite status live region is around the snackbar, and stays exposed while the snackbar is closed and `inert`. The\nauto-dismissal waits while the pointer or the focus is on the snackbar, which gives the focus back as it closes.",
         "limitations": "Queueing and positioning multiple snackbars remain the caller's responsibility."
       },
       "props": {

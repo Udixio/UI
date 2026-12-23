@@ -219,7 +219,7 @@ A stable application `id` is recommended, especially when items get reordered. W
 - Double-click (or F2/Enter when the chip has focus and is not selectable) puts a chip into editing directly.
 - Editing is inline via `contenteditable` (no separate input field). Press Enter to commit, Escape to cancel, or blur to commit.
 - Committing an empty label on a removable chip removes the chip.
-- The existing shortcuts remain: Enter/Space for selection, Backspace/Delete for `onRemove` when the chip is selected and not being edited.
+- Enter/Space select a selectable chip, and Backspace/Delete remove a removable one that is not being edited. After an edition, the focus returns to the chip.
 
 <Code
   codes={{ react: chipEditingReactSource, angular: chipEditingAngularSource, svelte: chipEditingSvelteSource }}
@@ -229,6 +229,6 @@ A stable application `id` is recommended, especially when items get reordered. W
   <ChipEditingSvelte slot="svelte" client:load />
 </Code>
 
-In React, holding focus for one second also starts editing. This deferred trigger does not exist in Angular; double-click, F2 and Enter remain common to both adapters.
+In React, a chip that a press focuses also starts its edition after one second, unless it is selectable. Double-click, F2 and Enter work in every framework.
 
-With `Chips variant="input"`, React additionally lets you click an empty area of the container to create a chip. Angular does not offer this creation shortcut yet: add the item in your application logic before editing it.
+[`Chips variant="input"`](/components/chips/overview) ends with a text field that adds a chip.
