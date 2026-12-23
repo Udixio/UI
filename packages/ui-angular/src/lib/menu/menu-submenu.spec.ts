@@ -188,7 +188,7 @@ describe('Menu groups projected through another component (Angular)', () => {
   });
 
   it('gives the surface of a submenu to its groups, not the one of its parent', () => {
-    expect(hasSurface('Share submenu')).toBe(false);
+    expect(hasSurface('Share')).toBe(false);
     expect(hasSurface('Document actions')).toBe(true);
   });
 

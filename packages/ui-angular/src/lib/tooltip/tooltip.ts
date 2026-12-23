@@ -271,7 +271,7 @@ export class Tooltip implements OnDestroy {
         target: this.host.nativeElement,
         tooltipId: untracked(this.resolvedId),
         triggers: () => {
-          const value = this.trigger();
+          const value = untracked(this.trigger);
           const list = Array.isArray(value) ? value : [value];
           return list.filter(
             (item): item is TooltipTriggerKind => item != null,

@@ -107,7 +107,7 @@ export interface NavigationRailItemSelectedEvent {
           [aria-expanded]="isExtended()"
           (click)="toggleExtended()"
         />
-        <div class="mx-5 [&_.fab]:!shadow-none">
+        <div class="mx-5 empty:hidden [&_.fab]:!shadow-none">
           <ng-content select="udx-fab" />
         </div>
       </div>

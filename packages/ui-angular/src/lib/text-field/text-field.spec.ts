@@ -201,6 +201,9 @@ describe('TextField (Angular)', () => {
     // AnchorPositioner portals the popover to document.body, outside fixture.nativeElement.
     const listbox = document.body.querySelector('[role="listbox"]');
     expect(listbox).toBeTruthy();
+    // As wide as the field, not capped like a menu on its own.
+    expect(listbox!.classList).toContain('max-w-full');
+    expect(listbox!.classList).not.toContain('max-w-[280px]');
 
     const germany = Array.from(
       document.body.querySelectorAll('[role="option"]'),

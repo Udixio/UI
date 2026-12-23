@@ -213,8 +213,7 @@
 <div {...rest} class={styles.current['datePicker']} style={hostStyle}>
   <div bind:this={header} class={styles.current['header']}>
     <Button variant="text" size="small" class={classNames(styles.current['monthLabel'], 'hover:bg-surface-container-highest')} aria-live="polite" aria-label={headerLabel ? `${headerLabel}, ${messages.chooseYear}` : messages.chooseYear} aria-expanded={viewMode === 'year'} onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
-      <span class="me-2">{headerLabel}</span>
-      <Icon icon={iKeyboardArrowDown} class={`w-3 h-3 transition-transform duration-200 ${viewMode === 'year' ? 'rotate-180' : ''}`} />
+      <span class="me-2">{headerLabel}</span><Icon icon={iKeyboardArrowDown} class={`w-3 h-3 transition-transform duration-200 ${viewMode === 'year' ? 'rotate-180' : ''}`} />
     </Button>
     {#if viewMode === 'day'}
       <div class={styles.current['monthNav']}>
