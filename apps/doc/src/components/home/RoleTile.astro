@@ -10,8 +10,6 @@ const { role, class: className } = Astro.props;
 <div
   class:list={['flex flex-col justify-between rounded-3xl bg-(--role) px-3 py-2.5 text-(--on-role) lg:rounded-4xl lg:px-5 lg:py-4', className]}
   style={`--role: var(--color-${role}); --on-role: var(--color-on-${role})`}
-  data-motion-in-view="rise"
-  data-motion-stagger="tight"
 >
   <span class="text-label-medium whitespace-nowrap xl:text-label-large">{role}</span>
   <span class="text-label-medium whitespace-nowrap max-lg:hidden xl:text-label-large">on-{role}</span>

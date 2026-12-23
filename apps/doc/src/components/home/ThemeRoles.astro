@@ -17,7 +17,7 @@ const SURFACES = ['lowest', 'low', undefined, 'high', 'highest'].map((layer) =>
       </>
     ))}
   </div>
-  <div class="grid h-14 grid-cols-5 overflow-clip rounded-3xl lg:h-20 lg:rounded-4xl" data-motion-in-view="rise" data-motion-stagger="tight">
+  <div class="grid h-14 grid-cols-5 overflow-clip rounded-3xl lg:h-20 lg:rounded-4xl">
     {SURFACES.map((role) => <div class="bg-(--role)" style={`--role: var(--color-${role})`} />)}
   </div>
 </div>

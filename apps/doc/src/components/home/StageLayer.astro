@@ -1,7 +1,6 @@
 ---
 /**
- * What the stage shows at one step of the text. The layers lie over each other in the order of the text, and `journey.ts` shows
- * each one as its step comes in. They all have the field of the stage, so that only what stands on it changes.
+ * What stands on the stage at one step of the text. `journey.ts` shows one layer at a time, and sends the one before it away.
  */
 import type { ThemeStepId, ThemeVariables } from './themeSteps';
 import { slot } from './stage';
@@ -19,9 +18,10 @@ const { step, theme, label, live = false } = Astro.props;
 const first = step === 'hero';
 ---
 <div
-  class="absolute inset-0 bg-primary-container transition-colors duration-500"
+  class="absolute inset-0"
   data-journey-layer={step}
-  data-motion-presence={first ? undefined : 'home-dissolve'}
+  data-motion-presence="home-from-below"
+  data-motion-presence-enter-on-attach="false"
   hidden={!first}
 >
   <div

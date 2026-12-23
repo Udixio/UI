@@ -35,11 +35,18 @@ function connectJourney(frame: HTMLElement): () => void {
     });
     const next = Math.max(0, reached);
     if (next === current) return;
+    const forward = next > current;
     current = next;
     steps.forEach((step, index) =>
       step.toggleAttribute('data-current', index === current),
     );
-    layers.forEach((layer, index) => (layer.hidden = index > current));
+    layers.forEach((layer, index) => {
+      const enters = index === current;
+      if (layer.hidden !== enters) return;
+      layer.dataset.motionPresence =
+        enters === forward ? 'home-from-below' : 'home-from-above';
+      layer.hidden = !enters;
+    });
     if (stage) stage.dataset.side = steps[current]?.dataset.journeySide ?? '';
   };
   const schedule = () => {

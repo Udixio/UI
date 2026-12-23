@@ -2,19 +2,20 @@ import { defineMotion } from '@udixio/motion';
 
 /** The motions of the home page. */
 
-/** A layer of the stage dissolves into the next one: their fields are the same, so the brightness of the stage holds. */
-defineMotion('home-dissolve', {
-  keyframes: [{ opacity: 0 }, { opacity: 1 }],
-  timing: { duration: 500, easing: 'easing.standard' },
+/**
+ * What stands on the stage goes with the scroll: down the page, a layer comes from below as the one before it leaves above. Their
+ * exits are these motions backwards, so that two layers move as one strip.
+ */
+const strip = {
+  timing: { duration: 700, easing: 'easing.standard' },
+} as const;
+defineMotion('home-from-below', {
+  keyframes: [{ y: '100%' }, { y: '0%' }],
+  ...strip,
 });
-
-/** The panel in the other mode comes out from behind the first one. */
-defineMotion('home-emerge', {
-  keyframes: [
-    { opacity: 0, x: '-36%', y: '-20%' },
-    { opacity: 1, x: '0%', y: '0%' },
-  ],
-  timing: 'spring.slow.spatial',
+defineMotion('home-from-above', {
+  keyframes: [{ y: '-100%' }, { y: '0%' }],
+  ...strip,
 });
 
 /** The columns of the component wall pass each other as the page scrolls. */

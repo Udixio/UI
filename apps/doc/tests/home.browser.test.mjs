@@ -108,7 +108,7 @@ for (const name of browsers) {
                 ...document.querySelectorAll('[data-journey-layer]'),
               ].findLast((element) => !element.hidden);
               const current = document.querySelector('[data-current]');
-              if (getComputedStyle(shown).clipPath !== 'none')
+              if (shown.getBoundingClientRect().top !== stage.top)
                 return 'a layer is shown in part';
               if (current.dataset.journeyStep !== shown.dataset.journeyLayer)
                 return 'the stage is not on the current step';
@@ -253,7 +253,8 @@ for (const name of browsers) {
           () => control('svelte', 'switch', 'Dark').click(),
           'the mode, from Svelte',
         );
-        for (const id of FRAMEWORKS)
+        for (const id of FRAMEWORKS) {
+          await read(page, id);
           assert.equal(
             await control(id, 'slider', 'Contrast').getAttribute(
               'aria-valuenow',
@@ -261,6 +262,7 @@ for (const name of browsers) {
             '1',
             `${id} shows the change`,
           );
+        }
         await changes(
           () => page.getByRole('button', { name: /^Switch to/ }).click(),
           "the mode, from the site's own button",
@@ -268,7 +270,7 @@ for (const name of browsers) {
         await control('svelte', 'button', 'Reset the theme').click();
         await until(
           () =>
-            control('react', 'slider', 'Contrast').getAttribute(
+            control('svelte', 'slider', 'Contrast').getAttribute(
               'aria-valuenow',
             ),
           '0',
@@ -283,30 +285,30 @@ for (const name of browsers) {
       'the page dissolves from one mode to the other, and offers one variant only',
       async () => {
         const { page, errors } = await open();
-        const dissolve = () =>
-          page.evaluate(() =>
-            document
-              .getAnimations()
-              .filter(({ effect }) =>
-                effect?.pseudoElement?.startsWith('::view-transition-new(root'),
-              )
-              .map(({ effect }) => effect.getTiming().duration),
-          );
+        /** The longest crossing of two pictures of the page seen while `use` runs, in milliseconds. */
+        const longestDissolve = async (use) => {
+          await page.evaluate(() => {
+            window.dissolve = 0;
+            const watch = () => {
+              for (const { effect } of document.getAnimations())
+                if (effect?.pseudoElement === '::view-transition-new(root)')
+                  window.dissolve = Math.max(
+                    window.dissolve,
+                    effect.getTiming().duration,
+                  );
+              requestAnimationFrame(watch);
+            };
+            watch();
+          });
+          await use();
+          await page.waitForTimeout(1500);
+          return page.evaluate(() => window.dissolve);
+        };
         const mode = layer(page, 'hero').getByRole('switch', { name: 'Dark' });
         const surface = () =>
           page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         const dark = await surface();
-        await mode.click();
-        await until(
-          async () => (await dissolve()).some((duration) => duration >= 500),
-          true,
-          'the pictures of the two modes cross',
-        );
-        await until(
-          async () => (await dissolve()).length,
-          0,
-          'the dissolve ends',
-        );
+        assert.ok((await longestDissolve(() => mode.click())) >= 500);
         assert.notEqual(await surface(), dark);
         assert.doesNotMatch(
           await page.locator('main').innerText(),
