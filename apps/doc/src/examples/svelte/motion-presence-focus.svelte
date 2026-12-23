@@ -15,7 +15,7 @@
     label="Filters"
     aria-expanded={open}
     onclick={() => (open = true)}
-    {@attach (element) => {
+    {@attach (element: Element) => {
       opener = element;
     }}
   />

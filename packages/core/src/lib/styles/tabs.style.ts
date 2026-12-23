@@ -22,7 +22,8 @@ const tabsConfig: ClassNameComponent<TabsInterface> = ({
       'overflow-x-auto overflow-y-hidden scroll-fade [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
   ),
   indicator: cx(
-    'absolute left-0 bottom-0 bg-primary pointer-events-none',
+    // A system colour, as forced colours repaint every other background with the canvas.
+    'absolute left-0 bottom-0 bg-primary pointer-events-none forced-colors:bg-[Highlight]',
     variant === 'primary' && 'h-[3px] rounded-t',
     variant === 'secondary' && 'h-0.5',
   ),

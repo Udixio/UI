@@ -17,7 +17,7 @@ Upgrade every Udixio package in one command: they pin the exact version of each 
 
 ```bash
 # React
-npm install @udixio/ui-react@6 @udixio/motion@1 @udixio/theme@6 @udixio/tailwind@6
+npm install @udixio/ui-react@6 @udixio/core@1 @udixio/motion@1 @udixio/theme@6 @udixio/tailwind@6
 
 # Angular
 npm install @udixio/ui-angular@1 @udixio/core@1 @udixio/motion@1 @udixio/theme@6 @udixio/tailwind@6
@@ -155,6 +155,12 @@ It applies to `Button`, `IconButton`, `Chip`, `SideSheet`, `Snackbar`, `Navigati
 - **`Button` alignment.** `edgeAligned` is `false` by default, so a `text` button no longer has a negative horizontal margin. Add `edgeAligned` to keep it (`[edgeAligned]="true"` in Angular).
 - **`SideSheet` side.** `position` takes `start` and `end`, and defaults to `end`: the right in a left-to-right page, as before, and the left in a right-to-left one. Write `position="right"` to keep it on the right in every direction.
 - **Texts the components write.** `SNACKBAR_DEFAULT_CLOSE_LABEL` is deprecated: set the label once for the app with `LocaleProvider` (`provideLocale()` in Angular). See [Languages and right to left](/get-started/languages).
+
+### New elements
+
+- **`NavigationRail`** renders a `nav` landmark instead of a `div`. Name it with `aria-label` when the page has several, and remove the `nav` you had put around it.
+- **`Snackbar`** has one more element around it, the live region that announces it. Your classes and attributes stay on the snackbar itself.
+- **`Toolbar`** is one tab stop: Tab reaches it once, then the arrows move among its controls.
 
 ### Tabs
 

@@ -77,10 +77,11 @@ own options.
 | `outFile`               | —            | Where to write the stylesheet. Also added to a sibling `.gitignore`, being a build artifact.                      |
 | `darkMode`              | `'class'`    | `'class'` toggles on a selector, `'media'` follows `prefers-color-scheme`.                                        |
 | `darkSelector`          | `'.dark'`    | The selector that turns dark mode on.                                                                             |
+| `lightSelector` | `'.light'` | The selector that keeps an element light inside a dark one. |
 | `dynamicSelector`       | `'.dynamic'` | Where the live variables land. Elements outside it keep the build-time values.                                    |
 | `subThemes`             | `{}`         | Named variants, applied with `.theme-{name}`.                                                                     |
 | `resetColors`           | `true`       | Emits `--color-*: initial`, dropping Tailwind's own palette. Set `false` to keep `red-500` and friends alongside. |
-| `responsiveBreakPoints` | —            | Scales the type ramp per breakpoint.                                                                              |
+| `responsiveBreakPoints` | `{ lg: 1.125 }` | Scales the type ramp per breakpoint: the value is a ratio, not a width. |
 | `ssr`                   | `false`      | Pure CSS variables, no `@theme`/`@plugin` directives, no filesystem. Set for you by `generateThemeCss()`.         |
 
 ### Sub-themes

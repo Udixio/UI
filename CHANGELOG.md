@@ -21,6 +21,7 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - **Right to left.** The components work in a right-to-left page: their styles use logical classes, and the arrow keys, the slider, the switch, the carousel, the FAB menu and the linear progress follow the reading direction. `SideSheet` takes `position="start"` and `"end"`.
 - **Translatable texts.** `LocaleProvider` (React, Svelte) and `provideLocale()` (Angular) set the texts the components write themselves, the locale of the dates and the first day of the week, once for the app. `useLocale()`, `injectLocale()` and `getLocale()` read them. See [Languages and right to left](https://ui.udixio.fr/get-started/languages).
 - **Server rendering.** `@udixio/ui-react` can be imported in a React Server Component: its browser modules declare `'use client'`. Next.js, Angular SSR and SvelteKit are tested with real apps.
+- **Accessibility.** Every component can be used with the keyboard alone, in the three frameworks. `Chips`, `Toolbar` and `Carousel` move the focus with the arrows, Home and End, the buttons of a rich `Tooltip` can be reached, and a selected, checked or focused state shows in the forced colours of the system. `Chips` with the `input` variant ends with a text field that adds a chip in every framework. The rules are checked with axe in light, dark and forced colours.
 - **Angular 22.** `@udixio/ui-angular` works with Angular 21 and 22.
 
 ### Changed
@@ -35,15 +36,27 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - The components of `@udixio/ui-react` have working TypeScript types again: those of 5.0.1 did not resolve.
 - `@udixio/ui-react` ships one file per module, imports `@udixio/core` instead of bundling it, and declares `sideEffects`, so a bundler drops the components an app does not use. The exports stay the same.
 - **SideSheet** defaults to `position="end"`, the same side as the former `right` in a left-to-right page.
+- **Toolbar** is one tab stop: the arrows move among its controls.
+- **NavigationRail** renders a `nav` landmark. Name it with `aria-label` when the page has several.
+- **Snackbar** has one more element around it, the live region that announces it, and its countdown waits while the pointer or the focus is on it.
 - `Tabs`, `Carousel`, `NavigationRail`, `Menu` and a select `TextField` read children written in a Server Component, which they ignored before.
 
 ### Fixed
 
+- **Chips** (React): Tab leaves an editable chip, which it could not do before.
+- **Chip**: the icon of a selected chip takes the colour of its label, so it stays visible on the container, and a selected `elevated` chip shows that container.
+- **Date and select TextField**: the calendar and the options take the focus, close with Escape and return the focus to the field. The button that opens them stays when the field is in error.
+- **DatePicker**: the visible month always has a tab stop, and the years can be reached with the keyboard.
+- **Carousel**: Enter and Space work on a link or a button inside a slide.
+- **Snackbar** is announced by screen readers in every framework.
+- **Angular fields**: a `Checkbox`, `Slider`, `Search` or `TextField` without a `name` is no longer sent with its form as "undefined" or "null".
+- **MenuSubmenu**: the nested menu is named by the label of its row, and **MenuHeadline** has enough contrast.
 - **Theme.** A custom palette no longer makes the engine fail with the `TonalSpot`, `Vibrant`, `Expressive` and `Neutral` variants.
 - **Angular Chips** without a `variant` are outlined again, as in React.
 - **Svelte DatePicker**: the month button and the years that are not selected take the colours of React and Angular.
 - **TypeScript types.** An app compiles without `skipLibCheck`: some types of React, Angular, Svelte and the theme did not resolve, so the editor missed mistakes in the props. They also resolve in an app with `moduleResolution: "nodenext"`, as the `vite.config.ts` of a new Vite app.
 - **Next.js.** A build no longer fails with `Can't resolve 'webpack'`.
+- **Theme configuration.** The type of `fontStyles` accepts a single size of a role, as the generator always did.
 
 ### Removed
 

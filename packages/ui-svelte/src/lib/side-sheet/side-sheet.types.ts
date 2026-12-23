@@ -9,7 +9,7 @@ type ForwardedAttributes = Omit<HTMLAttributes<HTMLDivElement>, keyof SideSheetP
  * @status beta
  * @category Layout
  * @devx `open` is bindable; `defaultOpen` initializes uncontrolled use. Modal sheets are moved to `container` or `document.body`.
- * @a11y Modal sheets trap focus, lock body scroll, close on Escape, and restore focus.
+ * @a11y Modal sheets trap focus, lock body scroll, close on Escape, and restore focus. A standard sheet is a `region` named by `title`.
  * @limitations Children stay mounted while closed; width animation can be less smooth for very large panels. A `min-w-*` class on the panel applies as soon as the sheet opens, so its opening width does not animate.
  */
 export interface SvelteSideSheetProps extends SideSheetProps, ForwardedAttributes {

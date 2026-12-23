@@ -1,75 +1,20 @@
 ---
 title: Dark mode
-description: Configure dark mode in theme.config.ts for React, Angular and Svelte, with optional runtime web updates.
+description: Follow the system or add a dark mode switch in React, Angular and Svelte, and force a scheme on a part of the page.
 ---
+
+import Code from '@/components/Code.astro';
+import darkModeReactSource from '@/examples/react/dark-mode.tsx?raw';
+import darkModeAngularSource from '@/examples/angular/dark-mode.ts?raw';
+import darkModeSvelteSource from '@/examples/svelte/dark-mode.svelte?raw';
 
 # Dark mode
 
-## How it works
+The generated stylesheet always holds both schemes. Switching between them is a class or a media query: it needs no JavaScript theme calculation and no `ThemeProvider`.
 
-`defineConfig` wires `TailwindPlugin`, which generates two CSS layers. The
-static `@theme` layer is consumed by Tailwind at build time. The dynamic
-`@layer theme` layer scopes variables that can be refreshed at runtime on the
-web by `ThemeProvider`:
+## Follow the system
 
-```css
-/* Static — Tailwind build-time values */
-@theme {
-  --color-primary: #6750a4;
-  --color-surface: #fffbfe;
-}
-
-/* Dynamic — scoped to .dynamic; ThemeProvider can refresh it on the web */
-@layer theme {
-  .dynamic {
-    --color-primary: #6750a4; /* light */
-    --color-surface: #fffbfe;
-  }
-}
-
-@layer theme {
-  /* Generated for darkMode: 'class', darkSelector: '.dark' */
-  .dark .dynamic,
-  .dark.dynamic {
-    --color-primary: #d0bcff; /* dark */
-    --color-surface: #1c1b1f;
-  }
-}
-```
-
-Every element inside `.dynamic` inherits whichever set of variables is active.
-For a static theme, switching dark mode is only a CSS class or media-query
-change; no JavaScript theme recalculation is required.
-
-## Configuration
-
-### `darkMode: 'class'` (default)
-
-Dark mode activates when a CSS class is present on an ancestor element.
-
-```ts
-// theme.config.ts
-import { defineConfig } from '@udixio/tailwind';
-
-export default defineConfig({
-  sourceColor: '#6750A4',
-  darkMode: 'class',
-  darkSelector: '.dark', // default value
-});
-```
-
-Add the class to `<html>` or `<body>`:
-
-```html
-<html class="dark"></html>
-<!-- dark mode on -->
-<html></html>
-<!-- light mode -->
-```
-
-### `darkMode: 'media'`
-
-Dark mode follows the system preference automatically — no class management needed.
+With `darkMode: 'media'`, the page follows the preference of the system. There is nothing else to do:
 
 ```ts
 // theme.config.ts
@@ -81,76 +26,108 @@ export default defineConfig({
 });
 ```
 
-```css
-/* Generated */
-@media (prefers-color-scheme: dark) {
-  .dynamic {
-    --color-primary: #d0bcff;
-  }
-}
+## Let the user choose
+
+With `darkMode: 'class'`, the default, dark mode is on where an ancestor has the `dark` class:
+
+```html
+<html class="dark"></html>
 ```
 
-## Dynamic theme updates on the web
+To start from the last choice, or else from the preference of the system, put this script in the `<head>`, before the stylesheets. It runs before the first paint, so the page never flashes in the wrong scheme:
 
-The generated CSS is enough for a fixed light/dark theme. In an app that also
-supports runtime changes to `sourceColor`, `variant`, palettes or other
-configuration, mount `ThemeProvider` with the shared config. The provider from
-`@udixio/ui-react`, `@udixio/ui-angular` or `@udixio/ui-svelte` injects the
-dynamic layer and regenerates it when the config changes:
-
-```tsx
-import { useState, useEffect } from 'react';
-import themeConfig from './theme.config';
-import { ThemeProvider } from '@udixio/ui-react';
-
-export function App() {
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-  }, [isDark]);
-
-  return (
-    <>
-      <ThemeProvider config={themeConfig} />
-      <button onClick={() => setIsDark((d) => !d)}>Toggle dark mode</button>
-    </>
+```html
+<script>
+  document.documentElement.classList.toggle(
+    'dark',
+    localStorage.getItem('theme')
+      ? localStorage.getItem('theme') === 'dark'
+      : matchMedia('(prefers-color-scheme: dark)').matches,
   );
-}
+</script>
 ```
 
-> `ThemeProvider` itself does not manage the dark class — it only generates CSS for both modes. You control when dark mode is active by toggling the selector class.
+Then a switch changes the class and keeps the choice:
 
-## Runtime API note
+<Code
+  codes={{
+    react: darkModeReactSource,
+    angular: darkModeAngularSource,
+    svelte: darkModeSvelteSource,
+  }}
+/>
 
-`isDark` is a runtime context value used by the headless `loader()` API and advanced callbacks. It is not a `defineConfig` option in the Tailwind contract: `defineConfig` generates both schemes, while `darkMode` and `darkSelector` control which one is active in the page.
+## Force a scheme on a part of the page
 
-## Custom `darkSelector`
+The `dark` and `light` classes also work on any element, in both modes, and can be nested at any depth:
 
-Any valid CSS selector works:
+```html
+<body class="dark">
+  <section class="light bg-surface text-on-surface">
+    A light section in a dark page
+  </section>
+</body>
+```
+
+Give such an element its own `bg-surface` and `text-on-surface`: it inherits the text color of the page otherwise.
+
+## Change the selectors
+
+`darkSelector` and `lightSelector` take any CSS selector. `lightSelector: false` removes the second one:
 
 ```ts
-darkSelector: '[data-theme="dark"]';
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  darkSelector: '[data-theme="dark"]',
+  lightSelector: '[data-theme="light"]',
+});
 ```
 
 ```html
 <html data-theme="dark"></html>
 ```
 
+## How it works
+
+Each color is written once per scheme, and `--color-*` picks one of the two. This is a shortened extract of the generated stylesheet:
+
+```css
+:root {
+  --udx-light-primary: #6750a4;
+  --udx-dark-primary: #9e86df;
+}
+
+.dark {
+  --udx-on-dark: ; /* on */
+}
+
+.light {
+  --udx-on-dark: initial; /* off */
+}
+
+:is(:root, .dark, .light) {
+  --udx-primary-dark-on: var(--udx-on-dark) var(--udx-dark-primary);
+  --color-primary: var(--udx-primary-dark-on, var(--udx-light-primary));
+}
+```
+
+With `darkMode: 'media'`, a `prefers-color-scheme: dark` media query also turns `--udx-on-dark` on for `:root`.
+
 ## The `.dynamic` selector
 
-`.dynamic` is the scope boundary for live theme updates. Elements outside it still receive Tailwind theme values from the static `@theme` layer — but those don't update when the user changes the source color interactively.
+`.dynamic` matters only with `ThemeProvider`, which generates the colors again when the source color, the variant or the palettes [change at runtime](/theme/introduction#dynamic-themes-on-the-web). The provider writes the new colors on `.dynamic`, for both schemes. The elements outside keep the colors of the build.
 
-For a standard app, put `.dynamic` on `<body>`:
-
-```html
-<body class="dynamic dark bg-surface text-on-surface"></body>
-```
-
-For isolated theming in a specific component, apply it to that element only:
+Put it on the element that wraps your app:
 
 ```html
-<div class="dynamic theme-ocean rounded-xl p-4">
-  <!-- only this section uses the ocean theme variables -->
-</div>
+<body class="dynamic"></body>
 ```
+
+`ThemeProvider` does not manage the `dark` class: your switch still does.
+
+## `isDark` in the theme API
+
+`isDark` is a value of the context that [`loader()`](/theme/advanced/loader) and the advanced callbacks read. It is not an option of `defineConfig`, which generates both schemes.

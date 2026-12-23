@@ -1,0 +1,13 @@
+{
+  "extends": "../../packages/ui-angular/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "paths": {
+      "@udixio/ui-angular": ["../../packages/ui-angular/src/index.ts"]
+    }
+  },
+  "files": [],
+  "include": ["../doc/src/examples/angular/*.ts"],
+  "exclude": ["../doc/src/examples/angular/motion-*.ts"],
+  "references": []
+}

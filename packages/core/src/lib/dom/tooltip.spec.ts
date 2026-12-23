@@ -274,6 +274,111 @@ describe('tooltip trigger controller', () => {
     controller.destroy();
   });
 
+  describe('with buttons in its surface', () => {
+    const setUpSurface = () => {
+      const fixture = setup();
+      const surface = document.createElement('div');
+      surface.id = 'tooltip-1';
+      surface.innerHTML = '<button></button><button></button>';
+      const [first, last] = Array.from(surface.querySelectorAll('button'));
+      const after = document.createElement('button');
+      document.body.append(after, surface);
+      const press = (key: string, shiftKey = false) => {
+        const event = new KeyboardEvent('keydown', {
+          key,
+          shiftKey,
+          bubbles: true,
+          cancelable: true,
+        });
+        document.activeElement?.dispatchEvent(event);
+        return event;
+      };
+      const destroy = () => {
+        fixture.controller.destroy();
+        surface.remove();
+        after.remove();
+        fixture.target.remove();
+      };
+      return { ...fixture, first, last, after, press, destroy };
+    };
+
+    it('has them follow the trigger in the tab order, and what follows the trigger after them', () => {
+      const { target, first, last, press, destroy } = setUpSurface();
+      target.focus();
+      expect(press('Tab').defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(first);
+      expect(press('Tab', true).defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(target);
+
+      last?.focus();
+      // The browser goes on from the trigger.
+      expect(press('Tab').defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(target);
+      destroy();
+    });
+
+    it('stays open while the focus is inside, and closes once it is elsewhere', () => {
+      vi.useFakeTimers();
+      const { target, after, press, onStateChange, destroy } = setUpSurface();
+      target.focus();
+      press('Tab');
+      vi.advanceTimersByTime(1000);
+      expect(onStateChange).toHaveBeenLastCalledWith('focused', false);
+      after.focus();
+      vi.advanceTimersByTime(150);
+      expect(onStateChange).toHaveBeenLastCalledWith('hidden', false);
+      destroy();
+      vi.useRealTimers();
+    });
+
+    it('closes with Escape from inside, and gives the focus back to the trigger', () => {
+      const { target, press, onStateChange, destroy } = setUpSurface();
+      target.focus();
+      press('Tab');
+      press('Escape');
+      expect(document.activeElement).toBe(target);
+      expect(onStateChange).toHaveBeenLastCalledWith('hidden', false);
+      destroy();
+    });
+  });
+
+  it('closes with Escape wherever the focus is', () => {
+    vi.useFakeTimers();
+    const { target, onStateChange, controller } = setup();
+    fireMouseOver(target, document.body);
+    vi.advanceTimersByTime(400);
+    document.body.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(onStateChange).toHaveBeenLastCalledWith('hidden', false);
+    controller.destroy();
+    vi.useRealTimers();
+  });
+
+  it('describes the control inside a target that only holds it', () => {
+    const { target, controller } = setup();
+    controller.destroy();
+    const host = document.createElement('div');
+    host.append(target);
+    document.body.append(host);
+    const held = createTooltipTriggerController({
+      target: host,
+      tooltipId: 'tooltip-1',
+      triggers: () => ['hover', 'focus'],
+      openDelay: () => 0,
+      closeDelay: () => 0,
+      describeTarget: () => true,
+      isControlled: () => false,
+      onStateChange: vi.fn(),
+    });
+    target.focus();
+    expect(target.getAttribute('aria-describedby')).toBe('tooltip-1');
+    expect(host.hasAttribute('aria-describedby')).toBe(false);
+    held.destroy();
+    expect(target.hasAttribute('aria-describedby')).toBe(false);
+    host.remove();
+  });
+
   it('ignores Escape while already hidden, leaving the event alone', () => {
     const { target, onStateChange, controller } = setup();
 

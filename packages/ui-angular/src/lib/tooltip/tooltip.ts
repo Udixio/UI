@@ -63,8 +63,10 @@ let nextTooltipId = 0;
  *   both adapters drive the same controllers in `@udixio/core/dom`, on
  *   `@udixio/motion`.
  * @a11y
- * - Provides `role="tooltip"` on the panel and `aria-describedby` on the host
- *   while open.
+ * - Provides `role="tooltip"` on the panel and `aria-describedby` on the host,
+ *   or on the control it holds, while open.
+ * - The buttons of a rich tooltip follow its trigger in the tab order. Escape
+ *   hides the tooltip wherever the focus is, and gives it back to the trigger.
  * @limitations
  * - The panel stays mounted while closed so it can animate out; expensive
  *   `udxTooltipContent` is not torn down until the directive is destroyed.

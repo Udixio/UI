@@ -9,7 +9,7 @@ type ForwardedAttributes = Omit<HTMLAttributes<HTMLDivElement>, keyof CarouselPr
  * @status beta
  * @category Layout
  * @devx Render `CarouselItem` children; `index` is bindable and `defaultIndex` seeds uncontrolled use.
- * @a11y The region and each slide expose carousel/slide role descriptions and roving tabindex.
+ * @a11y The region and each slide expose carousel/slide role descriptions and roving tabindex; the arrows, Home and End move the selection and the focus, and a control inside a slide keeps its own keys.
  * @limitations Only the hero layout is implemented; other variant names are reserved.
  */
 export interface SvelteCarouselProps extends CarouselProps, ForwardedAttributes {

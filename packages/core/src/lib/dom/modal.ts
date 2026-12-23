@@ -1,3 +1,5 @@
+import { getTabStops, isTabStop } from './focusable.js';
+
 export interface ModalControllerOptions {
   /** The modal surface: it stays interactive, holds the focus, and takes the initial focus. */
   surface: HTMLElement;
@@ -18,16 +20,8 @@ export interface ModalController {
   destroy(): void;
 }
 
-const FOCUSABLE_SELECTOR = [
-  'button:not(:disabled)',
-  '[href]',
-  'input:not(:disabled)',
-  'select:not(:disabled)',
-  'textarea:not(:disabled)',
-  '[tabindex]',
-]
-  .map((selector) => `${selector}:not([tabindex="-1"])`)
-  .join(', ');
+/** The frames that the surface has to be shown for the initial focus. */
+const MAX_FOCUS_ATTEMPTS = 10;
 
 interface Hold {
   count: number;
@@ -73,10 +67,10 @@ const holdScrollLock = createHolds((body) => {
 
 /** The element that takes the initial focus: the one marked `autofocus`, else the first focusable one, else the surface. */
 function resolveInitialFocus(surface: HTMLElement): HTMLElement {
-  if (surface.matches(FOCUSABLE_SELECTOR)) return surface;
+  if (isTabStop(surface)) return surface;
   return (
     surface.querySelector<HTMLElement>('[autofocus]:not(:disabled)') ??
-    surface.querySelector<HTMLElement>(FOCUSABLE_SELECTOR) ??
+    getTabStops(surface)[0] ??
     surface
   );
 }
@@ -125,14 +119,24 @@ export function createModalController({
   }
 
   const surfaceHadTabIndex = surface.hasAttribute('tabindex');
-  // Content that took the focus as it mounted keeps it.
-  if (!surface.contains(ownerDocument.activeElement)) {
+  let attempts = 0;
+  /** Moves the focus into the surface, which an adapter may only show some frames later: a hidden element does not take it. */
+  const takeInitialFocus = () => {
+    const active = ownerDocument.activeElement;
+    // Content that took the focus as it mounted keeps it.
+    const isTaken = active !== surface && surface.contains(active);
+    if (destroyed || isTaken || isInert(surface)) return;
     const target = resolveInitialFocus(surface);
     if (target === surface && !surfaceHadTabIndex) {
       surface.setAttribute('tabindex', '-1');
     }
     target.focus({ preventScroll: true });
-  }
+    const isSettled = ownerDocument.activeElement === target;
+    if (!isSettled && attempts++ < MAX_FOCUS_ATTEMPTS) {
+      requestAnimationFrame(takeInitialFocus);
+    }
+  };
+  takeInitialFocus();
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.isComposing) return;

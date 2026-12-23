@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import {
     mergeClassNames,
     splitToolbarActions,
@@ -6,6 +7,7 @@
     type AnchorPosition,
     type ToolbarInterface,
   } from '@udixio/core';
+  import { createPopupController, createToolbarKeyboardController } from '@udixio/core/dom';
   import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
   import AnchorPositioner from '../anchor-positioner/AnchorPositioner.svelte';
   import IconButton from '../icon-button/IconButton.svelte';
@@ -98,29 +100,26 @@
     }
   });
 
+  // The open overflow menu: its focus, its keys and its dismissal.
   $effect(() => {
-    if (!open) return;
+    if (!moreTrigger || !menu) return;
+    const anchor = moreTrigger;
+    const popup = menu;
+    const controller = untrack(() =>
+      createPopupController({
+        anchor,
+        popup,
+        trigger: () => anchor.querySelector<HTMLElement>('button, a'),
+        onDismiss: closeMore,
+      }),
+    );
+    return () => untrack(() => controller.destroy());
+  });
 
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (moreTrigger?.contains(target) || menu?.contains(target)) return;
-      open = false;
-      onMoreOpenChange?.(false);
-    };
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      open = false;
-      onMoreOpenChange?.(false);
-      moreTrigger?.querySelector<HTMLElement>('button, a')?.focus();
-    };
-
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onEscape);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onEscape);
-    };
+  $effect(() => {
+    if (!root) return;
+    const controller = createToolbarKeyboardController({ root });
+    return () => controller.destroy();
   });
 
   const toggleMore = () => {
@@ -221,7 +220,7 @@
     autoAxis={orientation === 'vertical' ? 'horizontal' : 'vertical'}
   >
     <div bind:this={menu}>
-      <Menu purpose="actions" accessibleLabel={moreLabel} initialFocus="first">
+      <Menu purpose="actions" accessibleLabel={moreLabel}>
         {#each overflowActions as action (action.id)}
           <MenuItem
             label={action.label}

@@ -32,4 +32,12 @@ describe('NavigationRail', () => {
     expect(rail.style.minWidth).toBe('220px');
     expect(rail.style.maxWidth).toBe('360px');
   });
+
+  it('is a landmark that takes a name, and its button says whether it is extended', async () => {
+    render(NavigationRail, { props: { children: undefined, 'aria-label': 'Main' } });
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Open menu', expanded: false });
+    await fireEvent.click(toggle);
+    expect(screen.getByRole('button', { name: 'Close menu', expanded: true })).toBeInTheDocument();
+  });
 });

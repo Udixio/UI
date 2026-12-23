@@ -128,7 +128,7 @@
     bind:this={panel}
     class={styles.current['sideSheet']}
     style={hostStyle}
-    role={isModal ? 'dialog' : undefined}
+    role={isModal ? 'dialog' : title ? 'region' : undefined}
     aria-modal={isModal ? 'true' : undefined}
     aria-labelledby={title ? titleId : undefined}
     aria-hidden={!isOpen}

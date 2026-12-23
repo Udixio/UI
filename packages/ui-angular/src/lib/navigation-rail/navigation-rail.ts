@@ -62,9 +62,10 @@ export interface NavigationRailItemSelectedEvent {
  *   controlled usage, or `defaultSelectedItem` uncontrolled.
  * @a11y
  * - The menu toggle button exposes its open/closed label via `menu.opened`/
- *   `menu.closed`.
+ *   `menu.closed`, and `aria-expanded`.
+ * - Renders a `nav` landmark: name it with `aria-label` or `aria-labelledby`
+ *   when the page has several. Every destination is a tab stop.
  * @limitations
- * - Keyboard navigation/roving tabindex is not implemented.
  * - Angular's `selectedItem`/`selectedItemChange` follow this repository's
  *   output-naming convention; React instead exposes a raw
  *   `setSelectedItem` dispatcher (an intentional platform difference, not a
@@ -82,10 +83,18 @@ export interface NavigationRailItemSelectedEvent {
       useExisting: forwardRef(() => NavigationRail),
     },
   ],
-  host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
+  // The name belongs to the landmark, not to the host.
+  host: {
+    class: '[&:not([hidden])]:contents',
+    'data-motion-box': 'child',
+    '[attr.aria-label]': 'null',
+    '[attr.aria-labelledby]': 'null',
+  },
   template: `
-    <div
+    <nav
       #rail
+      [attr.aria-label]="ariaLabel()"
+      [attr.aria-labelledby]="ariaLabelledBy()"
       [class]="styles()['navigationRail']"
       [style.min-width]="restBounds.minWidth"
       [style.max-width]="restBounds.maxWidth"
@@ -95,6 +104,7 @@ export interface NavigationRailItemSelectedEvent {
           [label]="isExtended() ? resolvedMenu().opened.label : resolvedMenu().closed.label"
           [icon]="isExtended() ? resolvedMenu().opened.icon : resolvedMenu().closed.icon"
           [class]="styles()['menuIcon']"
+          [aria-expanded]="isExtended()"
           (click)="toggleExtended()"
         />
         <div class="mx-5 [&_.fab]:!shadow-none">
@@ -111,7 +121,7 @@ export interface NavigationRailItemSelectedEvent {
       <div [class]="styles()['footer']">
         <ng-content select="[footer]" />
       </div>
-    </div>
+    </nav>
   `,
 })
 export class NavigationRail implements OnInit, NavigationRailContext {
@@ -132,6 +142,14 @@ export class NavigationRail implements OnInit, NavigationRailContext {
   readonly defaultSelectedItem = input<number | null>(null);
   /** The motion of the rail's width, which its items take for their labels; `spring.default.spatial` by default (expanding), the effects spring when it collapses. */
   readonly motion = input<ComponentMotion>();
+  /** Accessible name of the `nav` landmark. */
+  readonly ariaLabel = input<string | undefined>(undefined, {
+    alias: 'aria-label',
+  });
+  /** Id of the element that names the `nav` landmark. */
+  readonly ariaLabelledBy = input<string | undefined>(undefined, {
+    alias: 'aria-labelledby',
+  });
   /** Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes. */
   readonly hostClass = input<string>('', { alias: 'class' });
 

@@ -53,7 +53,8 @@ export const useSideSheetStyle = createUseStyle(sideSheetStyle);
  *   scroll.
  * - Whichever variant, the panel is `inert` and `aria-hidden` while closed, and reduced-motion
  *   preference keeps state changes immediate and fully perceivable.
- * - `variant="standard"` is persistent layout chrome: no dialog role, focus trap, or Escape handling.
+ * - `variant="standard"` is persistent layout chrome: a `region` named by `title`, with no
+ *   focus trap or Escape handling.
  * - `title`, when provided, labels the panel through `aria-labelledby`.
  * @limitations
  * - `children` stay mounted while closed, since the panel is always present for its open/close
@@ -176,7 +177,7 @@ export const SideSheet = ({
         {...rest}
         ref={panelRef}
         className={styles.sideSheet}
-        role={isModal ? 'dialog' : undefined}
+        role={isModal ? 'dialog' : title ? 'region' : undefined}
         aria-modal={isModal ? true : undefined}
         aria-labelledby={title ? titleId : undefined}
         aria-hidden={!isOpen}

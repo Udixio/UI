@@ -122,7 +122,7 @@ import { Menu } from './menu';
         <udx-menu
           purpose="actions"
           [variant]="resolvedVariant()"
-          [accessibleLabel]="accessibleLabel() || label() + ' submenu'"
+          [accessibleLabel]="accessibleLabel() || label()"
         >
           <ng-content />
         </udx-menu>
@@ -140,7 +140,7 @@ export class MenuSubmenu {
   readonly disabled = input(false, { transform: booleanAttribute });
   /** Overrides the color treatment inherited from the parent Menu. */
   readonly variant = input<MenuSubmenuProps['variant']>();
-  /** Accessible name for the nested menu; defaults to "{label} submenu". */
+  /** Accessible name for the nested menu; defaults to `label`. */
   readonly accessibleLabel = input<MenuSubmenuProps['accessibleLabel']>();
   /** Renders the nested menu only while the submenu is open. By default it stays in the DOM, hidden, so its links are in the server HTML. */
   readonly lazy = input(false, { transform: booleanAttribute });

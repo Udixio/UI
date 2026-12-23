@@ -1,3 +1,4 @@
+import { createRef } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
@@ -59,6 +60,18 @@ describe('NavigationRail', () => {
       </NavigationRail>,
     );
     expect(screen.getByRole('button', { name: 'Close menu' })).toBeInTheDocument();
+  });
+
+  it('is a landmark that takes a name and a ref, and its button says whether it is extended', () => {
+    const ref = createRef<HTMLElement>();
+    render(<NavigationRail ref={ref} aria-label="Main" />);
+    expect(screen.getByRole('navigation', { name: 'Main' })).toBe(ref.current);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Open menu', expanded: false }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Close menu', expanded: true }),
+    ).toBeInTheDocument();
   });
 
   it('renders footer content pinned below the segments', () => {

@@ -38,6 +38,8 @@ The theme system generates the full Material Design 3 type scale as Tailwind uti
 | `text-body-medium`     | 14px      | 20px        | 400    |
 | `text-body-small`      | 12px      | 16px        | 400    |
 
+These are the sizes below 1024 px. From the `lg` breakpoint on, every size and line height is 12.5 % larger; change or remove that step with [`responsiveBreakPoints`](/theme/configuration#responsivebreakpoints).
+
 ## Font families
 
 Two conceptual families map to different roles:
@@ -66,7 +68,7 @@ Each name is emitted as a quoted font family name. A CSS generic family (`serif`
 
 ## Loading fonts
 
-`defineConfig` declares the font families but does not load them. Add your fonts to the document `<head>`:
+`defineConfig` declares the font families but does not load them, Roboto included: until you load it, the text falls back to the `sans-serif` of the system. Add your fonts to the document `<head>`:
 
 ```html
 <!-- Google Fonts -->

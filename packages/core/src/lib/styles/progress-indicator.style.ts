@@ -8,6 +8,8 @@ import {
 const progressIndicatorConfig: ClassNameComponent<
   ProgressIndicatorInterface
 > = ({ variant, isVisible }) => ({
+  // Forced colours repaint every background with the canvas: the progress takes a system colour, which it keeps, and the track an
+  // outline.
   progressIndicator: cx(
     (variant === 'linear-determinate' || variant == 'linear-indeterminate') &&
       'flex w-full h-1',
@@ -16,14 +18,14 @@ const progressIndicatorConfig: ClassNameComponent<
   ),
   firstTrack: cx(
     (variant === 'linear-determinate' || variant === 'linear-indeterminate') &&
-      'h-full rounded-full bg-primary-container',
+      'h-full rounded-full bg-primary-container forced-colors:outline-1 forced-colors:-outline-offset-1',
     {
       'max-h-0': !isVisible,
       'max-h-full': isVisible,
     },
   ),
   activeIndicator: cx(
-    'h-full rounded-full bg-primary',
+    'h-full rounded-full bg-primary forced-colors:bg-[Highlight]',
     variant === 'linear-determinate' && {
       'rounded-s-full': true,
     },
@@ -43,14 +45,14 @@ const progressIndicatorConfig: ClassNameComponent<
   ),
   lastTrack: cx(
     (variant === 'linear-determinate' || variant == 'linear-indeterminate') &&
-      'h-full flex-1 rounded-full bg-primary-container',
+      'h-full flex-1 rounded-full bg-primary-container forced-colors:outline-1 forced-colors:-outline-offset-1',
     {
       'max-h-0': !isVisible,
       'max-h-full': isVisible,
     },
   ),
   stop: cx(
-    'absolute top-1/2 -translate-y-1/2 end-0 bg-primary rounded-full size-1',
+    'absolute top-1/2 -translate-y-1/2 end-0 bg-primary rounded-full size-1 forced-colors:bg-[Highlight]',
     {
       'max-h-0': !isVisible,
       'max-h-full': isVisible,

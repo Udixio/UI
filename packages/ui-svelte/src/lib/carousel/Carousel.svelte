@@ -6,7 +6,7 @@
     type CarouselInterface,
     type CarouselMetrics,
   } from '@udixio/core';
-  import { createCarouselController, createCustomScrollController, resolveInlineKey, type CarouselController, type CustomScrollController } from '@udixio/core/dom';
+  import { createCarouselController, createCarouselKeyboardController, createCustomScrollController, type CarouselController, type CustomScrollController } from '@udixio/core/dom';
   import { untrack } from 'svelte';
   import { setCarouselContext } from './carousel-context.svelte';
   import type { CarouselItemRegistration } from './carousel-item-registration.svelte';
@@ -132,15 +132,16 @@
     customScrollController?.scrollTo({ progress: clamp01(safe / Math.max(1, items.length - 1)), orientation: 'horizontal' });
   };
 
-  const handleKeydown = (event: KeyboardEvent) => {
-    if (!items.length) return;
-    const key = resolveInlineKey(event.key, event.currentTarget as HTMLElement);
-    if (key === 'ArrowLeft') { event.preventDefault(); centerOnIndex(focusedIndex - 1); }
-    else if (key === 'ArrowRight') { event.preventDefault(); centerOnIndex(focusedIndex + 1); }
-    else if (key === 'Home') { event.preventDefault(); centerOnIndex(0); }
-    else if (key === 'End') { event.preventDefault(); centerOnIndex(items.length - 1); }
-    onkeydown?.(event);
-  };
+  $effect(() => {
+    if (!root) return;
+    const controller = createCarouselKeyboardController({
+      root,
+      slides: () => items.map((item) => item.element),
+      currentIndex: () => focusedIndex,
+      center: centerOnIndex,
+    });
+    return () => controller.destroy();
+  });
 
   $effect(() => {
     if (!root || !scrollContainer || !scrollContent || !track) return;
@@ -210,7 +211,7 @@
   role="region"
   aria-label={accessibleLabel}
   aria-roledescription={locale.current.messages.carousel.roleDescription}
-  onkeydown={handleKeydown}
+  {onkeydown}
 >
   <div bind:this={scrollContainer} class={scrollStyles.current['customScroll']}>
     <div bind:this={scrollContent} class={scrollStyles.current['track']} style={`width: ${viewportWidth}px`}>
