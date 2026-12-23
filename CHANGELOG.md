@@ -44,6 +44,7 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 ### Fixed
 
 - **Chips** (React): Tab leaves an editable chip, which it could not do before.
+- **Chip**: the icon of a selected chip takes the colour of its label, so it stays visible on the container, and a selected `elevated` chip shows that container.
 - **Date and select TextField**: the calendar and the options take the focus, close with Escape and return the focus to the field. The button that opens them stays when the field is in error.
 - **DatePicker**: the visible month always has a tab stop, and the years can be reached with the keyboard.
 - **Carousel**: Enter and Space work on a link or a button inside a slide.
