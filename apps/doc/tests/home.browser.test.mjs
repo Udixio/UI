@@ -104,6 +104,11 @@ for (const name of browsers) {
               const stage = document
                 .querySelector('[data-journey-stage]')
                 .getBoundingClientRect();
+              const field = getComputedStyle(
+                document.querySelector('[data-journey-stage]'),
+              ).backgroundColor;
+              if (/^rgba|\/|transparent/.test(field))
+                return 'the text shows through the stage';
               const shown = [
                 ...document.querySelectorAll('[data-journey-layer]'),
               ].findLast((element) => !element.hidden);

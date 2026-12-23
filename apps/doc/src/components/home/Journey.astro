@@ -76,8 +76,10 @@ const frameworks = [
     <div
       data-journey-stage
       data-motion-layout
-      class="pointer-events-auto relative overflow-clip rounded-t-[2.5rem] bg-primary-container/60 transition-colors duration-500 lg:w-[calc(52%-0.5rem)] lg:justify-self-end lg:rounded-[3rem] lg:data-[side=start]:justify-self-start"
+      class="pointer-events-auto relative overflow-clip rounded-t-[2.5rem] bg-surface lg:w-[calc(52%-0.5rem)] lg:justify-self-end lg:rounded-[3rem] lg:data-[side=start]:justify-self-start"
     >
+      {/* The softened field lies on the surface: the text that scrolls behind the stage does not show through it. */}
+      <div class="absolute inset-0 bg-primary-container/60 transition-colors duration-500"></div>
       <StageLayer step="hero" live>
         <div class="-rotate-5"><ThemePanelReact client:load /></div>
       </StageLayer>
