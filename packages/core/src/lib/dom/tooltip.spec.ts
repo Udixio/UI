@@ -227,6 +227,19 @@ describe('tooltip trigger controller', () => {
     controller.destroy();
   });
 
+  it('opens for a target that took the focus before it was connected', () => {
+    const holder = document.createElement('div');
+    const button = document.createElement('button');
+    holder.append(button);
+    document.body.append(holder);
+    button.focus();
+    const { onStateChange, controller } = setup({ target: holder });
+
+    expect(onStateChange).toHaveBeenCalledWith('focused', false);
+    controller.destroy();
+    holder.remove();
+  });
+
   it('waits the close delay before closing on blur', () => {
     vi.useFakeTimers();
     const { target, onStateChange, controller } = setup();

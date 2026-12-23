@@ -231,7 +231,7 @@ export class Chip implements OnInit {
     label: this.label(),
     variant: this.variant(),
     disabled: this.disabled(),
-    icon: this.icon(),
+    icon: this.resolvedIcon(),
     href: this.href(),
     selected: this.selected(),
     defaultSelected: this.defaultSelected(),

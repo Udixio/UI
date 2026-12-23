@@ -70,4 +70,9 @@ export class MenuGroup {
       this.hostClass(),
     ),
   }));
+
+  /** Whether `menu` is the closest one, rather than the parent of the submenu that holds the group. */
+  belongsTo(menu: object): boolean {
+    return this.context === menu;
+  }
 }
