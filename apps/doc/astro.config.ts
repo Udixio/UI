@@ -99,6 +99,21 @@ export default defineConfig({
         ],
       },
     },
+    // The headlines of the home page, which alone renders it: its width axis sets them wide.
+    {
+      provider: fontProviders.local(),
+      name: 'Roboto Flex',
+      cssVariable: '--font-roboto-flex',
+      options: {
+        variants: [
+          {
+            src: ['@fontsource-variable/roboto-flex/files/roboto-flex-latin-wdth-normal.woff2'],
+            weight: '100 1000',
+            stretch: '25% 151%',
+          },
+        ],
+      },
+    },
   ],
 
   vite: {

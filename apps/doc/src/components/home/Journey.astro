@@ -1,0 +1,180 @@
+---
+/**
+ * The home page's pinned scene, one interface from the first screen to the third framework:
+ *
+ * 1. The headline ends on a full stop in the source color. As the page scrolls, it grows until it is the background.
+ * 2. The roles that Udixio computes from this color rise, and the panel shows its other mode.
+ * 3. React, Angular and Svelte uncover each other. Each one renders the panel with its own adapter, at the same place: only the code changes.
+ *
+ * The scroll plays all of it (`journey.ts`, `homeMotions.ts`). Under reduced motion, and without JavaScript, the scenes are laid out one
+ * under the other instead.
+ */
+import { Button } from '@udixio/ui-react';
+import { iArrowForward } from '@udixio/icons-rounded-400/arrow_forward';
+import { HomeRoomReact } from '@/examples/react/home-room';
+import { HomeRoomAngular } from '@/examples/angular/home-room';
+import HomeRoomSvelte from '@/examples/svelte/home-room.svelte';
+import { OppositeModeRoom } from './OppositeModeRoom';
+import { SourceColors } from './SourceColors';
+import { beat, JOURNEY, JOURNEY_SCREENS, roleBeat } from './journeyBeats';
+import { display } from './type';
+
+/** The motion of an element of the scene: the document's scroll plays it over its beat. */
+const scrolled = (motion: string, range: readonly [number, number]) => ({
+  'data-motion-scroll': motion,
+  'data-motion-scroll-track': 'container',
+  'data-motion-scroll-container': 'html',
+  'data-journey-beat': beat(range),
+});
+
+const scene =
+  'absolute inset-0 motion-reduce:relative motion-reduce:min-h-svh [@media(scripting:none)]:relative [@media(scripting:none)]:min-h-svh';
+/** Where the panel stands: on the right of the stage, or at its bottom edge on a narrow screen. Every scene shares it. */
+const slot =
+  'absolute top-[46%] left-1/2 -translate-x-1/2 lg:top-1/2 lg:right-[7%] lg:left-auto lg:translate-x-0 lg:-translate-y-1/2';
+const words = 'px-6 pt-10 lg:absolute lg:inset-y-0 lg:left-0 lg:flex lg:flex-col lg:justify-center lg:pl-[6%] lg:pt-0';
+
+/** The roles, from the tallest to the shortest: the words of the scene stand over the short ones. */
+const roles = [
+  { name: 'primary-container', color: 'bg-primary-container text-on-primary-container', height: 'h-[62%] lg:h-[88%]' },
+  { name: 'secondary', color: 'bg-secondary text-on-secondary', height: 'h-[56%] lg:h-[80%]' },
+  { name: 'tertiary', color: 'bg-tertiary text-on-tertiary', height: 'h-[60%] lg:h-[84%]' },
+  { name: 'surface', color: 'bg-surface text-on-surface', height: 'h-[52%] lg:h-[72%]' },
+  { name: 'tertiary-container', color: 'bg-tertiary-container text-on-tertiary-container', height: 'h-[57%] lg:h-[58%]' },
+  { name: 'inverse-surface', color: 'bg-inverse-surface text-inverse-on-surface', height: 'h-[50%]' },
+  { name: 'secondary-container', color: 'bg-secondary-container text-on-secondary-container', height: 'h-[55%] lg:h-[44%] max-lg:hidden' },
+  { name: 'success', color: 'bg-success text-on-success', height: 'h-[38%] max-lg:hidden' },
+  { name: 'surface-container-high', color: 'bg-surface-container-high text-on-surface', height: 'h-[42%] max-lg:hidden' },
+  { name: 'error', color: 'bg-error text-on-error', height: 'h-[35%] max-lg:hidden' },
+];
+
+/** What each adapter is given to render the panel's switch, slider and button. */
+const frameworks = [
+  {
+    id: 'react',
+    name: 'React',
+    field: 'bg-secondary-container text-on-secondary-container',
+    code: [
+      ['<Switch', ' checked={on} onCheckedChange={setOn} />'],
+      ['<Slider', ' value={target} onChange={setTarget} />'],
+      ['<Button', ' icon={iCheck} label="Save" />'],
+    ],
+  },
+  {
+    id: 'angular',
+    name: 'Angular',
+    field: 'bg-tertiary text-on-tertiary',
+    code: [
+      ['<udx-switch', ' [(checked)]="on" />'],
+      ['<udx-slider', ' [(value)]="target" />'],
+      ['<udx-button', ' [icon]="iCheck" label="Save" />'],
+    ],
+  },
+  {
+    id: 'svelte',
+    name: 'Svelte',
+    field: 'bg-primary-container text-on-primary-container',
+    code: [
+      ['<Switch', ' bind:checked={on} />'],
+      ['<Slider', ' bind:value={target} />'],
+      ['<Button', ' icon={iCheck} label="Save" />'],
+    ],
+  },
+] as const;
+---
+<section
+  data-journey
+  class="relative h-(--journey) motion-reduce:h-auto [@media(scripting:none)]:h-auto"
+  style={`--journey: ${(JOURNEY_SCREENS + 1) * 100}svh`}
+>
+  <div
+    data-journey-stage
+    class="sticky top-0 h-svh overflow-clip bg-surface-container-high max-[600px]:[@media(scripting:enabled)]:top-16 max-[600px]:[@media(scripting:enabled)]:h-[calc(100svh-4rem)] motion-reduce:static! motion-reduce:h-auto! [@media(scripting:none)]:static [@media(scripting:none)]:h-auto"
+  >
+    <div class:list={[scene, 'isolate']} data-journey-scene="hero">
+      <div class={words}>
+        <h1 class={`${display} relative z-10 text-[clamp(3.25rem,15.5vw,6rem)] text-on-surface lg:text-[clamp(5rem,8.6vw,10rem)]`}>
+          It starts<br />with one<br />color<span
+            class="ml-[0.06em] inline-block size-[0.17em] rounded-full bg-primary will-change-transform"
+            aria-hidden="true"
+            {...scrolled('home-flood', JOURNEY.flood)}></span>
+        </h1>
+        <p class="mt-5 max-w-[34ch] text-body-large text-pretty text-on-surface-variant lg:mt-8 lg:text-headline-small">
+          Material&nbsp;3 components for React, Angular and Svelte. Give them a color, and they work out the rest.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-2 lg:mt-10 lg:gap-3">
+          <Button href="/get-started/introduction" variant="filled" size="medium" icon={iArrowForward} iconPosition="end" label="Get started" />
+          <Button href="/components" variant="tonal" size="medium" label="Components" />
+        </div>
+        <div class="mt-10 text-on-surface max-lg:hidden">
+          <SourceColors client:load label="Try yours" />
+        </div>
+      </div>
+    </div>
+
+    <div class:list={[scene, 'pointer-events-none motion-reduce:bg-primary [@media(scripting:none)]:bg-primary']}>
+      <div class="absolute inset-0 flex items-end gap-1.5 overflow-clip px-1.5 lg:gap-2 lg:px-2" aria-hidden="true">
+        {roles.map(({ name, color, height }, index) => (
+          <div
+            class:list={['flex min-w-0 flex-1 translate-y-full items-start justify-center rounded-t-full pt-10 motion-reduce:translate-y-0 lg:pt-14 [@media(scripting:none)]:translate-y-0', color, height]}
+            {...scrolled('home-role', roleBeat(index, roles.length))}
+          >
+            <span class="text-title-small whitespace-nowrap [writing-mode:vertical-rl] lg:text-title-large">{name}</span>
+          </div>
+        ))}
+      </div>
+      <div
+        class="relative px-6 pt-10 text-on-primary opacity-0 motion-reduce:opacity-100 lg:absolute lg:top-[9%] lg:right-[5%] lg:w-[49%] lg:p-0 [@media(scripting:none)]:opacity-100"
+        {...scrolled('home-copy', JOURNEY.paletteCopy)}
+      >
+        <h2 class={`${display} text-[clamp(2.5rem,11.5vw,4.5rem)] lg:text-[clamp(3.5rem,5.6vw,7rem)]`}>
+          The rest<br />works itself out
+        </h2>
+        <p class="mt-4 max-w-[38ch] text-body-large text-pretty lg:mt-6 lg:text-title-large">
+          Udixio computes the whole palette from it, for light and for dark, while your app runs. Change the color, and nothing is rebuilt.
+        </p>
+      </div>
+    </div>
+
+    <div class="pointer-events-none absolute inset-0 motion-reduce:bottom-auto motion-reduce:h-svh [@media(scripting:none)]:bottom-auto [@media(scripting:none)]:h-svh">
+      <div class={slot} data-journey-scene="hero">
+        {/* Its classes hold the first frame of its motion: the pose of the first screen, before the script runs and when it never does. */}
+        <div
+          class="pointer-events-auto relative translate-y-[20svh] -rotate-5 will-change-transform lg:translate-y-[3svh] lg:scale-108 lg:-rotate-6 max-lg:motion-scroll-[home-traveller-compact]"
+          {...scrolled('home-traveller', JOURNEY.traveller)}
+        >
+          <HomeRoomReact client:load />
+          <div
+            class="absolute inset-0 [clip-path:inset(100%_0_0_0)]"
+            {...scrolled('home-mode-wipe', JOURNEY.modeWipe)}
+          >
+            <OppositeModeRoom client:load />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {frameworks.map(({ id, name, field, code }) => (
+      <div
+        class:list={[scene, field, 'overflow-clip [clip-path:inset(100%_0_0_0)] motion-reduce:[clip-path:none] [@media(scripting:none)]:[clip-path:none]']}
+        data-journey-scene={id}
+        {...scrolled('home-uncover', JOURNEY[id])}
+      >
+        <div class={words}>
+          <p class="text-title-medium lg:text-headline-small">The same panel, written in</p>
+          <h2 class={`${display} mt-2 text-[clamp(4rem,20vw,8rem)] lg:mt-4 lg:text-[clamp(6rem,11.5vw,14rem)]`}>{name}</h2>
+          <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(1.125rem,1.65vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
+        </div>
+        <div class={slot}>
+          {id === 'react' && <HomeRoomReact client:load />}
+          {id === 'angular' && <HomeRoomAngular client:visible />}
+          {id === 'svelte' && <HomeRoomSvelte client:visible />}
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<script>
+  import './journey';
+</script>

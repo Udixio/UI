@@ -1,0 +1,208 @@
+// Run against a served site: MOTION_BROWSERS=chromium,firefox,webkit MOTION_DOC_URL=http://localhost:4322 node --test tests/home.browser.test.mjs
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, firefox, webkit } from 'playwright';
+
+const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
+const browserTypes = { chromium, firefox, webkit };
+const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
+  .split(',')
+  .map((name) => name.trim());
+
+const DESKTOP = { width: 1440, height: 900 };
+const PHONE = { width: 390, height: 664 };
+const FRAMEWORKS = ['react', 'angular', 'svelte'];
+/** The scroll, in screens, where each scene of the pinned stage rests (src/components/home/journeyBeats.ts). */
+const REST = { react: 3.4, angular: 4.4, svelte: 5.4 };
+
+const scene = (page, name) => page.locator(`[data-journey-scene="${name}"]`);
+/** The room control of a framework's scene: the panel that holds its heading. */
+const panel = (page, name) =>
+  scene(page, name)
+    .locator('div', { hasText: /^Living room/ })
+    .first();
+
+async function scrollToScreens(page, screens) {
+  await page.evaluate((count) => {
+    const stage = document.querySelector('[data-journey-stage]').offsetHeight;
+    window.scrollTo({ top: count * stage, behavior: 'instant' });
+  }, screens);
+}
+
+/** Whether a point of an element is what the visitor sees there. */
+const isUncovered = (locator) =>
+  locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + 8);
+    return hit !== null && (element.contains(hit) || hit.contains(element));
+  });
+
+const until = async (read, expected, message) => {
+  const end = Date.now() + 10_000;
+  let value;
+  do {
+    value = await read();
+    if (value === expected) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  } while (Date.now() < end);
+  assert.equal(value, expected, message);
+};
+
+for (const name of browsers) {
+  test(`${name}: the home page`, async (t) => {
+    const browser = await browserTypes[name].launch();
+    t.after(() => browser.close());
+
+    const open = async (options) => {
+      const context = await browser.newContext({
+        viewport: DESKTOP,
+        ...options,
+      });
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.goto(base + '/', { waitUntil: 'load' });
+      // Under reduced motion nothing follows the scroll, so there is no range to wait for.
+      if (options?.reducedMotion !== 'reduce')
+        await page.waitForFunction(() =>
+          document
+            .querySelector('[data-journey-beat]')
+            ?.hasAttribute('data-motion-scroll-range'),
+        );
+      return { page, errors };
+    };
+
+    await t.test('a swatch gives the whole page another color', async () => {
+      const { page, errors } = await open();
+      const background = () =>
+        page
+          .getByRole('link', { name: 'Get started' })
+          .last()
+          .evaluate((link) => getComputedStyle(link).backgroundColor);
+      const before = await background();
+      const coral = page.getByRole('button', { name: 'Coral' }).first();
+      await until(async () => {
+        await coral.click();
+        return coral.getAttribute('aria-pressed');
+      }, 'true');
+      await until(
+        async () => (await background()) !== before,
+        true,
+        'the button is repainted',
+      );
+      assert.deepEqual(errors, []);
+      await page.context().close();
+    });
+
+    await t.test(
+      'each framework uncovers the panel at the same place, with the same state',
+      async () => {
+        const { page, errors } = await open();
+        const boxes = [];
+        for (const framework of FRAMEWORKS) {
+          await scrollToScreens(page, REST[framework]);
+          await until(
+            () => isUncovered(scene(page, framework).getByRole('heading')),
+            true,
+            `${framework} is shown`,
+          );
+          boxes.push(await panel(page, framework).boundingBox());
+        }
+        assert.deepEqual(
+          boxes[1],
+          boxes[0],
+          'Angular draws the panel where React does',
+        );
+        assert.deepEqual(
+          boxes[2],
+          boxes[0],
+          'Svelte draws the panel where React does',
+        );
+
+        const night = scene(page, 'svelte').getByRole('button', {
+          name: 'Night',
+        });
+        await until(
+          async () => {
+            await night.click();
+            return scene(page, 'react').getByText('Heating to 17°').count();
+          },
+          1,
+          'React follows a change made in Svelte',
+        );
+        assert.equal(
+          await scene(page, 'angular').getByText('Heating to 17°').count(),
+          1,
+        );
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'the keyboard brings the scene it enters into view',
+      async () => {
+        const { page } = await open();
+        // The last control of the first panel: the next one is in a scene that is still covered.
+        await scene(page, 'hero')
+          .getByRole('button', { name: 'Schedule' })
+          .first()
+          .focus();
+        await page.keyboard.press('Tab');
+        await until(
+          () => isUncovered(scene(page, 'react').getByRole('heading')),
+          true,
+        );
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'under reduced motion every scene is laid out, one under the other',
+      async () => {
+        const { page } = await open({ reducedMotion: 'reduce' });
+        const tops = await page.evaluate(() =>
+          [
+            ...document.querySelectorAll('[data-journey-stage] :is(h1, h2)'),
+          ].map(
+            (heading) => heading.getBoundingClientRect().top + window.scrollY,
+          ),
+        );
+        assert.equal(tops.length, 5);
+        tops.reduce((previous, top) => {
+          assert.ok(top > previous + 300, 'each heading has its own screen');
+          return top;
+        });
+        for (const heading of await page
+          .locator('[data-journey-stage] :is(h1, h2)')
+          .all()) {
+          await heading.scrollIntoViewIfNeeded();
+          assert.equal(await isUncovered(heading), true);
+        }
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'on a phone nothing overflows, and the panel leaves the first actions free',
+      async () => {
+        const { page } = await open({ viewport: PHONE });
+        assert.equal(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+          0,
+        );
+        for (const label of ['Get started', 'Components'])
+          assert.equal(
+            await isUncovered(
+              scene(page, 'hero').getByRole('link', { name: label }),
+            ),
+            true,
+            label,
+          );
+        await page.context().close();
+      },
+    );
+  });
+}
