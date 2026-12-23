@@ -27,6 +27,10 @@ import {
   toolbarStyle,
   mergeClassNames,
 } from '@udixio/core';
+import {
+  createPopupController,
+  createToolbarKeyboardController,
+} from '@udixio/core/dom';
 import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
 import { AnchorPositioner } from '../anchor-positioner/anchor-positioner';
 import { IconButton } from '../icon-button/icon-button';
@@ -80,11 +84,11 @@ export interface ToolbarMoreContext {
  *   the labels from each action.
  * - Provide `accessibleLabel` or an `aria-labelledby` reference to name the
  *   toolbar; label each child control according to its own component API.
+ * - The controls are one tab stop: the arrows of the orientation, Home and End move the focus among them. A field, a slider, a tab row or a radio group keeps its own keys and tab stop.
+ * - The overflow menu takes the focus; Escape, Tab or an action closes it and gives the focus back to its trigger.
  * @limitations
  * - `actions` and projected children are alternative content modes; `actions`
  *   takes precedence.
- * - The toolbar does not implement roving focus or arrow-key navigation for its
- *   direct children. The overflow menu owns menu-item keyboard navigation.
  * - Composition children remain consumer-owned; use `size="small"` on
  *   `udx-icon-button` for the 48dp toolbar slots shown in Material 3.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have
@@ -97,8 +101,6 @@ export interface ToolbarMoreContext {
   host: {
     class: '[&:not([hidden])]:contents',
     'data-motion-box': 'child',
-    '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'closeMore()',
   },
   imports: [AnchorPositioner, IconButton, Menu, MenuItem, NgTemplateOutlet],
   template: `
@@ -166,22 +168,19 @@ export interface ToolbarMoreContext {
         [position]="morePosition()"
         [autoAxis]="orientation() === 'vertical' ? 'horizontal' : 'vertical'"
       >
-        <udx-menu
-          purpose="actions"
-          [accessibleLabel]="moreLabel()"
-          initialFocus="first"
-          (click)="$event.stopPropagation()"
-        >
-          @for (action of overflowActions(); track action.id) {
-            <udx-menu-item
-              [label]="action.label"
-              [leadingIcon]="action.icon"
-              [href]="action.href"
-              [disabled]="action.disabled ?? false"
-              (click)="selectAction(action)"
-            />
-          }
-        </udx-menu>
+        <div #moreMenu>
+          <udx-menu purpose="actions" [accessibleLabel]="moreLabel()">
+            @for (action of overflowActions(); track action.id) {
+              <udx-menu-item
+                [label]="action.label"
+                [leadingIcon]="action.icon"
+                [href]="action.href"
+                [disabled]="action.disabled ?? false"
+                (click)="selectAction(action)"
+              />
+            }
+          </udx-menu>
+        </div>
       </udx-anchor-positioner>
     }
   `,
@@ -224,6 +223,7 @@ export class Toolbar {
   private readonly root = viewChild<ElementRef<HTMLElement>>('root');
   protected readonly moreTrigger =
     viewChild<ElementRef<HTMLElement>>('moreTrigger');
+  private readonly moreMenu = viewChild<ElementRef<HTMLElement>>('moreMenu');
   private readonly availableWidth = signal(Number.POSITIVE_INFINITY);
   protected readonly open = signal(false);
 
@@ -291,6 +291,27 @@ export class Toolbar {
     afterRenderEffect(() => {
       if (this.overflowActions().length === 0) this.closeMore();
     });
+
+    // The open overflow menu: its focus, its keys and its dismissal.
+    afterRenderEffect((onCleanup) => {
+      const anchor = this.moreTrigger()?.nativeElement;
+      const popup = this.moreMenu()?.nativeElement;
+      if (!anchor || !popup) return;
+      const controller = createPopupController({
+        anchor,
+        popup,
+        trigger: () => anchor.querySelector<HTMLElement>('button, a'),
+        onDismiss: () => this.closeMore(),
+      });
+      onCleanup(() => controller.destroy());
+    });
+
+    afterRenderEffect((onCleanup) => {
+      const root = this.root()?.nativeElement;
+      if (!root) return;
+      const controller = createToolbarKeyboardController({ root });
+      onCleanup(() => controller.destroy());
+    });
   }
 
   protected toggleMore(event?: Event): void {
@@ -305,14 +326,6 @@ export class Toolbar {
     if (!this.open()) return;
     this.open.set(false);
     this.moreOpenChange.emit(false);
-  }
-
-  protected onDocumentClick(event: MouseEvent): void {
-    if (!this.open()) return;
-    const trigger = this.moreTrigger()?.nativeElement;
-    const target = event.target;
-    if (trigger && target instanceof Node && trigger.contains(target)) return;
-    this.closeMore();
   }
 
   protected runAction(action: AngularToolbarAction): void {
