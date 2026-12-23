@@ -3,8 +3,8 @@
 ## Setup
 
 - Requires `svelte` `^5` — the components are written with runes and ship as `.svelte` sources plus `.d.ts` (standard Svelte library packaging), so the consumer's own Vite/SvelteKit build compiles them. There is no Svelte 4 build.
-- Install `@udixio/theme` and `@udixio/tailwind` alongside `@udixio/ui-svelte` (`npm install @udixio/ui-svelte @udixio/theme @udixio/tailwind`). Like Angular — and unlike React — `@udixio/ui-svelte` does **not** re-export the theme engine: `defineConfig` comes from `@udixio/theme`, and the theme CSS is produced at build time by the `@udixio/theme` Vite plugin wired into `vite.config`. Add a Tailwind `@source` directive pointing at `node_modules/@udixio/ui-svelte` so Tailwind picks up the library's utility classes. See `https://ui.udixio.fr/get-started/svelte.md` for the full walkthrough; if that page does not exist yet for the installed version, follow the Angular page's build-plugin steps and say so.
-- There is no Svelte `ThemeProvider` — components need no provider. Runtime color changes go through `@udixio/theme`'s `loader()` API, as in Angular.
+- Install the peers `@udixio/core`, `@udixio/motion`, `@udixio/theme` and `@udixio/tailwind` alongside `@udixio/ui-svelte` (`npm install @udixio/ui-svelte @udixio/core @udixio/motion @udixio/theme @udixio/tailwind`). `defineConfig` comes from `@udixio/tailwind`, and the theme CSS is produced at build time by the `@udixio/tailwind/vite` plugin wired into `vite.config`. Add a Tailwind `@source` directive for `node_modules/@udixio/ui-svelte` and one for `node_modules/@udixio/core`, so Tailwind picks up the library's utility classes. See `https://ui.udixio.fr/get-started/svelte.md` for the full walkthrough.
+- Components need no provider. Mount `ThemeProvider` (from `@udixio/ui-svelte`) only when the source color, the variant or the palettes change at runtime, around an element with the `dynamic` class.
 
 ## Props
 
