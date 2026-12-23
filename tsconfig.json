@@ -9,6 +9,7 @@
     { "path": "./apps/ssr-next" },
     { "path": "./apps/ssr-sveltekit" },
     { "path": "./apps/angular-22" },
+    { "path": "./apps/visual" },
     {
       "path": "./packages/tailwind"
     },
