@@ -1,0 +1,85 @@
+---
+title: Icons
+description: Give a component an icon — import a Material Symbol from the @udixio/icons-* packages, or use your own SVG.
+---
+
+import Code from '@/components/Code.astro';
+import ButtonIconsReact from '@/examples/react/button-icons.tsx';
+import { ButtonIconsAngular } from '@/examples/angular/button-icons.ts';
+import ButtonIconsSvelte from '@/examples/svelte/button-icons.svelte';
+import buttonIconsReactSource from '@/examples/react/button-icons.tsx?raw';
+import buttonIconsAngularSource from '@/examples/angular/button-icons.ts?raw';
+import buttonIconsSvelteSource from '@/examples/svelte/button-icons.svelte?raw';
+
+# Icons
+
+The components take their icons as values: import the icon, and pass it to the `icon` prop. An app only ships the icons that it imports.
+
+## Install a set
+
+```bash
+npm install @udixio/icons-rounded-400
+```
+
+The `@udixio/icons-*` packages hold the [Material Symbols](https://fonts.google.com/icons), one package per style and weight. The components use `rounded` 400 for the icons that they draw themselves, such as the cross that clears a search, so start with that one.
+
+| Part   | Values                                          |
+| ------ | ----------------------------------------------- |
+| Style  | `outlined`, `rounded`, `sharp`                  |
+| Weight | `100`, `200`, `300`, `400`, `500`, `600`, `700` |
+
+`@udixio/icons-sharp-300`, for example, is the sharp style in weight 300.
+
+## Use an icon
+
+Each icon has a module of its own:
+
+<Code
+  codes={{
+    react: buttonIconsReactSource,
+    angular: buttonIconsAngularSource,
+    svelte: buttonIconsSvelteSource,
+  }}
+>
+  <ButtonIconsReact slot="react" client:load />
+  <ButtonIconsAngular slot="angular" client:load />
+  <ButtonIconsSvelte slot="svelte" client:load />
+</Code>
+
+Find the name on [Google Fonts](https://fonts.google.com/icons). The module is that name in snake case, and the export is the same name in Pascal case after an `i`:
+
+| Icon                | Import                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------ |
+| Home                | `import { iHome } from '@udixio/icons-rounded-400/home'`                             |
+| Keyboard Arrow Down | `import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down'` |
+| Home, filled        | `import { iHomeFilled } from '@udixio/icons-rounded-400/filled/home'`                |
+
+A filled icon marks a selected state: `pressedIcon` on a toggle [icon button](/components/icon-button/overview), `iconSelected` on a destination of a [navigation rail](/components/navigation-rail/overview).
+
+## An icon on its own
+
+`Icon` draws an icon outside a component. It is 20 px wide and takes the color of the text around it; change both with classes:
+
+```tsx
+// React
+<Icon icon={iHome} className="size-6 text-primary" />
+```
+
+```html
+<!-- Angular: iHome is a field of the component -->
+<udx-icon [icon]="iHome" class="size-6 text-primary" />
+```
+
+```svelte
+<!-- Svelte -->
+<Icon icon={iHome} class="size-6 text-primary" />
+```
+
+An icon is decorative: assistive technology does not read it. When it carries the meaning alone, use an `IconButton`, whose `label` names the action, or write the text next to it.
+
+## Your own icons
+
+The `icon` prop also takes:
+
+- **the source of an SVG**, as a string. Give it a `viewBox`, and no `fill`, so that it follows the color of the component. In Vite, `import logo from './logo.svg?raw'` reads it from a file. The string is inserted in the page as it is: never pass one that comes from a user;
+- **a Font Awesome icon**, such as `faStar` from `@fortawesome/free-solid-svg-icons`.

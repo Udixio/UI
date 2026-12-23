@@ -11,6 +11,16 @@ framework-agnostic contracts, styles, behaviors and DOM controllers of `@udixio/
 - `ThemeProvider` uses the shared worker to generate runtime stylesheets from
   the shared `defineConfig` output.
 
+## Install
+
+```bash
+npm install @udixio/ui-svelte @udixio/core @udixio/motion @udixio/theme @udixio/tailwind
+npm install -D tailwindcss @tailwindcss/vite
+```
+
+[ui.udixio.fr/get-started/svelte](https://ui.udixio.fr/get-started/svelte) goes from an empty SvelteKit or Vite app to a first
+component.
+
 ## Runtime theme updates
 
 Wrap the elements inside the configured `dynamicSelector`. The provider rebuilds

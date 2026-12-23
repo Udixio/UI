@@ -30,10 +30,10 @@ A dynamic **Material Design 3** component library for React, Angular and Svelte,
 ## Getting started
 
 ```bash
-npm install @udixio/ui-react @udixio/theme
+npm install @udixio/ui-react @udixio/core @udixio/theme @udixio/tailwind
 ```
 
-See the [installation guide](https://ui.udixio.fr/theme/introduction) for the Angular setup and Tailwind configuration.
+The guides go from an empty app to a first component: [React](https://ui.udixio.fr/get-started/react), [Angular](https://ui.udixio.fr/get-started/angular) and [Svelte](https://ui.udixio.fr/get-started/svelte).
 
 ## Versions
 

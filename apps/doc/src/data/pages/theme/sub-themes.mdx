@@ -29,7 +29,7 @@ export default defineConfig({
 
 ```html
 <!-- Main theme (purple) -->
-<div class="dynamic">
+<div>
   <button class="bg-primary text-on-primary">Default</button>
 </div>
 
@@ -64,33 +64,17 @@ This guarantees all sub-themes feel visually cohesive — same saturation, same 
 
 ## CSS generated
 
-For each sub-theme, the plugin generates a scoped block:
+Each sub-theme writes its own light and dark colors, and the `--color-*` tokens are resolved again on its element:
 
 ```css
-/* Light mode — .dynamic + .theme-ocean together */
-@layer theme {
-  .dynamic.theme-ocean,
-  .dynamic .theme-ocean {
-    --color-primary: #006e99;
-    --color-on-primary: #ffffff;
-    --color-surface: #f5fafe;
-    /* … all tokens */
-  }
-}
-
-/* Dark mode */
-@layer theme {
-  .dark .dynamic.theme-ocean,
-  .dark .dynamic .theme-ocean,
-  .dark.dynamic .theme-ocean {
-    --color-primary: #65d3ff;
-    --color-surface: #001e2b;
-    /* … */
-  }
+.theme-ocean {
+  --udx-light-primary: #006496;
+  --udx-dark-primary: #539acf;
+  /* … all tokens */
 }
 ```
 
-The flexible selector covers all placement combinations — `.theme-ocean` can be on the same element as `.dynamic` or on any descendant.
+So a sub-theme needs no other class around it, and follows [dark mode](/theme/dark-mode) like the rest of the page. Under `ThemeProvider`, its colors change at runtime when `.theme-ocean` is on the `.dynamic` element, or inside it.
 
 ## Nesting and combining
 

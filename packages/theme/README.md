@@ -27,7 +27,8 @@ npm install @udixio/theme
 
 Most projects want a framework package instead, which pulls this one in:
 [`@udixio/ui-react`](https://www.npmjs.com/package/@udixio/ui-react),
-[`@udixio/ui-angular`](https://www.npmjs.com/package/@udixio/ui-angular), or
+[`@udixio/ui-angular`](https://www.npmjs.com/package/@udixio/ui-angular),
+[`@udixio/ui-svelte`](https://www.npmjs.com/package/@udixio/ui-svelte), or
 [`@udixio/tailwind`](https://www.npmjs.com/package/@udixio/tailwind) on its own.
 
 ## Use

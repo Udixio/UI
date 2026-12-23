@@ -1,6 +1,6 @@
 ---
 title: AI agents — using Udixio UI with an agent
-description: How to connect Claude Code, Codex or any AI agent to Udixio UI for correct usage of the React and Angular components.
+description: How to connect Claude Code, Codex or any AI agent to Udixio UI for correct usage of the React, Angular and Svelte components.
 ---
 
 # AI agents
@@ -19,24 +19,25 @@ Every page of this documentation also exists as raw markdown, at the same URL su
 
 A whole component in a single request (guide + API): `https://ui.udixio.fr/components/<component>.md` (e.g. [`.../components/switch.md`](https://ui.udixio.fr/components/switch.md)).
 
-By default these documents cover React **and** Angular. Insert `.react` or `.angular` before the `.md` to get a single framework — useful to keep an agent from mixing the two APIs:
+By default these documents cover React, Angular **and** Svelte. Insert `.react`, `.angular` or `.svelte` before the `.md` to get a single framework — useful to keep an agent from mixing the APIs:
 
 - [`.../components/switch/overview.angular.md`](https://ui.udixio.fr/components/switch/overview.angular.md)
 - [`.../components/switch.react.md`](https://ui.udixio.fr/components/switch.react.md)
+- [`.../components/switch.svelte.md`](https://ui.udixio.fr/components/switch.svelte.md)
 
 Any agent able to make an HTTP request can read this directly — no installation required.
 
 ## 2. Claude Code / Codex plugin (recommended)
 
-The `udixio-ui-usage` plugin resolves the exact API of the component as installed on your side (from the TSDoc shipped with the `@udixio/ui-react`/`@udixio/ui-angular` package) and fetches the usage patterns from this online documentation, for React and Angular.
+The `udixio-ui-usage` plugin resolves the exact API of the component as installed on your side (from the TSDoc shipped with the `@udixio/ui-react`, `@udixio/ui-angular` or `@udixio/ui-svelte` package) and fetches the usage patterns from this online documentation.
 
 It contains three skills:
 
-| Skill | Role |
-|-------|------|
-| `consume-component` | Write new code: resolves the installed API, then applies the React/Angular conventions |
-| `review-usage` | Check existing code: non-existent props, wrong Angular selector, controlled/uncontrolled mix-ups, missing accessibility |
-| `migrate-to-udixio` | Convert existing code (Material UI, Bootstrap, hand-rolled Tailwind…) to Udixio UI and the theme tokens |
+| Skill               | Role                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `consume-component` | Write new code: resolves the installed API, then applies the React, Angular or Svelte conventions                       |
+| `review-usage`      | Check existing code: non-existent props, wrong Angular selector, controlled/uncontrolled mix-ups, missing accessibility |
+| `migrate-to-udixio` | Convert existing code (Material UI, Bootstrap, hand-rolled Tailwind…) to Udixio UI and the theme tokens                 |
 
 **Claude Code**
 

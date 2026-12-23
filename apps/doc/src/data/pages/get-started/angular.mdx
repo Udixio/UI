@@ -8,13 +8,15 @@ description: Install @udixio/ui-angular, wire the theme build step, and render y
 ## Installation
 
 ```bash
-npm install @udixio/ui-angular @udixio/theme @udixio/tailwind
-npm install -D tailwindcss @tailwindcss/postcss postcss
+npm install @udixio/ui-angular @udixio/core @udixio/motion @udixio/theme @udixio/tailwind
+npm install -D tailwindcss @tailwindcss/postcss postcss concurrently
 ```
 
 `@udixio/ui-angular` works with Angular 21 and 22.
 
-`@udixio/theme` and `@udixio/tailwind` are the shared color and typography engine — install them alongside `@udixio/ui-angular`. For live theme changes, Angular also provides a native `ThemeProvider` component.
+- `@udixio/core` and `@udixio/motion` are the peer dependencies of `@udixio/ui-angular`: the styles and the behaviour of the components, and their animations.
+- `@udixio/theme` and `@udixio/tailwind` are the shared color and typography engine.
+- `concurrently` runs the theme generator next to `ng serve`, in step 2.
 
 Angular compiles CSS through PostCSS, so enable the Tailwind plugin with a `.postcssrc.json` at your project root:
 
@@ -40,9 +42,7 @@ export default defineConfig({
 });
 ```
 
-`sourceColor` is the only required option — `defineConfig` wires `TailwindPlugin` and `FontPlugin` for you, and takes their options flat. `outFile` is where the generated stylesheet is written; the generator also adds it to a sibling `.gitignore`, since it's a build artifact.
-
-This is the same `defineConfig` React uses: it lives in `@udixio/tailwind`, the lowest package that sees both plugins. Nothing here is framework-specific.
+`sourceColor` is the only required option — `defineConfig` wires `TailwindPlugin` and `FontPlugin` for you. `outFile` is where the generated stylesheet is written; the generator also adds it to a sibling `.gitignore`, since it's a build artifact.
 
 Every other option (custom palettes, sub-themes, fonts, dark mode, contrast) is covered in [Theme — Configuration](/theme/configuration).
 
@@ -61,9 +61,9 @@ The stylesheet must be regenerated whenever `theme.config.ts` changes. Angular's
 }
 ```
 
-`concurrently` (or any equivalent) is only needed to run the watcher next to `ng serve` — you can just as well keep `npm run theme:watch` open in a second terminal and leave `start` as plain `ng serve`.
+From now on, start the app with `npm start` and build it with `npm run build`: `ng serve` and `ng build` alone do not generate the stylesheet. Instead of `concurrently`, you can keep `npm run theme:watch` open in a second terminal and leave `start` as plain `ng serve`.
 
-The CLI takes `-c, --config <path>` (default `./theme.config`) and `-w, --watch`. If you do use a custom builder that accepts bundler plugins, `@udixio/theme` also exports `esbuildPlugin`, `webpackPlugin`, `rollupPlugin` and `vitePlugin` — see the [plugin system](/theme/advanced/plugins).
+The CLI takes `-c, --config <path>` (default `./theme.config`) and `-w, --watch`. If you do use a custom builder that accepts bundler plugins, `@udixio/theme` also exports `esbuildPlugin`, `webpackPlugin`, `rollupPlugin` and `vitePlugin`.
 
 ## 3. Import the generated CSS and scan the library
 
@@ -94,20 +94,31 @@ The paths are relative to the stylesheet: from `src/styles.css`, `../node_module
 
 ## 4. Render a component
 
-Components are standalone — import and use them directly, no provider needed:
+Components are standalone: import them in the component that uses them. No provider is needed.
 
 ```ts
+// src/app/app.ts
 import { Component } from '@angular/core';
 import { Button } from '@udixio/ui-angular';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [Button],
-  template: `<udx-button label="Filled" variant="filled" />`,
+  template: `
+    <main class="p-6">
+      <h1 class="text-headline-medium text-primary">Hello</h1>
+      <udx-button label="Filled" variant="filled" />
+    </main>
+  `,
 })
-export class AppComponent {}
+export class App {}
 ```
+
+Run `npm start`: the title and the button take the color of your theme. If they don't, see [Troubleshooting](/get-started/troubleshooting).
+
+The theme names the Roboto font but does not load it: see [Loading fonts](/theme/typography#loading-fonts). To give the button an icon, see [Icons](/get-started/icons).
+
+`ng build` warns that the bundle is over its budget: a new Angular project warns above 500 kB, and the library brings an app with one button to about 700 kB (150 kB transferred). Raise the `initial` budget in `angular.json` before your app reaches the 1 MB that fails the build.
 
 ## Styling a component
 
@@ -142,15 +153,24 @@ For live changes, wrap the content that uses dynamic theme variables in
 `ThemeProvider` and update its `config` input when your theme changes:
 
 ```ts
-import { ThemeProvider } from '@udixio/ui-angular';
-```
+import { Component } from '@angular/core';
+import { Button, ThemeProvider } from '@udixio/ui-angular';
+import themeConfig from '../../theme.config';
 
-```html
-<udx-theme-provider [config]="themeConfig" (load)="onThemeLoaded($event)">
-  <main class="dynamic">
-    <udx-button label="Themed action" />
-  </main>
-</udx-theme-provider>
+@Component({
+  selector: 'app-root',
+  imports: [Button, ThemeProvider],
+  template: `
+    <udx-theme-provider [config]="themeConfig">
+      <main class="dynamic">
+        <udx-button label="Themed action" />
+      </main>
+    </udx-theme-provider>
+  `,
+})
+export class App {
+  protected readonly themeConfig = themeConfig;
+}
 ```
 
 The provider regenerates the stylesheet when the config changes. It accepts
@@ -211,8 +231,11 @@ In your own components, measure an element or create an observer in `afterNextRe
 
 ## Next steps
 
-| Page                                          | What you'll learn                                   |
-| --------------------------------------------- | --------------------------------------------------- |
-| [Theme — Configuration](/theme/configuration) | Every shared `defineConfig` option                  |
-| [Theme — Dark mode](/theme/dark-mode)         | `darkMode`, `darkSelector`, the `.dynamic` selector |
-| [Components](/components)                     | Browse the full component catalog                   |
+| Page                                                  | What you'll learn                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Components](/components)                             | Browse the full component catalog                                       |
+| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG                           |
+| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option                                             |
+| [Theme — Dark mode](/theme/dark-mode)                 | `darkMode`, `darkSelector`, a dark mode switch                          |
+| [Languages and right to left](/get-started/languages) | Translate the texts that the components write                           |
+| [Troubleshooting](/get-started/troubleshooting)       | Components without styles, missing colors, a theme that does not change |
