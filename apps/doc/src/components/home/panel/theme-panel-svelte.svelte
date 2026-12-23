@@ -1,20 +1,18 @@
 <script lang="ts">
   import { iRestartAlt } from '@udixio/icons-rounded-400/restart_alt';
   import { iShuffle } from '@udixio/icons-rounded-400/shuffle';
-  import { Button, Chip, IconButton, Slider, Switch } from '@udixio/ui-svelte';
+  import { Button, IconButton, Slider, Switch } from '@udixio/ui-svelte';
   import { PANEL_ROLES, panelLook, panelWords } from './panelLook';
   import {
     nextColor,
-    PANEL_VARIANTS,
     panelStore,
     resetTheme,
     setContrast,
     setDark,
-    setVariant,
   } from './panelStore';
 
   // The theme of the site, set with the components of @udixio/ui-svelte.
-  const { source, variant, contrast, isDark } = $derived($panelStore);
+  const { source, contrast, isDark } = $derived($panelStore);
 </script>
 
 <div class={panelLook.root}>
@@ -27,11 +25,6 @@
     <span class={panelLook.source}>{source}</span>
     {#each PANEL_ROLES as role (role)}
       <span class={`${panelLook.role} ${role}`}></span>
-    {/each}
-  </div>
-  <div class={panelLook.variants}>
-    {#each PANEL_VARIANTS as { name } (name)}
-      <Chip label={name} selected={variant === name} onSelectedChange={() => setVariant(name)} />
     {/each}
   </div>
   <div class={panelLook.contrast}>

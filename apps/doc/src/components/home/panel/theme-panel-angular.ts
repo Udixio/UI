@@ -7,23 +7,21 @@ import {
 } from '@angular/core';
 import { iRestartAlt } from '@udixio/icons-rounded-400/restart_alt';
 import { iShuffle } from '@udixio/icons-rounded-400/shuffle';
-import { Button, Chip, IconButton, Slider, Switch } from '@udixio/ui-angular';
+import { Button, IconButton, Slider, Switch } from '@udixio/ui-angular';
 import { PANEL_ROLES, panelLook, panelWords } from './panelLook';
 import {
   nextColor,
-  PANEL_VARIANTS,
   panelStore,
   resetTheme,
   setContrast,
   setDark,
-  setVariant,
 } from './panelStore';
 
 /** The theme of the site, set with the components of `@udixio/ui-angular`. */
 @Component({
   selector: 'docs-theme-panel-angular',
   standalone: true,
-  imports: [Button, Chip, IconButton, Slider, Switch],
+  imports: [Button, IconButton, Slider, Switch],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div [class]="look.root">
@@ -40,15 +38,6 @@ import {
         <span [class]="look.source">{{ site().source }}</span>
         @for (role of roles; track role) {
           <span [class]="look.role + ' ' + role"></span>
-        }
-      </div>
-      <div [class]="look.variants">
-        @for (item of variants; track item.name) {
-          <udx-chip
-            [label]="item.name"
-            [selected]="site().variant === item.name"
-            (selectedChange)="setVariant(item.name)"
-          />
         }
       </div>
       <div [class]="look.contrast">
@@ -88,11 +77,9 @@ export class ThemePanelAngular {
   protected readonly look = panelLook;
   protected readonly words = panelWords;
   protected readonly roles = PANEL_ROLES;
-  protected readonly variants = PANEL_VARIANTS;
   protected readonly shuffleIcon = iShuffle;
   protected readonly resetIcon = iRestartAlt;
   protected readonly setDark = setDark;
-  protected readonly setVariant = setVariant;
   protected readonly setContrast = setContrast;
   protected readonly nextColor = nextColor;
   protected readonly resetTheme = resetTheme;

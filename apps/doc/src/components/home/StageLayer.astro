@@ -1,41 +1,38 @@
 ---
 /**
- * What the stage shows at one step of the text: a field in the colors of the step, and what stands on it. The layers lie over each
- * other in the order of the text, and `journey.ts` shows each one as its step comes in.
+ * What the stage shows at one step of the text. The layers lie over each other in the order of the text, and `journey.ts` shows
+ * each one as its step comes in. They all have the field of the stage, so that only what stands on it changes.
  */
 import type { ThemeStepId, ThemeVariables } from './themeSteps';
 import { slot } from './stage';
 
 interface Props {
   step: string;
-  /** The classes of the field. */
-  field?: string;
   /** For a step of the theme: its colors, which `themeAct.ts` keeps on the visitor's source color. */
   theme?: { id: ThemeStepId; colors: ThemeVariables };
-  /** The classes of the bars behind the panel, one string for each. */
-  bars?: string[];
-  /** Whether what stands on the field fills it, in place of the panel. */
-  fill?: boolean;
+  /** What names the layer, in the corner of a wide stage. */
+  label?: string;
   /** Whether the visitor uses the panel. Otherwise it is a picture of what the step sets. */
   live?: boolean;
 }
-const { step, field = 'bg-primary-container', theme, bars = [], fill = false, live = false } = Astro.props;
+const { step, theme, label, live = false } = Astro.props;
 const first = step === 'hero';
 ---
 <div
-  class:list={['absolute inset-0', field]}
+  class="absolute inset-0 bg-primary-container transition-colors duration-500"
   data-journey-layer={step}
-  data-motion-presence={first ? undefined : 'home-uncover'}
+  data-motion-presence={first ? undefined : 'home-dissolve'}
   hidden={!first}
-  data-theme-step={theme?.id}
-  style={theme?.colors}
 >
-  <div class="absolute inset-0 flex items-end gap-1.5 px-3" aria-hidden="true">
-    {bars.map((bar) => <div class:list={['min-w-0 flex-1 rounded-t-full', bar]} />)}
+  <div
+    class={slot}
+    data-theme-step={theme?.id}
+    style={theme?.colors}
+    data-live-panel={live ? '' : undefined}
+    aria-hidden={live ? undefined : 'true'}
+    inert={!live}
+  >
+    <slot />
   </div>
-  {live ? (
-    <div class={slot} data-live-panel><slot /></div>
-  ) : (
-    <div class={fill ? 'absolute inset-0' : slot} aria-hidden="true" inert><slot /></div>
-  )}
+  {label && <p class="absolute top-8 left-9 font-mono text-title-medium text-on-primary-container max-lg:hidden">{label}</p>}
 </div>

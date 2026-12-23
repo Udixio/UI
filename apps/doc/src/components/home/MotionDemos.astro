@@ -15,21 +15,28 @@ const shapes = [
   { path: TRIANGLE, color: 'text-secondary' },
 ];
 const title = `${display} text-[clamp(2.25rem,9vw,4rem)] lg:text-[clamp(2.5rem,4vw,5rem)]`;
+const card =
+  'flex flex-col justify-between gap-8 overflow-clip rounded-[2.5rem] px-6 py-10 text-on-surface lg:rounded-[3rem] lg:p-14';
 const code = 'font-mono text-sm lg:text-lg';
 ---
-<div class="overflow-clip bg-tertiary py-14 text-on-tertiary lg:py-24">
-  <p
-    class={`${display} w-max text-[clamp(5rem,26vw,9rem)] whitespace-nowrap motion-reduce:w-auto motion-reduce:px-6 motion-reduce:whitespace-normal lg:text-[clamp(8rem,17vw,20rem)]`}
-    data-motion-scroll="line"
-    data-motion-scroll-range="cover"
-  >
-    It follows your scroll
-  </p>
-  <p class={`${code} mt-8 px-6 lg:mt-12 lg:px-[6%]`}>data-motion-scroll="line"</p>
-</div>
+<div class="grid gap-3 px-3 lg:grid-cols-2 lg:gap-4 lg:px-4">
+  <div class={`${card} bg-surface-container lg:col-span-2`}>
+    <h3 class={title}>It follows your scroll</h3>
+    <div class="w-[calc(100%-7rem)] lg:w-[calc(100%-13rem)]" data-motion-scroll="home-cross" data-motion-scroll-range="cover">
+      <svg
+        viewBox="0 0 100 100"
+        class="size-28 fill-tertiary lg:size-52"
+        aria-hidden="true"
+        data-motion-scroll="roll"
+        data-motion-scroll-range="cover"
+      >
+        <path d={COOKIE}></path>
+      </svg>
+    </div>
+    <p class={code}>data-motion-scroll="roll"</p>
+  </div>
 
-<div class="grid lg:grid-cols-2">
-  <div class="flex flex-col justify-between gap-8 bg-primary-container px-6 py-14 text-on-primary-container lg:min-h-[90svh] lg:px-[12%] lg:py-20">
+  <div class={`${card} bg-primary-container text-on-primary-container! lg:min-h-[84svh]`}>
     <h3 class={title}>It answers<br />the pointer</h3>
     <svg
       viewBox="0 0 100 100"
@@ -44,7 +51,7 @@ const code = 'font-mono text-sm lg:text-lg';
   </div>
 
   <div
-    class="flex flex-col justify-between gap-8 bg-surface-container-high px-6 py-14 text-on-surface lg:min-h-[90svh] lg:px-[12%] lg:py-20"
+    class={`${card} bg-surface-container-high lg:min-h-[84svh]`}
     data-motion-scope
     data-home-places
   >

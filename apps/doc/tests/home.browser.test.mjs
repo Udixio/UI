@@ -12,8 +12,8 @@ const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
 const FRAMEWORKS = ['react', 'angular', 'svelte'];
-/** The headings of the act: the opening, the roles, the modes, the variants, the brand, the file, three frameworks. */
-const HEADINGS = 9;
+/** The headings of the act: the opening, the roles, the modes, the brand, the file, three frameworks. */
+const HEADINGS = 8;
 
 /** A step of the text, and what the stage shows for it (src/components/home/Journey.astro). */
 const step = (page, name) => page.locator(`[data-journey-step="${name}"]`);
@@ -171,26 +171,6 @@ for (const name of browsers) {
         true,
         'the button is repainted',
       );
-      /** The pictures of the panel take no pointer: there, the words have to end before the panel starts. */
-      const wordsUnderPanel = await page.evaluate(() =>
-        ['neutral', 'expressive', 'udixio', 'brand', 'file'].flatMap((id) => {
-          const step = document.querySelector(`[data-theme-step="${id}"]`);
-          const left = step
-            .querySelector('[inert] [role="switch"]')
-            .closest('.shadow-4')
-            .getBoundingClientRect().left;
-          return [...step.querySelectorAll('h2, p, pre')].flatMap((text) => {
-            const range = document.createRange();
-            range.selectNodeContents(text);
-            return [...range.getClientRects()].some(
-              ({ width, right }) => width > 1 && right > left,
-            )
-              ? [`${id}: ${text.textContent}`]
-              : [];
-          });
-        }),
-      );
-      assert.deepEqual(wordsUnderPanel, []);
       assert.deepEqual(errors, []);
       await page.context().close();
     });
@@ -210,16 +190,18 @@ for (const name of browsers) {
             ],
           }));
         const field = (id) =>
-          layer(page, id).evaluate((element) =>
-            element.style.getPropertyValue('--color-primary'),
-          );
-        const before = await field('neutral');
+          page
+            .locator(`[data-theme-step="${id}"]`)
+            .evaluate((element) =>
+              element.style.getPropertyValue('--color-primary'),
+            );
+        const before = await field('brand');
         const lagoon = page.getByRole('button', { name: 'Lagoon' });
         await until(async () => {
           await lagoon.click();
           return (await written()).source.join();
         }, '#00C2A8');
-        assert.notEqual(await field('neutral'), before);
+        assert.notEqual(await field('brand'), before);
         assert.deepEqual(errors, []);
         await page.context().close();
       },
@@ -258,8 +240,8 @@ for (const name of browsers) {
         );
         await read(page, 'react');
         await changes(
-          () => control('react', 'button', 'Vibrant').click(),
-          'the variant, from React',
+          () => control('react', 'button', 'Next color').click(),
+          'the color, from React',
         );
         await read(page, 'angular');
         await changes(async () => {
@@ -286,9 +268,49 @@ for (const name of browsers) {
         await control('svelte', 'button', 'Reset the theme').click();
         await until(
           () =>
-            control('react', 'button', 'Udixio').getAttribute('aria-pressed'),
-          'true',
+            control('react', 'slider', 'Contrast').getAttribute(
+              'aria-valuenow',
+            ),
+          '0',
           'the reset',
+        );
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'the page dissolves from one mode to the other, and offers one variant only',
+      async () => {
+        const { page, errors } = await open();
+        const dissolve = () =>
+          page.evaluate(() =>
+            document
+              .getAnimations()
+              .filter(({ effect }) =>
+                effect?.pseudoElement?.startsWith('::view-transition-new(root'),
+              )
+              .map(({ effect }) => effect.getTiming().duration),
+          );
+        const mode = layer(page, 'hero').getByRole('switch', { name: 'Dark' });
+        const surface = () =>
+          page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+        const dark = await surface();
+        await mode.click();
+        await until(
+          async () => (await dissolve()).some((duration) => duration >= 500),
+          true,
+          'the pictures of the two modes cross',
+        );
+        await until(
+          async () => (await dissolve()).length,
+          0,
+          'the dissolve ends',
+        );
+        assert.notEqual(await surface(), dark);
+        assert.doesNotMatch(
+          await page.locator('main').innerText(),
+          /TonalSpot|Neutral|Vibrant|Expressive/,
         );
         assert.deepEqual(errors, []);
         await page.context().close();
@@ -423,7 +445,7 @@ for (const name of browsers) {
           await page.locator('[data-journey] :is(h1, h2)').count(),
           HEADINGS,
         );
-        for (const name of ['roles', 'vibrant', 'file', 'svelte'])
+        for (const name of ['roles', 'dark', 'file', 'svelte'])
           await read(page, name);
         assert.deepEqual(errors, []);
         await page.context().close();

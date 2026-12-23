@@ -7,9 +7,9 @@ import {
 } from '@udixio/theme';
 
 /**
- * The theme act of the home page: a `theme.config.ts` that gains one setting at a time, and the colors `@udixio/theme` computes
- * from it at each step. The page renders the steps with the site's own source color, then computes them again in the browser when
- * the visitor picks another color or another mode.
+ * The theme act of the home page: the colors that `@udixio/theme` computes for a brand color, then for the finished
+ * `theme.config.ts`. The page renders the steps with the site's own source color, then computes them again in the browser when the
+ * visitor picks another color or another mode.
  */
 type StepConfig = Pick<
   ConfigInterface,
@@ -19,19 +19,13 @@ type StepConfig = Pick<
 export const BRAND = '#FF5722';
 export const OCEAN = '#006699';
 
-const udixio = { variant: Variants.Udixio } satisfies StepConfig;
 const branded = {
-  ...udixio,
+  variant: Variants.Udixio,
   palettes: { brand: BRAND },
 } satisfies StepConfig;
 
 /** What each step has in its configuration so far. */
 export const THEME_STEPS = {
-  tonalSpot: { variant: Variants.TonalSpot },
-  neutral: { variant: Variants.Neutral },
-  vibrant: { variant: Variants.Vibrant },
-  expressive: { variant: Variants.Expressive },
-  udixio,
   brand: branded,
   file: { ...branded, contrastLevel: 1 },
 } as const satisfies Record<string, StepConfig>;

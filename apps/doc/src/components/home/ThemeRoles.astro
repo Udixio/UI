@@ -1,57 +1,23 @@
 ---
-/** Every role that the engine gives a source color, as a bar in its own color. */
+/** What the engine gives a source color: each family with its container, then the surfaces from the lowest to the highest. */
+import RoleTile from './RoleTile.astro';
+import { panelLook } from './panel/panelLook';
 
-interface Props {
-  /** The roles, as the names of their Tailwind classes. */
-  roles: string[];
-}
-const { roles } = Astro.props;
-
-/** A stride through the list, so that neighbours do not come from one palette. */
-const STRIDE = 13;
-const mixed = roles.map((_, index) => roles[(index * STRIDE) % roles.length]);
-/** Half of the bars rise from the bottom and half hang from the top, so that each one is wide enough for its name. */
-const middle = Math.ceil(mixed.length / 2);
-const rows = [
-  { rises: true, bars: mixed.slice(0, middle) },
-  { rises: false, bars: mixed.slice(middle) },
-];
-
-/** The color that is readable on a role: its `on-` role, or the role it is written on. */
-const readable = (role: string) => {
-  if (roles.includes(`on-${role}`)) return `on-${role}`;
-  if (role === 'inverse-surface') return 'inverse-on-surface';
-  if (role === 'inverse-on-surface' || role === 'inverse-primary') return 'inverse-surface';
-  if (role === 'surface-tint') return 'on-primary';
-  if (role === 'on-surface-variant' || role === 'outline') return 'surface';
-  if (role.startsWith('on-')) return role.slice(3);
-  return 'on-surface';
-};
-
-/** The ends of the bars draw a wave, as a share of the stage. */
-const wave = (index: number) => Math.sin(index * 0.55);
-/** A narrow screen has room for this many bars, in one row. */
-const COMPACT = 9;
-const compactHeight = (index: number) => Math.round(80 + 14 * wave(index));
-/** The two rows follow one wave, so that the gap between them is the same all along. */
-const height = (index: number, rises: boolean) => Math.round(48 + (rises ? 8 : -8) * wave(index));
+const FAMILIES = ['primary', 'secondary', 'tertiary', 'error'];
+const SURFACES = ['lowest', 'low', undefined, 'high', 'highest'].map((layer) =>
+  ['surface-container', layer].filter(Boolean).join('-'),
+);
 ---
-{rows.map(({ rises, bars }) => (
-  <div
-    class:list={['absolute inset-0 flex gap-1 overflow-clip px-2', rises ? 'items-end' : 'items-start max-lg:hidden']}
-    aria-hidden="true"
-  >
-    {bars.map((role, index) => (
-      <div
-        class:list={[
-          'flex h-(--compact-height) min-w-0 flex-1 justify-center bg-(--role) py-5 text-(--on-role) lg:h-(--height)',
-          rises ? 'items-start rounded-t-full' : 'items-end rounded-b-full',
-          index >= COMPACT && 'max-lg:hidden',
-        ]}
-        style={`--role: var(--color-${role}); --on-role: var(--color-${readable(role)}); --compact-height: ${compactHeight(index)}%; --height: ${height(index, rises)}%`}
-      >
-        <span class="text-label-large whitespace-nowrap [writing-mode:vertical-rl] xl:text-title-small">{role}</span>
-      </div>
+<div class:list={[panelLook.root, 'gap-1.5! lg:gap-2!']}>
+  <div class="grid grid-cols-2 gap-1.5 lg:gap-2">
+    {FAMILIES.map((family) => (
+      <>
+        <RoleTile role={family} class="h-14 lg:h-26" />
+        <RoleTile role={`${family}-container`} class="h-14 lg:h-26" />
+      </>
     ))}
   </div>
-))}
+  <div class="grid h-14 grid-cols-5 overflow-clip rounded-3xl lg:h-20 lg:rounded-4xl" data-motion-in-view="rise" data-motion-stagger="tight">
+    {SURFACES.map((role) => <div class="bg-(--role)" style={`--role: var(--color-${role})`} />)}
+  </div>
+</div>

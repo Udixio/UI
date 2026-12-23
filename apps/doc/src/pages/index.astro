@@ -66,7 +66,7 @@ const links = [
       </div>
     </div>
     <MotionDemos />
-    <div class="relative h-svh min-h-150 overflow-clip">
+    <div class="relative h-[88svh] min-h-150 lg:h-svh overflow-clip">
       <Playground client:visible />
       <div class="pointer-events-none relative flex h-full flex-col justify-between px-6 py-14 lg:justify-center lg:gap-10 lg:px-[6%] lg:py-0">
         <h3 class={`${heading} max-w-[9ch] text-on-surface`}>Throw one</h3>
@@ -75,18 +75,20 @@ const links = [
     </div>
   </section>
 
-  <section class="flex min-h-svh flex-col justify-between gap-16 bg-primary px-6 pt-20 pb-8 text-on-primary lg:px-[6%] lg:pt-28">
-    <div class="grid flex-1 content-center items-center gap-10 lg:grid-cols-2 lg:gap-16">
-      <div class="flex flex-col gap-10">
-        <h2 class={heading}>Start with your color</h2>
-        <SourceColors client:visible label="It recolors this whole site" />
+  <div class="bg-surface p-3 lg:p-4">
+    <section class="flex min-h-[calc(100svh-1.5rem)] flex-col justify-between gap-16 rounded-[2.5rem] bg-primary-container px-6 pt-20 pb-8 text-on-primary-container transition-colors duration-500 lg:min-h-[calc(100svh-2rem)] lg:rounded-[3rem] lg:px-[6%] lg:pt-28">
+      <div class="grid flex-1 content-center items-center gap-10 lg:grid-cols-2 lg:gap-16">
+        <div class="flex flex-col gap-10">
+          <h2 class={heading}>Start with your color</h2>
+          <SourceColors client:visible label="It recolors this whole site" />
+        </div>
+        <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
       </div>
-      <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
-    </div>
-    <nav class="flex flex-wrap gap-x-8 gap-y-3 text-title-small" aria-label="About the project">
-      {links.map(({ label, href }) => (
-        <a class="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current" href={href}>{label}</a>
-      ))}
-    </nav>
-  </section>
+      <nav class="flex flex-wrap gap-x-8 gap-y-3 text-title-small" aria-label="About the project">
+        {links.map(({ label, href }) => (
+          <a class="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current" href={href}>{label}</a>
+        ))}
+      </nav>
+    </section>
+  </div>
 </Layout>

@@ -4,8 +4,8 @@
  * site it is on.
  *
  * 1. The opening names what the library has.
- * 2. The theme: the roles of the source color, their other mode, the variants, a brand color, and the file that holds it all. At
- *    each step the stage and the panel wear what the engine computes for it (`themeSteps.ts`), from the visitor's own source color.
+ * 2. The theme: the roles of the source color, the two modes side by side, a brand color, and the file that holds it all. The brand
+ *    and the file wear what the engine computes for them (`themeSteps.ts`), from the visitor's own source color.
  * 3. React, Angular and Svelte: the stage crosses to the other side, and each one renders the panel with its own adapter.
  *
  * Nothing waits for the scroll to end: a layer of the stage plays whole when its step is reached (`journey.ts`). Without JavaScript,
@@ -16,7 +16,8 @@ import { iArrowForward } from '@udixio/icons-rounded-400/arrow_forward';
 import { ThemePanelReact } from './panel/theme-panel-react';
 import { ThemePanelAngular } from './panel/theme-panel-angular';
 import ThemePanelSvelte from './panel/theme-panel-svelte.svelte';
-import { OppositeMode } from './OppositeMode';
+import BrandCard from './BrandCard.astro';
+import { ModePair } from './ModePair';
 import { resolveSourceColor, themeConfigStore } from '@/stores/themeConfigStore';
 import { block, body, giant, sentence } from './stage';
 import StageLayer from './StageLayer.astro';
@@ -31,29 +32,6 @@ const mode = { sourceColor: resolveSourceColor(sourceColor), isDark: true };
 const source = mode.sourceColor.hex.toUpperCase();
 const roles = await themeRoles(mode.sourceColor);
 const colors = (await loadThemeSteps(mode))(mode);
-
-const variants = [
-  { id: 'tonalSpot', name: 'TonalSpot' },
-  { id: 'neutral', name: 'Neutral' },
-  { id: 'vibrant', name: 'Vibrant' },
-  { id: 'expressive', name: 'Expressive' },
-  { id: 'udixio', name: 'Udixio' },
-] as const;
-
-const variantBars = [
-  'h-[74%] bg-secondary',
-  'h-[88%] bg-tertiary',
-  'h-[96%] bg-primary',
-  'h-[92%] bg-tertiary-container',
-  'h-[82%] bg-surface-container-high',
-  'h-[90%] bg-secondary-container',
-];
-const brandBars = [
-  'h-[80%] bg-(--color-brand-container)',
-  'h-[95%] bg-(--color-brand)',
-  'h-[90%] bg-(--color-on-brand)',
-  'h-[84%] bg-(--color-on-brand-container)',
-];
 
 /** What each adapter is given to render the panel's switch, slider and button. */
 const frameworks = [
@@ -100,31 +78,20 @@ const frameworks = [
       data-motion-layout
       class="pointer-events-auto relative overflow-clip rounded-t-[2.5rem] lg:w-[calc(52%-0.5rem)] lg:justify-self-end lg:rounded-[3rem] lg:data-[side=start]:justify-self-start"
     >
-      <StageLayer step="hero" field="bg-primary" live>
+      <StageLayer step="hero" live>
         <div class="-rotate-5"><ThemePanelReact client:load /></div>
       </StageLayer>
-      <StageLayer step="roles" field="bg-primary" fill><ThemeRoles roles={roles} /></StageLayer>
-      <StageLayer step="dark" field="" fill>
-        <OppositeMode client:load className="absolute inset-0 bg-primary"><ThemeRoles roles={roles} /></OppositeMode>
+      <StageLayer step="roles"><ThemeRoles /></StageLayer>
+      <StageLayer step="dark"><ModePair client:load /></StageLayer>
+      <StageLayer step="brand" theme={{ id: 'brand', colors: colors.brand }}>
+        <BrandCard />
       </StageLayer>
-      {variants.map(({ id, name }) => (
-        <StageLayer step={id} theme={{ id, colors: colors[id] }} bars={variantBars}>
-          <ThemePanelReact client:visible shown={{ variant: name, contrast: 0 }} />
-        </StageLayer>
-      ))}
-      <StageLayer step="brand" theme={{ id: 'brand', colors: colors.brand }} field="bg-secondary" bars={brandBars}>
-        <ThemePanelReact
-          client:visible
-          shown={{ variant: 'Udixio', contrast: 0 }}
-          action={{ label: 'bg-brand', className: 'bg-(--color-brand) text-(--color-on-brand)' }}
-        />
+      <StageLayer step="file" theme={{ id: 'file', colors: colors.file }}>
+        <ThemePanelReact client:visible shown={{ contrast: 1 }} />
       </StageLayer>
-      <StageLayer step="file" theme={{ id: 'file', colors: colors.file }} field="bg-tertiary">
-        <ThemePanelReact client:visible shown={{ variant: 'Udixio', contrast: 1 }} />
-      </StageLayer>
-      <StageLayer step="react" field="bg-secondary-container" live><ThemePanelReact client:visible /></StageLayer>
-      <StageLayer step="angular" field="bg-tertiary" live><ThemePanelAngular client:visible /></StageLayer>
-      <StageLayer step="svelte" field="bg-primary-container" live><ThemePanelSvelte client:visible /></StageLayer>
+      <StageLayer step="react" label="@udixio/ui-react" live><ThemePanelReact client:visible /></StageLayer>
+      <StageLayer step="angular" label="@udixio/ui-angular" live><ThemePanelAngular client:visible /></StageLayer>
+      <StageLayer step="svelte" label="@udixio/ui-svelte" live><ThemePanelSvelte client:visible /></StageLayer>
     </div>
   </div>
 
@@ -157,16 +124,6 @@ const frameworks = [
         </p>
       </div>
 
-      <div class={block}>
-        <h2 class={`${display} ${sentence}`}>Five themes from one color</h2>
-        <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>A variant sets how far the palettes go from your color.</p>
-        <ul class={`${display} mt-8 text-[clamp(2rem,9vw,3.5rem)] lg:mt-10 lg:text-[clamp(2.25rem,4vw,5rem)]`}>
-          {variants.map(({ id, name }) => (
-            <li class="py-[0.28em] text-outline transition-colors data-current:text-primary" data-journey-step={id}>{name}</li>
-          ))}
-        </ul>
-      </div>
-
       <div class={block} data-journey-step="brand">
         <h2 class={`${display} ${sentence}`}>Your brand color gets its own roles</h2>
         <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>
@@ -189,7 +146,7 @@ const frameworks = [
 
     <div class="lg:mt-[22svh] lg:ml-[52%] lg:w-[48%] lg:pr-6 lg:pl-[3%]">
       {frameworks.map(({ id, name, fit, code }) => (
-        <div class={block} data-journey-step={id} data-journey-side="start">
+        <div class={`${block} lg:last:pb-[30svh]`} data-journey-step={id} data-journey-side="start">
           <p class="text-title-medium text-on-surface-variant lg:text-headline-small">The same panel, written in</p>
           <h2 class={`${display} mt-2 ${giant}`}>{name}</h2>
           <pre class="mt-6 font-mono text-[0.6875rem] leading-7 whitespace-pre lg:mt-8 lg:text-[clamp(0.75rem,1.1vw,1.375rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>

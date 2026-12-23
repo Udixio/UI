@@ -1,5 +1,5 @@
 ---
-/** The theme file that the home page's stage has shown one setting at a time. */
+/** The theme file of the home page, whole. */
 import { BRAND, OCEAN } from './themeSteps';
 
 interface Props {
@@ -8,7 +8,6 @@ interface Props {
 }
 const { source } = Astro.props;
 const settings = [
-  ['variant', 'Variants.Udixio'],
   ['palettes', `{ brand: '${BRAND}' }`],
   ['subThemes', `{ ocean: '${OCEAN}' }`],
   ['contrastLevel', '1'],

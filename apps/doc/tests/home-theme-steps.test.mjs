@@ -20,17 +20,14 @@ test('the roles are the class names of a theme with nothing but a color', async 
   assert.ok(!roles.some((role) => role.includes('brand')));
 });
 
-test('every variant reads the color its own way, and follows the color and the mode', async () => {
+test('every step follows the color and the mode', async () => {
   const mode = { sourceColor: color('#D0BCFE'), isDark: true };
   const colorsOf = await loadThemeSteps(mode);
-  const variants = ['neutral', 'expressive', 'udixio'];
   const palette = (colors) =>
     ['primary', 'secondary', 'tertiary']
       .map((role) => colors[`--color-${role}`])
       .join();
   const first = colorsOf(mode);
-  assert.equal(new Set(variants.map((id) => palette(first[id]))).size, 3);
-
   const other = colorsOf({ ...mode, sourceColor: color('#00C2A8') });
   const light = colorsOf({ ...mode, isDark: false });
   for (const id of THEME_STEP_IDS) {
@@ -42,9 +39,7 @@ test('every variant reads the color its own way, and follows the color and the m
 
 test('the brand color has its roles, in its own hue', async () => {
   const mode = { sourceColor: color('#D0BCFE'), isDark: true };
-  const { udixio, brand } = (await loadThemeSteps(mode))(mode);
-  for (const role of ['brand', 'on-brand', 'brand-container'])
-    assert.equal(udixio[`--color-${role}`], undefined);
+  const { brand } = (await loadThemeSteps(mode))(mode);
   assert.ok(hueGap(color(brand['--color-brand']).hue, color(BRAND).hue) < 8);
   for (const role of ['on-brand', 'brand-container', 'on-brand-container'])
     assert.match(brand[`--color-${role}`], /^#[0-9a-f]{6}$/i);
