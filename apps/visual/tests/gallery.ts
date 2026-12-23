@@ -46,7 +46,9 @@ export const test = base.extend<{ framework: Framework; gallery: Gallery }>({
         return route.abort();
       },
     );
+    // Stopped before the page loads, the clock is where the test puts it, however long the machine takes.
     await page.clock.install({ time: NOW });
+    await page.clock.pauseAt(new Date(NOW.getTime() + 1000));
 
     const settle = () => page.clock.runFor(SETTLE_MS);
 
@@ -58,10 +60,8 @@ export const test = base.extend<{ framework: Framework; gallery: Gallery }>({
           'data-scene',
           'ready',
         );
-        // Until here the page ran on its own time, which differs from run to run.
-        const now = await page.evaluate(() => Date.now());
-        await page.clock.pauseAt(now + 10);
         await settle();
+        failures.push(...(await systemFonts(page)));
       },
       matches: async (scene, image) => {
         await joinTexts(page);
@@ -77,6 +77,31 @@ export const test = base.extend<{ framework: Framework; gallery: Gallery }>({
     expect(failures).toEqual([]);
   },
 });
+
+/** The fonts of the machine that the text is drawn with: another machine has others, and so another image. */
+const systemFonts = async (page: Page) => {
+  const session = await page.context().newCDPSession(page);
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  const { root } = await session.send('DOM.getDocument');
+  const { nodeIds } = await session.send('DOM.querySelectorAll', {
+    nodeId: root.nodeId,
+    selector: 'body *',
+  });
+  const used = await Promise.all(
+    nodeIds.map((nodeId) =>
+      session.send('CSS.getPlatformFontsForNode', { nodeId }),
+    ),
+  );
+  await session.detach();
+  const names = used
+    .flatMap(({ fonts }) => fonts)
+    .filter(({ isCustomFont }) => !isCustomFont)
+    .map(({ familyName }) => familyName);
+  return [...new Set(names)].map(
+    (name) => `The example is drawn with "${name}", a font of the machine`,
+  );
+};
 
 /**
  * React writes `Value: {value}` as two text nodes where the others write one, and the browser does not kern across nodes:

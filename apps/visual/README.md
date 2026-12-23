@@ -30,4 +30,6 @@ The motion examples (`motion-*`) are left out: what they show is a movement, tes
 
 ## Why the images are stable
 
-The page has its own clock and date, the animations are reduced and finished before the photo, the pictures of the network are replaced, and the browser draws the text and the edges the same way on every Linux machine. The images are only valid on Linux, with the Chromium of the Playwright version in `package.json`: moving to another version can require writing them again. `VISUAL_CHROMIUM` names another Chromium executable.
+The page has its own clock and date, the animations are reduced and finished before the photo, the pictures of the network are replaced, and the browser draws the text and the edges the same way on every Linux machine. The images are only valid on Linux, with the Chromium of the Playwright version in `package.json`: moving to another version can require writing them again. `VISUAL_CHROMIUM` names another Chromium executable: use one of the same version, such as the headless shell of Chrome for Testing.
+
+The text is drawn with the fonts of the app only, because the fonts of the system differ from one machine to another. An example with characters that none of them has fails: add a font to `src/main.ts` and `theme.config.ts`.

@@ -1,3 +1,7 @@
+import '@fontsource/noto-sans-arabic/400.css';
+import '@fontsource/noto-sans-arabic/500.css';
+import '@fontsource/noto-sans-arabic/700.css';
+import '@fontsource/noto-sans-symbols-2/400.css';
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
 import '@fontsource/roboto/700.css';
@@ -19,10 +23,19 @@ const params = new URLSearchParams(location.search);
 const framework = params.get('framework') ?? 'react';
 const scene = params.get('scene') ?? '';
 
+/** Each font, with a character that only its own file has: a font loads the files of the text it is asked for. */
+const fonts = [
+  { family: 'Roboto', weights: [400, 500, 700], text: 'a' },
+  { family: 'Noto Sans Arabic', weights: [400, 500, 700], text: 'ا' },
+  { family: 'Noto Sans Symbols 2', weights: [400], text: '★' },
+];
+
 const loadFonts = () =>
   Promise.all(
-    [400, 500, 700].map((weight) =>
-      document.fonts.load(`${weight} 1em Roboto`),
+    fonts.flatMap(({ family, weights, text }) =>
+      weights.map((weight) =>
+        document.fonts.load(`${weight} 1em "${family}"`, text),
+      ),
     ),
   );
 
