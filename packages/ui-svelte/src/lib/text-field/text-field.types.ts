@@ -30,9 +30,8 @@ type ForwardedAttributes = Omit<
  * @a11y
  * - `aria-describedby` links supporting text/error to the input.
  * - `aria-invalid` reflects `errorText`.
- * - The date/select trailing affordance is a real keyboard-reachable button.
- * - Select options expose `listbox`/`option` semantics and the calendar exposes
- *   the shared `grid`/`gridcell` structure, a roving day focus, and a year view.
+ * - The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.
+ * - A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.
  * @limitations
  * - Svelte does not project React `MenuItem` children; use `options` for select mode.
  * - The date and select popup surfaces are owned by TextField rather than exported

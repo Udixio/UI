@@ -33,7 +33,9 @@ import {
 } from '@udixio/core';
 import {
   createTextFieldLabelController,
+  createPopupController,
   createTextareaAutosizeController,
+  opensOptions,
   type TextFieldLabelController,
   type TextareaAutosizeController,
 } from '@udixio/core/dom';
@@ -75,7 +77,8 @@ let nextTextFieldId = 0;
  * @a11y
  * - `aria-describedby` links supporting text/error to the input.
  * - `aria-invalid` reflects `errorText`.
- * - The date/select trailing icon is a real `<button>` so it stays keyboard reachable.
+ * - The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.
+ * - A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.
  * @limitations
  * - Does not support projecting custom `MenuItem` content the way the React adapter does; use `options`.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
@@ -125,7 +128,7 @@ let nextTextFieldId = 0;
             <textarea
               #control
               [id]="resolvedId()"
-              [name]="name() ?? null"
+              [attr.name]="name()"
               [value]="displayValue()"
               [class]="classNames(styles()['input'], inputSpecialClass())"
               [placeholder]="isFocused() ? (placeholder() ?? '') : ''"
@@ -143,9 +146,12 @@ let nextTextFieldId = 0;
             <input
               #control
               [id]="resolvedId()"
-              [name]="name() ?? null"
+              [attr.name]="name()"
               [type]="isSelectInput() || isDateInput() ? 'text' : type()"
               [readOnly]="isSelectInput()"
+              [attr.role]="isSelectInput() ? 'combobox' : null"
+              [attr.aria-haspopup]="isSelectInput() ? 'listbox' : null"
+              [attr.aria-expanded]="isSelectInput() ? showMenu() : null"
               [value]="displayValue()"
               [class]="classNames(styles()['input'], inputSpecialClass())"
               [placeholder]="
@@ -164,43 +170,36 @@ let nextTextFieldId = 0;
               (input)="handleInput($event)"
               (focus)="handleControlFocus()"
               (blur)="handleControlBlur()"
+              (keydown)="handleControlKeydown($event)"
             />
           }
         </div>
 
         <div [class]="styles()['activeIndicator']"></div>
 
-        @if (!showErrorIcon()) {
-          @if (effectiveTrailingIcon(); as trailing) {
-            @if (isDateInput() || isSelectInput()) {
-              <button
-                #calendarTrigger
-                type="button"
-                [disabled]="disabled()"
-                [attr.aria-label]="
-                  isDateInput() ? messages().chooseDate : messages().showOptions
-                "
-                [attr.aria-expanded]="
-                  isDateInput() ? showDatePicker() : showMenu()
-                "
-                [class]="classNames(styles()['trailingIcon'], 'cursor-pointer')"
-                (click)="handleTrailingClick($event)"
-              >
-                <span class="flex items-center justify-center w-full h-full">
-                  <udx-icon [icon]="trailing" class="h-5" />
-                </span>
-              </button>
-            } @else {
-              <div [class]="styles()['trailingIcon']">
-                <div class="flex items-center justify-center w-full h-full">
-                  <udx-icon [icon]="trailing" class="h-5" />
-                </div>
-              </div>
-            }
-          } @else if (suffix()) {
-            <span [class]="styles()['suffix']">{{ suffix() }}</span>
-          }
-        } @else {
+        @if (opensPopup()) {
+          <!-- The arrow of a select is for the pointer: the field itself opens the options. -->
+          <button
+            #popupTrigger
+            type="button"
+            [disabled]="disabled()"
+            [attr.tabindex]="isSelectInput() ? -1 : null"
+            [attr.aria-label]="
+              isDateInput() ? messages().chooseDate : messages().showOptions
+            "
+            [attr.aria-haspopup]="isDateInput() ? 'dialog' : 'listbox'"
+            [attr.aria-expanded]="isDateInput() ? showDatePicker() : showMenu()"
+            [class]="classNames(styles()['trailingIcon'], 'cursor-pointer')"
+            (click)="handleTrailingClick($event)"
+          >
+            <span class="flex items-center justify-center w-full h-full">
+              <udx-icon
+                [icon]="showErrorIcon() ? errorIcon : effectiveTrailingIcon()!"
+                [class]="classNames('h-5', { 'text-error': showErrorIcon() })"
+              />
+            </span>
+          </button>
+        } @else if (showErrorIcon()) {
           <div
             [class]="
               classNames(styles()['trailingIcon'], {
@@ -210,6 +209,14 @@ let nextTextFieldId = 0;
           >
             <udx-icon [icon]="errorIcon" class="h-5 text-error" />
           </div>
+        } @else if (effectiveTrailingIcon(); as trailing) {
+          <div [class]="styles()['trailingIcon']">
+            <div class="flex items-center justify-center w-full h-full">
+              <udx-icon [icon]="trailing" class="h-5" />
+            </div>
+          </div>
+        } @else if (suffix()) {
+          <span [class]="styles()['suffix']">{{ suffix() }}</span>
         }
       </fieldset>
 
@@ -222,7 +229,10 @@ let nextTextFieldId = 0;
       @if (isDateInput() && showDatePicker()) {
         <udx-anchor-positioner [anchor]="rootElement()!" position="bottom">
           <div
-            #datePickerPopup
+            #popup
+            role="dialog"
+            aria-modal="true"
+            [attr.aria-label]="messages().chooseDate"
             class="z-50 shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden"
           >
             <udx-date-picker
@@ -234,7 +244,7 @@ let nextTextFieldId = 0;
                 variant="text"
                 size="small"
                 [label]="messages().cancel"
-                (click)="showDatePicker.set(false)"
+                (click)="closePopup()"
               />
               <udx-button
                 variant="filled"
@@ -249,8 +259,9 @@ let nextTextFieldId = 0;
 
       @if (isSelectInput() && showMenu()) {
         <udx-anchor-positioner [anchor]="rootElement()!" position="bottom">
-          <div #menuPopup class="max-w-full" [style.width.px]="rootWidth()">
+          <div #popup class="max-w-full" [style.width.px]="rootWidth()">
             <udx-menu
+              class="max-w-full"
               purpose="selection"
               [accessibleLabel]="label() || messages().options"
             >
@@ -417,6 +428,12 @@ export class TextField implements OnInit {
       (this.isDateInput() ? sanitizeTextFieldDateInput : undefined),
   );
 
+  protected readonly opensPopup = computed(
+    () =>
+      (this.isDateInput() || this.isSelectInput()) &&
+      !!this.effectiveTrailingIcon(),
+  );
+
   // Select's value only ever comes from picking an option, never typing.
   protected readonly inputSpecialClass = computed(() =>
     this.isSelectInput() ? 'cursor-pointer selection:bg-transparent' : '',
@@ -463,11 +480,9 @@ export class TextField implements OnInit {
     viewChild<ElementRef<HTMLLegendElement>>('legend');
   private readonly control =
     viewChild<ElementRef<HTMLInputElement | HTMLTextAreaElement>>('control');
-  private readonly calendarTrigger =
-    viewChild<ElementRef<HTMLButtonElement>>('calendarTrigger');
-  private readonly datePickerPopup =
-    viewChild<ElementRef<HTMLElement>>('datePickerPopup');
-  private readonly menuPopup = viewChild<ElementRef<HTMLElement>>('menuPopup');
+  private readonly popupTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('popupTrigger');
+  private readonly popup = viewChild<ElementRef<HTMLElement>>('popup');
 
   protected rootWidth(): number | undefined {
     return this.rootElement()?.nativeElement.offsetWidth;
@@ -575,62 +590,22 @@ export class TextField implements OnInit {
       this.autosizeController?.update();
     });
 
+    // The open calendar or options: their focus, their keys and their dismissal.
     afterRenderEffect((onCleanup) => {
-      if (!this.showDatePicker()) return;
-
-      const isInside = (target: Node | null): boolean => {
-        if (!target) return false;
-        return (
-          !!this.rootElement()?.nativeElement.contains(target) ||
-          !!this.datePickerPopup()?.nativeElement.contains(target)
-        );
-      };
-
-      const handlePointerDown = (event: PointerEvent) => {
-        const target = event.target as Node;
-        if (this.datePickerPopup()?.nativeElement.contains(target)) return;
-        if (this.calendarTrigger()?.nativeElement.contains(target)) return;
-        this.showDatePicker.set(false);
-      };
-
-      const handleFocusIn = (event: FocusEvent) => {
-        if (!isInside(event.target as Node)) this.showDatePicker.set(false);
-      };
-
-      const handleKeyDown = (event: KeyboardEvent) => {
-        if (event.key === 'Escape') this.showDatePicker.set(false);
-      };
-
-      this.document.addEventListener('pointerdown', handlePointerDown);
-      this.document.addEventListener('focusin', handleFocusIn);
-      this.document.addEventListener('keydown', handleKeyDown);
-
-      onCleanup(() => {
-        this.document.removeEventListener('pointerdown', handlePointerDown);
-        this.document.removeEventListener('focusin', handleFocusIn);
-        this.document.removeEventListener('keydown', handleKeyDown);
-      });
-    });
-
-    afterRenderEffect((onCleanup) => {
-      if (!this.showMenu()) return;
-
-      const handleClickOutside = (event: MouseEvent) => {
-        const target = event.target as Node;
-        if (
-          this.rootElement()?.nativeElement.contains(target) ||
-          this.menuPopup()?.nativeElement.contains(target)
-        ) {
-          return;
-        }
-        this.showMenu.set(false);
-        this.isFocused.set(false);
-      };
-
-      this.document.addEventListener('mousedown', handleClickOutside);
-      onCleanup(() =>
-        this.document.removeEventListener('mousedown', handleClickOutside),
+      const field = this.rootElement()?.nativeElement;
+      const popup = this.popup()?.nativeElement;
+      if (!field || !popup) return;
+      const controller = untracked(() =>
+        createPopupController({
+          anchor: field,
+          popup,
+          trigger: () =>
+            (this.isDateInput() ? this.popupTrigger() : this.control())
+              ?.nativeElement,
+          onDismiss: () => this.closePopup(),
+        }),
       );
+      onCleanup(() => untracked(() => controller.destroy()));
     });
   }
 
@@ -649,11 +624,25 @@ export class TextField implements OnInit {
   }
 
   protected handleControlFocus(): void {
-    if (!this.isSelectInput()) this.isFocused.set(true);
+    this.isFocused.set(true);
   }
 
   protected handleControlBlur(): void {
-    if (!this.isSelectInput()) this.isFocused.set(false);
+    // The options take the focus from the field, which stays the active one until they close.
+    this.isFocused.set(this.showMenu());
+  }
+
+  protected handleControlKeydown(event: KeyboardEvent): void {
+    if (!this.isSelectInput() || this.showMenu()) return;
+    if (!opensOptions(event)) return;
+    event.preventDefault();
+    this.handleSelectToggle();
+  }
+
+  protected closePopup(): void {
+    this.showDatePicker.set(false);
+    this.showMenu.set(false);
+    this.isFocused.set(false);
   }
 
   protected handleInput(event: Event): void {

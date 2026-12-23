@@ -28,10 +28,10 @@ import {
 } from '@udixio/core';
 import {
   createCarouselController,
+  createCarouselKeyboardController,
   createCustomScrollController,
   type CarouselController,
   type CustomScrollController,
-  resolveInlineKey,
 } from '@udixio/core/dom';
 import { createControllableState } from '../utils/create-controllable-state';
 import { injectLocale } from '../locale/locale';
@@ -47,7 +47,7 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
  * @status beta
  * @category Layout
  * @devx Project `udx-carousel-item` children; use `index`/`indexChange` for controlled positioning, or `defaultIndex` to seed the initial position of an uncontrolled carousel.
- * @a11y The root is a `region` with `aria-roledescription="carousel"` (set `accessibleLabel` for a name); each slide is a `group` with `aria-roledescription="slide"` and an `"n / total"` label. Roving `tabindex` keeps a single slide in the tab order; Arrow/Home/End move the selection.
+ * @a11y The root is a `region` with `aria-roledescription="carousel"` (set `accessibleLabel` for a name); each slide is a `group` with `aria-roledescription="slide"` and an `"n / total"` label. Roving `tabindex` keeps a single slide in the tab order; Arrow/Home/End move the selection and the focus. A control inside a slide keeps its own keys.
  * @limitations
  * - Responsive behavior on mobile is not supported. Only the `hero` variant is implemented; `center-aligned`, `multi-browse`, `un-contained`, and `full-screen` are reserved in the type for future Material 3 layout support and currently render as `hero`.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
@@ -67,7 +67,6 @@ const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
       role="region"
       [attr.aria-label]="accessibleLabel() || null"
       [attr.aria-roledescription]="messages().roleDescription"
-      (keydown)="handleKeyDown($event)"
     >
       <div #scrollContainer [class]="scrollStyles()['customScroll']">
         <div
@@ -255,7 +254,15 @@ export class Carousel implements OnInit {
       customScrollController.notifyInitial();
       carouselController.setProgress(initialProgress, { animate: false });
 
+      const keyboardController = createCarouselKeyboardController({
+        root,
+        slides: () => this.items().map((ref) => ref.nativeElement),
+        currentIndex: () => this.focusedIndex(),
+        center: (index) => this.centerOnIndex(index),
+      });
+
       destroyRef.onDestroy(() => {
+        keyboardController.destroy();
         customScrollController.destroy();
         carouselController?.destroy();
         this.customScrollController = undefined;
@@ -395,34 +402,5 @@ export class Carousel implements OnInit {
       progress: clamp01(idx / Math.max(1, count - 1)),
       orientation: 'horizontal',
     });
-  }
-
-  protected handleKeyDown(event: KeyboardEvent): void {
-    const count = this.items().length;
-    if (count === 0) return;
-    const idx = this.focusedIndex();
-    switch (resolveInlineKey(event.key, event.currentTarget as Element)) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.centerOnIndex(Math.max(0, idx - 1));
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        this.centerOnIndex(Math.min(count - 1, idx + 1));
-        break;
-      case 'Home':
-        event.preventDefault();
-        this.centerOnIndex(0);
-        break;
-      case 'End':
-        event.preventDefault();
-        this.centerOnIndex(count - 1);
-        break;
-      case 'Enter':
-      case ' ':
-        event.preventDefault();
-        this.centerOnIndex(idx);
-        break;
-    }
   }
 }

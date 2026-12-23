@@ -84,6 +84,16 @@ Use `open` with `onOpenChange` (React), `openChange` (Angular), or `bind:open`
 controlled state; `defaultOpen` initializes uncontrolled state and defaults to
 `true`.
 
+## Accessibility
+
+- The snackbar is in a polite live region (`role="status"`), which is in the page
+  before the message: a screen reader announces it without interrupting. Keep the
+  component rendered and open it with `open`, rather than adding both at once.
+- The countdown of `duration` waits while the pointer or the focus is on the
+  snackbar, and starts again once they leave.
+- A snackbar that closes with the focus returns it to the element that had it
+  before.
+
 ## Motion
 
 Snackbar animates its own panel and reserves its presence, its opacity and its

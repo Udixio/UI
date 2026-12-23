@@ -135,6 +135,7 @@ export class MotionSequencesTimelineAngular {
   // its length, and holds it there.
   protected seek(intro: MotionSequence, to: number) {
     const handle = intro.handle ?? intro.play();
+    if (!handle) return;
     handle.pause();
     handle.seek((to / 1000) * endOf(handle));
     this.playing.set(false);

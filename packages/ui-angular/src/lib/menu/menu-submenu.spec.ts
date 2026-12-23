@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ContextMenu } from '../context-menu/context-menu';
 import { Menu } from './menu';
+import { MenuGroup } from './menu-group';
 import { MenuItem } from './menu-item';
 import { MenuSubmenu } from './menu-submenu';
 
@@ -122,5 +124,77 @@ describe('MenuSubmenu (Angular)', () => {
 
     await settle();
     expect(surface()).toBeNull();
+  });
+});
+
+@Component({
+  standalone: true,
+  imports: [ContextMenu, Menu, MenuGroup, MenuItem, MenuSubmenu],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <udx-menu accessibleLabel="Document actions">
+      <udx-menu-item label="Rename" />
+      <udx-menu-submenu label="Share" variant="vibrant">
+        <udx-menu-group><udx-menu-item label="Copy link" /></udx-menu-group>
+      </udx-menu-submenu>
+    </udx-menu>
+    <udx-context-menu accessibleLabel="Grouped">
+      <button contextMenuTrigger type="button">Grouped trigger</button>
+      <udx-menu-group><udx-menu-item label="Cut" /></udx-menu-group>
+    </udx-context-menu>
+    <udx-context-menu accessibleLabel="Plain">
+      <button contextMenuTrigger type="button">Plain trigger</button>
+      <udx-menu-item label="Paste" />
+    </udx-context-menu>
+  `,
+})
+class ProjectedGroupsHost {}
+
+describe('Menu groups projected through another component (Angular)', () => {
+  let fixture: ComponentFixture<ProjectedGroupsHost>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ProjectedGroupsHost],
+    }).compileComponents();
+    fixture = TestBed.createComponent(ProjectedGroupsHost);
+    fixture.detectChanges();
+  });
+
+  /** A menu that holds groups leaves its surface (padding, shadow) to them. */
+  const hasSurface = (name: string) => {
+    const menu: HTMLElement = fixture.nativeElement.querySelector(
+      `[role="menu"][aria-label="${name}"]`,
+    );
+    return menu.classList.contains('shadow-2');
+  };
+
+  const openContextMenu = (name: string) => {
+    const trigger = Array.from<HTMLElement>(
+      fixture.nativeElement.querySelectorAll('[contextMenuTrigger]'),
+    ).find((element) => element.textContent === name)!;
+    trigger.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),
+    );
+    fixture.detectChanges();
+  };
+
+  it('gives the surface of a ContextMenu to its groups', () => {
+    openContextMenu('Grouped trigger');
+    openContextMenu('Plain trigger');
+
+    expect(hasSurface('Grouped')).toBe(false);
+    expect(hasSurface('Plain')).toBe(true);
+  });
+
+  it('gives the surface of a submenu to its groups, not the one of its parent', () => {
+    expect(hasSurface('Share')).toBe(false);
+    expect(hasSurface('Document actions')).toBe(true);
+  });
+
+  it('colours the groups of a submenu with its own variant', () => {
+    const group: HTMLElement =
+      fixture.nativeElement.querySelector('udx-menu-group');
+    expect(group.classList.contains('bg-tertiary-container')).toBe(true);
   });
 });

@@ -3,4 +3,4 @@
   import { Chip } from '@udixio/ui-svelte';
 </script>
 
-<Chip label="Ajouter" icon={iAdd} />
+<Chip label="Add" icon={iAdd} />

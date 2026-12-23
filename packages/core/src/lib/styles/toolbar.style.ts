@@ -18,6 +18,9 @@ const toolbarConfig: ClassNameComponent<ToolbarInterface> = ({
     '[&>a]:min-h-12 [&>a]:min-w-12',
     '[&>span>button]:min-h-12 [&>span>button]:min-w-12',
     '[&>span>a]:min-h-12 [&>span>a]:min-w-12',
+    // The same slots where an adapter's host element, which has no box, wraps the control (Angular).
+    '[&>[data-motion-box=child]>:is(button,a)]:min-h-12 [&>[data-motion-box=child]>:is(button,a)]:min-w-12',
+    '[&>span>[data-motion-box=child]>:is(button,a)]:min-h-12 [&>span>[data-motion-box=child]>:is(button,a)]:min-w-12',
     variant === 'docked'
       ? 'w-full justify-evenly gap-2 px-4 py-3 md:justify-center'
       : orientation === 'vertical'

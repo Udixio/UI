@@ -7,6 +7,7 @@ import {
   reserveMotion,
 } from '@udixio/motion/animate';
 import { motionPolicy } from '@udixio/motion/policy';
+import { getTabStops, isTabStop } from './focusable.js';
 import {
   resolveTooltipInteraction,
   TOOLTIP_LONG_PRESS_DELAY,
@@ -187,9 +188,9 @@ export function createTooltipTransitionController({
 }
 
 export interface TooltipTriggerControllerOptions {
-  /** The trigger element. The controller attaches all of its wiring here. */
+  /** The trigger element, or what holds it. The controller attaches all of its wiring here. */
   target: HTMLElement;
-  /** Stable id, used for `aria-describedby` and cross-tooltip arbitration. */
+  /** Stable id of the surface, used for `aria-describedby`, for the keyboard path to its buttons and for cross-tooltip arbitration. */
   tooltipId: string;
   /**
    * Reactive options are read lazily, so changing one never detaches and
@@ -217,7 +218,8 @@ export interface TooltipTriggerController {
 
 /**
  * Owns the tooltip trigger's listeners, timers, touch sequencing, ARIA
- * synchronization and cross-tooltip arbitration. The decision itself --
+ * synchronization and cross-tooltip arbitration. Escape hides the tooltip wherever the focus is. The
+ * controls of an open surface follow its trigger in the tab order, wherever the surface is rendered. The decision itself --
  * whether an event opens, closes, or is a no-op -- stays in the pure
  * `resolveTooltipInteraction`. Both adapters drive this one implementation
  * instead of each re-deriving the orchestration.
@@ -272,15 +274,26 @@ export function createTooltipTriggerController({
     }, 0);
   };
 
+  const surface = () => ownerDocument.getElementById(tooltipId);
+
+  /** The control that a screen reader reads: the trigger itself, or the one inside when an adapter's host holds it. */
+  const describedElement = (): HTMLElement =>
+    isTabStop(target) ? target : (getTabStops(target)[0] ?? target);
+  let described: HTMLElement | undefined;
+
   const syncDescription = (includeTooltip: boolean): void => {
-    const ids = (target.getAttribute('aria-describedby') ?? '')
+    const element = includeTooltip
+      ? describedElement()
+      : (described ?? describedElement());
+    described = includeTooltip ? element : undefined;
+    const ids = (element.getAttribute('aria-describedby') ?? '')
       .split(/\s+/)
       .filter((value) => value && value !== tooltipId);
     if (includeTooltip) ids.push(tooltipId);
     if (ids.length) {
-      target.setAttribute('aria-describedby', ids.join(' '));
+      element.setAttribute('aria-describedby', ids.join(' '));
     } else {
-      target.removeAttribute('aria-describedby');
+      element.removeAttribute('aria-describedby');
     }
   };
 
@@ -332,14 +345,25 @@ export function createTooltipTriggerController({
     },
   });
 
+  /** The focus comes back from the surface: it neither opens the tooltip again nor changes what keeps it open. */
+  let isReturningFocus = false;
+  const returnFocus = (): void => {
+    isReturningFocus = true;
+    describedElement().focus();
+    isReturningFocus = false;
+  };
+
   const onFocus = (): void => {
-    if (suppressTouchCompatibilityEvents) return;
+    if (suppressTouchCompatibilityEvents || isReturningFocus) return;
     request('focus');
   };
 
   // `blur` only waits when it actually closes: when the pointer sits on the
   // surface it demotes to `hovered`, which must apply at once.
-  const onBlur = (): void => {
+  const onBlur = (event?: FocusEvent): void => {
+    const isInSurface = !!surface()?.contains(event?.relatedTarget as Node);
+    // The keyboard moved into the surface, which the pointer does not hold open.
+    if (isInSurface && !isSurfaceHovered) return;
     const next = resolve('blur');
     if (next === null) return;
     clearTimers();
@@ -411,15 +435,45 @@ export function createTooltipTriggerController({
   };
 
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (event.key !== 'Escape' || !isOpen()) return;
-    request('escape');
-    event.preventDefault();
+    const root = surface();
+    if (!isOpen()) return;
+    const isInSurface = !!root?.contains(event.target as Node);
+    if (event.key === 'Escape') {
+      if (isInSurface) returnFocus();
+      request('escape');
+      event.preventDefault();
+      return;
+    }
+    if (event.key !== 'Tab' || event.defaultPrevented || !root) return;
+    const stops = getTabStops(root);
+    if (!isInSurface) {
+      if (event.shiftKey || event.target !== describedElement()) return;
+      if (stops.length === 0) return;
+      event.preventDefault();
+      stops[0]?.focus();
+      return;
+    }
+    const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+    if (event.target !== edge) return;
+    // Backwards, the trigger is the previous stop. Forwards, the browser goes on from it.
+    returnFocus();
+    if (event.shiftKey) event.preventDefault();
+  };
+
+  /** The surface is not inside the trigger: the focus that leaves it for elsewhere leaves the tooltip. */
+  const onDocumentFocusOut = (event: FocusEvent): void => {
+    const root = surface();
+    if (!root?.contains(event.target as Node)) return;
+    const next = event.relatedTarget as Node | null;
+    if (root.contains(next) || target.contains(next)) return;
+    onBlur(event);
   };
 
   target.addEventListener('focus', onFocus, true);
   target.addEventListener('blur', onBlur, true);
   target.addEventListener('click', onClick);
-  target.addEventListener('keydown', onKeyDown);
+  ownerDocument.addEventListener('keydown', onKeyDown);
+  ownerDocument.addEventListener('focusout', onDocumentFocusOut);
   target.addEventListener('pointerdown', onPointerDown);
   target.addEventListener('pointermove', onPointerMove);
   target.addEventListener('pointerup', onPointerFinish);
@@ -438,6 +492,10 @@ export function createTooltipTriggerController({
     },
   );
 
+  // A dialog can focus its first control before the tooltip of that control is connected, depending on the order in which an
+  // adapter runs its effects: the focus counts all the same.
+  if (target.contains(ownerDocument.activeElement)) onFocus();
+
   return {
     setControlledState(next) {
       const wasOpen = isOpen();
@@ -449,8 +507,9 @@ export function createTooltipTriggerController({
     },
     setSurfaceHovered(hovered) {
       isSurfaceHovered = hovered;
+      const hasFocus = !!surface()?.contains(ownerDocument.activeElement);
       if (hovered) clearTimers();
-      else request('surfaceLeave', closeDelay());
+      else if (!hasFocus) request('surfaceLeave', closeDelay());
     },
     destroy() {
       clearTimers();
@@ -459,7 +518,8 @@ export function createTooltipTriggerController({
       target.removeEventListener('focus', onFocus, true);
       target.removeEventListener('blur', onBlur, true);
       target.removeEventListener('click', onClick);
-      target.removeEventListener('keydown', onKeyDown);
+      ownerDocument.removeEventListener('keydown', onKeyDown);
+      ownerDocument.removeEventListener('focusout', onDocumentFocusOut);
       target.removeEventListener('pointerdown', onPointerDown);
       target.removeEventListener('pointermove', onPointerMove);
       target.removeEventListener('pointerup', onPointerFinish);

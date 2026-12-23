@@ -40,4 +40,19 @@ describe('Chips', () => {
       { id: 'filter', label: 'Filter', selected: true },
     ]);
   });
+
+  it('adds the text of its field with Enter, or as the field is left', async () => {
+    const onItemsChange = vi.fn();
+    render(Chips, { props: { label: 'Recipients', onItemsChange, items: [{ id: 'a', label: 'Ada' }] } });
+    const field = screen.getByRole('textbox', { name: 'Add to Recipients' });
+    await fireEvent.input(field, { target: { value: ' Grace ' } });
+    await fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onItemsChange).toHaveBeenLastCalledWith([{ id: 'a', label: 'Ada' }, { label: 'Grace' }]);
+    expect(field).toHaveValue('');
+
+    await fireEvent.input(field, { target: { value: 'Bob' } });
+    await fireEvent.blur(field);
+    expect(onItemsChange).toHaveBeenLastCalledWith([{ id: 'a', label: 'Ada' }, { label: 'Grace' }, { label: 'Bob' }]);
+    expect(onItemsChange).toHaveBeenCalledTimes(2);
+  });
 });

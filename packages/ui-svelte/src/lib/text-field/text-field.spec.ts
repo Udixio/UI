@@ -270,7 +270,7 @@ describe('TextField', () => {
     flushSync();
     expect(transition.play).toHaveBeenCalledWith(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Choose year' }));
+    fireEvent.click(screen.getByRole('button', { name: /, Choose year$/ }));
     flushSync();
     // By text: a query by role computes the name of each of the 200 years, which takes seconds in jsdom.
     const year = screen.getByText(String(new Date().getFullYear()), { selector: 'button, button *' }).closest('button')!;

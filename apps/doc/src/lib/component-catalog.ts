@@ -74,7 +74,7 @@ export function buildCatalogMarkdown(apis: ApiEntry[]): string {
     '- `https://ui.udixio.fr/components/<slug>/overview.md` — usage and code examples only',
     '- `https://ui.udixio.fr/components/<slug>/api.md` — props, inputs and outputs only',
     '',
-    'Insert `.react` or `.angular` before `.md` to narrow any of those to one framework, e.g. `switch/api.angular.md`.',
+    'Insert `.react`, `.angular` or `.svelte` before `.md` to narrow any of those to one framework, e.g. `switch/api.angular.md`.',
   ];
 
   for (const category of ordered) {

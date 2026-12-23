@@ -60,7 +60,7 @@ describe('MenuSubmenu', () => {
       </Menu>,
     );
     const trigger = screen.getByRole('menuitem', { name: 'Share' });
-    const nested = screen.getByRole('menu', { name: 'Share submenu', hidden: true });
+    const nested = screen.getByRole('menu', { name: 'Share', hidden: true });
     const surface = nested.parentElement as HTMLElement;
 
     trigger.focus();

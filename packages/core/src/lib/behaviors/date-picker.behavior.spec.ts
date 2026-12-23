@@ -5,10 +5,13 @@ import {
   formatMonthLabel,
   getCalendarWeeks,
   getDaySelectionState,
+  getDayTabStop,
   getStartOfWeek,
   getWeekDayLabels,
+  getWeekDayNames,
   getYearRange,
   isDateDisabled,
+  isWeekOutsideMonth,
   isSameDay,
   resolveDatePickerSelection,
 } from './date-picker.behavior';
@@ -267,5 +270,49 @@ describe('getStartOfWeek', () => {
     expect(getStartOfWeek(new Date(2024, 5, 13), 0)).toEqual(
       new Date(2024, 5, 9),
     );
+  });
+});
+
+describe('isWeekOutsideMonth', () => {
+  it('tells the rows that only fill the grid from the weeks of the month', () => {
+    const weeks = getCalendarWeeks(new Date(2024, 5, 1), 1);
+    expect(weeks.map(isWeekOutsideMonth)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+});
+
+describe('getDayTabStop', () => {
+  it('is the last focused day while its month is shown', () => {
+    const focused = new Date(2024, 5, 15);
+    expect(getDayTabStop(focused, new Date(2024, 5, 1))).toEqual(focused);
+  });
+
+  it('is the same day of another shown month, clamped to its last day', () => {
+    expect(getDayTabStop(new Date(2024, 0, 31), new Date(2024, 1, 1))).toEqual(
+      new Date(2024, 1, 29),
+    );
+    expect(getDayTabStop(new Date(2024, 0, 15), new Date(2022, 10, 1))).toEqual(
+      new Date(2022, 10, 15),
+    );
+  });
+});
+
+describe('getWeekDayNames', () => {
+  it('names the days in full, from the first day of the week', () => {
+    expect(getWeekDayNames('en', 1)).toEqual([
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ]);
   });
 });

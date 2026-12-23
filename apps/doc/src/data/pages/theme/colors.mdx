@@ -96,36 +96,21 @@ These tokens are aliases for Material Design compatibility:
 ## Raw CSS variables
 
 Variables are generated as `--color-{token}` with camelCase converted to
-kebab-case. The build output registers them in Tailwind's `@theme` block;
-the runtime layer scopes live values to the configured dynamic selector:
+kebab-case. Use them where a utility class doesn't fit:
 
 ```css
-@theme {
-  --color-primary: #6750a4;
-  --color-on-primary: #ffffff;
-  --color-primary-container: #eaddff;
-  --color-surface: #fef7ff;
-  /* … */
-}
-
-@layer theme {
-  .dynamic {
-    --color-primary: #6750a4;
-    --color-on-primary: #ffffff;
-    /* … */
-  }
-
-  .dark .dynamic {
-    --color-primary: #d0bcff;
-    --color-on-primary: #381e72;
-    /* … */
-  }
+.my-card {
+  border: 1px solid var(--color-outline-variant);
 }
 ```
 
-## Custom color tokens (Udixio variant)
+Read a color through its `--color-*` variable, which follows light and dark mode.
+Its value is a reference to `--udx-light-*` or `--udx-dark-*`, not a hexadecimal
+color: see [How dark mode works](/theme/dark-mode#how-it-works).
 
-With `variant: Variants.Udixio` and custom palettes, these tokens are generated for each `{name}` palette:
+## Custom color tokens
+
+With [custom palettes](/theme/palettes), these tokens are generated for each `{name}` palette:
 
 ```css
 --color-{name}
@@ -177,21 +162,24 @@ your own.
 ## Reading tokens from the API
 
 A token is a `Color`, read as a value — each access resolves against the
-current dark mode and contrast level:
+current dark mode and contrast level. `loader()` defaults to the `TonalSpot`
+variant, where `defineConfig` defaults to `Udixio`:
 
 ```ts
-const api = await loader(config);
-await api.load();
+import { loader, Variants } from '@udixio/theme';
 
-// With sourceColor '#6750A4' and the default variant:
+const api = await loader({
+  sourceColor: '#6750A4',
+  variant: Variants.Udixio,
+});
 const primary = api.colors.get('primary');
 
-primary.hex; // "#655789"
-primary.tone; // 40.3 in light mode, 80 in dark
-primary.hue; // 299.4
-primary.chroma; // 32.2
-primary.rgb; // { r: 101, g: 87, b: 137 }
-primary.argb; // 4284831625
+primary.hex; // "#6750a4"
+primary.tone; // 40.1 in light mode, 61.3 in dark
+primary.hue; // 299
+primary.chroma; // 47.9
+primary.rgb; // { r: 103, g: 80, b: 164 }
+primary.argb; // 4284960932
 ```
 
 Derivations remain dynamic. They are evaluated again when the source token is
@@ -202,7 +190,7 @@ primary.withTone(90); // the same hue and chroma, at tone 90
 primary.rotate(55); // hue shifted by 55°, normalised over 360
 primary.scaleChroma(0.5);
 
-primary.contrastWith(api.colors.get('surface')); // 6.08
+primary.contrastWith(api.colors.get('surface')); // 6.13
 ```
 
-See [Color](/theme/colors) for the constructors.
+See [Colors API](/theme/advanced/colors) for the constructors of `Color`.

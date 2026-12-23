@@ -23,6 +23,19 @@ describe('Chip', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('makes room for the check of a selected chip as for an icon', () => {
+    fixture.componentRef.setInput('defaultSelected', true);
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector('button');
+    expect(button.classList).toContain('ps-2');
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.classList).not.toContain('ps-2');
+  });
+
   it('does not expose pressed semantics for an action-only chip', () => {
     fixture.detectChanges();
     expect(

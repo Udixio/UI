@@ -4,7 +4,8 @@ import { type ClassNameComponent, cx, defaultClassNames } from '../utils';
 /**
  * The ring and the dot follow the native input's `:checked` state through `group-has-[input:checked]` variants of the root,
  * as the checkbox does: a radio drawn by the server shows its state with no script, and the option that a click deselects
- * is redrawn by the browser itself.
+ * is redrawn by the browser itself. The dot is only a background, which forced colours repaint with the canvas: it takes a
+ * system colour, which they keep.
  */
 const radioConfig: ClassNameComponent<RadioInterface> = ({
   isDisabled,
@@ -30,9 +31,9 @@ const radioConfig: ClassNameComponent<RadioInterface> = ({
     ),
     dot: cx(
       'pointer-events-none size-2.5 scale-0 rounded-full transition-[scale] duration-[var(--udx-motion-spring-fast-effects-duration,150ms)] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] group-has-[input:checked]/radio:scale-100 motion-reduce:transition-none [html[data-motion-policy=reduce]_&]:transition-none',
-      isDisabled && 'bg-on-surface',
-      isError && 'bg-error',
-      !isDisabled && !isInvalid && 'bg-primary',
+      isDisabled && 'bg-on-surface forced-colors:bg-[GrayText]',
+      isError && 'bg-error forced-colors:bg-[Highlight]',
+      !isDisabled && !isInvalid && 'bg-primary forced-colors:bg-[Highlight]',
     ),
     stateLayer:
       'state-ripple-group-[radio] absolute left-1/2 top-1/2 size-10 -translate-x-1/2 -translate-y-1/2 rounded-full',

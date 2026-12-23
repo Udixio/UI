@@ -46,4 +46,26 @@ describe('Chips', () => {
     expect(byDefault.className).toBe(outlined.className);
     expect(byDefault.className).not.toBe(elevated.className);
   });
+
+  it('adds the text of its field with Enter, or as the field is left', () => {
+    fixture.componentRef.setInput('items', [{ id: 'a', label: 'Ada' }]);
+    const changes: unknown[] = [];
+    fixture.componentInstance.itemsChange.subscribe((items) =>
+      changes.push(items),
+    );
+    fixture.detectChanges();
+    const field: HTMLInputElement =
+      fixture.nativeElement.querySelector('input');
+    expect(field.getAttribute('aria-label')).toBe('Add to Filters');
+
+    field.value = ' Grace ';
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(field.value).toBe('');
+    field.value = 'Bob';
+    field.dispatchEvent(new Event('blur'));
+    expect(changes).toEqual([
+      [{ id: 'a', label: 'Ada' }, { label: 'Grace' }],
+      [{ id: 'a', label: 'Ada' }, { label: 'Bob' }],
+    ]);
+  });
 });

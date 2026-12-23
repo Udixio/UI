@@ -23,8 +23,8 @@ can fetch with zero setup.
 Works with Angular 21 and 22.
 
 ```bash
-npm install @udixio/ui-angular @udixio/theme @udixio/tailwind
-npm install -D tailwindcss @tailwindcss/postcss postcss
+npm install @udixio/ui-angular @udixio/core @udixio/motion @udixio/theme @udixio/tailwind
+npm install -D tailwindcss @tailwindcss/postcss postcss concurrently
 ```
 
 Theming configuration and the runtime-generation worker are shared across

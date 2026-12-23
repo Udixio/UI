@@ -1,4 +1,5 @@
 import {
+  getSliderAriaRange,
   getSliderKeyboardTransition,
   getSliderPercentFromValue,
   getSliderValueFromPercent,
@@ -7,6 +8,33 @@ import {
 } from './slider.behavior';
 
 describe('slider behavior', () => {
+  describe('getSliderAriaRange', () => {
+    it('is the range and the value of a bounded slider', () => {
+      expect(getSliderAriaRange(30, { min: 10, max: 50 })).toEqual({
+        min: 10,
+        max: 50,
+        now: 30,
+      });
+    });
+
+    it('reads an open end at the bound that the track shows', () => {
+      const range = {
+        min: 0,
+        max: Infinity,
+        marks: [
+          { value: 0, label: '0' },
+          { value: 5000, label: '5000' },
+          { value: Infinity, label: 'More' },
+        ],
+      };
+      expect(getSliderAriaRange(Infinity, range)).toEqual({
+        min: 0,
+        max: 5000,
+        now: 5000,
+      });
+    });
+  });
+
   describe('resolveSliderBounds', () => {
     it('resolves finite bounds unchanged', () => {
       expect(resolveSliderBounds(0, 100)).toEqual({ min: 0, max: 100 });

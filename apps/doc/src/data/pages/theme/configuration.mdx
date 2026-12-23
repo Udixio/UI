@@ -186,19 +186,22 @@ for palette colors and tone adjusters.
 These options are provided by `@udixio/tailwind` and are available at the same
 level as the core options.
 
-### `darkMode`, `darkSelector` and `dynamicSelector`
+### `darkMode`, `darkSelector`, `lightSelector` and `dynamicSelector`
 
 ```ts
 export default defineConfig({
   sourceColor: '#6750A4',
   darkMode: 'class', // 'class' (default) or 'media'
   darkSelector: '.dark', // default: '.dark'
+  lightSelector: '.light', // default: '.light', or false
   dynamicSelector: '.dynamic', // default: '.dynamic'
 });
 ```
 
 `darkMode: 'class'` uses `darkSelector` on an ancestor. `darkMode: 'media'`
-uses `prefers-color-scheme: dark` instead. The dynamic selector scopes CSS
+uses `prefers-color-scheme: dark` instead. In both modes, `darkSelector` and
+`lightSelector` force dark or light on a part of the page; `lightSelector: false`
+turns the second one off. The dynamic selector scopes CSS
 variables that can be updated at runtime by the framework adapter's `ThemeProvider`.
 
 ### `subThemes`
@@ -220,23 +223,35 @@ See [Sub-themes](/theme/sub-themes) for the generated selectors and nesting.
 
 ### `responsiveBreakPoints`
 
-Adds responsive breakpoints to the generated Tailwind CSS:
+Makes the type scale larger on wide screens. Each key is a Tailwind breakpoint,
+and each value multiplies the font size and the line height from that breakpoint
+on. The default is `{ lg: 1.125 }`: every `text-*` role is 12.5 % larger from
+1024 px.
 
 ```ts
 export default defineConfig({
   sourceColor: '#6750A4',
   responsiveBreakPoints: {
-    tablet: 768,
-    '3xl': 1920,
+    lg: 1.125,
+    '2xl': 1.25,
   },
 });
 ```
+
+Pass `{}` to keep the same sizes on every screen. A key that is not a default
+Tailwind breakpoint must exist in your stylesheet, as in
+`@theme { --breakpoint-3xl: 120rem; }`.
 
 ### `resetColors`
 
 Defaults to `true` and removes Tailwind's default color namespace before the
 theme colors are emitted. Set it to `false` to keep utilities such as
 `red-500` alongside the Udixio tokens.
+
+### `includeDefaultStyles`
+
+Defaults to `true` and gives the `body` the surface color, its text color and the
+`body-medium` type. Set it to `false` to style the `body` yourself.
 
 ### `outFile`
 

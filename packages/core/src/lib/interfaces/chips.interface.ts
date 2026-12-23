@@ -33,11 +33,11 @@ export type ChipsProps = {
   /** Controlled source of truth for the collection. */
   items?: ChipItem[];
 
-  /** Notifies list changes caused by selection, editing, or removal. */
+  /** Notifies list changes caused by addition, selection, editing, or removal. */
   onItemsChange?: (next: ChipItem[]) => void;
 };
 
-type Elements = ['chips'];
+type Elements = ['chips', 'input'];
 
 export interface ChipsInterface {
   type: 'div';

@@ -54,9 +54,9 @@ export interface SvelteToolbarMoreContext {
  *   vertical layouts.
  * - Provide `accessibleLabel` or an `aria-labelledby` reference to name the
  *   toolbar; label each child control according to its own component API.
+ * - The controls are one tab stop: the arrows of the orientation, Home and End move the focus among them. A field, a slider, a tab row or a radio group keeps its own keys and tab stop.
+ * - The overflow menu takes the focus; Escape, Tab or an action closes it and gives the focus back to its trigger.
  * @limitations
- * - The toolbar is a layout wrapper and does not implement roving focus or
- *   arrow-key navigation. Interactive children retain their native behavior.
  * - Composition children remain consumer-owned; use `size="small"` on
  *   `IconButton` for the 48dp toolbar slots shown in Material 3.
  */

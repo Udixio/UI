@@ -12,16 +12,16 @@ description: api.colors.get(), Color, tone adjusters — contrastAgainst, onColo
 Returns the `Color` for a semantic token. Available after the first `api.load()`.
 
 ```ts
-// With sourceColor '#6750A4' and the default variant:
+// With sourceColor '#6750A4' and Variants.Udixio:
 const primary = api.colors.get('primary');
 
-primary.tone; // 40.3 in light mode, 80 in dark
-primary.hex; // "#655789"
-primary.hue; // 299.4
-primary.chroma; // 32.2
+primary.tone; // 40.1 in light mode, 61.3 in dark
+primary.hex; // "#6750a4"
+primary.hue; // 299
+primary.chroma; // 47.9
 ```
 
-See [Color](/theme/colors) for the full reading and derivation surface.
+See [Reading tokens from the API](/theme/colors#reading-tokens-from-the-api) for the other properties and the derivations.
 
 ## `api.colors.getAll()`
 
@@ -370,7 +370,7 @@ const api = await loader({
       adjustTone: onColor('highlight', 4.5),
     }),
   },
-  plugins: [new FontPlugin(), new TailwindPlugin()],
+  plugins: [new FontPlugin({}), new TailwindPlugin({})],
 });
 
 // TailwindPlugin generates:

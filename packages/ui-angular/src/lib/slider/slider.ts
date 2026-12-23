@@ -15,6 +15,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import {
+  getSliderAriaRange,
   getSliderKeyboardTransition,
   getSliderPercentFromValue,
   SLIDER_KEYBOARD_INDICATOR_TIMEOUT_MS,
@@ -63,9 +64,9 @@ import { createStyle } from '../utils/create-style';
       #track
       role="slider"
       [tabIndex]="disabled() ? -1 : 0"
-      [attr.aria-valuemin]="ariaValueMin()"
-      [attr.aria-valuemax]="ariaValueMax()"
-      [attr.aria-valuenow]="resolvedValue()"
+      [attr.aria-valuemin]="ariaRange().min"
+      [attr.aria-valuemax]="ariaRange().max"
+      [attr.aria-valuenow]="ariaRange().now"
       [attr.aria-valuetext]="formattedValue()"
       [attr.aria-disabled]="disabled() || null"
       [attr.aria-label]="ariaLabel()"
@@ -76,7 +77,7 @@ import { createStyle } from '../utils/create-style';
     >
       <input
         type="hidden"
-        [name]="name()"
+        [attr.name]="name()"
         [value]="resolvedValue()"
         [disabled]="disabled()"
       />
@@ -183,14 +184,12 @@ export class Slider implements OnInit {
   );
   private keyboardIndicatorTimeout?: ReturnType<typeof setTimeout>;
 
-  // Angular templates can't reference the global `Infinity`; resolve the
-  // open-ended sentinel to `null` here so `aria-valuemin`/`aria-valuemax`
-  // are simply omitted for an open end.
-  protected readonly ariaValueMin = computed(() =>
-    this.min() === -Infinity ? null : this.min(),
-  );
-  protected readonly ariaValueMax = computed(() =>
-    this.max() === Infinity ? null : this.max(),
+  protected readonly ariaRange = computed(() =>
+    getSliderAriaRange(this.resolvedValue(), {
+      min: this.min(),
+      max: this.max(),
+      marks: this.resolvedMarks(),
+    }),
   );
 
   protected readonly percent = computed(() =>

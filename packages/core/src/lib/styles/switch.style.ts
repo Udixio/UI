@@ -19,11 +19,11 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
         // match the CSS `:disabled` pseudo-class that `group-disabled/…`
         // relies on (that variant only ever matches real form controls), so
         // without this, a disabled switch is still fully `:hover`-able.
-        'pointer-events-none cursor-default bg-on-surface/[0.12] border-transparent'
+        'pointer-events-none cursor-default bg-on-surface/[0.12] border-transparent forced-colors:border-[GrayText]'
       : [
           'cursor-pointer',
           isChecked
-            ? 'bg-primary border-primary'
+            ? 'bg-primary border-primary forced-colors:bg-[Highlight]'
             : 'bg-surface-container border-outline',
         ],
   ),
@@ -34,6 +34,9 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
   // CSS property to animate between the two known resting offsets (see
   // switch.behavior.ts).
   handleContainer: cx('absolute start-0 size-7'),
+  // Forced colours repaint every background with the canvas: the handle, which
+  // is only a background, and the track of a switch that is on take a system
+  // colour, which they keep.
   // Centered inside `handleContainer` independently of its own current size,
   // so `group-active/switch:size-7` (a pure `:active` pseudo-class effect,
   // with no JS state to recompute an offset from) grows the handle from a
@@ -45,10 +48,10 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
     !disabled && [
       'group-active/switch:size-7',
       isChecked
-        ? 'bg-on-primary group-hover/switch:bg-primary-container'
-        : 'bg-outline group-hover/switch:bg-on-surface-variant',
+        ? 'bg-on-primary group-hover/switch:bg-primary-container forced-colors:!bg-[HighlightText]'
+        : 'bg-outline group-hover/switch:bg-on-surface-variant forced-colors:!bg-[ButtonText]',
     ],
-    disabled && 'bg-surface',
+    disabled && 'bg-surface forced-colors:bg-[GrayText]',
   ),
   // Sized to the standard 40px Material touch/state-layer target, deliberately
   // larger than -- and decoupled from -- `handleContainer` (which stays sized
@@ -59,8 +62,12 @@ const switchConfig: ClassNameComponent<SwitchInterface> = ({
   ),
   icon: cx(
     'size-4',
-    !disabled && [isChecked ? 'text-on-primary-container' : 'text-on-primary'],
-    disabled && 'text-on-surface/[0.38]',
+    !disabled && [
+      isChecked
+        ? 'text-on-primary-container forced-colors:text-[Highlight]'
+        : 'text-on-primary forced-colors:text-[Canvas]',
+    ],
+    disabled && 'text-on-surface/[0.38] forced-colors:text-[Canvas]',
   ),
 });
 
