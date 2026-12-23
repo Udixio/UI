@@ -1,38 +1,122 @@
 name: Release Process
 
+# npm accepts the packages from this file only: each one names release.yml as its trusted publisher. A publication
+# started from another workflow is refused with a 404, so every path that publishes stays here.
 on:
+  pull_request:
+    branches: [main]
+    types: [closed]
   workflow_dispatch:
     inputs:
       tag:
-        description: "npm dist-tag. Vide = release stable (passe par une PR vers main). beta/next = publication directe, sans PR."
+        description: 'npm dist-tag. Empty = stable release, through a pull request to main. beta/next = published at once, with no pull request. latest = publish the stable versions already on main, to resume a publication that failed.'
         required: false
-        default: ""
+        default: ''
         type: choice
         options:
-          - ""
+          - ''
           - next
           - beta
+          - latest
       version:
-        description: "Stable only. A version given to every released package (1.0.0), or major/minor/patch to bump each one from its own version. Empty = each version computed from Conventional Commits."
+        description: 'Stable only. A version given to every released package (1.0.0), or major/minor/patch to bump each one from its own version. Empty = each version computed from Conventional Commits.'
         required: false
-        default: ""
+        default: ''
         type: string
       projects:
-        description: "Stable only. Comma-separated Nx projects to release, such as @udixio/core,@udixio/ui-react. Empty = every package."
+        description: 'Stable only. Comma-separated Nx projects to release, such as @udixio/core,@udixio/ui-react. Empty = every package.'
         required: false
-        default: ""
+        default: ''
         type: string
 
-concurrency:
-  # Every branch publishes the same packages and therefore shares the same
-  # version namespace. Serialise all releases to prevent two branches from
-  # resolving and tagging the same version concurrently.
-  group: release
-  cancel-in-progress: false
-
 jobs:
-  create-release:
+  # The stable publication: when the release pull request is merged, or by hand to resume one that failed. The versions
+  # already on npm are skipped.
+  publish-stable:
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.tag == 'latest') ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'release/v') &&
+      github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
+    # Shared with the job below, on the jobs rather than on the workflow: a pull request closed without a release would
+    # otherwise take the place of a release that waits.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      # The packages declare publishConfig.provenance: npm signs in and signs the provenance with the job's OIDC token.
+      id-token: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: main
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+
+      # The checkout holds no node_modules and no dist: Nx and the published files come from these two steps.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Only the packages the release moved to a stable version get `latest`: a prerelease never becomes `latest`.
+      # A trusted publisher cannot create a package, and one missing package would leave the release half published.
+      - name: List the stable packages
+        id: stable
+        run: |
+          PROJECTS=$(node .github/scripts/stable-projects.mjs)
+          missing=()
+          for name in ${PROJECTS//,/ }; do
+            npm view "$name" name > /dev/null 2>&1 || missing+=("$name")
+          done
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Not on npm yet: ${missing[*]}. Create each one with scripts/create-npm-package.sh, then run this again." >&2
+            exit 1
+          fi
+          echo "projects=$PROJECTS" >> "$GITHUB_OUTPUT"
+
+      - name: Build packages
+        run: npm run build
+
+      - name: Publish packages
+        run: |
+          echo "Tagging latest: $PROJECTS"
+          npx nx release publish --tag latest --projects="$PROJECTS" --verbose
+        env:
+          PROJECTS: ${{ steps.stable.outputs.projects }}
+          NPM_CONFIG_PROVENANCE: true
+          # Empty on purpose: setup-node writes a placeholder token, and the packages sign in with the job's OIDC token.
+          NODE_AUTH_TOKEN: ''
+
+      - name: Merge back to develop
+        run: |
+          git config --global user.name "GitHub Actions"
+          git config --global user.email "actions@github.com"
+          git fetch origin develop
+          git checkout develop
+          git merge --no-ff main -m "Merge main back to develop after a stable release"
+          git push origin develop
+
+  create-release:
+    if: github.event_name == 'workflow_dispatch' && inputs.tag != 'latest'
+    runs-on: ubuntu-latest
+    # Every branch publishes the same packages and therefore shares the same
+    # version namespace. Serialise all releases to prevent two branches from
+    # resolving and tagging the same version concurrently.
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
       id-token: write
