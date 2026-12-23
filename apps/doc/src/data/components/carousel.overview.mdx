@@ -75,3 +75,15 @@ Svelte receives the same metrics object through `onMetricsChange`.
   <CarouselNavigationAngular slot="angular" client:load />
   <CarouselNavigationSvelte slot="svelte" client:load />
 </Code>
+
+## Accessibility
+
+The carousel is a region, and each item is a slide named by its position.
+
+| Keys                   | Actions                                                 |
+| ---------------------- | ------------------------------------------------------- |
+| Tab                    | Focuses the current slide, then the controls inside it  |
+| Arrow Left/Arrow Right | Moves to the previous or the next slide, and centers it |
+| Home/End               | Moves to the first or the last slide                    |
+
+A link or a button inside a slide keeps its own keys, Enter included.

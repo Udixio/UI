@@ -156,6 +156,12 @@ It applies to `Button`, `IconButton`, `Chip`, `SideSheet`, `Snackbar`, `Navigati
 - **`SideSheet` side.** `position` takes `start` and `end`, and defaults to `end`: the right in a left-to-right page, as before, and the left in a right-to-left one. Write `position="right"` to keep it on the right in every direction.
 - **Texts the components write.** `SNACKBAR_DEFAULT_CLOSE_LABEL` is deprecated: set the label once for the app with `LocaleProvider` (`provideLocale()` in Angular). See [Languages and right to left](/get-started/languages).
 
+### New elements
+
+- **`NavigationRail`** renders a `nav` landmark instead of a `div`. Name it with `aria-label` when the page has several, and remove the `nav` you had put around it.
+- **`Snackbar`** has one more element around it, the live region that announces it. Your classes and attributes stay on the snackbar itself.
+- **`Toolbar`** is one tab stop: Tab reaches it once, then the arrows move among its controls.
+
 ### Tabs
 
 - Every panel stays in the page, `hidden` while it is not selected, so its content is in the server HTML and keeps its state. Give `lazy` to a `TabPanel` whose content is heavy, or has an effect when it mounts.

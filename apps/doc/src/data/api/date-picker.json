@@ -10,7 +10,7 @@
         "status": "beta",
         "category": "Selection",
         "devx": "- `mode=\"range\"` discriminates `value`/`defaultValue`/`onChange` to `DateRange` at the type level; `mode=\"single\"` (the default) discriminates them to `Date`.\n- `value`/`onChange` are controlled; `defaultValue` initializes uncontrolled usage.\n- `minDate`/`maxDate`/`shouldDisableDate` are compared at day granularity: a boundary carrying a time-of-day (e.g. `new Date()`) never disables its own day.",
-        "a11y": "- The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` per visible month; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).\n- The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current=\"date\"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.",
+        "a11y": "- The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` in the visible month, whichever way it was reached; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).\n- The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current=\"date\"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.\n- The header button opens the years, which are one tab stop: the arrows, Home and End move among them, and the focus returns to the button once a year is chosen.",
         "limitations": "- Does not render its own text input or popup positioning; combine with `TextField`/`IconButton` and your own overlay for a popup picker.\n- The year picker view is a plain scrollable button list without virtualization."
       },
       "methods": [],
@@ -116,7 +116,7 @@
         "status": "beta",
         "category": "Selection",
         "devx": "- `mode=\"range\"` switches `value`/`defaultValue`/`valueChange` to `DateRange`; `mode=\"single\"` (the default) uses `Date`. Angular's independent `input()`/`output()` bindings cannot express the mode/value coupling at the type level the way React's discriminated props do; pass a value matching the current `mode`.\n- `value`/`valueChange` are controlled and support `[(value)]`; `defaultValue` initializes uncontrolled usage.\n- `minDate`/`maxDate`/`shouldDisableDate` are compared at day granularity: a boundary carrying a time-of-day never disables its own day.",
-        "a11y": "- The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` per visible month; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).\n- The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current=\"date\"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.",
+        "a11y": "- The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` in the visible month, whichever way it was reached; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).\n- The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current=\"date\"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.\n- The header button opens the years, which are one tab stop: the arrows, Home and End move among them, and the focus returns to the button once a year is chosen.",
         "limitations": "- Does not render its own text input or popup positioning; combine with `Button`/`IconButton` and your own overlay for a popup picker.\n- The year picker view is a plain scrollable button list without virtualization.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
@@ -236,7 +236,7 @@
         "status": "beta",
         "category": "Selection",
         "devx": "`value` is bindable; `defaultValue` initializes uncontrolled use. Use `mode=\"range\"` with a `[Date | null, Date | null]` value.",
-        "a11y": "The day grid uses roving tabindex, keyboard day/month navigation, and `aria-disabled` for unavailable dates.",
+        "a11y": "The day grid uses roving tabindex, keyboard day/month navigation, and `aria-disabled` for unavailable dates. The years are one tab stop, and the focus returns to their button once one is chosen.",
         "limitations": "The picker does not render an input or popup; compose it with TextField and your own surface."
       },
       "props": {

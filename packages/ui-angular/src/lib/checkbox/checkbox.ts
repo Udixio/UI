@@ -63,7 +63,7 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
         [class]="styles()['input']"
         type="checkbox"
         [id]="resolvedId()"
-        [name]="name()"
+        [attr.name]="name()"
         [value]="value()"
         [checked]="isChecked()"
         [disabled]="disabled()"

@@ -123,6 +123,8 @@ with no error **in its file** (the `useXxxStyle({...})` call must contain only t
 
 `apps/ssr-next`, `apps/ssr-angular` and `apps/ssr-sveltekit` render every component on the server, from the built packages, with the same labels. Their tests (`npx nx run-many -t test -p ssr-next,ssr-angular,ssr-sveltekit --parallel=1`) check that the server HTML is complete, that the browser hydrates it without replacing an element or reporting anything, and that the components then respond. A new component goes on the three pages, and one of its texts in the list of `apps/ssr-support/src/index.mjs`.
 
+The same tests check accessibility on the three apps, from `apps/ssr-support/src/accessibility.mjs`: a scenario per component that is driven by the keyboard alone, and the axe rules in light, dark and forced colours, with the menus, dialogs and calendars open. A component with a keyboard behaviour or a state goes in the `interactive-states` page of each app with the same names, and its scenario in `KEYBOARD_SCENARIOS`; what opens goes in `OPENED_STATES`.
+
 ## 6. What a controller animates (`@udixio/motion`, step 4/8)
 
 A controller that sets or clears a property it animates goes through `animateStyle` (`@udixio/motion/animate`), never through

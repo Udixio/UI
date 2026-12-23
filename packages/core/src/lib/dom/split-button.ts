@@ -97,7 +97,7 @@ function getComputedRadius(
 
 /**
  * Shares independent per-button corner morphs, chevron motion, outside
- * dismissal, Escape handling, and focus restoration across framework adapters.
+ * dismissal, Escape and Tab handling, and focus restoration across framework adapters.
  * The corners and the chevron move on `@udixio/motion`; the document reduced
  * motion policy applies, and `reducedMotion` is an extra override.
  */
@@ -334,18 +334,22 @@ export function createSplitButtonController({
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
-    const menu = root.querySelector<HTMLElement>('[role="menu"]');
-    if (
-      event.key !== 'Escape' ||
-      !menu ||
-      !menu.contains(event.target as Node)
-    ) {
+    const target = event.target as Node;
+    if (!root.contains(target)) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      restoreFocus = true;
+      onDismiss('escape');
       return;
     }
-    event.preventDefault();
-    event.stopPropagation();
-    restoreFocus = true;
-    onDismiss('escape');
+    const menu = root.querySelector<HTMLElement>('[role="menu"]');
+    if (event.key !== 'Tab' || !menu?.contains(target)) return;
+    // The browser then moves the focus from the button, and must not find the menu on its way.
+    restoreFocus = false;
+    menuButton.focus();
+    menu.inert = true;
+    onDismiss('outside');
   };
 
   const startListening = () => {

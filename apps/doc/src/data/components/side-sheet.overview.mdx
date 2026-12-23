@@ -101,7 +101,7 @@ the tab order and accessibility tree — locks body scroll, and moves focus into
 the panel. Escape and the backdrop close it and restore focus to the
 previously focused element. Whichever variant, the panel is `inert` and
 `aria-hidden` while closed. The standard variant never renders a dialog role,
-focus trap, or Escape handling.
+focus trap, or Escape handling: with a `title`, it is a `region` of that name.
 
 Both adapters share this behavior, plus the same focus/backdrop/scroll-lock
 implementation, through the framework-independent `@udixio/core/dom`

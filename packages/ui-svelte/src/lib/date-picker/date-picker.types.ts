@@ -14,7 +14,7 @@ type ForwardedAttributes = Omit<HTMLAttributes<HTMLDivElement>, 'class' | 'child
  * @status beta
  * @category Selection
  * @devx `value` is bindable; `defaultValue` initializes uncontrolled use. Use `mode="range"` with a `[Date | null, Date | null]` value.
- * @a11y The day grid uses roving tabindex, keyboard day/month navigation, and `aria-disabled` for unavailable dates.
+ * @a11y The day grid uses roving tabindex, keyboard day/month navigation, and `aria-disabled` for unavailable dates. The years are one tab stop, and the focus returns to their button once one is chosen.
  * @limitations The picker does not render an input or popup; compose it with TextField and your own surface.
  */
 export interface SvelteDatePickerProps extends ForwardedAttributes {

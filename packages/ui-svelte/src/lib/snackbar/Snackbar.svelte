@@ -60,24 +60,24 @@
   $effect(() => { transitionController?.setOpen(isOpen); });
   $effect(() => {
     if (!isOpen || !duration) return;
-    const controller = createSnackbarAutoDismissController({ duration, onDismiss: () => openState.set(false) });
+    const controller = createSnackbarAutoDismissController({ panel, duration, onDismiss: () => openState.set(false) });
     return () => controller.destroy();
   });
   $effect(() => () => transitionController?.destroy());
 </script>
 
-<div
-  {...rest}
-  bind:this={panel}
-  class={styles.current['snackbar']}
-  style={hostStyle}
-  role="status"
-  aria-live="polite"
-  aria-hidden={!isOpen}
-  inert={!isOpen}
->
-  <div class={styles.current['container']}>
-    <p class={styles.current['supportingText']}>{message}</p>
-    <IconButton label={resolveSnackbarCloseLabel({ closeLabel }, locale.current.messages)} icon={closeIcon} stateColor="inverse-on-surface" class={styles.current['icon']} onclick={() => openState.set(false)} />
+<div role="status" aria-live="polite" class="contents" data-motion-box="child">
+  <div
+    {...rest}
+    bind:this={panel}
+    class={styles.current['snackbar']}
+    style={hostStyle}
+    aria-hidden={!isOpen}
+    inert={!isOpen}
+  >
+    <div class={styles.current['container']}>
+      <p class={styles.current['supportingText']}>{message}</p>
+      <IconButton label={resolveSnackbarCloseLabel({ closeLabel }, locale.current.messages)} icon={closeIcon} stateColor="inverse-on-surface" class={styles.current['icon']} onclick={() => openState.set(false)} />
+    </div>
   </div>
 </div>

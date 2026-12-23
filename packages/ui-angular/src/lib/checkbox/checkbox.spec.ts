@@ -164,4 +164,14 @@ describe('Checkbox (Angular)', () => {
     host.detectChanges();
     expect(await axe(host.nativeElement)).toHaveNoViolations();
   });
+
+  it('has no name in a form until it is given one', () => {
+    fixture.detectChanges();
+    const checkbox: HTMLInputElement =
+      fixture.nativeElement.querySelector('input');
+    expect(checkbox.name).toBe('');
+    fixture.componentRef.setInput('name', 'updates');
+    fixture.detectChanges();
+    expect(checkbox.name).toBe('updates');
+  });
 });

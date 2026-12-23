@@ -1,4 +1,5 @@
 <script lang="ts">
+  import InteractiveStates from '../lib/InteractiveStates.svelte';
   import { iAdd } from '@udixio/icons-rounded-400/add';
   import { iHome } from '@udixio/icons-rounded-400/home';
   import { iSettings } from '@udixio/icons-rounded-400/settings';
@@ -186,4 +187,6 @@
   <Snackbar message="Message sent" defaultOpen />
 
   <p {@attach motion({ presence: 'fade' })}>Moving text</p>
+
+  <InteractiveStates />
 </main>
