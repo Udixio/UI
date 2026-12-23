@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type SetStateAction,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from 'react';
@@ -60,9 +61,9 @@ export const useNavigationRailStyle = createUseStyle(navigationRailStyle);
  *   without needing to wrap the rail in a custom layout.
  * @a11y
  * - The menu toggle button exposes its open/closed label via `menu.opened`/
- *   `menu.closed`; there is no additional live region for the extended state.
- * @limitations
- * - Keyboard navigation/roving tabindex is not implemented.
+ *   `menu.closed`, and `aria-expanded`.
+ * - Renders a `nav` landmark: name it with `aria-label` or `aria-labelledby`
+ *   when the page has several. Every destination is a tab stop.
  */
 export const NavigationRail = ({
   variant = 'standard',
@@ -79,6 +80,8 @@ export const NavigationRail = ({
   onExtendedChange,
   motion,
   setSelectedItem: externalSetSelectedItem,
+  ref: externalRef,
+  ...restProps
 }: ReactNavigationRailProps) => {
   const { navigationRail: messages } = useLocale().messages;
   const menu = menuProp ?? {
@@ -106,7 +109,8 @@ export const NavigationRail = ({
 
   const setSelectedItem = externalSetSelectedItem || internalSetSelectedItem;
 
-  const ref = useRef<HTMLDivElement | null>(null);
+  const ref = useRef<HTMLElement | null>(null);
+  useImperativeHandle(externalRef, () => ref.current as HTMLElement, []);
   const widthController = useRef<NavigationRailWidthController | null>(null);
   // The rest bounds are rendered once, for the first paint: the width controller owns them from then on.
   const [restBounds] = useState(() => getNavigationRailRestStyle(isExtended));
@@ -171,7 +175,8 @@ export const NavigationRail = ({
   extendedOnly.current = false;
 
   return (
-    <div
+    <nav
+      {...restProps}
       style={{ ...restBounds, ...style }}
       ref={ref}
       className={styles.navigationRail}
@@ -181,6 +186,7 @@ export const NavigationRail = ({
           onClick={() => setIsExtended(getNextNavigationRailExtended(isExtended))}
           label={isExtended ? menu?.opened.label : menu?.closed.label}
           className={styles.menuIcon}
+          aria-expanded={isExtended}
           icon={!isExtended ? menu?.closed.icon : menu.opened.icon}
         />
         {fab.length > 0 &&
@@ -231,6 +237,6 @@ export const NavigationRail = ({
         })()}
       </div>
       <div className={styles.footer}>{footer}</div>
-    </div>
+    </nav>
   );
 };

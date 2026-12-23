@@ -74,7 +74,7 @@ import { untrack } from 'svelte';
   const selectedIndex = $derived(selectedState.current);
   // The bounds are rendered once, for the first paint: the width controller owns them from the first change.
   const restBounds = untrack(() => getNavigationRailRestStyle(extendedState.current));
-  let rail: HTMLDivElement | undefined = $state();
+  let rail: HTMLElement | undefined = $state();
   let widthController: NavigationRailWidthController | undefined;
 
   setNavigationRailContext({
@@ -141,12 +141,13 @@ import { untrack } from 'svelte';
   });
 </script>
 
-<div {...rest} bind:this={rail} class={styles.current['navigationRail']} style={hostStyle} style:min-width={restBounds.minWidth} style:max-width={restBounds.maxWidth}>
+<nav {...rest} bind:this={rail} class={styles.current['navigationRail']} style={hostStyle} style:min-width={restBounds.minWidth} style:max-width={restBounds.maxWidth}>
   <div class={styles.current['header']}>
     <IconButton
       label={extendedState.current ? menu.opened.label : menu.closed.label}
       icon={extendedState.current ? menu.opened.icon : menu.closed.icon}
       class={styles.current['menuIcon']}
+      aria-expanded={extendedState.current}
       onclick={toggleExtended}
     />
     {#if fab}<div class="mx-5 [&_.fab]:!shadow-none">{@render fab()}</div>{/if}
@@ -155,4 +156,4 @@ import { untrack } from 'svelte';
     {@render children?.()}
   </div>
   <div class={styles.current['footer']}>{#if footer}{@render footer()}{/if}</div>
-</div>
+</nav>

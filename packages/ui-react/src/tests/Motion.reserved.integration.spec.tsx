@@ -43,9 +43,9 @@ const reported = (
     .map(([message]) => String(message))
     .filter((message) => message.includes(text));
 
-/** The panel a rendered Snackbar roots: the element its own controller reserves, and the box a trigger binds to. */
+/** The panel of a rendered Snackbar: the element its own controller reserves, and the box a trigger binds to. */
 const snackbarPanel = (container: HTMLElement): HTMLElement =>
-  container.querySelector<HTMLElement>('[role="status"]') as HTMLElement;
+  container.querySelector<HTMLElement>('.snackbar') as HTMLElement;
 
 describe('a component holds the channels it animates (step B)', () => {
   it('Snackbar: a presence on it is refused whole, the wrapper carries none, and development names Snackbar once', async () => {
