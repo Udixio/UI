@@ -1,6 +1,7 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
+import { writeImportExtensions } from '../../tools/vite/dts-extensions.mjs';
 import * as path from 'path';
 import { playwright } from '@vitest/browser-playwright';
 
@@ -19,6 +20,7 @@ export default defineConfig(() => ({
     dts({
       entryRoot: 'src',
       tsconfigPath: path.join(import.meta.dirname, 'tsconfig.lib.json'),
+      beforeWriteFile: writeImportExtensions(import.meta.dirname),
     }),
   ],
   // Uncomment this if you are using workers.
@@ -73,7 +75,9 @@ export default defineConfig(() => ({
           name: 'unit',
           globals: true,
           environment: 'node',
-          include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
+          include: [
+            '{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}',
+          ],
           exclude: ['**/*.browser.spec.ts', '**/node_modules/**'],
         },
       },

@@ -25,7 +25,11 @@ export default [
         'error',
         {
           enforceBuildableLibDependency: true,
-          allow: ['^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$'],
+          allow: [
+            '^.*/eslint(\\.base)?\\.config\\.[cm]?[jt]s$',
+            // The helpers of the Vite configs, which belong to no project.
+            '^.*/tools/vite/',
+          ],
           depConstraints: [
             {
               sourceTag: '*',
