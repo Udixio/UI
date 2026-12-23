@@ -6,11 +6,12 @@
     mergeClassNames,
     type ChipInterface,
   } from '@udixio/core';
-  import { getChipSurfaceTransition, resolveComponentMotion } from '@udixio/core/dom';
+  import { focusTextEnd, getChipSurfaceTransition, resolveComponentMotion } from '@udixio/core/dom';
   import { iCheck } from '@udixio/icons-rounded-400/check';
   import { iClose } from '@udixio/icons-rounded-400/close';
   import Icon from '../icon/Icon.svelte';
   import StateLayer from '../state-layer/StateLayer.svelte';
+  import { tick } from 'svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteChipProps } from './chip.types';
@@ -119,22 +120,16 @@
       if (disabled || (draggable && isDragging)) return;
       if (editing === undefined) internalEditing = true;
       onEditStart?.();
-      requestAnimationFrame(() => {
-        labelElement?.focus();
-        const selection = window.getSelection();
-        if (!selection || !labelElement) return;
-        const range = document.createRange();
-        range.selectNodeContents(labelElement);
-        range.collapse(false);
-        selection.removeAllRanges();
-        selection.addRange(range);
-      });
+      void tick().then(() => labelElement && focusTextEnd(labelElement));
     };
     if (delayed) {
       clearEditTimer();
       editTimer = setTimeout(activate, 1000);
     } else activate();
   };
+
+  /** The text that held the focus goes away with the edition: the chip takes the focus back. */
+  const returnFocus = () => void tick().then(() => !isEditing && rootElement?.focus());
 
   const commitEditing = () => {
     const next = editValue.trim();
@@ -162,7 +157,9 @@
   const handleFocus = (event: FocusEvent) => {
     if (isInteractive) {
       isFocused = true;
-      if (editable && !isEditing) enterEditing(undefined, true);
+      // The keyboard asks for the edition with its own keys; only a press starts it by itself.
+      const isPress = event.target === rootElement && !rootElement?.matches(':focus-visible');
+      if (isPress && !isSelectable) enterEditing(undefined, true);
     }
     onfocus?.(event);
   };
@@ -182,13 +179,17 @@
       return;
     }
     if (isEditing) {
+      // Enter ends the composition of a word before it can end the edition.
+      if (event.isComposing) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         commitEditing();
+        returnFocus();
       } else if (event.key === 'Escape') {
         event.preventDefault();
         if (editing === undefined) internalEditing = false;
         onEditCancel?.();
+        returnFocus();
       } else if (onRemove && !editValue.trim() && ['Backspace', 'Delete', 'Del'].includes(event.key)) {
         event.preventDefault();
         event.stopPropagation();
@@ -197,7 +198,7 @@
       onkeydown?.(event);
       return;
     }
-    if (isFocused && editable && !isSelectable && ['F2', 'Enter'].includes(event.key)) {
+    if (isFocused && editable && (event.key === 'F2' || (event.key === 'Enter' && !isSelectable))) {
       enterEditing(event);
       onkeydown?.(event);
       return;
@@ -250,7 +251,7 @@
     aria-pressed={isSelectable ? isSelected : undefined}
     role={isSelectable ? 'button' : undefined}
     draggable={!disabled && draggable}
-    tabindex={disabled ? -1 : undefined}
+    {...disabled || isEditing ? { tabindex: -1 } : {}}
     onfocus={handleFocus}
     onblur={handleBlur}
     onclick={handleClick}
@@ -270,6 +271,7 @@
     class={styles.current['chip']}
     style={`${hostStyle ?? ''}${hostStyle && !hostStyle.endsWith(';') ? ';' : ''}transition: ${hostTransition}`}
     disabled={disabled}
+    {...isEditing ? { tabindex: -1 } : {}}
     aria-pressed={isSelectable ? isSelected : undefined}
     draggable={!disabled && draggable}
     onfocus={handleFocus}
@@ -299,17 +301,21 @@
   {#if resolvedIcon}
     <Icon icon={resolvedIcon} class={styles.current['leadingIcon']} />
   {/if}
-  <span
-    bind:this={labelElement}
-    class={styles.current['label']}
-    contenteditable={editable && isEditing}
-    role={editable ? 'textbox' : undefined}
-    spellcheck={editable && isEditing ? false : undefined}
-    oninput={handleInput}
-    onblur={(event) => editable && isEditing && handleBlur(event)}
-  >
-    {#if isEditing}{editValue}{:else if children}{@render children()}{:else}{label}{/if}
-  </span>
+  <!-- A new element for each edition: what the browser wrote in the edited one never mixes with the label. -->
+  {#key isEditing}
+    <span
+      bind:this={labelElement}
+      class={styles.current['label']}
+      contenteditable={isEditing}
+      role={isEditing ? 'textbox' : undefined}
+      aria-label={isEditing ? label : undefined}
+      spellcheck={isEditing ? false : undefined}
+      oninput={handleInput}
+      onblur={(event) => isEditing && handleBlur(event)}
+    >
+      {#if children}{@render children()}{:else}{label}{/if}
+    </span>
+  {/key}
   {#if hasTrailingIcon}
     <span
       aria-hidden="true"

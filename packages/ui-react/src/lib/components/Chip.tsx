@@ -15,6 +15,7 @@ import {
   getChipSelectionTransition,
 } from '@udixio/core';
 import {
+  focusTextEnd,
   getChipSurfaceTransition,
   resolveComponentMotion,
 } from '@udixio/core/dom';
@@ -70,8 +71,10 @@ export const useChipStyle = createUseStyle(chipStyle);
  * @a11y
  * - Uses `aria-pressed` only in selection mode.
  * - Disabled links lose their navigation target and tab stop.
+ * - Delete and Backspace remove a removable chip, F2 edits an editable one, and so does Enter when it does not select it. The focus returns to the chip after the edition.
  * @limitations
- * - Edit mode starts after a 1s focus delay (no prop to customize).
+ * - A press that focuses an editable chip starts its edition after 1s (no prop to customize), unless the chip is selectable.
+ * - The remove icon is for the pointer; a touch screen reader has no gesture for it.
  */
 export const Chip = ({
   variant = 'outlined',
@@ -118,6 +121,11 @@ export const Chip = ({
   const defaultRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const resolvedRef = ref || defaultRef;
 
+  const isSelectable =
+    selected !== undefined ||
+    defaultSelected !== undefined ||
+    onSelectedChange !== undefined;
+
   const [isSelected, setSelected] = useControllableState({
     value: selected,
     defaultValue: defaultSelected ?? false,
@@ -126,15 +134,19 @@ export const Chip = ({
     stateName: 'selected',
   });
   const [isFocused, setIsFocused] = React.useState(false);
+  /** The focus comes from a press: the keyboard asks for the edition with its own keys. */
+  const [isPressFocused, setIsPressFocused] = React.useState(false);
   const [internalEditing, setInternalEditing] = useState(false);
   const isEditing = !!editable && (editing ?? internalEditing);
   const [isDragging, setIsDragging] = React.useState(false);
   const [editValue, setEditValue] = React.useState<string>(
     typeof label === 'string' ? label : '',
   );
-  const editSpanRef = React.useRef<HTMLSpanElement>(null);
+  const labelRef = React.useRef<HTMLSpanElement>(null);
+  /** The edition ends by a key: the text that held the focus goes away, and the chip takes the focus back. */
+  const returnsFocusRef = React.useRef(false);
   useEffect(() => {
-    if (editable && isFocused && !isEditing) {
+    if (editable && isPressFocused && !isSelectable && !isEditing) {
       // 1-second delay before enabling editing
       const timerId = setTimeout(() => {
         // Skip editing when draggable and currently dragging
@@ -158,6 +170,8 @@ export const Chip = ({
     return;
   }, [
     isFocused,
+    isPressFocused,
+    isSelectable,
     editable,
     isDragging,
     draggable,
@@ -166,23 +180,17 @@ export const Chip = ({
     onEditStart,
   ]);
 
-  // Sync edit value and focus caret when entering editing mode
+  // Focus the text when the edition starts, and give the focus back to the chip when a key ends it.
   useEffect(() => {
+    const labelElement = labelRef.current;
+    if (!labelElement) return;
     if (isEditing) {
       setEditValue(typeof label === 'string' ? label : '');
-      // focus contenteditable span and move caret to end
-      const el =
-        (labelRef.current as unknown as HTMLSpanElement) || editSpanRef.current;
-      if (el) {
-        el.focus();
-        const range = document.createRange();
-        range.selectNodeContents(el);
-        range.collapse(false);
-        const sel = window.getSelection();
-        sel?.removeAllRanges();
-        sel?.addRange(range);
-      }
+      focusTextEnd(labelElement);
+    } else if (returnsFocusRef.current) {
+      labelElement.closest<HTMLElement>('button, a')?.focus();
     }
+    returnsFocusRef.current = false;
   }, [isEditing]);
 
   const handleClick = (e: React.MouseEvent<any, MouseEvent>) => {
@@ -202,10 +210,6 @@ export const Chip = ({
     onClick?.(e);
   };
 
-  const isSelectable =
-    selected !== undefined ||
-    defaultSelected !== undefined ||
-    onSelectedChange !== undefined;
   const isInteractive =
     isSelectable || !!onRemove || !!onClick || !!href || !!editable;
 
@@ -257,8 +261,6 @@ export const Chip = ({
     className,
   });
 
-  const labelRef = useRef(null);
-
   const handleCommit = () => {
     const trimmed = (editValue ?? '').trim();
     if (editing === undefined) {
@@ -309,6 +311,10 @@ export const Chip = ({
       onFocus={(e: React.FocusEvent<any>) => {
         if (isInteractive) {
           setIsFocused(true);
+          setIsPressFocused(
+            e.target === e.currentTarget &&
+              !e.currentTarget.matches(':focus-visible'),
+          );
         }
         userOnFocus?.(e);
       }}
@@ -317,6 +323,7 @@ export const Chip = ({
           return;
         }
         setIsFocused(false);
+        setIsPressFocused(false);
         userOnBlur?.(e);
       }}
       onKeyDown={(e: React.KeyboardEvent<any>) => {
@@ -347,8 +354,11 @@ export const Chip = ({
 
         // Only handle keys when focused/selected and not disabled
         if (!disabled && isFocused) {
-          // Start editing with F2 or Enter when editable and no toggle behavior
-          if (editable && !isSelectable && (key === 'F2' || key === 'Enter')) {
+          // Start editing with F2, or with Enter when it does not toggle the chip
+          if (
+            editable &&
+            (key === 'F2' || (key === 'Enter' && !isSelectable))
+          ) {
             e.preventDefault();
             if (editing === undefined) {
               setInternalEditing(true);
@@ -390,9 +400,13 @@ export const Chip = ({
         ? {
             href: disabled ? undefined : href,
             'aria-disabled': disabled || undefined,
-            tabIndex: disabled ? -1 : undefined,
+            ...(disabled || isEditing ? { tabIndex: -1 } : {}),
           }
-        : { disabled, type: 'button' })}
+        : {
+            disabled,
+            type: 'button',
+            ...(isEditing ? { tabIndex: -1 } : {}),
+          })}
       {...(!href ? { form } : {})}
       aria-pressed={isSelectable ? isSelected : undefined}
       style={{ transition: getChipSurfaceTransition(motion) }}
@@ -411,11 +425,14 @@ export const Chip = ({
 
       {icon && <Icon icon={icon} className={styles.leadingIcon} />}
       <span
+        // A new element for each edition: what the browser wrote in the edited one never mixes with the label.
+        key={isEditing ? 'edited-label' : 'label'}
         ref={labelRef}
         contentEditable={!!editable && !!isEditing}
         suppressContentEditableWarning
         className={styles.label}
-        role={editable ? 'textbox' : undefined}
+        role={isEditing ? 'textbox' : undefined}
+        aria-label={isEditing && typeof label === 'string' ? label : undefined}
         spellCheck={false}
         onInput={(e) => {
           const text = (e.currentTarget as HTMLSpanElement).innerText;
@@ -428,16 +445,23 @@ export const Chip = ({
           }
         }}
         onKeyDown={(e) => {
+          // Enter ends the composition of a word before it can end the edition
+          if (e.nativeEvent.isComposing) {
+            e.stopPropagation();
+            return;
+          }
           // prevent line breaks inside contenteditable
           if (editable && isEditing && e.key === 'Enter') {
             e.preventDefault();
             e.stopPropagation();
+            returnsFocusRef.current = true;
             handleCommit();
             return;
           }
           if (editable && isEditing && e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
+            returnsFocusRef.current = true;
             if (editing === undefined) {
               setInternalEditing(false);
             }
@@ -448,7 +472,11 @@ export const Chip = ({
         {label}
       </span>
       {hasTrailingIcon && (
-        <span className={styles.trailingIcon} {...trailingIconHandlers}>
+        <span
+          aria-hidden="true"
+          className={styles.trailingIcon}
+          {...trailingIconHandlers}
+        >
           <Icon icon={iClose} className="size-full" />
         </span>
       )}
