@@ -1548,8 +1548,12 @@ for (const name of browsers) {
       const getStarted = linksOf(section('## Get started'));
       assert.deepEqual(getStarted, [
         '/get-started/angular.md',
+        '/get-started/icons.md',
+        '/get-started/languages.md',
         '/get-started/migration.md',
         '/get-started/react.md',
+        '/get-started/svelte.md',
+        '/get-started/troubleshooting.md',
         '/get-started/versioning.md',
       ]);
       for (const path of [...getStarted, ...themePages]) {

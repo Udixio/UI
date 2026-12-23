@@ -8,6 +8,9 @@ The component and data pages are also available as markdown: append `.md` to the
 
 - [Get started — React](https://ui.udixio.fr/get-started/react.md): Install @udixio/ui-react, wire the theme build step, and render your first Material Design 3 component.
 - [Get started — Angular](https://ui.udixio.fr/get-started/angular.md): Install @udixio/ui-angular, wire the theme build step, and render your first Material Design 3 component.
+- [Get started — Svelte](https://ui.udixio.fr/get-started/svelte.md): Install @udixio/ui-svelte in a Vite or SvelteKit app, wire the theme build step, and render your first Material Design 3 component.
+- [Troubleshooting](https://ui.udixio.fr/get-started/troubleshooting.md): Fix the common problems of a first setup — components without styles, missing colors, a theme that does not change, a build that fails.
+- [Icons](https://ui.udixio.fr/get-started/icons.md): Give a component an icon — import a Material Symbol from the @udixio/icons-* packages, or use your own SVG.
 - [Languages and right to left](https://ui.udixio.fr/get-started/languages.md): Translate the texts the components write themselves, set the locale of the dates, and lay a page out right to left.
 - [Migrate to the stable version](https://ui.udixio.fr/get-started/migration.md): Move from 5.0 or a next prerelease to 6.0 (React, theme, Tailwind) and 1.0 (Angular, Svelte, core, motion) — what is renamed or removed, and what replaces it.
 - [Versioning and support](https://ui.udixio.fr/get-started/versioning.md): What a version number promises, how an API is deprecated, and the supported frameworks, browsers and Node.js versions.
@@ -21,7 +24,7 @@ The component and data pages are also available as markdown: append `.md` to the
 - [Theme variants](https://ui.udixio.fr/theme/variants.md): The 5 available variants — TonalSpot, Expressive, Neutral, Vibrant, Udixio — and their visual differences.
 - [Typography](https://ui.udixio.fr/theme/typography.md): Material Design 3 type scale — Tailwind classes, font family setup, customization via defineConfig.
 - [Sub-themes](https://ui.udixio.fr/theme/sub-themes.md): Apply named color variants to any element using .theme-* classes — subThemes, hue rotation, multi-tenant patterns.
-- [Dark mode](https://ui.udixio.fr/theme/dark-mode.md): Configure dark mode in theme.config.ts for React, Angular and Svelte, with optional runtime web updates.
+- [Dark mode](https://ui.udixio.fr/theme/dark-mode.md): Follow the system or add a dark mode switch in React, Angular and Svelte, and force a scheme on a part of the page.
 - [@udixio/theme — Overview](https://ui.udixio.fr/theme/advanced.md): When and why to use @udixio/theme directly — architecture, packages, and responsibilities.
 - [Using loader()](https://ui.udixio.fr/theme/advanced/loader.md): Headless theme generation with loader() — Node scripts, Vite plugins, api.load(), api.context.update().
 - [Colors API](https://ui.udixio.fr/theme/advanced/colors.md): api.colors.get(), Color, tone adjusters — contrastAgainst, onColor, applyToneDelta, avoidBackgroundGap — custom semantic tokens.

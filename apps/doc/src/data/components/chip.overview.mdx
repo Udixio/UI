@@ -91,7 +91,9 @@ import { Chip } from '@udixio/ui-angular';
 Svelte:
 
 ```svelte
-import { Chip } from '@udixio/ui-svelte';
+<script lang="ts">
+  import { Chip } from '@udixio/ui-svelte';
+</script>
 ```
 
 ## Minimal example
@@ -204,7 +206,7 @@ renders a list from `items` and notifies changes via `onItemsChange` in React,
 
 The detailed contracts remain available separately in the [`Chip`](/components/chip/api) and [`Chips`](/components/chips/api) API references.
 
-A stable application `id` is recommended, especially when items get reordered. Without an `id`, `Chips` keeps an internal identifier tied to the object in React and uses its position in Angular.
+A stable application `id` is recommended, especially when items get reordered. Without an `id`, `Chips` keeps an internal identifier tied to the object in React and Svelte, and uses its position in Angular.
 
 <Code codes={{ react: chipsListReactSource, angular: chipsListAngularSource, svelte: chipsListSvelteSource }}>
   <ChipsListReact slot="react" client:load />
@@ -229,6 +231,6 @@ A stable application `id` is recommended, especially when items get reordered. W
   <ChipEditingSvelte slot="svelte" client:load />
 </Code>
 
-In React, holding focus for one second also starts editing. This deferred trigger does not exist in Angular; double-click, F2 and Enter remain common to both adapters.
+In React and Svelte, holding focus for one second also starts editing. This deferred trigger does not exist in Angular; double-click, F2 and Enter work in all three.
 
-With `Chips variant="input"`, React additionally lets you click an empty area of the container to create a chip. Angular does not offer this creation shortcut yet: add the item in your application logic before editing it.
+`Chips variant="input"` edits, removes and moves between its chips. Creating one is up to your application: append an item to `items`, from a [TextField](/components/text-field/overview) for example.

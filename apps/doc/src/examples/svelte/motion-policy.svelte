@@ -13,7 +13,7 @@
     label={open ? 'Hide' : 'Show'}
     aria-expanded={open}
     onclick={() => (open = !open)}
-    {@attach (element) => {
+    {@attach (element: Element) => {
       toggle = element;
     }}
   />

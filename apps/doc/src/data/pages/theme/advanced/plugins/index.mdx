@@ -44,8 +44,8 @@ Plugins execute in the order declared in `plugins: []`. If a plugin declares `de
 
 ```ts
 plugins: [
-  new FontPlugin(), // initialized first
-  new TailwindPlugin(), // can access FontPlugin via this.api.plugins
+  new FontPlugin({}), // initialized first
+  new TailwindPlugin({}), // can access FontPlugin via this.api.plugins
 ];
 ```
 
@@ -95,7 +95,7 @@ const api = await loader({
 await api.load();
 
 console.log(api.plugins.getPlugin(MyPlugin).getInstance().output);
-// "--app-primary: #6750A4;"
+// "--app-primary: #655789;"
 ```
 
 ### Available API in `onLoad`
