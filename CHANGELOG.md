@@ -50,9 +50,11 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - **Snackbar** is announced by screen readers in every framework.
 - **Angular fields**: a `Checkbox`, `Slider`, `Search` or `TextField` without a `name` is no longer sent with its form as "undefined" or "null".
 - **MenuSubmenu**: the nested menu is named by the label of its row, and **MenuHeadline** has enough contrast.
+- **Theme.** A custom palette no longer makes the engine fail with the `TonalSpot`, `Vibrant`, `Expressive` and `Neutral` variants.
 - **Angular Chips** without a `variant` are outlined again, as in React.
 - **Svelte DatePicker**: the month button and the years that are not selected take the colours of React and Angular.
-- **TypeScript types.** An app compiles without `skipLibCheck`: some types of React, Angular, Svelte and the theme did not resolve, so the editor missed mistakes in the props.
+- **TypeScript types.** An app compiles without `skipLibCheck`: some types of React, Angular, Svelte and the theme did not resolve, so the editor missed mistakes in the props. They also resolve in an app with `moduleResolution: "nodenext"`, as the `vite.config.ts` of a new Vite app.
+- **Next.js.** A build no longer fails with `Can't resolve 'webpack'`.
 
 ### Removed
 
