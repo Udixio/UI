@@ -19,6 +19,7 @@ This file holds the repository's rules. An agent's own memory only holds tempora
 ## Checking
 
 - Run the checks yourself rather than handing them back: start the doc site, look at the result in a browser (Playwright, or Chrome through the Claude extension), in light and dark, and with reduced motion when there is animation.
+- After a change that can be seen, run `npx nx run visual:test-visual`: it compares every component example with its reference image in the three frameworks (`apps/visual/README.md`). Write the images again (`visual:references`) only for a change that is wanted, after looking at each one.
 - Never claim "no regression" from tests and an HTTP 200 alone: client-only effects (indicators, focus, animation) never show in server output. After a redesign, diff the old style and behaviour files against the git baseline (`git show <ref>:<file>`) and read every conditional branch.
 - Nothing type-checks `apps/doc` (see its `AGENTS.md`): after renaming or retyping a public prop, grep `apps/doc` for the old name.
 
