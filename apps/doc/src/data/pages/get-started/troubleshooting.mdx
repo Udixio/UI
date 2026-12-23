@@ -1,0 +1,48 @@
+---
+title: Troubleshooting
+description: Fix the common problems of a first setup — components without styles, missing colors, a theme that does not change.
+---
+
+# Troubleshooting
+
+## The components have no padding, or no style at all
+
+Tailwind did not find the classes of the components.
+
+- Check the two `@source` lines of your stylesheet. Their paths are relative to the stylesheet itself: from `src/app/styles.css`, write `../../node_modules/…`.
+- Check that `node_modules/@udixio/core` exists where the second line points. With pnpm, it is there only if you installed it yourself: `pnpm add @udixio/core`. In a monorepo, it can be in the `node_modules` of the root.
+- Check that your entry file imports the stylesheet, and that `@tailwindcss/vite` is in the plugins of `vite.config.ts`, or `@tailwindcss/postcss` in the PostCSS config.
+
+A component that keeps its colors but looks too small has lost only the second `@source` line.
+
+## The colors or the fonts of the template stay
+
+The stylesheet that came with your project overrides the theme, since Tailwind puts its own rules in cascade layers and a rule outside a layer wins. Remove those styles, or move them into `@layer base`.
+
+## `red-500` and the other Tailwind colors do nothing
+
+The theme replaces the default palette of Tailwind, so that every color follows light and dark mode. Use the [color tokens](/theme/colors), or keep the default palette next to them with [`resetColors: false`](/theme/configuration#resetcolors).
+
+## `udixio.generated.css` cannot be found
+
+The generator has not run yet, or writes elsewhere.
+
+- With Vite, check that `udixio()` is in the plugins.
+- With Angular or Next.js, start the app with the npm script that runs `udixio-theme build` first, not with `ng serve` or `next dev` directly.
+- Check that `outFile` in `theme.config.ts` and the `@import` of your stylesheet name the same file. `outFile` is relative to the folder where the command runs.
+
+The file is ignored by git on purpose: a fresh clone creates it on its first build.
+
+## The theme does not change at runtime
+
+- The elements to update must be inside an element that has the `dynamic` class.
+- `ThemeProvider` must be in the page, and its `config` prop must be a new object: changing the current one in place has no effect.
+- To switch between light and dark, you need neither: see [Dark mode](/theme/dark-mode).
+
+## Angular: a conditional class has no effect
+
+Most components render their host with `display: contents`, so `[class.x]` and `[ngClass]` style an element that has no box. Use `[class]` or `[classes]`: see [Styling a component](/get-started/angular#styling-a-component).
+
+## Still stuck?
+
+[Open an issue](https://github.com/Udixio/UI/issues/new/choose) with the version of your packages, your `theme.config.ts` and your global stylesheet.

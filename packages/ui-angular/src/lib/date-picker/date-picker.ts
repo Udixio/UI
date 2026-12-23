@@ -23,10 +23,13 @@ import {
   getButtonStateColor,
   getCalendarWeeks,
   getDaySelectionState,
+  getDayTabStop,
   getStartOfWeek,
   getWeekDayLabels,
+  getWeekDayNames,
   getYearRange,
   isDateDisabled,
+  isWeekOutsideMonth,
   resolveDatePickerSelection,
   type ButtonVariant,
   type CalendarDay,
@@ -40,6 +43,7 @@ import {
 } from '@udixio/core';
 import {
   createMonthTransitionController,
+  createYearsKeyboardController,
   resolveInlineKey,
 } from '@udixio/core/dom';
 import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
@@ -71,8 +75,9 @@ function extractAnchorDate(
  * - `value`/`valueChange` are controlled and support `[(value)]`; `defaultValue` initializes uncontrolled usage.
  * - `minDate`/`maxDate`/`shouldDisableDate` are compared at day granularity: a boundary carrying a time-of-day never disables its own day.
  * @a11y
- * - The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` per visible month; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).
+ * - The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` in the visible month, whichever way it was reached; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).
  * - The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current="date"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.
+ * - The header button opens the years, which are one tab stop: the arrows, Home and End move among them, and the focus returns to the button once a year is chosen.
  * @limitations
  * - Does not render its own text input or popup positioning; combine with `Button`/`IconButton` and your own overlay for a popup picker.
  * - The year picker view is a plain scrollable button list without virtualization.
@@ -86,22 +91,18 @@ function extractAnchorDate(
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
     <div [class]="styles()['datePicker']">
-      <div [class]="styles()['header']">
+      <div #header [class]="styles()['header']">
         <udx-button
           variant="text"
           [edgeAligned]="false"
           size="small"
           (click)="toggleViewMode()"
           aria-live="polite"
+          [aria-label]="headerAccessibleLabel()"
+          [aria-expanded]="viewMode() === 'year'"
           [class]="headerButtonClassName()"
         >
-          <span class="me-2">{{
-            viewMode() === 'day'
-              ? showsDate()
-                ? monthLabel()
-                : ''
-              : viewDate().getFullYear()
-          }}</span>
+          <span class="me-2">{{ headerLabel() }}</span>
           <udx-icon
             [icon]="chevronDownIcon"
             [class]="
@@ -162,7 +163,11 @@ function extractAnchorDate(
               day of showsDate() ? weekDayLabels() : emptyWeekDayLabels;
               track $index
             ) {
-              <div role="columnheader" [class]="styles()['weekDay']">
+              <div
+                role="columnheader"
+                [attr.aria-label]="showsDate() ? weekDayNames()[$index] : null"
+                [class]="styles()['weekDay']"
+              >
                 {{ day }}
               </div>
             }
@@ -179,7 +184,11 @@ function extractAnchorDate(
               }
             } @else {
               @for (week of weeks(); track $index) {
-                <div role="row" [class]="styles()['daysGrid']">
+                <div
+                  role="row"
+                  [attr.aria-hidden]="isWeekOutsideMonth(week) || null"
+                  [class]="styles()['daysGrid']"
+                >
                   @for (day of week; track day.date.getTime()) {
                     @if (!day.isCurrentMonth) {
                       <div
@@ -282,6 +291,8 @@ export class DatePicker implements OnInit {
   protected readonly viewMode = signal<'day' | 'year'>('day');
   private shouldFocusDay = false;
 
+  private readonly header =
+    viewChild.required<ElementRef<HTMLDivElement>>('header');
   private readonly gridElement = viewChild<ElementRef<HTMLDivElement>>('grid');
   private readonly yearsContainer =
     viewChild<ElementRef<HTMLDivElement>>('yearsContainer');
@@ -316,12 +327,28 @@ export class DatePicker implements OnInit {
 
   protected readonly resolvedValue = this.valueState.value;
   protected readonly hasSelected = computed(() => this.resolvedValue() !== null);
+  protected readonly isWeekOutsideMonth = isWeekOutsideMonth;
   protected readonly weeks = computed(() =>
     getCalendarWeeks(this.viewDate(), this.resolvedWeekStartDay()),
   );
   protected readonly weekDayLabels = computed(() =>
     getWeekDayLabels(this.resolvedLocale(), this.resolvedWeekStartDay()),
   );
+  protected readonly weekDayNames = computed(() =>
+    getWeekDayNames(this.resolvedLocale(), this.resolvedWeekStartDay()),
+  );
+  private readonly tabStopKey = computed(() =>
+    getDayTabStop(this.focusedDate(), this.viewDate()).toDateString(),
+  );
+  protected readonly headerLabel = computed(() => {
+    if (this.viewMode() === 'year') return `${this.viewDate().getFullYear()}`;
+    return this.showsDate() ? this.monthLabel() : '';
+  });
+  protected readonly headerAccessibleLabel = computed(() => {
+    const { chooseYear } = this.messages();
+    const label = this.headerLabel();
+    return label ? `${label}, ${chooseYear}` : chooseYear;
+  });
   protected readonly monthLabel = computed(() =>
     formatMonthLabel(this.viewDate(), this.resolvedLocale()),
   );
@@ -360,9 +387,22 @@ export class DatePicker implements OnInit {
       this.changeDetector.detectChanges();
     });
 
-    afterRenderEffect(() => {
-      if (this.viewMode() !== 'year') return;
-      this.scrollToSelectedYear();
+    afterRenderEffect((onCleanup) => {
+      const container = this.yearsContainer()?.nativeElement;
+      if (!container) return;
+      // The years are in the document before their buttons render: they are read once the pending view update has flushed.
+      let controller: ReturnType<typeof createYearsKeyboardController>;
+      const timer = setTimeout(() => {
+        controller = createYearsKeyboardController({
+          container,
+          trigger: () =>
+            this.header().nativeElement.querySelector<HTMLElement>('button'),
+        });
+      });
+      onCleanup(() => {
+        clearTimeout(timer);
+        controller?.destroy();
+      });
     });
 
     afterRenderEffect(() => {
@@ -413,29 +453,6 @@ export class DatePicker implements OnInit {
         ?.nativeElement?.querySelector<HTMLButtonElement>(`[data-date="${key}"]`)
         ?.focus();
     });
-  }
-
-  private scrollToSelectedYear(): void {
-    const scrolled = this.scrollSelectedYearIntoView();
-    if (scrolled) return;
-    // Switching to the year view mounts the scrollable list in the same
-    // render pass this render hook observes; the list's layout (and thus a
-    // meaningful scrollIntoView) can still be pending on that first run in
-    // some render/CD interleavings. Retry once it has settled.
-    setTimeout(() => this.scrollSelectedYearIntoView());
-  }
-
-  private scrollSelectedYearIntoView(): boolean {
-    const container = this.yearsContainer()?.nativeElement;
-    // `data-selected` sits on <udx-button>, whose host renders with
-    // `display: contents` and therefore has no box of its own; scrolling
-    // must target its actual native <button> descendant instead.
-    const selected = container
-      ?.querySelector('[data-selected="true"]')
-      ?.querySelector('button');
-    if (!selected) return false;
-    selected.scrollIntoView({ block: 'center' });
-    return true;
   }
 
   ngOnInit(): void {
@@ -542,7 +559,7 @@ export class DatePicker implements OnInit {
   }
 
   protected isFocusTarget(date: Date): boolean {
-    return date.toDateString() === this.focusedDate().toDateString();
+    return date.toDateString() === this.tabStopKey();
   }
 
   protected daySelection(date: Date) {

@@ -8,7 +8,8 @@ type ForwardedAttributes = Omit<HTMLAttributes<HTMLDivElement>, keyof SnackbarPr
  * @status beta
  * @category Communication
  * @devx `open` is bindable; `defaultOpen` initializes uncontrolled use. `duration` auto-dismisses in milliseconds.
- * @a11y Renders a polite status live region and stays mounted while closed.
+ * @a11y A polite status live region is around the snackbar, and stays exposed while the snackbar is closed and `inert`. The
+ * auto-dismissal waits while the pointer or the focus is on the snackbar, which gives the focus back as it closes.
  * @limitations Queueing and positioning multiple snackbars remain the caller's responsibility.
  */
 export interface SvelteSnackbarProps extends SnackbarProps, ForwardedAttributes {

@@ -54,6 +54,15 @@ npx nx affected -t lint test build --parallel=1
 
 The browser tests are heavy, so keep `--parallel` at 1 or 2. To run one project, use `npx nx test @udixio/core`. For a visual change, look at the result on the documentation site, in light and dark mode, and with reduced motion if something moves.
 
+The look of every component is compared with a reference image, the same for React, Angular and Svelte:
+
+```bash
+npx nx run visual:test-visual   # compare
+npx nx run visual:references    # write the images again, when the change is wanted
+```
+
+The images are only valid on Linux. On another system, let the `Visual tests` workflow compare them, and read the report it attaches to a failed run. See [apps/visual](apps/visual/README.md).
+
 ## Commit messages
 
 We use [Conventional Commits](https://www.conventionalcommits.org/): they drive the versions and the package changelogs.
@@ -71,7 +80,7 @@ The message ends up in a changelog, so write what changes for the person who use
 
 1. Fork the repository, or branch from `main`.
 2. Fill in the pull request template. A screenshot or a short video helps for a visual change.
-3. The `PR Validation` workflow runs the lint, the tests and the build of what you changed. It runs only on pull requests to `main` and `develop`: for another target, say in the description which checks you ran.
+3. The `PR Validation` workflow runs the lint, the tests and the build of what you changed. It runs only on pull requests to `main` and `develop`: for another target, say in the description which checks you ran. `Visual tests` also runs on pull requests to a `feat/*` branch.
 4. A maintainer reviews and merges.
 
 ## Report a bug or ask for a feature

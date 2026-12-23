@@ -11,5 +11,5 @@ import { Chip } from '@udixio/ui-angular';
   `,
 })
 export class ChipEditingAngular {
-  protected readonly label = signal('Double-cliquez pour modifier');
+  protected readonly label = signal('Double-click to edit');
 }

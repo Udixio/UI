@@ -147,8 +147,12 @@ its focusable day button carries `aria-current="date"` when it is today.
 Unavailable days stay focusable with `aria-disabled` instead of the native
 `disabled` attribute, so keyboard users can still traverse past them.
 
+The header button opens the years, which are one tab stop as well: the arrows,
+Home and End move among them, and choosing one returns to the button.
+
 DatePicker does not render its own text input or popup positioning; combine it
-with `TextField`/`IconButton` and your own overlay to build a popup picker.
+with `TextField`/`IconButton` and your own overlay to build a popup picker, or
+use a `TextField` with `type="date"`, which opens one.
 
 ## Motion
 

@@ -16,7 +16,7 @@ import {
 import type { ReactProps } from '../utils/react-props';
 import {
   createCarouselController,
-  resolveInlineKey,
+  createCarouselKeyboardController,
   type CarouselController,
 } from '@udixio/core/dom';
 
@@ -49,7 +49,8 @@ export const useCarouselStyle = createUseStyle(carouselStyle);
  * - Each item is a `group` with `aria-roledescription="slide"` and an
  *   `aria-label` of the form `"n / total"`.
  * - Roving `tabIndex` keeps a single item in the tab order; Arrow/Home/End move
- *   the selection and center the focused slide.
+ *   the selection and center the focused slide. A control inside a slide keeps
+ *   its own keys.
  * @limitations
  * - Responsive behavior on mobile is not supported.
  * - Only the `hero` variant is implemented. `center-aligned`, `multi-browse`,
@@ -311,33 +312,21 @@ export const Carousel = ({
   }, [ref, items.length, gap, outputRange, scrollSensitivity]);
 
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!items.length) return;
-    const idx = focusedIndex ?? selectedItem;
-    switch (resolveInlineKey(e.key, e.currentTarget)) {
-      case 'ArrowLeft':
-        e.preventDefault();
-        centerOnIndex(Math.max(0, idx - 1));
-        break;
-      case 'ArrowRight':
-        e.preventDefault();
-        centerOnIndex(Math.min(items.length - 1, idx + 1));
-        break;
-      case 'Home':
-        e.preventDefault();
-        centerOnIndex(0);
-        break;
-      case 'End':
-        e.preventDefault();
-        centerOnIndex(items.length - 1);
-        break;
-      case 'Enter':
-      case ' ':
-        e.preventDefault();
-        centerOnIndex(idx);
-        break;
-    }
-  };
+  // The keyboard controller lives as long as the region: it reads the last render through this.
+  const keyboardRef = useRef({ focusedIndex, itemRefs, centerOnIndex });
+  keyboardRef.current = { focusedIndex, itemRefs, centerOnIndex };
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const controller = createCarouselKeyboardController({
+      root,
+      slides: () => keyboardRef.current.itemRefs.map((item) => item.current),
+      currentIndex: () => keyboardRef.current.focusedIndex,
+      center: (next) => keyboardRef.current.centerOnIndex(next),
+    });
+    return () => controller.destroy();
+  }, [ref]);
 
   useEffect(() => {
     const root = ref.current as any;
@@ -379,7 +368,6 @@ export const Carousel = ({
       ref={ref}
       role="region"
       aria-roledescription={messages.roleDescription}
-      onKeyDown={handleKeyDown}
       {...restProps}
     >
       <CustomScroll

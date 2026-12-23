@@ -75,7 +75,7 @@ export const useSplitButtonStyle = createUseStyle(splitButtonStyle);
  * @a11y
  * - The trailing IconButton exposes `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`.
  * - Enter and Space open the menu; Arrow Down and Arrow Up open it at the first and last enabled actions.
- * - The menu supports the shared Menu keyboard model. Escape closes it and restores focus to the menu button.
+ * - The menu supports the shared Menu keyboard model. Escape and Tab close it and restore focus to the menu button.
  * - Both button parts keep a 48px minimum touch target and a visible focus outline.
  * @limitations
  * - The primary action is a button callback; use a separate Link for primary navigation.

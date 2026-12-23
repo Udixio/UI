@@ -22,7 +22,11 @@ const createUnpluginTheme = async () => {
     return unpluginInstance;
   }
 
-  const { createUnplugin } = await import('unplugin');
+  // Only a build tool calls this. An app that Next.js bundles for its server reads this file too: it must not follow the import, since
+  // unplugin asks for webpack, which the app does not have.
+  const { createUnplugin } = await import(
+    /* webpackIgnore: true */ /* turbopackIgnore: true */ 'unplugin'
+  );
 
   unpluginInstance = createUnplugin<UdixioThemeOptions>((options = {}) => {
     const { configPath = './theme.config', verbose = false } = options;

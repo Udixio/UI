@@ -34,6 +34,8 @@ export interface TooltipButtonAction {
  *   out.
  * @a11y
  * - Provides `role="tooltip"` and `aria-describedby` on the trigger when open.
+ * - The buttons of a rich tooltip follow its trigger in the tab order. Escape
+ *   hides the tooltip wherever the focus is, and gives it back to the trigger.
  * @limitations
  * - The surface stays mounted while closed, since it is always present for
  *   its open/close animation; expensive `content` is not torn down until the

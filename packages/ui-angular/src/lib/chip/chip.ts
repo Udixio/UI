@@ -2,8 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  Injector,
+  afterNextRender,
   booleanAttribute,
   computed,
+  inject,
   input,
   output,
   signal,
@@ -22,6 +25,7 @@ import {
   mergeClassNames,
 } from '@udixio/core';
 import {
+  focusTextEnd,
   getChipSurfaceTransition,
   resolveComponentMotion,
 } from '@udixio/core/dom';
@@ -37,9 +41,10 @@ import { createStyle } from '../utils/create-style';
  * @status beta
  * @category Action
  * @devx Bind `selected` and `selectedChange` for controlled selection, or initialize with `defaultSelected`.
- * @a11y Uses a native button or link and exposes `aria-pressed` only in selection mode. Backspace and Delete remove a removable chip.
+ * @a11y Uses a native button or link and exposes `aria-pressed` only in selection mode. Backspace and Delete remove a removable chip, F2 edits an editable one, and so does Enter when it does not select it.
  * @limitations
  * - The delayed edit-on-focus behavior remains specific to the React adapter.
+ * - The remove icon is for the pointer; a touch screen reader has no gesture for it.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
  */
 @Component({
@@ -57,7 +62,7 @@ import { createStyle } from '../utils/create-style';
         [attr.aria-disabled]="disabled() || null"
         [attr.aria-pressed]="selectable() ? isSelected() : null"
         [attr.draggable]="!disabled() && draggable()"
-        [attr.tabindex]="disabled() ? -1 : null"
+        [attr.tabindex]="disabled() || isEditing() ? -1 : null"
         (click)="activate($event)"
         (dblclick)="startEditing($event)"
         (focus)="isFocused.set(true)"
@@ -74,6 +79,7 @@ import { createStyle } from '../utils/create-style';
         [class]="styles()['chip']"
         [style.transition]="hostTransition()"
         [disabled]="disabled()"
+        [attr.tabindex]="isEditing() ? -1 : null"
         [attr.aria-pressed]="selectable() ? isSelected() : null"
         [attr.draggable]="!disabled() && draggable()"
         (click)="activate($event)"
@@ -103,15 +109,22 @@ import { createStyle } from '../utils/create-style';
           [class]="styles()['leadingIcon']"
         />
       }
-      <span
-        #labelElement
-        [class]="styles()['label']"
-        [attr.contenteditable]="isEditing() ? 'true' : null"
-        [attr.role]="editable() ? 'textbox' : null"
-        [attr.spellcheck]="isEditing() ? 'false' : null"
-        [textContent]="isEditing() ? editValue() : label()"
-        (input)="handleInput($event)"
-      ></span>
+      @if (isEditing()) {
+        <!-- The browser writes in this element: its text is only set when the edition starts. -->
+        <span
+          #editedLabel
+          contenteditable="true"
+          role="textbox"
+          spellcheck="false"
+          [attr.aria-label]="label()"
+          [class]="styles()['label']"
+          [textContent]="label()"
+          (input)="handleInput($event)"
+          (blur)="commitEditing()"
+        ></span>
+      } @else {
+        <span [class]="styles()['label']" [textContent]="label()"></span>
+      }
       @if (removable() && !isEditing()) {
         <span
           aria-hidden="true"
@@ -181,8 +194,10 @@ export class Chip implements OnInit {
   });
   private readonly internalEditing = signal(false);
   protected readonly editValue = signal('');
-  private readonly labelElement =
-    viewChild<ElementRef<HTMLElement>>('labelElement');
+  private readonly editedLabel =
+    viewChild<ElementRef<HTMLElement>>('editedLabel');
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
 
   protected readonly isSelected = this.selection.value;
   protected readonly isFocused = signal(false);
@@ -269,7 +284,10 @@ export class Chip implements OnInit {
     this.editValue.set(this.label());
     if (this.editing() === undefined) this.internalEditing.set(true);
     this.editStart.emit();
-    queueMicrotask(() => this.labelElement()?.nativeElement.focus());
+    this.afterRender(() => {
+      const element = this.editedLabel()?.nativeElement;
+      if (element) focusTextEnd(element);
+    });
   }
 
   protected handleInput(event: Event): void {
@@ -287,28 +305,30 @@ export class Chip implements OnInit {
       return;
     }
     this.isFocused.set(false);
-    if (this.isEditing()) this.commitEditing();
   }
 
   protected handleKeydown(event: KeyboardEvent): void {
     if (this.disabled()) return;
 
     if (this.isEditing()) {
+      // Enter ends the composition of a word before it can end the edition.
+      if (event.isComposing) return;
       if (event.key === 'Enter') {
         event.preventDefault();
         this.commitEditing();
+        this.returnFocus();
       } else if (event.key === 'Escape') {
         event.preventDefault();
         if (this.editing() === undefined) this.internalEditing.set(false);
         this.editCancel.emit();
+        this.returnFocus();
       }
       return;
     }
 
     if (
       this.editable() &&
-      !this.selectable() &&
-      (event.key === 'F2' || event.key === 'Enter')
+      (event.key === 'F2' || (event.key === 'Enter' && !this.selectable()))
     ) {
       this.startEditing(event);
       return;
@@ -341,7 +361,22 @@ export class Chip implements OnInit {
     if (!this.disabled()) this.remove.emit();
   }
 
-  private commitEditing(): void {
+  /** Runs once the view shows the last change of the edition. */
+  private afterRender(callback: () => void): void {
+    afterNextRender({ read: callback }, { injector: this.injector });
+  }
+
+  /** The text that held the focus goes away with the edition: the chip takes the focus back. */
+  private returnFocus(): void {
+    this.afterRender(() => {
+      if (this.isEditing()) return;
+      this.host.querySelector<HTMLElement>('button, a')?.focus();
+    });
+  }
+
+  protected commitEditing(): void {
+    // Its element also loses the focus when a key has just ended the edition.
+    if (!this.isEditing()) return;
     const value = this.editValue().trim();
     if (this.editing() === undefined) this.internalEditing.set(false);
     if (!value && this.removable()) {

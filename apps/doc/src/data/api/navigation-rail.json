@@ -10,8 +10,7 @@
         "status": "beta",
         "category": "Navigation",
         "devx": "- Treats `NavigationRailItem`, `NavigationRailSection`, and `Fab` specially.\n- Selection is index-based; provide `selectedItem` for controlled usage.\n- `footer` pins arbitrary content (e.g. a sign-out button) below the items,\n  without needing to wrap the rail in a custom layout.",
-        "a11y": "- The menu toggle button exposes its open/closed label via `menu.opened`/\n  `menu.closed`; there is no additional live region for the extended state.",
-        "limitations": "- Keyboard navigation/roving tabindex is not implemented."
+        "a11y": "- The menu toggle button exposes its open/closed label via `menu.opened`/\n  `menu.closed`, and `aria-expanded`.\n- Renders a `nav` landmark: name it with `aria-label` or `aria-labelledby`\n  when the page has several. Every destination is a tab stop."
       },
       "methods": [],
       "props": {
@@ -109,8 +108,8 @@
         "status": "beta",
         "category": "Navigation",
         "devx": "- Project `udx-navigation-rail-item`, `udx-navigation-rail-section`, and\n  a `udx-fab` as children; the FAB is hoisted into the header.\n- `footer` content is projected via `<div footer>`/an element with a\n  `footer` attribute, pinned below the item list.\n- Selection is index-based; use `selectedItem`/`selectedItemChange` for\n  controlled usage, or `defaultSelectedItem` uncontrolled.",
-        "a11y": "- The menu toggle button exposes its open/closed label via `menu.opened`/\n  `menu.closed`.",
-        "limitations": "- Keyboard navigation/roving tabindex is not implemented.\n- Angular's `selectedItem`/`selectedItemChange` follow this repository's\n  output-naming convention; React instead exposes a raw\n  `setSelectedItem` dispatcher (an intentional platform difference, not a\n  parity gap).\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+        "a11y": "- The menu toggle button exposes its open/closed label via `menu.opened`/\n  `menu.closed`, and `aria-expanded`.\n- Renders a `nav` landmark: name it with `aria-label` or `aria-labelledby`\n  when the page has several. Every destination is a tab stop.",
+        "limitations": "- Angular's `selectedItem`/`selectedItemChange` follow this repository's\n  output-naming convention; React instead exposes a raw\n  `setSelectedItem` dispatcher (an intentional platform difference, not a\n  parity gap).\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
         "variant": {
@@ -193,6 +192,26 @@
           },
           "defaultValue": null
         },
+        "ariaLabel": {
+          "name": "ariaLabel",
+          "description": "Accessible name of the `nav` landmark.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-label"
+        },
+        "ariaLabelledBy": {
+          "name": "ariaLabelledBy",
+          "description": "Id of the element that names the `nav` landmark.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-labelledby"
+        },
         "hostClass": {
           "name": "hostClass",
           "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
@@ -268,8 +287,7 @@
         "status": "beta",
         "category": "Navigation",
         "devx": "Project `NavigationRailItem`, `NavigationRailSection`, and optionally `fab`/`footer` snippets.\n`selectedItem` and `extended` are bindable; the corresponding defaults seed uncontrolled use.",
-        "a11y": "The menu toggle exposes its open/closed label; selected destinations expose `aria-current=\"page\"`.",
-        "limitations": "Keyboard roving navigation between destinations is not implemented."
+        "a11y": "Renders a `nav` landmark: name it with `aria-label` when the page has several. The menu toggle exposes its open/closed\nlabel and `aria-expanded`; every destination is a tab stop, and selected destinations expose `aria-current=\"page\"`."
       },
       "props": {
         "class": {

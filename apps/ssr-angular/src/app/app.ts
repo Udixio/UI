@@ -14,10 +14,12 @@ import { iHome } from '@udixio/icons-rounded-400/home';
 import { iSettings } from '@udixio/icons-rounded-400/settings';
 import * as udixio from '@udixio/ui-angular';
 import themeConfig from '../../theme.config';
+import { InteractiveStates } from './interactive-states';
 
 @Component({
   selector: 'app-root',
   imports: [
+    InteractiveStates,
     udixio.Badge,
     udixio.Button,
     udixio.Card,

@@ -5,7 +5,7 @@ description: TailwindPlugin reference — CSS generation, .dynamic selector mech
 
 # TailwindPlugin
 
-`TailwindPlugin` transforms computed color and typography tokens into CSS. It generates the static `@theme` block (Tailwind build-time) and the dynamic `@layer theme` block (runtime, scoped to `.dynamic`).
+`TailwindPlugin` transforms computed color and typography tokens into CSS. It generates the stylesheet of the build (`@theme` and the utilities) and the one of the runtime (the colors, scoped to `.dynamic`).
 
 When using `defineConfig` from `@udixio/tailwind`, `TailwindPlugin` is wired automatically — you never instantiate it directly. All options are passed flat into `defineConfig`. This page covers the internals.
 
@@ -18,7 +18,7 @@ import { TailwindPlugin } from '@udixio/tailwind';
 const api = await loader({
   sourceColor: '#6750A4',
   plugins: [
-    new FontPlugin(),
+    new FontPlugin({}),
     new TailwindPlugin({ darkMode: 'class', darkSelector: '.dark' }),
   ],
 });
@@ -47,12 +47,13 @@ An optional second argument `(api) => void` runs before the load, for palette or
 | ----------------------- | ------------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
 | `darkMode`              | `'class' \| 'media'`                        | `'class'`              | Dark mode strategy                                                    |
 | `darkSelector`          | `string`                                    | `'.dark'`              | CSS class/selector that activates dark mode                           |
+| `lightSelector`         | `string \| false`                           | `'.light'`             | CSS class/selector that forces light mode on a subtree                |
 | `dynamicSelector`       | `string`                                    | `'.dynamic'`           | Selector that receives live CSS variables                             |
 | `subThemes`             | `Record<string, string \| Color \| number>` | —                      | Named color variants (see [Sub-themes](/theme/sub-themes))            |
-| `responsiveBreakPoints` | `Record<string, number>`                    | `{ lg: 1.125 }`        | Additional Tailwind breakpoints                                       |
+| `responsiveBreakPoints` | `Record<string, number>`                    | `{ lg: 1.125 }`        | Ratio applied to the type scale from each breakpoint                  |
 | `outFile`               | `string`                                    | `udixio.generated.css` | Output path for the generated stylesheet in Node/CLI mode             |
 | `resetColors`           | `boolean`                                   | `true`                 | Reset Tailwind's default color namespace before emitting theme colors |
-| `includeDefaultStyles`  | `boolean`                                   | `true`                 | Apply the theme background and typography to `body`                    |
+| `includeDefaultStyles`  | `boolean`                                   | `true`                 | Apply the theme background and typography to `body`                   |
 | `ssr`                   | `boolean`                                   | `false`                | Emit browser-compatible CSS without filesystem writes                 |
 
 By default, the static stylesheet applies the theme's surface and body typography to the
@@ -67,35 +68,35 @@ body {
 
 ## CSS structure
 
-The plugin generates three distinct blocks on every `api.load()`:
+The stylesheet that the build writes, which `generateStaticThemeCss()` returns, registers every token in `@theme`, then gives the colors of each scheme on `:root`:
 
 ```css
-/* 1. Static — Tailwind build-time values */
 @theme {
-  --color-primary: #6750a4;
-  --color-surface: #fffbfe;
+  --color-*: initial;
+  --color-primary: var(--udx-primary-dark-on, var(--udx-light-primary));
   /* … all tokens */
 }
 
-/* 2. Dynamic light — runtime, scoped to .dynamic */
 @layer theme {
-  .dynamic {
-    --color-primary: #6750a4;
-    --color-surface: #fffbfe;
-  }
-}
-
-/* 3. Dynamic dark — runtime, scoped to .dark .dynamic */
-@layer theme {
-  .dark .dynamic,
-  .dark.dynamic {
-    --color-primary: #d0bcff;
-    --color-surface: #1c1b1f;
+  :root {
+    --udx-light-primary: #6750a4;
+    --udx-dark-primary: #9e86df;
   }
 }
 ```
 
-For `darkMode: 'media'`, block 3 uses `@media (prefers-color-scheme: dark)` instead of a class selector.
+It also holds the `text-*`, `shadow-*` and `state-*` utilities, the font families, and `@plugin "@udixio/tailwind"`.
+
+The runtime stylesheet, which `generateThemeCss()` returns and `ThemeProvider` injects, holds the colors only. It writes them on `.dynamic` instead of `:root`, outside any layer, so that they win over those of the build:
+
+```css
+.dynamic {
+  --udx-light-primary: #6750a4;
+  --udx-dark-primary: #9e86df;
+}
+```
+
+[How dark mode works](/theme/dark-mode#how-it-works) shows how `--color-*` picks one of the two schemes.
 
 ## `dynamicSelector`
 
@@ -111,17 +112,17 @@ new TailwindPlugin({ dynamicSelector: '.my-app' });
 </div>
 ```
 
-Elements outside this selector still get Tailwind values from the static `@theme` block, but those reflect the build-time snapshot only.
+Elements outside this selector keep the colors of the build.
 
 ## `responsiveBreakPoints`
 
-Adds custom breakpoints to the generated CSS:
+Multiplies the type scale from a breakpoint on. Each key is a Tailwind breakpoint, and each value a ratio, not a width:
 
 ```ts
 new TailwindPlugin({
   responsiveBreakPoints: {
-    '3xl': 1920,
-    tablet: 768,
+    lg: 1.125,
+    '2xl': 1.25,
   },
 });
 ```

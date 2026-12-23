@@ -46,26 +46,7 @@ The responsibilities are deliberately separated:
 - `@udixio/ui-react`, `@udixio/ui-angular` and `@udixio/ui-svelte` provide the
   framework components and runtime `ThemeProvider` adapters.
 
-Install the shared theme packages in either application:
-
-```bash
-npm install @udixio/theme @udixio/tailwind
-```
-
-Then install the component package for your framework:
-
-```bash
-# React
-npm install @udixio/ui-react
-
-# Angular
-npm install @udixio/ui-angular
-
-# Svelte
-npm install @udixio/ui-svelte
-```
-
-See [Get started — React](/get-started/react) or [Get started — Angular](/get-started/angular) for build integration examples.
+To install them and wire the build, follow the guide of your framework: [React](/get-started/react), [Angular](/get-started/angular) or [Svelte](/get-started/svelte).
 
 ## The shared `theme.config.ts`
 
@@ -121,21 +102,20 @@ export default defineConfig({
 
 Each framework consumes the same generated stylesheet:
 
-| Framework | Build integration                               | Runtime provider                     |
-| --------- | ----------------------------------------------- | ------------------------------------ |
-| React     | `vitePlugin` or another bundler plugin          | `ThemeProvider` for live web changes |
-| Angular   | `udixio-theme` CLI or a compatible build plugin | `ThemeProvider` for live web changes |
-| Svelte    | `vitePlugin` or another bundler plugin          | `ThemeProvider` for live web changes |
+| Framework | Build integration                                 | Runtime provider                     |
+| --------- | ------------------------------------------------- | ------------------------------------ |
+| React     | `@udixio/tailwind/vite` or another bundler plugin | `ThemeProvider` for live web changes |
+| Angular   | `udixio-theme` CLI or a compatible build plugin   | `ThemeProvider` for live web changes |
+| Svelte    | `@udixio/tailwind/vite` or another bundler plugin | `ThemeProvider` for live web changes |
 
 ## Dynamic themes on the web
 
 For a static light/dark theme, the generated CSS is enough. On the web, a
 React, Angular or Svelte application can use `ThemeProvider` to regenerate the
 dynamic layer after the theme configuration changes at runtime. The provider is
-exported from the matching UI package and accepts the same configuration:
-
-All three adapters use the same Web Worker implementation. If the browser
-cannot create a worker, generation falls back to the main thread.
+exported from the matching UI package and accepts the same configuration. It
+generates the colors in a Web Worker, or on the main thread if the browser
+cannot create one:
 
 <Code
   codes={{
@@ -150,9 +130,8 @@ cannot create a worker, generation falls back to the main thread.
 </Code>
 
 `ThemeProvider` itself does not toggle the `.dark` selector — your application
-still controls that class or uses `darkMode: 'media'`. Angular uses
-`<udx-theme-provider [config]="themeConfig">…</udx-theme-provider>`; Svelte uses
-`<ThemeProvider config={themeConfig}>…</ThemeProvider>`. For server rendering,
+still controls that class or uses `darkMode: 'media'`. In Angular and Svelte it
+wraps the content; in React it takes no children, and sits next to it. For server rendering,
 each UI package also exports `generateThemeCss(config)`; pass its result to
 `initialCss` to render the stylesheet immediately.
 

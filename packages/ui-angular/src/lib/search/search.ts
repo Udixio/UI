@@ -113,7 +113,7 @@ let nextSearchId = 0;
             [attr.aria-haspopup]="
               hasResults() && resultsRole() === 'dialog' ? 'dialog' : null
             "
-            [name]="name() || null"
+            [attr.name]="name()"
             [value]="queryState.value()"
             [placeholder]="resolvedPlaceholder()"
             [autocomplete]="autoComplete()"

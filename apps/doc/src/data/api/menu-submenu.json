@@ -56,7 +56,7 @@
         },
         "accessibleLabel": {
           "name": "accessibleLabel",
-          "description": "Accessible name for the nested menu; defaults to \"{label} submenu\".",
+          "description": "Accessible name for the nested menu; defaults to `label`.",
           "required": false,
           "type": {
             "name": "string"
@@ -155,7 +155,7 @@
         },
         "accessibleLabel": {
           "name": "accessibleLabel",
-          "description": "Accessible name for the nested menu; defaults to \"{label} submenu\".",
+          "description": "Accessible name for the nested menu; defaults to `label`.",
           "required": false,
           "type": {
             "name": "string | undefined"
@@ -275,7 +275,7 @@
         },
         "accessibleLabel": {
           "name": "accessibleLabel",
-          "description": "Accessible name for the nested menu; defaults to \"{label} submenu\".",
+          "description": "Accessible name for the nested menu; defaults to `label`.",
           "required": false,
           "type": {
             "name": "string"

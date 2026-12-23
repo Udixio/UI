@@ -46,7 +46,7 @@ describe('MenuSubmenu', () => {
     const trigger = screen.getByRole('menuitem', { name: 'Share' });
     trigger.focus();
     await fireEvent.keyDown(trigger, { key: 'ArrowRight' });
-    const nested = screen.getByRole('menu', { name: 'Share submenu' });
+    const nested = screen.getByRole('menu', { name: 'Share' });
     const surface = nested.parentElement as HTMLElement;
     // The motion controller points the scale at the trigger.
     expect(nested.style.transformOrigin).not.toBe('');

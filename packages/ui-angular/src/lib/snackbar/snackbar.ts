@@ -51,8 +51,10 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
  *   state immediately; only transitions after the first render animate.
  * @a11y
  * - Renders `role="status"` and `aria-live="polite"` so assistive technology announces the
- *   message without interrupting the user. The element stays mounted and `inert` while closed
- *   instead of unmounting, so the live region is reliably present before it announces.
+ *   message without interrupting the user. The live region is around the snackbar: it stays exposed while the
+ *   snackbar is closed and `inert`, so that it is there before the message it announces.
+ * - The auto-dismissal waits while the pointer or the focus is on the snackbar, and starts again once they leave.
+ * - A snackbar that closes with the focus gives it back to the element that had it before.
  * @limitations
  * - No built-in queue/stacking for multiple simultaneous snackbars.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
@@ -65,22 +67,27 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
     <div
-      #panel
-      [class]="styles()['snackbar']"
       role="status"
       aria-live="polite"
-      [attr.aria-hidden]="!isOpen()"
-      [attr.inert]="!isOpen() ? '' : null"
+      class="contents"
+      data-motion-box="child"
     >
-      <div [class]="styles()['container']">
-        <p [class]="styles()['supportingText']">{{ message() }}</p>
-        <udx-icon-button
-          [label]="resolvedCloseLabel()"
-          stateColor="inverse-on-surface"
-          [icon]="closeIcon()"
-          [class]="styles()['icon']"
-          (click)="close()"
-        />
+      <div
+        #panel
+        [class]="styles()['snackbar']"
+        [attr.aria-hidden]="!isOpen()"
+        [attr.inert]="!isOpen() ? '' : null"
+      >
+        <div [class]="styles()['container']">
+          <p [class]="styles()['supportingText']">{{ message() }}</p>
+          <udx-icon-button
+            [label]="resolvedCloseLabel()"
+            stateColor="inverse-on-surface"
+            [icon]="closeIcon()"
+            [class]="styles()['icon']"
+            (click)="close()"
+          />
+        </div>
       </div>
     </div>
   `,
@@ -172,6 +179,7 @@ export class Snackbar implements OnInit {
       if (!this.isOpen() || !duration) return;
 
       const controller = createSnackbarAutoDismissController({
+        panel: this.panel()?.nativeElement,
         duration,
         onDismiss: () => this.openState.set(false),
       });

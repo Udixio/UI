@@ -9,6 +9,10 @@ import {
   type ToolbarInterface,
   type ToolbarMoreProps,
 } from '@udixio/core';
+import {
+  createPopupController,
+  createToolbarKeyboardController,
+} from '@udixio/core/dom';
 import type { ReactProps } from '../utils/react-props';
 import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
 import { useLocale } from '../locale';
@@ -76,10 +80,10 @@ export const useToolbarStyle = createUseStyle(toolbarStyle);
  *   the labels from each action.
  * - Provide `accessibleLabel` or an `aria-labelledby` reference to name the
  *   toolbar; label each child control according to its own component API.
+ * - The controls are one tab stop: the arrows of the orientation, Home and End move the focus among them. A field, a slider, a tab row or a radio group keeps its own keys and tab stop.
+ * - The overflow menu takes the focus; Escape, Tab or an action closes it and gives the focus back to its trigger.
  * @limitations
  * - `actions` and `children` are alternative content modes; `actions` takes precedence.
- * - The toolbar does not implement roving focus or arrow-key navigation for its
- *   direct children. The overflow menu owns menu-item keyboard navigation.
  * - Composition children remain consumer-owned; use `IconButton size="small"`
  *   for the 48dp toolbar slots shown in the Material 3 design.
  */
@@ -107,7 +111,7 @@ export const Toolbar = (props: ReactToolbarProps) => {
   const { toolbar: messages } = useLocale().messages;
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLSpanElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+  const [menu, setMenu] = useState<HTMLDivElement | null>(null);
   const [availableWidth, setAvailableWidth] = useState(
     Number.POSITIVE_INFINITY,
   );
@@ -164,35 +168,31 @@ export const Toolbar = (props: ReactToolbarProps) => {
     }
   }, [onMoreOpenChange, open, split.overflow.length]);
 
+  const closeMoreRef = useRef<() => void>(() => {});
+  closeMoreRef.current = () => {
+    setOpen(false);
+    onMoreOpenChange?.(false);
+  };
+
+  // The open overflow menu: its focus, its keys and its dismissal.
   useEffect(() => {
-    if (!open) return;
+    const anchor = triggerRef.current;
+    if (!anchor || !menu) return;
+    const controller = createPopupController({
+      anchor,
+      popup: menu,
+      trigger: () => anchor.querySelector<HTMLElement>('button, a'),
+      onDismiss: () => closeMoreRef.current(),
+    });
+    return () => controller.destroy();
+  }, [menu]);
 
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) return;
-      if (
-        triggerRef.current?.contains(target) ||
-        menuRef.current?.contains(target)
-      ) {
-        return;
-      }
-      setOpen(false);
-      onMoreOpenChange?.(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      onMoreOpenChange?.(false);
-      triggerRef.current?.querySelector<HTMLElement>('button, a')?.focus();
-    };
-
-    document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onMoreOpenChange, open]);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const controller = createToolbarKeyboardController({ root });
+    return () => controller.destroy();
+  }, []);
 
   const setRootRef = (node: HTMLDivElement | null) => {
     rootRef.current = node;
@@ -207,8 +207,7 @@ export const Toolbar = (props: ReactToolbarProps) => {
   const selectAction = (action: ReactToolbarAction) => {
     if (action.disabled) return;
     runAction(action);
-    setOpen(false);
-    onMoreOpenChange?.(false);
+    closeMoreRef.current();
   };
 
   const toggleMore = () => {
@@ -294,12 +293,8 @@ export const Toolbar = (props: ReactToolbarProps) => {
           position={morePosition as AnchorPosition}
           autoAxis={orientation === 'vertical' ? 'horizontal' : 'vertical'}
         >
-          <div ref={menuRef}>
-            <Menu
-              purpose="actions"
-              accessibleLabel={moreLabel}
-              initialFocus="first"
-            >
+          <div ref={setMenu}>
+            <Menu purpose="actions" accessibleLabel={moreLabel}>
               {overflowActions.map((action) => (
                 <MenuItem
                   key={action.id}

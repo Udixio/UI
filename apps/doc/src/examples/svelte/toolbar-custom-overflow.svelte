@@ -4,7 +4,11 @@
   import { iMoreVert } from '@udixio/icons-rounded-400/more_vert';
   import { iShare } from '@udixio/icons-rounded-400/share';
   import { iSettings } from '@udixio/icons-rounded-400/settings';
-  import { IconButton, Toolbar } from '@udixio/ui-svelte';
+  import {
+    IconButton,
+    Toolbar,
+    type SvelteToolbarMoreContext,
+  } from '@udixio/ui-svelte';
 
   const actions = [
     { id: 'share', label: 'Share presentation', icon: iShare },
@@ -15,7 +19,12 @@
   const more = { label: 'More presentation tools' };
 </script>
 
-{#snippet customMore({ label, ariaHasPopup, ariaExpanded, toggle })}
+{#snippet customMore({
+  label,
+  ariaHasPopup,
+  ariaExpanded,
+  toggle,
+}: SvelteToolbarMoreContext)}
   <IconButton
     size="small"
     {label}

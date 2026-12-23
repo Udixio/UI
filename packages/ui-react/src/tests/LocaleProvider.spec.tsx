@@ -26,7 +26,7 @@ const FRENCH: LocaleOptions = {
       slideRoleDescription: 'diapositive',
       slideLabel: '{position} sur {total}',
     },
-    chips: { label: 'Étiquettes' },
+    chips: { label: 'Étiquettes', add: 'Ajouter à {label}' },
     datePicker: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' },
     dialog: { close: 'Fermer {title}' },
     fabMenu: { close: 'Fermer {label}', actions: 'Actions de {label}' },
@@ -58,7 +58,7 @@ describe('LocaleProvider', () => {
           <CarouselItem>One</CarouselItem>
           <CarouselItem>Two</CarouselItem>
         </Carousel>
-        <Chips items={[{ label: 'Bleu' }]} />
+        <Chips items={[{ label: 'Bleu' }]} onItemsChange={() => undefined} />
         <FabMenu
           label="Créer"
           icon="M0 0h24v24H0z"
@@ -84,6 +84,7 @@ describe('LocaleProvider', () => {
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Rechercher')).toBeInTheDocument();
     expect(screen.getByLabelText('Étiquettes')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ajouter à Étiquettes')).toBeInTheDocument();
     expect(screen.getByLabelText('Actions de Créer')).toBeInTheDocument();
     expect(screen.getByLabelText('2 sur 2')).toHaveAttribute(
       'aria-roledescription',

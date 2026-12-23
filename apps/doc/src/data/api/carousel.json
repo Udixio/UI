@@ -10,7 +10,7 @@
         "status": "beta",
         "category": "Layout",
         "devx": "- Only `CarouselItem` children are rendered; other children are ignored.\n- Use `index`/`onIndexChange` for controlled positioning, or `defaultIndex`\n  to seed the initial position of an uncontrolled carousel.",
-        "a11y": "- The root is a `region` with `aria-roledescription=\"carousel\"`; provide an\n  accessible name via `aria-label` on the component.\n- Each item is a `group` with `aria-roledescription=\"slide\"` and an\n  `aria-label` of the form `\"n / total\"`.\n- Roving `tabIndex` keeps a single item in the tab order; Arrow/Home/End move\n  the selection and center the focused slide.",
+        "a11y": "- The root is a `region` with `aria-roledescription=\"carousel\"`; provide an\n  accessible name via `aria-label` on the component.\n- Each item is a `group` with `aria-roledescription=\"slide\"` and an\n  `aria-label` of the form `\"n / total\"`.\n- Roving `tabIndex` keeps a single item in the tab order; Arrow/Home/End move\n  the selection and center the focused slide. A control inside a slide keeps\n  its own keys.",
         "limitations": "- Responsive behavior on mobile is not supported.\n- Only the `hero` variant is implemented. `center-aligned`, `multi-browse`,\n  `un-contained`, and `full-screen` are reserved in the type for future\n  Material 3 layout support and currently render as `hero`."
       },
       "methods": [],
@@ -115,7 +115,7 @@
         "status": "beta",
         "category": "Layout",
         "devx": "Project `udx-carousel-item` children; use `index`/`indexChange` for controlled positioning, or `defaultIndex` to seed the initial position of an uncontrolled carousel.",
-        "a11y": "The root is a `region` with `aria-roledescription=\"carousel\"` (set `accessibleLabel` for a name); each slide is a `group` with `aria-roledescription=\"slide\"` and an `\"n / total\"` label. Roving `tabindex` keeps a single slide in the tab order; Arrow/Home/End move the selection.",
+        "a11y": "The root is a `region` with `aria-roledescription=\"carousel\"` (set `accessibleLabel` for a name); each slide is a `group` with `aria-roledescription=\"slide\"` and an `\"n / total\"` label. Roving `tabindex` keeps a single slide in the tab order; Arrow/Home/End move the selection and the focus. A control inside a slide keeps its own keys.",
         "limitations": "- Responsive behavior on mobile is not supported. Only the `hero` variant is implemented; `center-aligned`, `multi-browse`, `un-contained`, and `full-screen` are reserved in the type for future Material 3 layout support and currently render as `hero`.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
@@ -248,7 +248,7 @@
         "status": "beta",
         "category": "Layout",
         "devx": "Render `CarouselItem` children; `index` is bindable and `defaultIndex` seeds uncontrolled use.",
-        "a11y": "The region and each slide expose carousel/slide role descriptions and roving tabindex.",
+        "a11y": "The region and each slide expose carousel/slide role descriptions and roving tabindex; the arrows, Home and End move the selection and the focus, and a control inside a slide keeps its own keys.",
         "limitations": "Only the hero layout is implemented; other variant names are reserved."
       },
       "props": {

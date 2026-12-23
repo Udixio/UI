@@ -23,7 +23,9 @@ const navigationRailItemConfig: ClassNameComponent<
   container: cx(
     ' w-fit flex justify-center  relative rounded-full items-center mx-5 text-label-large',
     {
-      'bg-secondary-container overflow-hidden': isSelected,
+      // The outline shows the selection where forced colours erase the background.
+      'bg-secondary-container overflow-hidden forced-colors:outline-2 forced-colors:-outline-offset-2':
+        isSelected,
       'gap-2 ': variant == 'horizontal',
       'gap-0 ': variant == 'vertical',
       'p-4': !label,

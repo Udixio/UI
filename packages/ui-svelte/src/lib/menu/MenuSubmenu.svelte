@@ -157,7 +157,7 @@
       <Menu
         purpose="actions"
         variant={resolvedVariant}
-        accessibleLabel={accessibleLabel ?? `${label} submenu`}
+        accessibleLabel={accessibleLabel ?? label}
       >
         {@render children?.()}
       </Menu>

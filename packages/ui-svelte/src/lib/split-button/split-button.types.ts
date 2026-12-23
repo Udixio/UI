@@ -27,7 +27,7 @@ type ForwardedAttributes = Omit<
  * @a11y
  * - Composes the shared `Button` and `IconButton` primitives; the menu IconButton exposes `aria-haspopup="menu"`, `aria-expanded`, and `aria-controls`.
  * - Enter and Space open the menu; Arrow Down and Arrow Up open at the first and last enabled actions.
- * - The shared Menu handles item navigation; Escape and outside press close it, and Escape restores trigger focus.
+ * - The shared Menu handles item navigation; Escape, Tab and an outside press close it, and the first two restore trigger focus.
  * - Both button parts retain a 48px touch target and visible focus outline.
  * @limitations The primary action is a callback, and nested menu actions are not supported.
  */

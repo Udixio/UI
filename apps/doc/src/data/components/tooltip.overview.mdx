@@ -167,10 +167,10 @@ way.
 
 ## Keyboard
 
-| Keys   | Actions                                         |
-| ------ | ----------------------------------------------- |
-| Tab    | Focus lands on the target element, if focusable |
-| Escape | Closes an open tooltip                          |
+| Keys   | Actions                                                                                      |
+| ------ | -------------------------------------------------------------------------------------------- |
+| Tab    | Focus lands on the target element, if focusable, then on the buttons of an open rich tooltip |
+| Escape | Closes an open tooltip wherever the focus is, and returns the focus it held to the target    |
 
 ## Accessibility
 
@@ -182,3 +182,4 @@ previously visible tooltip, including when controlled tooltips are used.
 - The tooltip surface stays mounted at all times, hidden with `inert` and
   `aria-hidden` rather than unmounted, so it can animate out; expensive
   custom content is not torn down until `Tooltip` itself unmounts.
+- A rich tooltip stays open while the focus is on one of its buttons.

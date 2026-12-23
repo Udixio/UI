@@ -1,0 +1,60 @@
+name: Visual tests
+
+on:
+  pull_request:
+    # Unlike PR Validation, also on the branches of long pieces of work: a wrong look is cheap to fix while it is fresh.
+    branches: [ develop, main, 'feat/**', 'release/**' ]
+    paths:
+      - 'packages/core/**'
+      - 'packages/icons/icons-rounded-400/**'
+      - 'packages/motion/**'
+      - 'packages/tailwind/**'
+      - 'packages/theme/**'
+      - 'packages/ui-angular/**'
+      - 'packages/ui-react/**'
+      - 'packages/ui-svelte/**'
+      - 'apps/doc/src/examples/**'
+      - 'apps/visual/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/visual-tests.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v3
+        with:
+          run_install: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter visual exec playwright install --with-deps chromium
+      - name: Compare every component with its reference images
+        run: npx nx run visual:test-visual
+      - name: Upload the report
+        id: report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-report
+          path: apps/visual/report
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Link the report in the summary
+        if: failure() && steps.report.outputs.artifact-url != ''
+        env:
+          ARTIFACT_URL: ${{ steps.report.outputs.artifact-url }}
+        run: echo "[The expected and obtained images]($ARTIFACT_URL). When the change is wanted, see apps/visual/README.md." >> "$GITHUB_STEP_SUMMARY"

@@ -27,9 +27,11 @@ describe('Snackbar', () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  it('starts closed when defaultOpen is false', () => {
+  it('starts closed when defaultOpen is false, with its live region ready to announce', () => {
     render(<Snackbar message="Saved" defaultOpen={false} />);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).not.toHaveAttribute('aria-hidden');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByText('Saved').closest('[inert]')).not.toBeNull();
   });
 
   it('requests a controlled transition without mutating the rendered value', () => {
@@ -44,9 +46,10 @@ describe('Snackbar', () => {
 
   it('renders only after the controlled owner updates open', () => {
     const { rerender } = render(<Snackbar message="Saved" open={false} />);
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
     rerender(<Snackbar message="Saved" open />);
+    expect(screen.getByRole('button')).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Saved');
   });
 
