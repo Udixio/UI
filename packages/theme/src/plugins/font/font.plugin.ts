@@ -18,7 +18,9 @@ export interface FontPluginOptions {
     expressive?: string[];
     neutral?: string[];
   };
-  fontStyles?: Partial<Record<FontRole, Record<FontSize, Partial<FontStyle>>>>;
+  fontStyles?: Partial<
+    Record<FontRole, Partial<Record<FontSize, Partial<FontStyle>>>>
+  >;
 }
 
 export class FontPlugin extends PluginAbstract<

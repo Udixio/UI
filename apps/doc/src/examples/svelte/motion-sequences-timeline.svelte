@@ -86,6 +86,7 @@
     if (!sequence) return;
     const handle =
       sequence.handle ?? sequence.play();
+    if (!handle) return;
     handle.pause();
     handle.seek((value / 1000) * endOf(handle));
     playing = false;

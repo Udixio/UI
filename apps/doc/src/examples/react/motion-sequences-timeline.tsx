@@ -87,6 +87,7 @@ export function MotionSequencesTimelineReact() {
   // its length, and holds it there.
   const seek = (value: number) => {
     const handle = intro.getHandle() ?? intro.play();
+    if (!handle) return;
     handle.pause();
     handle.seek((value / 1000) * endOf(handle));
     setPlaying(false);

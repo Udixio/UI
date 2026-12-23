@@ -144,6 +144,11 @@ export function getCalendarWeeks(
   return weeks;
 }
 
+/** Whether a week of the grid has no day of the shown month: its row is only there to keep the height of the grid. */
+export function isWeekOutsideMonth(week: CalendarDay[]): boolean {
+  return week.every((day) => !day.isCurrentMonth);
+}
+
 /** Single-letter weekday header labels, ordered from `weekStartDay`. */
 export function getWeekDayLabels(
   locale: string,
@@ -156,6 +161,30 @@ export function getWeekDayLabels(
     day.setDate(baseDate.getDate() + i);
     return formatter.format(day).charAt(0).toUpperCase();
   });
+}
+
+/** Full weekday names, the accessible names of the column headers, ordered from `weekStartDay`. */
+export function getWeekDayNames(
+  locale: string,
+  weekStartDay: number,
+): string[] {
+  const formatter = new Intl.DateTimeFormat(locale, { weekday: 'long' });
+  // January 1st 2023 is a Sunday.
+  return Array.from({ length: 7 }, (_, i) =>
+    formatter.format(new Date(2023, 0, 1 + weekStartDay + i)),
+  );
+}
+
+/**
+ * The day that holds the tab stop of the shown month: the last focused one, or the same day of the shown month once another month is
+ * shown, so that the grid can always be reached with the keyboard.
+ */
+export function getDayTabStop(focusedDate: Date, viewDate: Date): Date {
+  const months =
+    (viewDate.getFullYear() - focusedDate.getFullYear()) * 12 +
+    viewDate.getMonth() -
+    focusedDate.getMonth();
+  return months === 0 ? focusedDate : addMonthsClamped(focusedDate, months);
 }
 
 /**

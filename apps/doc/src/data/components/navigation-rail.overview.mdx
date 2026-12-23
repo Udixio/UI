@@ -157,6 +157,12 @@ Angular, add a `footer` attribute to the projected element.
 - A `Fab` placed as a direct child is hoisted into the rail's header and
   collapses/expands with the rail.
 
+## Accessibility
+
+The rail is a `nav` landmark. Name it with `aria-label` or `aria-labelledby` when
+the page has several. Its menu button carries `aria-expanded`, so give the open
+and the closed state of `menu` the same label, or a label that names the action.
+
 ## Motion
 
 The rail animates its own bounds, which set its width, and holds its layout and

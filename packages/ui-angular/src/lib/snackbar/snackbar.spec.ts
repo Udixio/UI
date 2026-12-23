@@ -35,12 +35,14 @@ describe('Snackbar (Angular, consuming @udixio/core)', () => {
     expect(changes).toEqual([false]);
   });
 
-  it('starts closed when defaultOpen is false', () => {
+  it('starts closed when defaultOpen is false, with its live region ready to announce', () => {
     fixture.componentRef.setInput('defaultOpen', false);
     fixture.detectChanges();
     const status = fixture.nativeElement.querySelector('[role="status"]');
-    expect(status.getAttribute('aria-hidden')).toBe('true');
-    expect(status.hasAttribute('inert')).toBe(true);
+    expect(status.hasAttribute('aria-hidden')).toBe(false);
+    expect(status.hasAttribute('inert')).toBe(false);
+    expect(status.querySelector('.snackbar').getAttribute('aria-hidden')).toBe('true');
+    expect(status.querySelector('.snackbar').hasAttribute('inert')).toBe(true);
   });
 
   it('requests a controlled transition without mutating the rendered value', () => {
@@ -63,7 +65,7 @@ describe('Snackbar (Angular, consuming @udixio/core)', () => {
     fixture.detectChanges();
     expect(
       fixture.nativeElement
-        .querySelector('[role="status"]')
+        .querySelector('.snackbar')
         .getAttribute('aria-hidden'),
     ).toBe('true');
 
@@ -72,7 +74,7 @@ describe('Snackbar (Angular, consuming @udixio/core)', () => {
     expect(fixture.nativeElement.textContent).toContain('Saved');
     expect(
       fixture.nativeElement
-        .querySelector('[role="status"]')
+        .querySelector('.snackbar')
         .getAttribute('aria-hidden'),
     ).toBe('false');
   });

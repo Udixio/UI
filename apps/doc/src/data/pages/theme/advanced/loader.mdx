@@ -16,7 +16,7 @@ const api = await loader({
   sourceColor: '#6750A4',
   variant: Variants.Udixio,
   plugins: [
-    new FontPlugin(),
+    new FontPlugin({}),
     new TailwindPlugin({ darkMode: 'class', darkSelector: '.dark' }),
   ],
 });
@@ -94,7 +94,7 @@ export function themePlugin() {
     async buildStart() {
       const api = await loader({
         sourceColor: '#6750A4',
-        plugins: [new FontPlugin(), new TailwindPlugin()],
+        plugins: [new FontPlugin({}), new TailwindPlugin({})],
       });
 
       const css = api.plugins.getPlugin(TailwindPlugin).getInstance().outputCss;

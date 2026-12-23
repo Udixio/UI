@@ -250,10 +250,16 @@ The root exposes `role="toolbar"`. Provide `accessibleLabel`, or connect an
 external heading with `aria-labelledby`, so assistive technology can identify
 the action group. In `actions` mode, the generated trigger exposes its menu
 relationship and the menu items reuse each action's accessible label. In
-composition mode, children own focus, activation, pressed state, and labels. In
+composition mode, children own activation, pressed state, and labels. In
 particular, an `IconButton` should always receive a meaningful `label`.
 
-This wrapper intentionally does not implement roving focus or arrow-key
-navigation. If a product needs a composite keyboard model, use a dedicated
-interaction pattern around the child controls rather than assuming that every
-toolbar is a single composite widget.
+The controls of a toolbar are one tab stop, and Tab returns to the last one that
+had the focus. A field, a slider, a tab row or a radio group placed in the
+toolbar keeps its own keys and its own tab stop.
+
+| Keys                   | Actions                                                           |
+| ---------------------- | ----------------------------------------------------------------- |
+| Arrow Left/Arrow Right | Moves to the previous or the next control of a horizontal toolbar |
+| Arrow Up/Arrow Down    | Moves to the previous or the next control of a vertical toolbar   |
+| Home/End               | Moves to the first or the last control                            |
+| Escape                 | Closes the overflow menu and returns the focus to its trigger     |

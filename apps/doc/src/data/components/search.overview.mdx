@@ -170,8 +170,8 @@ own `open` API.
 
 Svelte renders projected results and trailing actions as snippets.
 
-`onSearch` (React) or `(searchSubmit)` (Angular) receives the current query when the
-user presses Enter or invokes the search action from an input method editor.
+`onSearch` (React, Svelte) or `(searchSubmit)` (Angular) receives the current
+query when the user presses Enter or invokes the search action from an input method editor.
 
 ## Disabled, read-only, and clearable states
 
@@ -198,8 +198,9 @@ feature state.
 `leadingIcon` accepts the search icon, or another decorative icon, shown at the
 start of the field. It is not a button: clicking the field still focuses the
 input, while navigation/back/close belongs to the surrounding `SideSheet` or
-surface. For the right side, use `trailingActions` in React or project one or two
-`udx-icon-button[search-trailing]` controls in Angular. These are real
+surface. For the right side, use `trailingActions` in React, a `trailingActions` snippet
+in Svelte, or project one or two `udx-icon-button[search-trailing]` controls in
+Angular. These are real
 interactive actions, not bare `Icon` definitions. Use them for additional
 search modes such as voice search, filters, settings, or another high-level
 action.
@@ -261,7 +262,7 @@ modal dismissal remains owned by the surrounding `SideSheet` or surface.
 When Search is inside a `SideSheet`, the side sheet owns the modal surface while
 Search continues to own the labeled local results surface inside it.
 Selectable results should use `role="option"`, `aria-selected`, and
-`tabIndex={-1}` (or `tabindex="-1"` in Angular); a status message can use
+`tabIndex={-1}` (or `tabindex="-1"` in Angular and Svelte); a status message can use
 `aria-live` when its content changes.
 
 <Code
@@ -341,7 +342,7 @@ behavior can be tested without stealing focus on page load.
 
 Project suggestions or results as children. With the default
 `resultsRole="listbox"`, give selectable children `role="option"`,
-`aria-selected`, and `tabIndex={-1}` (or `tabindex="-1"` in Angular). Search shares the menu
+`aria-selected`, and `tabIndex={-1}` (or `tabindex="-1"` in Angular and Svelte). Search shares the menu
 navigation model: Arrow Down/Up opens the local results surface and moves focus
 to the first or last option, Enter submits the query, and Escape closes the
 expanded local results surface and restores focus to the input. A surrounding

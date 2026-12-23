@@ -10,8 +10,8 @@
         "status": "beta",
         "category": "Action",
         "devx": "- `editable` relies on contentEditable; label should be a string.\n- Use `selected` with `onSelectedChange` for controlled selection, or\n  `defaultSelected` for uncontrolled selection.",
-        "a11y": "- Uses `aria-pressed` only in selection mode.\n- Disabled links lose their navigation target and tab stop.",
-        "limitations": "- Edit mode starts after a 1s focus delay (no prop to customize)."
+        "a11y": "- Uses `aria-pressed` only in selection mode.\n- Disabled links lose their navigation target and tab stop.\n- Delete and Backspace remove a removable chip, F2 edits an editable one, and so does Enter when it does not select it. The focus returns to the chip after the edition.",
+        "limitations": "- A press that focuses an editable chip starts its edition after 1s (no prop to customize), unless the chip is selectable.\n- The remove icon is for the pointer; a touch screen reader has no gesture for it."
       },
       "methods": [],
       "props": {
@@ -183,8 +183,8 @@
         "status": "beta",
         "category": "Action",
         "devx": "Bind `selected` and `selectedChange` for controlled selection, or initialize with `defaultSelected`.",
-        "a11y": "Uses a native button or link and exposes `aria-pressed` only in selection mode. Backspace and Delete remove a removable chip.",
-        "limitations": "- The delayed edit-on-focus behavior remains specific to the React adapter.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+        "a11y": "Uses a native button or link and exposes `aria-pressed` only in selection mode. Backspace and Delete remove a removable chip, F2 edits an editable one, and so does Enter when it does not select it.",
+        "limitations": "- The delayed edit-on-focus behavior remains specific to the React adapter.\n- The remove icon is for the pointer; a touch screen reader has no gesture for it.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
         "label": {
@@ -390,8 +390,8 @@
         "status": "beta",
         "category": "Action",
         "devx": "- `selected` is bindable; `defaultSelected` initializes uncontrolled usage.\n- `editable` enables inline label editing and `onEditCommit` receives the trimmed value.",
-        "a11y": "- Uses native button or link semantics and exposes `aria-pressed` only in selection mode.\n- Backspace and Delete request removal when `onRemove` is provided.",
-        "limitations": "- Edit-on-focus starts after a one-second delay; double-click, Enter, and F2 start it directly."
+        "a11y": "- Uses native button or link semantics and exposes `aria-pressed` only in selection mode.\n- Backspace and Delete request removal when `onRemove` is provided, F2 edits an editable chip, and so does Enter when it does not select it. The focus returns to the chip after the edition.",
+        "limitations": "- A press that focuses an editable chip starts its edition after a one-second delay, unless the chip is selectable."
       },
       "props": {
         "draggable": {

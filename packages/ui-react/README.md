@@ -17,7 +17,7 @@ can fetch with zero setup.
 ## Install
 
 ```bash
-npm install @udixio/ui-react @udixio/theme @udixio/tailwind
+npm install @udixio/ui-react @udixio/core @udixio/theme @udixio/tailwind
 npm install -D tailwindcss @tailwindcss/vite
 ```
 
@@ -39,10 +39,12 @@ export default defineConfig({
 
 ```ts
 // vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { vitePlugin } from '@udixio/theme';
+import udixio from '@udixio/tailwind/vite';
 
-export default defineConfig({ plugins: [tailwindcss(), vitePlugin()] });
+export default defineConfig({ plugins: [react(), tailwindcss(), udixio()] });
 ```
 
 **3 — Import the stylesheet**, and point Tailwind at the component sources so
@@ -58,7 +60,8 @@ it emits the classes they use:
 
 Both `@source` lines matter: the components are split between this package and
 the framework-agnostic `@udixio/core`, and Tailwind only emits what it finds in
-scanned files.
+scanned files. Install `@udixio/core` yourself, as above: with pnpm, it is not in
+your `node_modules` otherwise.
 
 **4 — Render.**
 
@@ -79,12 +82,15 @@ not block the main thread:
 ```tsx
 import { ThemeProvider } from '@udixio/ui-react';
 
-<ThemeProvider
-  config={config}
-  onLoad={(api) => console.log(api.colors.get('primary').hex)}
->
-  <App />
-</ThemeProvider>;
+<>
+  <ThemeProvider
+    config={config}
+    onLoad={(api) => console.log(api.colors.get('primary').hex)}
+  />
+  <div className="dynamic">
+    <App />
+  </div>
+</>;
 ```
 
 | Prop            | Default |                                                                                           |

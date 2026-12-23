@@ -24,12 +24,13 @@ import checkboxValidationSvelteSource from '@/examples/svelte/checkbox-validatio
 ## Usage
 
 Checkbox selects one or more independent options. Associate every instance with
-a visible `<label>` using `id` / `htmlFor` in React, `id` / `for` in Angular, or
-`id` / `for` in Svelte.
+a visible `<label>`: `id` on the checkbox, and `htmlFor` (React) or `for`
+(Angular, Svelte) on the label.
 
 ## Checked and disabled states
 
-Use `checked` with `onCheckedChange` in React, or `[(checked)]` in Angular.
+Use `checked` with `onCheckedChange` in React, `[(checked)]` in Angular, or
+`bind:checked` in Svelte.
 `defaultChecked` captures the initial uncontrolled state. A controlled checkbox
 emits a request but does not change until its owner supplies the new value.
 Use `disabled` to prevent interaction and form changes.

@@ -10,7 +10,7 @@
         "status": "beta",
         "category": "Input",
         "devx": "- Supports controlled (`value`) and uncontrolled (`defaultValue`) usage.\n- `multiline` switches to an auto-growing textarea.\n- `type=\"select\"` switches to select mode with `options` or projected `MenuItem` children.\n- `type=\"date\"` switches to date-picker mode; the field stays typable (`YYYY-MM-DD`).\n- `mask` transforms typed/pasted input on every keystroke (a card number, a phone number, an\n  ID); it defaults to the built-in `YYYY-MM-DD` mask for `type=\"date\"`, and providing one\n  overrides it.\n- The outlined variant's legend notch animates on `@udixio/motion` through one shared\n  `@udixio/core/dom` controller, also used by the Angular and Svelte adapters. The floating label\n  itself is a plain CSS transition.",
-        "a11y": "- `aria-describedby` links supporting text/error to the input.\n- `aria-invalid` reflects `errorText`.",
+        "a11y": "- `aria-describedby` links supporting text/error to the input.\n- `aria-invalid` reflects `errorText`.\n- The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.\n- A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.",
         "limitations": "- `ref` targets the underlying `<input>`/`<textarea>`, not the field's root element."
       },
       "methods": [],
@@ -270,7 +270,7 @@
         "status": "beta",
         "category": "Input",
         "devx": "- `value`/`valueChange` are controlled and support `[(value)]`; `defaultValue` initializes uncontrolled usage.\n- `multiline` switches to an auto-growing textarea.\n- `type=\"select\"` switches to select mode with `options`; Angular has no equivalent to React's projected `MenuItem` children, so `options` is the only way to populate the menu.\n- `type=\"date\"` switches to date-picker mode; the field stays typable (`YYYY-MM-DD`).\n- `mask` transforms typed/pasted input on every keystroke (a card number, a phone number, an\n  ID); it defaults to the built-in `YYYY-MM-DD` mask for `type=\"date\"`, and providing one\n  overrides it.\n- The outlined variant's legend notch animates on `@udixio/motion` through one shared `@udixio/core/dom` controller, also used by the React and Svelte adapters. The floating label itself is a plain CSS transition.",
-        "a11y": "- `aria-describedby` links supporting text/error to the input.\n- `aria-invalid` reflects `errorText`.\n- The date/select trailing icon is a real `<button>` so it stays keyboard reachable.",
+        "a11y": "- `aria-describedby` links supporting text/error to the input.\n- `aria-invalid` reflects `errorText`.\n- The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.\n- A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.",
         "limitations": "- Does not support projecting custom `MenuItem` content the way the React adapter does; use `options`.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
@@ -526,7 +526,7 @@
         "status": "beta",
         "category": "Input",
         "devx": "- `value` is bindable (`bind:value`); `defaultValue` initializes uncontrolled\n  usage. To reject a change, bind with a function binding whose setter decides.\n- `multiline` switches to an auto-growing textarea.\n- `type=\"select\"` switches to a listbox populated by `options`.\n- `type=\"date\"` opens an internally positioned calendar surface and keeps the\n  field directly typable as `YYYY-MM-DD`.\n- `mask` transforms typed or pasted input on every keystroke. It defaults to\n  the built-in date mask for `type=\"date\"`.\n- The outlined legend notch and multiline resize use the shared\n  `@udixio/core/dom` controllers.",
-        "a11y": "- `aria-describedby` links supporting text/error to the input.\n- `aria-invalid` reflects `errorText`.\n- The date/select trailing affordance is a real keyboard-reachable button.\n- Select options expose `listbox`/`option` semantics and the calendar exposes\n  the shared `grid`/`gridcell` structure, a roving day focus, and a year view.",
+        "a11y": "- `aria-describedby` links supporting text/error to the input.\n- `aria-invalid` reflects `errorText`.\n- The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.\n- A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.",
         "limitations": "- Svelte does not project React `MenuItem` children; use `options` for select mode.\n- The date and select popup surfaces are owned by TextField rather than exported\n  as standalone Svelte components."
       },
       "props": {

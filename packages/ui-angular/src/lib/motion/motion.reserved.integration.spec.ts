@@ -94,7 +94,7 @@ describe('a Udixio component holds the channels it animates (step B)', () => {
     const host = fixture.nativeElement.querySelector(
       'udx-snackbar',
     ) as HTMLElement;
-    const panel = host.querySelector('[role="status"]') as HTMLElement;
+    const panel = host.querySelector('.snackbar') as HTMLElement;
     expect(getBinding(host, 'presence')).toBeUndefined();
     // No motion plays on the panel and nothing is written on its opacity: its presence is the Snackbar's own, at rest.
     expect(getBinding(panel, 'presence')?.handle).toBeNull();

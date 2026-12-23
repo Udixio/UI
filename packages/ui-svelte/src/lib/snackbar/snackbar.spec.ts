@@ -24,4 +24,10 @@ describe('Snackbar', () => {
     const stateLayer = closeButton.querySelector<HTMLElement>('span[aria-hidden="true"]');
     expect(stateLayer!.style.getPropertyValue('--state-color')).toContain('var(--color-inverse-on-surface');
   });
+
+  it('keeps its live region exposed while closed, and its content out of reach', () => {
+    render(Snackbar, { props: { message: 'Saved', defaultOpen: false } });
+    expect(screen.getByRole('status')).not.toHaveAttribute('aria-hidden');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });

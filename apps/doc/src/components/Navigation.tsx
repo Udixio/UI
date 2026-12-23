@@ -475,16 +475,14 @@ export const Navigation = ({
     document.body.classList.toggle('dark', value);
   };
 
-  // The rail's menu button extends the rail. NavigationRail gives no way to pass attributes to it or to the rail, so they
-  // are set here: the button says whether the rail is extended (`aria-expanded`), and which element it extends.
+  // The rail's menu button extends the rail. NavigationRail gives no way to pass an attribute to it, so the one that says
+  // which element it extends is set here.
   useEffect(() => {
-    const rail = rootRef.current?.firstElementChild;
-    const button = rail?.querySelector('button');
-    if (!rail || !button) return;
-    rail.id = RAIL_ID;
-    button.setAttribute('aria-expanded', String(menuOpen));
-    button.setAttribute('aria-controls', RAIL_ID);
-  }, [menuOpen]);
+    document
+      .getElementById(RAIL_ID)
+      ?.querySelector('button')
+      ?.setAttribute('aria-controls', RAIL_ID);
+  }, []);
 
   const section = pinnedId ? SECTIONS.find(({ id }) => id === pinnedId) : undefined;
   const sectionFlyout = pinnedId ? flyouts[pinnedId] : undefined;
@@ -604,11 +602,13 @@ export const Navigation = ({
         onKeyDown={handleKeyDown}
       >
         <NavigationRail
+          id={RAIL_ID}
+          aria-label="Site sections"
           className="bg-surface-dim"
           selectedItem={selectedRailItem}
           extended={menuOpen}
           onExtendedChange={setMenuOpen}
-          // `aria-expanded` tells whether the rail is extended (set above): the name stays the same.
+          // `aria-expanded` tells whether the rail is extended (the rail sets it): the name stays the same.
           menu={{
             closed: { icon: iMenu, label: 'Menu' },
             opened: { icon: iClose, label: 'Menu' },

@@ -8,10 +8,13 @@
     formatMonthLabel,
     getCalendarWeeks,
     getDaySelectionState,
+    getDayTabStop,
     getStartOfWeek,
     getWeekDayLabels,
+    getWeekDayNames,
     getYearRange,
     isDateDisabled,
+    isWeekOutsideMonth,
     mergeClassNames,
     resolveDatePickerSelection,
     type ButtonVariant,
@@ -19,7 +22,7 @@
     type DatePickerValue,
     type DateRange,
   } from '@udixio/core';
-  import { createMonthTransitionController, resolveInlineKey, type MonthTransitionController } from '@udixio/core/dom';
+  import { createMonthTransitionController, createYearsKeyboardController, resolveInlineKey, type MonthTransitionController } from '@udixio/core/dom';
   import { iChevronLeft } from '@udixio/icons-rounded-400/chevron_left';
   import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
   import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
@@ -78,8 +81,10 @@
   let viewDate = $state(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
   let focusedDate = $state(anchor);
   let viewMode = $state<'day' | 'year'>('day');
-  let shouldFocusDay = false;
+  // Reactive: the effect that moves the focus runs again when a key asks for it.
+  let shouldFocusDay = $state(false);
   let grid: HTMLDivElement | undefined = $state();
+  let header: HTMLDivElement | undefined = $state();
   let yearsContainer: HTMLDivElement | undefined = $state();
   let weeksContainer: HTMLDivElement | undefined = $state();
   let monthController: MonthTransitionController | undefined;
@@ -97,11 +102,14 @@
   const hasSelected = $derived(resolvedValue !== null);
   const weeks = $derived(getCalendarWeeks(viewDate, weekStartDay));
   const weekDayLabels = $derived(getWeekDayLabels(locale, weekStartDay));
+  const weekDayNames = $derived(getWeekDayNames(locale, weekStartDay));
+  const tabStopKey = $derived(getDayTabStop(focusedDate, viewDate).toDateString());
   const monthLabel = $derived(formatMonthLabel(viewDate, locale));
   const pinned = $derived(
     locale !== 'default' && (extractAnchorDate(value) ?? extractAnchorDate(defaultValue)) !== null,
   );
   const showsDate = $derived(hydrated || pinned);
+  const headerLabel = $derived(viewMode === 'year' ? String(viewDate.getFullYear()) : showsDate ? monthLabel : '');
   const years = getYearRange(new Date().getFullYear());
   const styles = createStyle(datePickerStyle, () => ({
     mode,
@@ -135,7 +143,11 @@
 
   $effect(() => {
     if (viewMode !== 'year' || !yearsContainer) return;
-    yearsContainer.querySelector<HTMLElement>('[data-selected="true"]')?.scrollIntoView({ block: 'center' });
+    const controller = createYearsKeyboardController({
+      container: yearsContainer,
+      trigger: () => header?.querySelector<HTMLElement>('button'),
+    });
+    return () => controller.destroy();
   });
 
   $effect(() => {
@@ -199,10 +211,9 @@
 </script>
 
 <div {...rest} class={styles.current['datePicker']} style={hostStyle}>
-  <div class={styles.current['header']}>
-    <Button variant="text" size="small" class={classNames(styles.current['monthLabel'], 'hover:bg-surface-container-highest')} aria-live="polite" onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
-      <span class="me-2">{viewMode === 'day' ? (showsDate ? monthLabel : '') : viewDate.getFullYear()}</span>
-      <Icon icon={iKeyboardArrowDown} class={`w-3 h-3 transition-transform duration-200 ${viewMode === 'year' ? 'rotate-180' : ''}`} />
+  <div bind:this={header} class={styles.current['header']}>
+    <Button variant="text" size="small" class={classNames(styles.current['monthLabel'], 'hover:bg-surface-container-highest')} aria-live="polite" aria-label={headerLabel ? `${headerLabel}, ${messages.chooseYear}` : messages.chooseYear} aria-expanded={viewMode === 'year'} onclick={() => { viewMode = viewMode === 'day' ? 'year' : 'day'; }}>
+      <span class="me-2">{headerLabel}</span><Icon icon={iKeyboardArrowDown} class={`w-3 h-3 transition-transform duration-200 ${viewMode === 'year' ? 'rotate-180' : ''}`} />
     </Button>
     {#if viewMode === 'day'}
       <div class={styles.current['monthNav']}>
@@ -228,12 +239,12 @@
   {:else}
     <div bind:this={grid} role="grid" aria-label={showsDate ? monthLabel : undefined} class="flex flex-col gap-y-2">
       <div role="row" class={styles.current['weekDays']}>
-        {#each showsDate ? weekDayLabels : emptyWeekDayLabels as day, index (index)}<div role="columnheader" class={styles.current['weekDay']}>{day}</div>{/each}
+        {#each showsDate ? weekDayLabels : emptyWeekDayLabels as day, index (index)}<div role="columnheader" aria-label={showsDate ? weekDayNames[index] : undefined} class={styles.current['weekDay']}>{day}</div>{/each}
       </div>
       <div role="rowgroup" bind:this={weeksContainer}>
         {#if showsDate}
         {#each weeks as week, weekIndex (weekIndex)}
-            <div role="row" class={styles.current['daysGrid']}>
+            <div role="row" aria-hidden={isWeekOutsideMonth(week) || undefined} class={styles.current['daysGrid']}>
               {#each week as day (day.date.getTime())}
                 {#if !day.isCurrentMonth}
                   <div role="gridcell" aria-hidden="true" class={styles.current['dayCell']}></div>
@@ -241,7 +252,7 @@
                   {@const selection = getDaySelectionState(mode, resolvedValue, day.date)}
                   {@const isTodayDate = today(day.date)}
                   {@const disabledDay = isDateDisabled(day.date, { minDate, maxDate, shouldDisableDate })}
-                  {@const focusTarget = day.date.toDateString() === focusedDate.toDateString()}
+                  {@const focusTarget = day.date.toDateString() === tabStopKey}
                   <div role="gridcell" aria-selected={selection.isSelected} class={dayClasses(day.date, selection.isSelected, selection.isInRange, selection.isStart, selection.isEnd)}>
                     <Button
                       classes={dayButtonClasses(day.date, selection.isSelected, isTodayDate, disabledDay)}

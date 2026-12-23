@@ -245,6 +245,11 @@ unless you strip it back out first.
 `aria-describedby` links the supporting text/error row to the input, and
 `aria-invalid` reflects `errorText`. The date/select trailing icon renders as
 a real `<button>` so it stays reachable by keyboard, independent of the
-field's own click-to-open behavior. Svelte's select popup exposes
-`listbox`/`option` semantics and its calendar exposes the shared
-`grid`/`gridcell` structure.
+field's own click-to-open behavior, and it stays there when the field is in
+error.
+
+- **Select.** The field is a `combobox`. The arrows, Enter and Space open the
+  options with the focus on the selected one; Escape and Tab close them.
+- **Date.** The calendar is a `dialog`. It takes the focus on its current day and
+  keeps Tab inside; Escape or a choice closes it and returns the focus to its
+  button.

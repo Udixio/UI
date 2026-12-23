@@ -40,8 +40,10 @@ export const useSnackbarStyle = createUseStyle(snackbarStyle);
  *   state immediately; only transitions after the first render animate.
  * @a11y
  * - Renders `role="status"` and `aria-live="polite"` so assistive technology announces the
- *   message without interrupting the user. The element stays mounted and `inert` while closed
- *   instead of unmounting, so the live region is reliably present before it announces.
+ *   message without interrupting the user. The live region is around the snackbar: it stays exposed while the
+ *   snackbar is closed and `inert`, so that it is there before the message it announces.
+ * - The auto-dismissal waits while the pointer or the focus is on the snackbar, and starts again once they leave.
+ * - A snackbar that closes with the focus gives it back to the element that had it before.
  * @limitations
  * - No built-in queue/stacking for multiple simultaneous snackbars.
  */
@@ -110,6 +112,7 @@ export const Snackbar = ({
   useEffect(() => {
     if (!isOpen || !duration) return;
     const controller = createSnackbarAutoDismissController({
+      panel: panelRef.current,
       duration,
       onDismiss: () => setOpen(false),
     });
@@ -118,24 +121,29 @@ export const Snackbar = ({
 
   return (
     <div
-      {...restProps}
-      ref={panelRef}
-      style={{ ...style, height: initialHeight }}
-      className={styles.snackbar}
       role="status"
       aria-live="polite"
-      aria-hidden={!isOpen}
-      inert={!isOpen}
+      className="contents"
+      data-motion-box="child"
     >
-      <div className={styles.container}>
-        <p className={styles.supportingText}>{message}</p>
-        <IconButton
-          onClick={() => setOpen(false)}
-          className={styles.icon}
-          stateColor="inverse-on-surface"
-          icon={closeIcon}
-          label={resolveSnackbarCloseLabel({ closeLabel }, messages)}
-        />
+      <div
+        {...restProps}
+        ref={panelRef}
+        style={{ ...style, height: initialHeight }}
+        className={styles.snackbar}
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+      >
+        <div className={styles.container}>
+          <p className={styles.supportingText}>{message}</p>
+          <IconButton
+            onClick={() => setOpen(false)}
+            className={styles.icon}
+            stateColor="inverse-on-surface"
+            icon={closeIcon}
+            label={resolveSnackbarCloseLabel({ closeLabel }, messages)}
+          />
+        </div>
       </div>
     </div>
   );

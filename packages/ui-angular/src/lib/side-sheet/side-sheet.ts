@@ -63,7 +63,8 @@ let nextSideSheetId = 0;
  *   restores focus to the previously focused element on close, and locks body scroll.
  * - Whichever variant, the panel is `inert` and `aria-hidden` while closed, and reduced-motion
  *   preference keeps state changes immediate and fully perceivable.
- * - `variant="standard"` is persistent layout chrome: no dialog role, focus trap, or Escape handling.
+ * - `variant="standard"` is persistent layout chrome: a `region` named by `title`, with no
+ *   focus trap or Escape handling.
  * - `title`, when provided, labels the panel through `aria-labelledby`.
  * @limitations
  * - Projected content stays mounted while closed, since the panel is always present for its
@@ -100,7 +101,7 @@ let nextSideSheetId = 0;
       <div
         #panel
         [class]="styles()['sideSheet']"
-        [attr.role]="isModal() ? 'dialog' : null"
+        [attr.role]="isModal() ? 'dialog' : title() ? 'region' : null"
         [attr.aria-modal]="isModal() ? 'true' : null"
         [attr.aria-labelledby]="title() ? titleId : null"
         [attr.aria-hidden]="!isOpen()"

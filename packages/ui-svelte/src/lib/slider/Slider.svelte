@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    getSliderAriaRange,
     getSliderKeyboardTransition,
     getSliderPercentFromValue,
     mergeClassNames,
@@ -71,8 +72,7 @@
   const formattedValue = $derived(
     valueFormatter ? valueFormatter(resolvedValue) : resolvedValue,
   );
-  const ariaValueMin = $derived(min === -Infinity ? undefined : min);
-  const ariaValueMax = $derived(max === Infinity ? undefined : max);
+  const ariaRange = $derived(getSliderAriaRange(resolvedValue, { min, max, marks: resolvedMarks }));
 
   let isDragging = $state(false);
   let isKeyboardActive = $state(false);
@@ -219,9 +219,9 @@
   bind:this={track}
   role="slider"
   tabindex={disabled ? -1 : 0}
-  aria-valuemin={ariaValueMin}
-  aria-valuemax={ariaValueMax}
-  aria-valuenow={resolvedValue}
+  aria-valuemin={ariaRange.min}
+  aria-valuemax={ariaRange.max}
+  aria-valuenow={ariaRange.now}
   aria-valuetext={String(formattedValue)}
   aria-disabled={disabled || undefined}
   class={styles.current['slider']}

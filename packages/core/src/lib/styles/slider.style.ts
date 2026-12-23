@@ -13,14 +13,16 @@ export const sliderConfig: ClassNameComponent<SliderInterface> = ({
     'relative w-full h-11 flex items-center rounded gap-x-1.5 cursor-pointer min-w-32',
     { 'pointer-events-none opacity-[0.38] cursor-default': disabled },
   ]),
+  // Forced colours repaint every background with the canvas: the filled parts take a system colour, which they keep, and the
+  // rest of the track an outline.
   activeTrack: cx([
-    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary overflow-hidden rounded-s-full ',
+    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary overflow-hidden rounded-s-full forced-colors:bg-[Highlight]',
   ]),
   inactiveTrack: cx([
-    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary-container rounded-e-full overflow-hidden',
+    'h-4 relative transition-[flex] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary-container rounded-e-full overflow-hidden forced-colors:outline-1 forced-colors:-outline-offset-1',
   ]),
   handle: cx([
-    'transform relative transition-[width] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary h-full rounded-full ',
+    'transform relative transition-[width] duration-[calc(var(--udx-motion-spring-fast-effects-duration,150ms)*var(--udx-motion-scale,1))] ease-[var(--udx-motion-spring-fast-effects-easing,cubic-bezier(0.31,0.94,0.34,1))] motion-reduce:transition-none [[data-udx-slider-motion-reduce]_&]:transition-none bg-primary h-full rounded-full forced-colors:bg-[Highlight]',
     { 'w-0.5': isChanging, 'w-1': !isChanging },
   ]),
   // Shown/hidden by `createSliderIndicatorController` (core/dom) animating

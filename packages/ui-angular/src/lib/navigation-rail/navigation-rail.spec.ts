@@ -333,4 +333,18 @@ describe('NavigationRailItem label controller lifecycle', () => {
     expect((item as any).initialHorizontalStyle).toBe(initialHorizontal);
     expect((item as any).initialVerticalStyle).toBe(initialVertical);
   });
+
+  it('is a landmark that takes a name, and its button says whether it is extended', async () => {
+    const rail = TestBed.createComponent(NavigationRail);
+    rail.componentRef.setInput('aria-label', 'Main');
+    rail.detectChanges();
+    const nav: HTMLElement = rail.nativeElement.querySelector('nav');
+    expect(nav.getAttribute('aria-label')).toBe('Main');
+    expect(rail.nativeElement.hasAttribute('aria-label')).toBe(false);
+    const toggle = nav.querySelector('button') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    rail.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  });
 });

@@ -8,7 +8,7 @@ import type {
 import type { HTMLAttributes } from 'svelte/elements';
 import type { Snippet } from 'svelte';
 
-type ForwardedAttributes = Omit<HTMLAttributes<HTMLDivElement>, keyof NavigationRailProps | 'class' | 'children' | 'style'>;
+type ForwardedAttributes = Omit<HTMLAttributes<HTMLElement>, keyof NavigationRailProps | 'class' | 'children' | 'style'>;
 
 /**
  * Navigation rails let people switch between UI views on mid-sized devices.
@@ -17,8 +17,8 @@ type ForwardedAttributes = Omit<HTMLAttributes<HTMLDivElement>, keyof Navigation
  * @category Navigation
  * @devx Project `NavigationRailItem`, `NavigationRailSection`, and optionally `fab`/`footer` snippets.
  * `selectedItem` and `extended` are bindable; the corresponding defaults seed uncontrolled use.
- * @a11y The menu toggle exposes its open/closed label; selected destinations expose `aria-current="page"`.
- * @limitations Keyboard roving navigation between destinations is not implemented.
+ * @a11y Renders a `nav` landmark: name it with `aria-label` when the page has several. The menu toggle exposes its open/closed
+ * label and `aria-expanded`; every destination is a tab stop, and selected destinations expose `aria-current="page"`.
  */
 export interface SvelteNavigationRailProps extends NavigationRailProps, ForwardedAttributes {
   /** Classes merged onto the rail root. */

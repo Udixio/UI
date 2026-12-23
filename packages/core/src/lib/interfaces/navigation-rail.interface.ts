@@ -40,7 +40,7 @@ export type NavigationRailStates = {
 type Elements = ['navigationRail', 'header', 'menuIcon', 'segments', 'footer'];
 
 export interface NavigationRailInterface {
-  type: 'div';
+  type: 'nav';
   props: NavigationRailProps;
   states: NavigationRailStates;
   elements: Elements;

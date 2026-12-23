@@ -13,15 +13,19 @@ import {
   formatMonthLabel,
   getCalendarWeeks,
   getDaySelectionState,
+  getDayTabStop,
   getStartOfWeek,
   getWeekDayLabels,
+  getWeekDayNames,
   getYearRange,
   isDateDisabled,
+  isWeekOutsideMonth,
   resolveDatePickerSelection,
 } from '@udixio/core';
 import type { ReactProps } from '../utils/react-props';
 import {
   createMonthTransitionController,
+  createYearsKeyboardController,
   resolveInlineKey,
 } from '@udixio/core/dom';
 import { useLocale } from '../locale';
@@ -57,8 +61,9 @@ function extractAnchorDate(value: DatePickerValue | undefined): Date | null {
  * - `value`/`onChange` are controlled; `defaultValue` initializes uncontrolled usage.
  * - `minDate`/`maxDate`/`shouldDisableDate` are compared at day granularity: a boundary carrying a time-of-day (e.g. `new Date()`) never disables its own day.
  * @a11y
- * - The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` per visible month; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).
+ * - The day grid uses the composite `grid`/`row`/`gridcell` pattern with one roving `tabIndex` in the visible month, whichever way it was reached; Arrow keys move focus by day/week, Home/End jump to the visible week's boundaries, PageUp/PageDown change month (Shift for year).
  * - The selected day's `gridcell` carries `aria-selected`; its focusable day button carries `aria-current="date"` when it is today. Unavailable days stay focusable with `aria-disabled` instead of the native `disabled` attribute, so keyboard users can still traverse past them.
+ * - The header button opens the years, which are one tab stop: the arrows, Home and End move among them, and the focus returns to the button once a year is chosen.
  * @limitations
  * - Does not render its own text input or popup positioning; combine with `TextField`/`IconButton` and your own overlay for a popup picker.
  * - The year picker view is a plain scrollable button list without virtualization.
@@ -111,6 +116,7 @@ export const DatePicker = ({
   const showsDate = hydrated || pinned;
   const shouldFocusDayRef = useRef(false);
   const gridRef = useRef<HTMLDivElement>(null);
+  const headerButtonRef = useRef<HTMLButtonElement>(null);
   const yearsContainerRef = useRef<HTMLDivElement>(null);
   const weeksContainerRef = useRef<HTMLDivElement>(null);
   const monthTransitionRef =
@@ -125,6 +131,11 @@ export const DatePicker = ({
     () => getWeekDayLabels(locale, weekStartDay),
     [locale, weekStartDay],
   );
+  const weekDayNames = useMemo(
+    () => getWeekDayNames(locale, weekStartDay),
+    [locale, weekStartDay],
+  );
+  const tabStopKey = getDayTabStop(focusedDate, viewDate).toDateString();
   const monthLabel = useMemo(
     () => formatMonthLabel(viewDate, locale),
     [viewDate, locale],
@@ -132,12 +143,13 @@ export const DatePicker = ({
   const years = useMemo(() => getYearRange(new Date().getFullYear()), []);
 
   useEffect(() => {
-    if (viewMode === 'year' && yearsContainerRef.current) {
-      const selectedYearBtn = yearsContainerRef.current.querySelector(
-        '[data-selected="true"]',
-      );
-      selectedYearBtn?.scrollIntoView({ block: 'center' });
-    }
+    const container = yearsContainerRef.current;
+    if (viewMode !== 'year' || !container) return;
+    const controller = createYearsKeyboardController({
+      container,
+      trigger: () => headerButtonRef.current,
+    });
+    return () => controller.destroy();
   }, [viewMode]);
 
   useEffect(() => {
@@ -263,27 +275,35 @@ export const DatePicker = ({
     // back for this call only. It is never a public contract.
   } as unknown as Parameters<typeof useDatePickerStyle>[0]);
 
+  const headerLabel =
+    viewMode === 'day'
+      ? showsDate
+        ? monthLabel
+        : ''
+      : viewDate.getFullYear().toString();
+
   return (
     <div className={styles.datePicker} style={style} {...(restProps as object)}>
       <div className={styles.header}>
         <Button
+          ref={headerButtonRef}
           variant="text"
           edgeAligned={false}
           size="small"
           onClick={() => setViewMode((m) => (m === 'day' ? 'year' : 'day'))}
           aria-live="polite"
+          aria-label={
+            headerLabel
+              ? `${headerLabel}, ${messages.chooseYear}`
+              : messages.chooseYear
+          }
+          aria-expanded={viewMode === 'year'}
           className={classNames(
             styles.monthLabel,
             'hover:bg-surface-container-highest',
           )}
         >
-          <span className="me-2">
-            {viewMode === 'day'
-              ? showsDate
-                ? monthLabel
-                : ''
-              : viewDate.getFullYear()}
-          </span>
+          <span className="me-2">{headerLabel}</span>
           <Icon
             icon={iKeyboardArrowDown}
             className={classNames(
@@ -344,7 +364,12 @@ export const DatePicker = ({
         >
           <div role="row" className={styles.weekDays}>
             {(showsDate ? weekDayLabels : EMPTY_WEEK_DAY_LABELS).map((day, i) => (
-              <div key={i} role="columnheader" className={styles.weekDay}>
+              <div
+                key={i}
+                role="columnheader"
+                aria-label={showsDate ? weekDayNames[i] : undefined}
+                className={styles.weekDay}
+              >
                 {day}
               </div>
             ))}
@@ -366,7 +391,12 @@ export const DatePicker = ({
               ))}
             {showsDate &&
               weeks.map((week, weekIndex) => (
-                <div role="row" className={styles.daysGrid} key={weekIndex}>
+                <div
+                  role="row"
+                  aria-hidden={isWeekOutsideMonth(week) || undefined}
+                  className={styles.daysGrid}
+                  key={weekIndex}
+                >
                   {week.map((day, dayIndex) => {
                     if (!day.isCurrentMonth) {
                       return (
@@ -388,7 +418,7 @@ export const DatePicker = ({
                       shouldDisableDate,
                     });
                     const isFocusTarget =
-                      day.date.toDateString() === focusedDate.toDateString();
+                      day.date.toDateString() === tabStopKey;
                     const variant: ButtonVariant = isSelected
                       ? 'filled'
                       : isTodayDate

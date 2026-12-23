@@ -39,7 +39,7 @@ const FRENCH: LocaleOptions = {
       slideRoleDescription: 'diapositive',
       slideLabel: '{position} sur {total}',
     },
-    chips: { label: 'Étiquettes' },
+    chips: { label: 'Étiquettes', add: 'Ajouter à {label}' },
     datePicker: { previousMonth: 'Mois précédent', nextMonth: 'Mois suivant' },
     dialog: { close: 'Fermer {title}' },
     fabMenu: { close: 'Fermer {label}', actions: 'Actions de {label}' },
@@ -170,6 +170,7 @@ describe('provideLocale', () => {
       expect.arrayContaining([
         '2 sur 2',
         'Étiquettes',
+        'Ajouter à Étiquettes',
         'Fermer Créer',
         'Actions de Créer',
         'Ouvrir le menu',

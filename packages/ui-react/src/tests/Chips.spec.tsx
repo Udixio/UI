@@ -16,4 +16,34 @@ describe('Chips', () => {
     fireEvent.keyDown(tag, { key: 'Delete' });
     expect(change).toHaveBeenCalledWith(expect.not.arrayContaining([expect.objectContaining({ id: 'tag' })]));
   });
+
+  it('adds the text of its field with Enter, or as the field is left', () => {
+    const change = vi.fn();
+    render(<Chips label="Recipients" onItemsChange={change} items={[{ id: 'a', label: 'Ada' }]} />);
+    const field = screen.getByRole('textbox', { name: 'Add to Recipients' });
+    fireEvent.change(field, { target: { value: ' Grace ' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(change).toHaveBeenLastCalledWith([{ id: 'a', label: 'Ada' }, { label: 'Grace' }]);
+    expect(field).toHaveValue('');
+
+    fireEvent.change(field, { target: { value: 'Bob' } });
+    fireEvent.blur(field);
+    expect(change).toHaveBeenLastCalledWith([{ id: 'a', label: 'Ada' }, { label: 'Bob' }]);
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves Enter to the form while its field is empty, and to the composition of a word', () => {
+    const change = vi.fn();
+    render(<Chips label="Recipients" onItemsChange={change} items={[]} />);
+    const field = screen.getByRole('textbox', { name: 'Add to Recipients' });
+    expect(fireEvent.keyDown(field, { key: 'Enter' })).toBe(true);
+    fireEvent.change(field, { target: { value: 'Ada' } });
+    fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  it('is not a field when nothing listens to its changes', () => {
+    render(<Chips label="Tags" items={[{ id: 'a', label: 'Ada' }]} />);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+  });
 });

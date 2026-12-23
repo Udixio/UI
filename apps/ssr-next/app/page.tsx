@@ -47,6 +47,7 @@ import {
   Toolbar,
   Tooltip,
 } from '@udixio/ui-react';
+import { InteractiveStates } from './interactive-states';
 import { iAdd } from '@udixio/icons-rounded-400/add';
 import { iHome } from '@udixio/icons-rounded-400/home';
 import { iSettings } from '@udixio/icons-rounded-400/settings';
@@ -207,6 +208,8 @@ export default function Page() {
           Present text
         </Motion>
       </Presence>
+
+      <InteractiveStates />
     </main>
   );
 }

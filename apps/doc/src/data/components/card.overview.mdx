@@ -24,9 +24,9 @@ import cardCompositionSvelteSource from '@/examples/svelte/card-composition.svel
 ## Usage
 
 Card groups content and actions about a single subject. Import `Card` from
-`@udixio/ui-react` or `@udixio/ui-angular`. The component owns the container
-surface only: padding, typography, and inner layout come from your own content,
-passed as React children or Angular projected content.
+`@udixio/ui-react`, `@udixio/ui-angular` or `@udixio/ui-svelte`. The component
+owns the container surface only: padding, typography, and inner layout come from
+your own content, written between its tags.
 
 ## Variants
 
@@ -34,7 +34,11 @@ passed as React children or Angular projected content.
 `filled`.
 
 <Code
-  codes={{ react: cardVariantsReactSource, angular: cardVariantsAngularSource, svelte: cardVariantsSvelteSource }}
+  codes={{
+    react: cardVariantsReactSource,
+    angular: cardVariantsAngularSource,
+    svelte: cardVariantsSvelteSource,
+  }}
 >
   <CardVariantsReact slot="react" client:load />
   <CardVariantsAngular slot="angular" client:load />
@@ -50,11 +54,15 @@ the shared state layer, a pointer cursor, and a visible focus outline.
   exposes `target` and `rel`.
 - `interactive` without `href` renders `role="button"` with `tabindex="0"` and
   activates on Enter and Space, matching native button keyboard behavior. Bind
-  the action with React `onClick` or Angular `(click)`; keyboard activation goes
-  through the same click event.
+  the action with React `onClick`, Angular `(click)` or Svelte `onclick`; keyboard
+  activation goes through the same click event.
 
 <Code
-  codes={{ react: cardActionsReactSource, angular: cardActionsAngularSource, svelte: cardActionsSvelteSource }}
+  codes={{
+    react: cardActionsReactSource,
+    angular: cardActionsAngularSource,
+    svelte: cardActionsSvelteSource,
+  }}
 >
   <CardActionsReact slot="react" client:load />
   <CardActionsAngular slot="angular" client:load />

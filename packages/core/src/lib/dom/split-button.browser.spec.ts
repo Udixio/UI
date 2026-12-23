@@ -81,11 +81,11 @@ describe('createSplitButtonController in the browser', () => {
 
     const morphs = motionsOf(primary);
     expect(propertiesWritten(morphs)).toEqual([
-      'borderBottomRightRadius',
-      'borderTopRightRadius',
+      'borderEndEndRadius',
+      'borderStartEndRadius',
     ]);
-    expect(motionWritersOf(primary, 'borderTopRightRadius')).toHaveLength(1);
-    expect(motionWritersOf(primary, 'borderBottomRightRadius')).toHaveLength(1);
+    expect(motionWritersOf(primary, 'borderStartEndRadius')).toHaveLength(1);
+    expect(motionWritersOf(primary, 'borderEndEndRadius')).toHaveLength(1);
     expect(timingKeysOf(morphs)).toHaveLength(1);
     expect(morphs[0].effect!.getComputedTiming().duration).toBe(
       shapeDuration(primary),
@@ -99,6 +99,45 @@ describe('createSplitButtonController in the browser', () => {
     expect(getComputedStyle(primary).borderTopRightRadius).toBe('4px');
     expect(getComputedStyle(primary).borderBottomRightRadius).toBe('4px');
   });
+
+  it('morphs only the button that is used, in a right-to-left page', () => {
+    connect({ reducedMotion: () => true }, () => {
+      document.querySelector<HTMLElement>('#split')!.dir = 'rtl';
+    });
+    primary.dispatchEvent(new Event('pointerenter'));
+    expect(getComputedStyle(primary).borderTopLeftRadius).toBe('20px');
+    expect(getComputedStyle(primary).borderBottomLeftRadius).toBe('20px');
+    expect(getComputedStyle(menu).borderTopRightRadius).toBe('4px');
+    expect(getComputedStyle(menu).borderBottomRightRadius).toBe('4px');
+
+    primary.dispatchEvent(new Event('pointerleave'));
+    menu.dispatchEvent(new Event('pointerenter'));
+    expect(getComputedStyle(primary).borderTopLeftRadius).toBe('4px');
+    expect(getComputedStyle(menu).borderTopRightRadius).toBe('20px');
+  });
+
+  // Regression: the corners were chosen once, so a page that changed direction kept the round corners on the wrong sides.
+  it.each(['at rest', 'during a morph'])(
+    'keeps the inner corners between the two buttons when the reading direction changes %s',
+    async (moment) => {
+      connect();
+      controller!.setOpen(true);
+      if (moment === 'at rest') await finishMotions(menu);
+      document.querySelector<HTMLElement>('#split')!.dir = 'rtl';
+      await finishMotions(menu);
+
+      expect(getComputedStyle(menu).borderTopRightRadius).toBe('20px');
+      expect(getComputedStyle(menu).borderBottomRightRadius).toBe('20px');
+      expect(getComputedStyle(menu).borderTopLeftRadius).toBe('0px');
+      expect(getComputedStyle(primary).borderTopLeftRadius).toBe('4px');
+      expect(getComputedStyle(primary).borderTopRightRadius).toBe('0px');
+
+      primary.dispatchEvent(new Event('pointerenter'));
+      await finishMotions(primary);
+      expect(getComputedStyle(primary).borderBottomLeftRadius).toBe('20px');
+      expect(getComputedStyle(primary).borderBottomRightRadius).toBe('0px');
+    },
+  );
 
   it('carries a morph that is running from the radius it shows when the pointer leaves', async () => {
     connect();
@@ -166,8 +205,8 @@ describe('createSplitButtonController in the browser', () => {
     expect(getComputedStyle(icon).rotate).toBe('180deg');
     expect(motionsOf(menu)).toHaveLength(0);
     expect(propertiesWritten(keptFramesOf(menu))).toEqual([
-      'borderBottomLeftRadius',
-      'borderTopLeftRadius',
+      'borderEndStartRadius',
+      'borderStartStartRadius',
     ]);
     expect(getComputedStyle(menu).borderTopLeftRadius).toBe('20px');
     expect(menuRadiusOf(menu)).toBe(20);
@@ -180,12 +219,12 @@ describe('createSplitButtonController in the browser', () => {
 
     expect(motionsOf(primary)).toHaveLength(0);
     expect(motionsOf(icon)).toHaveLength(0);
-    expect(writersOf(primary, 'borderTopRightRadius').length).toBeGreaterThan(
+    expect(writersOf(primary, 'borderStartEndRadius').length).toBeGreaterThan(
       0,
     );
     expect(propertiesWritten(keptFramesOf(primary))).toEqual([
-      'borderBottomRightRadius',
-      'borderTopRightRadius',
+      'borderEndEndRadius',
+      'borderStartEndRadius',
     ]);
     expect(getComputedStyle(primary).borderTopRightRadius).toBe('20px');
     expect(getComputedStyle(icon).rotate).toBe('180deg');

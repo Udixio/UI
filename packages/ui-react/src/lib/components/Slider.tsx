@@ -2,6 +2,7 @@
 
 import {
   classNames,
+  getSliderAriaRange,
   getSliderKeyboardTransition,
   getSliderPercentFromValue,
   SLIDER_KEYBOARD_INDICATOR_TIMEOUT_MS,
@@ -96,6 +97,12 @@ export const Slider = ({
   });
 
   const percent = getSliderPercentFromValue(resolvedValue, {
+    min,
+    max,
+    marks: resolvedMarks,
+  });
+
+  const ariaRange = getSliderAriaRange(resolvedValue, {
     min,
     max,
     marks: resolvedMarks,
@@ -219,9 +226,9 @@ export const Slider = ({
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
       role="slider"
-      aria-valuemin={min === -Infinity ? undefined : min}
-      aria-valuemax={max === Infinity ? undefined : max}
-      aria-valuenow={resolvedValue}
+      aria-valuemin={ariaRange.min}
+      aria-valuemax={ariaRange.max}
+      aria-valuenow={ariaRange.now}
       aria-valuetext={
         valueFormatter
           ? String(valueFormatter(resolvedValue))

@@ -361,7 +361,7 @@ export const THEME_SECTIONS: NavSection[] = [
     pages: [{ slug: 'builder', label: 'Builder', href: '/theme/builder' }],
   },
   {
-    category: '@udixio/ui-react',
+    category: 'Your theme',
     pages: [
       { slug: 'introduction', label: 'Introduction' },
       { slug: 'configuration', label: 'Configuration' },
@@ -374,7 +374,7 @@ export const THEME_SECTIONS: NavSection[] = [
     ],
   },
   {
-    category: '@udixio/theme',
+    category: 'Theme engine',
     groups: [
       {
         pages: [
@@ -406,6 +406,14 @@ export const GETSTARTED_SECTIONS: NavSection[] = [
       { slug: 'introduction', label: 'Introduction' },
       { slug: 'react', label: 'React' },
       { slug: 'angular', label: 'Angular' },
+      { slug: 'svelte', label: 'Svelte' },
+      { slug: 'troubleshooting', label: 'Troubleshooting' },
+    ],
+  },
+  {
+    category: 'Guides',
+    pages: [
+      { slug: 'icons', label: 'Icons' },
       { slug: 'languages', label: 'Languages and right to left' },
     ],
   },

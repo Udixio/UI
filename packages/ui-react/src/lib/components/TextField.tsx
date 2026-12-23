@@ -35,7 +35,9 @@ import {
 import type { ReactProps } from '../utils/react-props';
 import {
   createTextFieldLabelController,
+  createPopupController,
   createTextareaAutosizeController,
+  opensOptions,
   type TextFieldLabelController,
   type TextareaAutosizeController,
 } from '@udixio/core/dom';
@@ -85,6 +87,8 @@ export const useTextFieldStyle = createUseStyle(textFieldStyle);
  * @a11y
  * - `aria-describedby` links supporting text/error to the input.
  * - `aria-invalid` reflects `errorText`.
+ * - The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.
+ * - A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.
  * @limitations
  * - `ref` targets the underlying `<input>`/`<textarea>`, not the field's root element.
  */
@@ -138,7 +142,7 @@ export const TextField = ({
   const textFieldRef = useRef<HTMLDivElement>(null);
   const legendRef = useRef<HTMLLegendElement>(null);
   const calendarTriggerRef = useRef<HTMLButtonElement>(null);
-  const datePickerRef = useRef<HTMLDivElement>(null);
+  const [popup, setPopup] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (typeof ref === 'function') ref(inputRef.current);
@@ -232,49 +236,6 @@ export const TextField = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showDatePicker]);
 
-  useEffect(() => {
-    if (!showDatePicker) return;
-
-    const isInside = (target: Node | null) => {
-      if (!target) return false;
-      return (
-        textFieldRef.current?.contains(target) ||
-        datePickerRef.current?.contains(target)
-      );
-    };
-
-    const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as Node;
-      const inDatePicker = datePickerRef.current?.contains(target);
-      const inCalendarTrigger = calendarTriggerRef.current?.contains(target);
-      if (!inDatePicker && !inCalendarTrigger) {
-        setShowDatePicker(false);
-      }
-    };
-
-    const handleFocusIn = (e: FocusEvent) => {
-      if (!isInside(e.target as Node)) {
-        setShowDatePicker(false);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowDatePicker(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [showDatePicker]);
-
   const handleDateConfirm = () => {
     setValue(formatTextFieldIsoDate(tempDate));
     setShowDatePicker(false);
@@ -283,7 +244,6 @@ export const TextField = ({
   // Select Logic
   const isSelectInput = type === 'select';
   const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const displayValue = useMemo(() => {
     if (!isSelectInput) return value;
@@ -322,25 +282,26 @@ export const TextField = ({
     setIsFocused(false);
   };
 
-  // Close menu on outside click
+  const closePopup = () => {
+    setShowDatePicker(false);
+    setShowMenu(false);
+    if (isSelectInput) setIsFocused(false);
+  };
+  const closePopupRef = useRef(closePopup);
+  closePopupRef.current = closePopup;
+
+  // The open calendar or options: their focus, their keys and their dismissal.
   useEffect(() => {
-    if (!showMenu) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        textFieldRef.current &&
-        !textFieldRef.current.contains(event.target as Node) &&
-        menuRef.current &&
-        !menuRef.current.contains(event.target as Node)
-      ) {
-        setShowMenu(false);
-        setIsFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showMenu]);
+    const field = textFieldRef.current;
+    if (!field || !popup) return;
+    const controller = createPopupController({
+      anchor: field,
+      popup,
+      trigger: () => calendarTriggerRef.current ?? inputRef.current,
+      onDismiss: () => closePopupRef.current(),
+    });
+    return () => controller.destroy();
+  }, [popup]);
 
   const effectiveTrailingIcon = resolveTextFieldTrailingIcon({
     type,
@@ -350,6 +311,8 @@ export const TextField = ({
     menuOpenIcon: iKeyboardArrowUp,
     menuClosedIcon: iKeyboardArrowDown,
   });
+
+  const opensPopup = (isDateInput || isSelectInput) && !!effectiveTrailingIcon;
 
   // Select's value only ever comes from picking an option, never typing.
   const inputSpecialClass = isSelectInput
@@ -404,6 +367,17 @@ export const TextField = ({
         // select mode, whose value only ever comes from picking an option.
         type: isSelectInput || isDateInput ? 'text' : type,
         readOnly: isSelectInput,
+        ...(isSelectInput && {
+          role: 'combobox',
+          'aria-haspopup': 'listbox',
+          'aria-expanded': showMenu,
+          onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
+            restProps.onKeyDown?.(event);
+            if (showMenu || !opensOptions(event.nativeEvent)) return;
+            event.preventDefault();
+            handleSelectToggle();
+          },
+        }),
       };
 
   // Outlined legend notch: the shared `@udixio/core/dom` controller, scoped to
@@ -511,13 +485,9 @@ export const TextField = ({
                   (isDateInput ? messages.datePlaceholder : undefined))
                 : ''
             }
-            onFocus={() => {
-              if (!isSelectInput) setIsFocused(true);
-            }}
-            onBlur={() => {
-              // For select, we manage focus manually with menu state usually
-              if (!isSelectInput) setIsFocused(false);
-            }}
+            onFocus={() => setIsFocused(true)}
+            // The options take the focus from the field, which stays the active one until they close.
+            onBlur={() => setIsFocused(showMenu)}
             disabled={disabled}
             autoComplete={autoComplete}
             inputMode={isDateInput ? 'numeric' : undefined}
@@ -530,43 +500,33 @@ export const TextField = ({
 
         <div className={styles.activeIndicator}></div>
 
-        {!showErrorIcon && (
-          <>
-            {effectiveTrailingIcon &&
-              (isDateInput || isSelectInput ? (
-                <button
-                  ref={isDateInput ? calendarTriggerRef : undefined}
-                  type="button"
-                  disabled={disabled}
-                  aria-label={
-                    isDateInput ? messages.chooseDate : messages.showOptions
-                  }
-                  aria-expanded={isDateInput ? showDatePicker : showMenu}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (isDateInput) handleDatePickerToggle();
-                    if (isSelectInput) handleSelectToggle();
-                  }}
-                  className={classNames(styles.trailingIcon, 'cursor-pointer')}
-                >
-                  <span className="flex items-center justify-center w-full h-full">
-                    <Icon className={'h-5'} icon={effectiveTrailingIcon} />
-                  </span>
-                </button>
-              ) : (
-                <div className={styles.trailingIcon}>
-                  <div className="flex items-center justify-center w-full h-full">
-                    <Icon className={'h-5'} icon={effectiveTrailingIcon} />
-                  </div>
-                </div>
-              ))}
-            {!effectiveTrailingIcon && suffix && (
-              <span className={styles.suffix}>{suffix}</span>
-            )}
-          </>
-        )}
-
-        {showErrorIcon && (
+        {opensPopup ? (
+          <button
+            ref={isDateInput ? calendarTriggerRef : undefined}
+            type="button"
+            disabled={disabled}
+            // The arrow of a select is for the pointer: the field itself opens the options.
+            tabIndex={isSelectInput ? -1 : undefined}
+            aria-label={
+              isDateInput ? messages.chooseDate : messages.showOptions
+            }
+            aria-haspopup={isDateInput ? 'dialog' : 'listbox'}
+            aria-expanded={isDateInput ? showDatePicker : showMenu}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (isDateInput) handleDatePickerToggle();
+              if (isSelectInput) handleSelectToggle();
+            }}
+            className={classNames(styles.trailingIcon, 'cursor-pointer')}
+          >
+            <span className="flex items-center justify-center w-full h-full">
+              <Icon
+                className={classNames('h-5', { 'text-error': showErrorIcon })}
+                icon={showErrorIcon ? iError : effectiveTrailingIcon}
+              />
+            </span>
+          </button>
+        ) : showErrorIcon ? (
           <div
             className={classNames(styles.trailingIcon, {
               ' absolute end-0': !effectiveTrailingIcon,
@@ -574,6 +534,14 @@ export const TextField = ({
           >
             <Icon className={'h-5 text-error'} icon={iError}></Icon>
           </div>
+        ) : effectiveTrailingIcon ? (
+          <div className={styles.trailingIcon}>
+            <div className="flex items-center justify-center w-full h-full">
+              <Icon className={'h-5'} icon={effectiveTrailingIcon} />
+            </div>
+          </div>
+        ) : (
+          suffix && <span className={styles.suffix}>{suffix}</span>
         )}
       </fieldset>
 
@@ -591,7 +559,10 @@ export const TextField = ({
         <>
           <AnchorPositioner anchorRef={textFieldRef} position="bottom">
             <div
-              ref={datePickerRef}
+              ref={setPopup}
+              role="dialog"
+              aria-modal="true"
+              aria-label={messages.chooseDate}
               className="z-50 shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden"
             >
               <DatePicker
@@ -626,7 +597,7 @@ export const TextField = ({
           position="bottom"
           style={{ width: textFieldRef.current?.offsetWidth }}
         >
-          <div ref={menuRef}>
+          <div ref={setPopup}>
             <Menu
               className="max-w-full"
               purpose="selection"
