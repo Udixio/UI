@@ -10,7 +10,7 @@ const describeFocus = (page) =>
     const element = document.activeElement;
     return element === document.body
       ? 'nothing (the focus was lost to the page)'
-      : element.outerHTML.slice(0, 200);
+      : `"${element.textContent.trim()}", ${element.outerHTML.slice(0, 200)}`;
   });
 
 /** Waits for the focus to be on the element of `locator`, and says where it is otherwise. */
@@ -62,6 +62,8 @@ export const KEYBOARD_SCENARIOS = {
     await field.focus();
     await page.keyboard.type('Bob');
     await page.keyboard.press('Enter');
+    // The field keeps the focus: only the new chip tells that the page has answered the key.
+    await button(page, 'Bob').waitFor();
     await expectFocus(page, field);
     await walk(page, [
       ['ArrowLeft', button(page, 'Bob')],
@@ -72,7 +74,9 @@ export const KEYBOARD_SCENARIOS = {
     ]);
     await page.keyboard.type(' Lovelace');
     await walk(page, [['Enter', button(page, 'Ada Lovelace')]]);
-    await page.keyboard.press('F2');
+    await walk(page, [
+      ['F2', page.getByRole('textbox', { name: 'Ada Lovelace' })],
+    ]);
     await page.keyboard.type(' the first');
     await walk(page, [
       ['Escape', button(page, 'Ada Lovelace')],
