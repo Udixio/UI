@@ -4,7 +4,6 @@ import {
   type SpringRef,
 } from '@udixio/motion/animate';
 import type { SplitButtonSize } from '../interfaces/split-button.interface';
-import { isRtl } from './direction.js';
 
 export type SplitButtonDismissReason = 'escape' | 'outside';
 
@@ -37,17 +36,27 @@ const RESTING_INNER_RADIUS: Record<SplitButtonSize, number> = {
   xLarge: 12,
 };
 
-type CornerRadiusProperty =
-  | 'borderTopLeftRadius'
-  | 'borderTopRightRadius'
-  | 'borderBottomLeftRadius'
-  | 'borderBottomRightRadius';
-
+/** The two corners of a button that face the other one. */
 interface InnerCornerProperties {
-  top: CornerRadiusProperty;
-  bottom: CornerRadiusProperty;
+  top: string;
+  bottom: string;
   topCss: string;
 }
+
+/**
+ * The corners are named by the reading direction: the browser moves them to the other side with it, those that are held or that
+ * move included.
+ */
+const PRIMARY_INNER_CORNERS: InnerCornerProperties = {
+  top: 'borderStartEndRadius',
+  bottom: 'borderEndEndRadius',
+  topCss: 'border-start-end-radius',
+};
+const MENU_INNER_CORNERS: InnerCornerProperties = {
+  top: 'borderStartStartRadius',
+  bottom: 'borderEndStartRadius',
+  topCss: 'border-start-start-radius',
+};
 
 interface ButtonShapeState {
   button: HTMLElement;
@@ -112,35 +121,6 @@ export function createSplitButtonController({
 }: SplitButtonControllerOptions): SplitButtonController {
   const ownerDocument = root.ownerDocument;
   const restingInnerRadius = RESTING_INNER_RADIUS[size];
-  const getInnerCornerProperties = () => {
-    return isRtl(root)
-      ? {
-          primary: {
-            top: 'borderTopLeftRadius',
-            bottom: 'borderBottomLeftRadius',
-            topCss: 'border-top-left-radius',
-          } satisfies InnerCornerProperties,
-          menu: {
-            top: 'borderTopRightRadius',
-            bottom: 'borderBottomRightRadius',
-            topCss: 'border-top-right-radius',
-          } satisfies InnerCornerProperties,
-        }
-      : {
-          primary: {
-            top: 'borderTopRightRadius',
-            bottom: 'borderBottomRightRadius',
-            topCss: 'border-top-right-radius',
-          } satisfies InnerCornerProperties,
-          menu: {
-            top: 'borderTopLeftRadius',
-            bottom: 'borderBottomLeftRadius',
-            topCss: 'border-top-left-radius',
-          } satisfies InnerCornerProperties,
-        };
-  };
-
-  const cornerProperties = getInnerCornerProperties();
   const createShapeState = (
     button: HTMLElement,
     corners: InnerCornerProperties,
@@ -153,11 +133,8 @@ export function createSplitButtonController({
     target: Number.NaN,
   });
 
-  const primaryShape = createShapeState(
-    primaryButton,
-    cornerProperties.primary,
-  );
-  const menuShape = createShapeState(menuButton, cornerProperties.menu);
+  const primaryShape = createShapeState(primaryButton, PRIMARY_INNER_CORNERS);
+  const menuShape = createShapeState(menuButton, MENU_INNER_CORNERS);
   const shapes = [primaryShape, menuShape];
   const pointerPresses = new Map<number, ButtonShapeState>();
 
