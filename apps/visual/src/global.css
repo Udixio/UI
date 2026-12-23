@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import '@udixio/motion/motion.css';
+@import './udixio.generated.css';
+
+@source '../../../packages/core/src';
+@source '../../../packages/ui-react/src';
+@source '../../../packages/ui-angular/src';
+@source '../../../packages/ui-svelte/src';
+@source '../../doc/src/examples';

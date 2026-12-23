@@ -85,7 +85,8 @@
     {
       "plugin": "@nx/js/typescript",
       "exclude": [
-        "apps/ssr-*/**/*"
+        "apps/ssr-*/**/*",
+        "apps/visual/**/*"
       ],
       "options": {
         "typecheck": {
@@ -126,7 +127,8 @@
       "plugin": "@nx/vite/plugin",
       "exclude": [
         "packages/design-check/**/*",
-        "apps/ssr-sveltekit/**/*"
+        "apps/ssr-sveltekit/**/*",
+        "apps/visual/**/*"
       ],
       "options": {
         "buildTargetName": "build",
@@ -144,7 +146,8 @@
       "plugin": "@nx/vitest",
       "exclude": [
         "packages/design-check/**/*",
-        "apps/ssr-sveltekit/**/*"
+        "apps/ssr-sveltekit/**/*",
+        "apps/visual/**/*"
       ],
       "options": {
         "testTargetName": "vitest:test",
