@@ -1,0 +1,130 @@
+{
+  "reads": [
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/get-started/react.md",
+    "http://localhost:4321/theme/typography.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/theme/configuration.md",
+    "http://localhost:4321/theme.md",
+    "http://localhost:4321/theme/variants.md",
+    "http://localhost:4321/theme/colors.md",
+    "http://localhost:4321/theme/dark-mode.md",
+    "http://localhost:4321/theme/shapes.md",
+    "http://localhost:4321/theme/shape.md",
+    "http://localhost:4321/theme/sub-themes.md",
+    "http://localhost:4321/theme/advanced/colors.md",
+    "http://localhost:4321/theme/spacing.md",
+    "http://localhost:4321/theme/elevation.md",
+    "http://localhost:4321/theme/state.md",
+    "http://localhost:4321/theme/index.md",
+    "http://localhost:4321/theme/overview.md",
+    "http://localhost:4321/theme/getting-started.md",
+    "http://localhost:4321/theme/tokens.md",
+    "http://localhost:4321/theme/palettes.md",
+    "shared/node_modules/@udixio (listing)",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/switch.react.md",
+    "http://localhost:4321/components/fab.react.md",
+    "http://localhost:4321/components/snackbar.react.md",
+    "http://localhost:4321/components/divider.react.md",
+    "http://localhost:4321/components/icon-button.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "http://localhost:4321/components/navigation-rail.react.md",
+    "http://localhost:4321/components/toolbar.react.md",
+    "http://localhost:4321/components/menu.react.md",
+    "http://localhost:4321/components/badge.react.md",
+    "http://localhost:4321/components/progress-indicator.react.md",
+    "http://localhost:4321/components/search.react.md",
+    "http://localhost:4321/components/slider.react.md",
+    "http://localhost:4321/components/date-picker.react.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio (directory listing of tailwind, theme, core, ui-react)",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/dist/config/define-config.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/README.md",
+    "experiments/design-agent-step0/runs/brindille/v1/theme-check/src/udixio.generated.css (own throwaway app, deleted afterwards)"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v3/kit",
+      "category": "docs",
+      "summary": "llms.txt links no theme page, so the theme documentation (configuration, palettes, colors, typography, variants) cannot be found from the index.",
+      "evidence": "http://localhost:4321/llms.txt (sections Motion and Components only)",
+      "workaround": "Followed the links of get-started/react.md and guessed sibling paths under /theme/ (configuration, colors, palettes, variants, dark-mode); theme.md, theme/shapes.md, theme/spacing.md and theme/elevation.md returned the 404 page."
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "docs",
+      "summary": "typography.md names the utilities text-display-lg, text-title-md, text-body-sm and so on, but the generated utilities are text-display-large, text-title-medium, text-body-small.",
+      "evidence": "http://localhost:4321/theme/typography.md (Full reference) versus @utility text-display-large in runs/brindille/v1/theme-check/src/udixio.generated.css",
+      "workaround": "The kit names roles with the short suffixes (headline-sm, body-lg) as the documentation does; the builder must check the generated names."
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "docs",
+      "summary": "typography.md gives fixed pixel sizes per class and does not say that every text utility is scaled up by 12.5 percent from the lg breakpoint (for example headline-small 1.875rem becomes 2.109375rem).",
+      "evidence": "@utility text-headline-small in runs/brindille/v1/theme-check/src/udixio.generated.css (@media (min-width: theme(--breakpoint-lg)))",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "engine",
+      "summary": "Font families are emitted as quoted names, so the generic keywords the documentation tells to put last (system-ui, sans-serif, cursive) become family names and no longer work as generic fallbacks.",
+      "evidence": "--font-expressive: \"Caveat\", \"Segoe Print\", \"cursive\"; --font-neutral: \"Figtree\", \"system-ui\", \"sans-serif\" in runs/brindille/v1/theme-check/src/udixio.generated.css; the documented example is fontFamily: { neutral: ['Inter', 'system-ui', 'sans-serif'] }",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "engine",
+      "summary": "A hex string given to palettes.neutral resolves to far more saturated surfaces than the equivalent hue and chroma callback, although the documentation presents the hex string as the simple form of the same thing.",
+      "evidence": "palettes: { neutral: '#857C6C' } gave surface-container #ffeadb and on-surface #4e2900; '#7F7B72' gave surface-container-high #ffe888; () => ({ hue: 95, chroma: 6 }) gave surface-container #f6edd9 and on-surface #373222 (http://localhost:4321/theme/palettes.md, Simple palette values)",
+      "workaround": "Used a callback returning hue and chroma for both palette overrides; the kit front matter records them as hue and chroma."
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "engine",
+      "summary": "The documented theme options have no way to express shape (corner radii), spacing or elevation, so the client's soft and rounded feel can only come from component defaults.",
+      "evidence": "http://localhost:4321/theme/configuration.md lists sourceColor, contrastLevel, variant, palettes, colors, darkMode, darkSelector, dynamicSelector, subThemes, responsiveBreakPoints, resetColors, outFile, fontFamily, fontStyles only",
+      "workaround": "Left Shapes out of DESIGN.md (omitted, with the reason) and stated surface separation as a usage rule under Elevation & Depth."
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "engine",
+      "summary": "The theme has only two font families (expressive for display and headline, neutral for the rest), so a handwritten typeface for the brand's signature puts the hand on every display and headline role of every screen, with no per-element way to use it for a care-label line only.",
+      "evidence": "http://localhost:4321/theme/typography.md (Font families); text-headline-small and text-display-small both carry font-family \"Caveat\" in the generated CSS",
+      "workaround": "The kit restricts the hand to the screen heading and care-label lines and forbids headline roles for any other text."
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "component",
+      "summary": "The catalogue has no radio group or segmented button, so a single choice among three visible options (light, pot size, last watered) falls back on filter Chips, whose documentation describes multi-selection and no single-select group semantics.",
+      "evidence": "http://localhost:4321/components.md (39 components, none a radio or segmented control); http://localhost:4321/components/chip.react.md (Filter chip)",
+      "workaround": "The kit asks for filter Chips with exactly one selected."
+    },
+    {
+      "run": "brindille/v3/kit",
+      "category": "component",
+      "summary": "There is no list or list-item component and no top app bar or page-layout component, so the task lines, the done line and the upcoming lines of the today screen are plain markup around Card and Checkbox.",
+      "evidence": "http://localhost:4321/components.md; Card says \"Card has no built-in header, media, or actions slots\" (http://localhost:4321/components/card.react.md)",
+      "workaround": "The kit describes the lines in terms of type roles and spacing utilities and keeps Card for the care label only."
+    }
+  ],
+  "decisions": [
+    "Reference world: the handwritten care label tied to a cutting by a neighbourhood plant-shop owner, on cream paper, a few words in a human hand; the care label is the brand signature.",
+    "Seed colours: leaf green #5A7D3B as sourceColor; tertiary overridden to a clay hue (45, chroma 28) used only for lateness; neutral overridden to a warm cream (95, chroma 6) so surfaces read as paper, not clinical white.",
+    "Lateness uses the clay roles and never the error roles, because the client hates apps that scold.",
+    "Typefaces: Caveat for the expressive roles (the hand, weight 600, scaled up because its x-height is small) and Figtree for neutral roles (friendly, legible on a phone, not childish); both free on Google Fonts, loaded by head.html.",
+    "The hand is limited to the screen heading and care-label lines; anything the owner must act on is body-lg or larger, or in the hand.",
+    "Soft and rounded and familiar app patterns are accepted as the client asked: component defaults and standard controls are used, and the distinction rests on one signature, not on unusual layout.",
+    "Surfaces separate by tone and whitespace: filled cards only, no elevated cards or shadow utilities.",
+    "No counters, badges, progress indicators, streaks or celebration motion, because the audience does not enjoy tracking and the client dislikes pushy apps.",
+    "Choices of three options or fewer use visible filter Chips; the 10-plant catalogue uses a select TextField.",
+    "landing: one hero with one filled Button, a worked care label (the brief's Pothos \"Gus\" watering), three facts as small care labels, placeholder footer, no testimonials or numbers.",
+    "today: the date as the one heading, late item first in clay with a quiet due-date note, today's care labels with a Done checkbox, done item as one quiet line, upcoming as plain lines, an extended Fab \"Add a plant\" as the only way onward.",
+    "add-plant: one column of six questions in the brief's order, a never-disabled Add button, and a care label stating the scheduled care after adding.",
+    "Dark mode: left at the documented defaults (class selector); no kit rule about it."
+  ]
+}

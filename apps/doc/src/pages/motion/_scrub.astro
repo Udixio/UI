@@ -1,0 +1,310 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import Code from '@/components/Code.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import Steps from '@/components/motion/Steps.astro';
+import Step from '@/components/motion/Step.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import MotionOptions from '@/components/motion/MotionOptions.astro';
+import { MotionScrubReact } from '@/examples/react/motion-scrub.tsx';
+import { MotionPointerReact } from '@/examples/react/motion-pointer.tsx';
+import { MotionPointerAngular } from '@/examples/angular/motion-pointer.ts';
+import MotionPointerSvelte from '@/examples/svelte/motion-pointer.svelte';
+import { MotionScrubAngular } from '@/examples/angular/motion-scrub.ts';
+import MotionScrubSvelte from '@/examples/svelte/motion-scrub.svelte';
+import { glossaryHref } from '@/lib/motion-glossary';
+import { DEGRADATIONS, FEATURES } from '@/lib/motion-facts';
+
+// The view timeline, from motion-facts: the first release of each engine that has it, and the oldest supported browsers
+// that lack it, with the releases that lack it.
+const timeline = FEATURES.find((feature) => feature.name === 'view timeline');
+if (timeline === undefined) throw new Error('scroll: "view timeline" is not a feature of motion-facts');
+const join = (items: string[]) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+const firstRelease = join((['Chrome', 'Firefox', 'Safari'] as const).map((engine) => `${engine} ${timeline.first[engine]}`));
+const withoutTimeline = join(
+  DEGRADATIONS.flatMap(({ browser, lacks }) =>
+    lacks
+      .filter(({ feature }) => feature === timeline)
+      .map(({ from, to }) => `${browser.name} ${from} to ${to}`),
+  ),
+);
+
+const defineDriftIn = `import { defineMotion } from '@udixio/motion';
+
+// The card fades in and rises as it enters the viewport, and plays backward when the page scrolls back.
+defineMotion('drift-in', {
+  keyframes: [{ opacity: 0, y: 48 }, { opacity: 1, y: 0 }],
+});`;
+const pointerHtml = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div
+  data-motion-pointer="sway"
+  data-motion-pointer-axis="x"
+>
+  Move the pointer across
+</div>`;
+
+const pointerReact = `<Motion
+  as="div"
+  pointer={{ motion: 'sway', axis: 'x' }}
+>
+  Move the pointer across
+</Motion>`;
+const pointerAngular = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div [udxPointer]="{ motion: 'sway', axis: 'x' }">
+  Move the pointer across
+</div>`;
+
+const pointerSvelte = `<!-- The card turns as the pointer moves across it, from its left edge to its right. -->
+<div {@attach motion({ pointer: { motion: 'sway', axis: 'x' } })}>
+  Move the pointer across
+</div>`;
+const scrollHtml = `<!-- The image drifts as the page scrolls past it. -->
+<img
+  src="/cover.jpg"
+  alt=""
+  data-motion-scroll="parallax"
+  data-motion-scroll-range="cover"
+/>`;
+
+const scrollReact = `<Motion
+  as="img"
+  src="/cover.jpg"
+  alt=""
+  scroll={{ motion: 'parallax', range: 'cover' }}
+/>`;
+const scrollAngular = `<!-- The image drifts as the page scrolls past it. -->
+<img
+  src="/cover.jpg"
+  alt=""
+  [udxScroll]="{ motion: 'parallax', range: 'cover' }"
+/>`;
+
+const scrollSvelte = `<!-- The image drifts as the page scrolls past it. -->
+<img
+  src="/cover.jpg"
+  alt=""
+  {@attach motion({ scroll: { motion: 'parallax', range: 'cover' } })}
+/>`;
+
+const scrollRows = [
+  { name: 'range', values: 'cover · contain · entry · exit · entry-crossing · exit-crossing · two offsets', default: 'cover', description: 'The part of the view the keyframes span, from the first position to the last.' },
+  { name: 'axis', values: 'block · inline', default: 'block', description: 'The axis the scroll runs along: inline follows the horizontal scroll of a row.' },
+  { name: 'track', values: 'element · container', default: 'element', description: 'Whether the progress reads the view of the element, or the scroll of its container, which takes a range of scroll or two offsets.' },
+  { name: 'container', values: 'an element, or in HTML a selector', description: 'The scroller the progress reads. On a container track it is the container whose scroll is read; on an element track it is the scroller of the view, and the nearest scroll container is read when none is given.' },
+];
+---
+<MotionPage
+  slug="scrub"
+  title="Motion: scroll and pointer"
+  description="Link a motion to the scroll position, so that it plays forward and backward as the page scrolls, or to the place of the pointer over an area, in HTML, React, Angular and Svelte."
+>
+  <Fragment slot="summary">
+    An element moves with the scroll: it plays forward as it crosses the viewport, and backward when the page scrolls back.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead href="/motion/choosing-an-api#scroll" link="Compare in Choosing an API">
+      <Fragment slot="title">scroll: {'{ motion, range }'}</Fragment>
+      <Fragment slot="when">an element moves with the scroll position, forward and backward, such as a parallax.</Fragment>
+      <Fragment slot="because">
+        its crossing of the viewport drives its <DocLink href={glossaryHref('keyframes')}>keyframes</DocLink>, so the scroll alone sets how
+        far it has played. It has no timing to choose.
+      </Fragment>
+    </Choice>
+    <Choice when="Prefer it when" href="/motion/reveal" link="In view">
+      <Fragment slot="title">inView: {'{ motion, once }'}</Fragment>
+      <Fragment slot="when">the element should play once as it enters the view, at its own pace.</Fragment>
+      <Fragment slot="because">its timing plays it, so scrolling faster does not make it faster.</Fragment>
+    </Choice>
+    <Choice when="Prefer it when" href="/motion/values" link="Values">
+      <Fragment slot="title">source: 'scroll'</Fragment>
+      <Fragment slot="when">a number must follow how far the page has scrolled, such as a reading bar.</Fragment>
+      <Fragment slot="because">it writes the progress of the window's scroll to a CSS variable, and animates nothing itself.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="move-a-card-against-the-scroll">Move a card against the scroll</h2>
+  <p>
+    Two cards of the player move against the scroll as they cross the viewport. Each takes the
+    <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>parallax</code>: a motion from 48 px below its place to 48 px above it, played by the scroll.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-scroll="parallax"</code> on each card, and call <code>connectMotion()</code> once for the page.</p>
+    <p slot="react">Render each card as a <code>&lt;Motion&gt;</code> with <code>scroll="parallax"</code>.</p>
+    <p slot="angular">Put <code>udxScroll="parallax"</code> on each card, and add <code>Motion</code> to the component's <code>imports</code>.</p>
+    <p slot="svelte">Attach <code>motion({"{ scroll: 'parallax' }"})</code> to each card, with <code>&#123;&#64;attach&#125;</code>.</p>
+  </ForFramework>
+  <MotionUsage name="motion-scrub" layout="split" previewHeight={264}>
+    <HtmlExample slot="html" name="motion-scrub" />
+    <MotionScrubReact slot="react" client:visible />
+    <MotionScrubAngular slot="angular" client:visible />
+    <MotionScrubSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="how-it-behaves">How it behaves</h2>
+  <h3 id="what-starts-it">What starts it</h3>
+  <p>
+    Nothing starts a scroll motion: the scroll does. The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the crossing of the viewport,
+    and the keyframes follow the scroll position: they play forward as the element comes in, and backward when the page scrolls
+    back.
+  </p>
+
+  <h3 id="from-the-view-to-the-scroll">From the view to the scroll</h3>
+  <Steps label="The life of a scroll motion">
+    <Step title="Before the view">Before the element enters the viewport, the first keyframe holds.</Step>
+    <Step title="Crossing">
+      The keyframes play as the element crosses the viewport: forward as the page scrolls down, backward as it scrolls back up.
+    </Step>
+    <Step title="After the view">After the element leaves the viewport, the last keyframe holds.</Step>
+  </Steps>
+  <p>
+    A scroll motion has no timing and no spring, so each scroll position gives exactly one frame. The page cannot replay a scroll motion: scrolling
+    is the only thing that moves it.
+  </p>
+
+  <h3 id="rules">Rules</h3>
+  <ul>
+    <li>
+      A scroll motion moves any CSS property its keyframes name: <code>opacity</code>, <code>x</code>, <code>y</code>,
+      <code>scale</code>, <code>rotate</code>, a colour or a width. A discrete property, such as <code>visibility</code>,
+      switches between its keyframes. To drive a CSS variable from the page's scroll rather than the element's crossing,
+      take a <DocLink href="/motion/values">scroll value</DocLink>.
+    </li>
+    <li><code>play()</code> does nothing on a scroll motion: the scroll drives it, and development warns once.</li>
+  </ul>
+
+  <h2 id="variants">Variants</h2>
+  <h3 id="define-your-own-scrub">Define your own scroll motion</h3>
+  <p>
+    Define a motion with its keyframes alone. Then attach it by its name to the scroll trigger, as you would a preset. Its
+    <code>range</code> chooses the part of the view its keyframes span: <code>entry</code> (the element entering the viewport),
+    <code>cover</code> (the default: its crossing of the viewport), <code>exit</code> (leaving it), or <code>contain</code> (its
+    containment in the viewport). In React: <code>{"scroll={{ motion: 'drift-in', range: 'entry' }}"}</code>.
+  </p>
+
+  <Code data-code={defineDriftIn} data-language="ts" />
+
+  <h3 id="read-the-scroll-as-a-number">Read the scroll as a number</h3>
+  <p>A number that follows the scroll, such as the progress of a reading bar, is a scroll value: see <DocLink href="/motion/values">Values</DocLink>.</p>
+
+  <h3 id="a-pinned-scene">A pinned scene</h3>
+  <p>
+    A stage that stays on screen while the page scrolls past a tall frame, with pieces that move in one after another, is a recipe of its own:
+    see <DocLink href="/motion/recipes/pinned-scene">Pinned scene</DocLink>.
+  </p>
+
+  <h2 id="the-scroll-trigger">The scroll trigger</h2>
+  <p>
+    The scroll trigger links an element to its place in the view: its motion plays forward as the element crosses the viewport,
+    and backward when the page scrolls back. Its range is the part of the view the motion spans: one of the six view ranges
+    (<code>cover</code>, <code>contain</code>, <code>entry</code>, <code>exit</code>, <code>entry-crossing</code>,
+    <code>exit-crossing</code>), or two offsets, such as <code>entry 0%, cover 50%</code>.
+  </p>
+  <ForFramework>
+    <Fragment slot="html">
+      <Code data-code={scrollHtml} data-language="html" />
+    </Fragment>
+    <Fragment slot="react">
+      <Code data-code={scrollReact} data-language="tsx" />
+    </Fragment>
+    <Fragment slot="angular">
+      <Code data-code={scrollAngular} data-language="html" />
+    </Fragment>
+    <Fragment slot="svelte">
+      <Code data-code={scrollSvelte} data-language="html" />
+    </Fragment>
+  </ForFramework>
+  <p>
+    A container's scroll has its own ranges: <code>data-motion-scroll-track="container"</code> with <code>scroll</code>, the whole
+    scroll of the container, or two offsets along it, such as <code>0%, 50%</code>. In HTML the container is a selector, looked up
+    when the trigger is attached. Where the browser has no native timeline for the track, the trigger measures the scroll position
+    itself, with the same view range names. The native view timeline,
+    which an element's range uses, comes with {firstRelease}.
+  </p>
+
+  <h2 id="the-pointer-trigger">The pointer trigger</h2>
+  <p>
+    The pointer trigger drives a motion with the place of the pointer over an area: from the left edge of the area to its right
+    edge, the pointer plays the keyframes, along the axis you give. The area is the element itself by default, another element, or
+    <code>'window'</code>. The axis is <code>x</code> by default, and <code>y</code> reads the place of the pointer from the top.
+  </p>
+  <ForFramework>
+    <Fragment slot="html">
+      <Code data-code={pointerHtml} data-language="html" />
+    </Fragment>
+    <Fragment slot="react">
+      <Code data-code={pointerReact} data-language="tsx" />
+    </Fragment>
+    <Fragment slot="angular">
+      <Code data-code={pointerAngular} data-language="html" />
+    </Fragment>
+    <Fragment slot="svelte">
+      <Code data-code={pointerSvelte} data-language="html" />
+    </Fragment>
+  </ForFramework>
+  <MotionUsage name="motion-pointer" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-pointer" />
+    <MotionPointerReact slot="react" client:visible />
+    <MotionPointerAngular slot="angular" client:visible />
+    <MotionPointerSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    Before the first move, the element keeps its own style and has no animation: the first move takes it to the place of the pointer
+    at once. When the pointer leaves the area, the progress stays where it is: a return to the start is a motion of its own, such as a
+    state, or a value with a spring.
+  </p>
+  <p>
+    The box of an element area is read when the pointer enters it, and kept until the pointer enters again, any scroll happens, or the
+    area is resized. It is not read at each move, because the motion moves the element it measures: the next move after a scroll or a
+    resize reads the box again, as the browser lays the element out then, so the motion's own offset is included once.
+  </p>
+
+  <h2 id="options">Options</h2>
+  <p>
+    The scroll trigger takes <code>range</code>, to choose the part of the view its keyframes span, <code>axis</code>, to follow the
+    horizontal scroll of a row, and <code>track</code>, to read the scroll of a container instead of the view of the element.
+  </p>
+  <MotionOptions rows={scrollRows} caption="Options of the scroll trigger" />
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Reduced motion">
+      <p>
+        Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), a scroll motion stays still: the element keeps its
+        stylesheet state. Turning reduced motion on stops the scroll link, and turning it off links the scroll again at the
+        current position. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+      </p>
+    </Fact>
+    <Fact label="Timing">
+      <p>
+        A scroll motion has no timing and no spring to choose. <code>--udx-motion-scale</code> never changes its distances, and a scale of
+        <code>0</code> is its reduced form: the scroll motion starts nothing, and the element stays in its stylesheet state. The scale is read when the scroll starts.
+      </p>
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>
+          On an element track, the nearest scroll container is the source of the timeline: a stage framed with <code>overflow: hidden</code> is
+          one, so the progress of a scroll motion on an element inside it never moves. Frame the stage with <code>overflow: clip</code>, which
+          clips without making a scroll container. In a development build, the console names the container once, with its fix.
+        </li>
+        <li>
+          Where the browser has no view timeline, the trigger measures the scroll itself, one read per frame, so the motion still follows
+          the scroll. The view timeline comes with {firstRelease}. Among the oldest supported browsers, {withoutTimeline} have none.
+        </li>
+        <li>
+          If the browser refuses the scroll link, the element keeps its stylesheet state too. In a development build, the refusal
+          is logged once on the console.
+        </li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

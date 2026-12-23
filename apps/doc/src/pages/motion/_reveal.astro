@@ -1,0 +1,220 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import ApiName from '@/components/ApiName.astro';
+import Code from '@/components/Code.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import Steps from '@/components/motion/Steps.astro';
+import Step from '@/components/motion/Step.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import MotionOptions from '@/components/motion/MotionOptions.astro';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { MotionRevealReact } from '@/examples/react/motion-reveal.tsx';
+import { MotionInViewReact } from '@/examples/react/motion-in-view.tsx';
+import { MotionInViewAngular } from '@/examples/angular/motion-in-view.ts';
+import MotionInViewSvelte from '@/examples/svelte/motion-in-view.svelte';
+import { MotionRevealAngular } from '@/examples/angular/motion-reveal.ts';
+import MotionRevealSvelte from '@/examples/svelte/motion-reveal.svelte';
+import { glossaryHref } from '@/lib/motion-glossary';
+
+const defineRiseAgain = `import { defineMotion } from '@udixio/motion';
+
+// Each entry plays the reveal again: the element goes back to its first frame when it leaves the view.
+defineMotion('rise-again', {
+  keyframes: [{ opacity: 0, y: 24 }, { opacity: 1, y: 0 }],
+});`;
+
+const inViewRows = [
+  {
+    name: 'once',
+    values: 'true or false',
+    default: 'true',
+    description: 'Whether the motion plays once. false puts the element back in its first frame when it leaves the view, and it plays again at the next entry.',
+  },
+  {
+    name: 'root',
+    values: 'an element',
+    default: 'the viewport',
+    description: 'The element the view is read in.',
+  },
+  {
+    name: 'margin',
+    values: 'a CSS margin',
+    default: "'0px 0px -10% 0px' on block",
+    description: 'The margin around the root, which the view is read with.',
+  },
+  {
+    name: 'amount',
+    values: 'from 0 to 1',
+    default: '0',
+    description: 'The part of the element that must show before it counts as in view.',
+  },
+  {
+    name: 'axis',
+    values: 'block or inline',
+    default: 'block',
+    description: 'The axis the view is read on: inline reads a horizontal view, for a row that scrolls sideways.',
+  },
+  {
+    name: 'playWhenVisible',
+    values: 'true or false',
+    default: 'true',
+    description: 'Whether an element that is in view when it is attached plays. false leaves it at rest where it is.',
+  },
+];
+---
+<MotionPage
+  slug="reveal"
+  title="Motion: in view"
+  description="Play a motion when an element enters the view, in HTML, React, Angular and Svelte: it waits in its first frame, then plays once, or on each entry with once set to false."
+>
+  <Fragment slot="summary">
+    An element waits in its first frame until it scrolls into view, then plays once: a track list rises as the reader
+    reaches each track.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead href="/motion/choosing-an-api#scroll" link="Compare in Choosing an API">
+      <Fragment slot="title"><ApiName html={'data-motion-in-view="rise"'} react={'<Motion inView="rise">'} angular={'udxInView="rise"'} svelte="inView: 'rise'" /></Fragment>
+      <Fragment slot="when">elements sit below the fold and must play when the reader scrolls to them: a feed, a track list, the sections of a page.</Fragment>
+      <Fragment slot="because">each one waits in its first frame until it enters the view, so nothing plays off screen and the reader sees it arrive.</Fragment>
+    </Choice>
+    <Choice code={false} title="Scroll" when="Prefer it when" href="/motion/scrub" link="Scroll">
+      <Fragment slot="when">the motion must follow the scroll position, not play once: a progress line along a long page.</Fragment>
+      <Fragment slot="because">it runs from its first frame to its last as the reader scrolls, forwards and backwards.</Fragment>
+    </Choice>
+    <Choice code={false} title="Lists" when="Prefer it when" href="/motion/lists" link="Lists">
+      <Fragment slot="when">the items must enter together, after an action: a queue after Add.</Fragment>
+      <Fragment slot="because">they enter in turn, and a leaving item lets the others close the gap.</Fragment>
+    </Choice>
+    <Choice code={false} title="Text" when="Prefer it when" href="/motion/text" link="Text">
+      <Fragment slot="when">the words of a sentence must arrive one after another.</Fragment>
+      <Fragment slot="because">each word waits in its first frame, then plays in turn.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="enter-the-view-with-in-view">Play when it enters the view</h2>
+  <p>
+    <code>inView</code> plays a motion once the element enters the view of its box: the viewport, or the <code>root</code> you
+    give. It is the trigger that reads the view, with its options written beside the motion.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-in-view</code> on the element, with the name of a motion. Each option is an attribute of its own, such as <code>data-motion-in-view-once="false"</code>.</p>
+    <p slot="react">Pass <code>inView</code> to a <code>&lt;Motion&gt;</code>: the name of a motion, or <code>{'{ motion, once, margin, amount }'}</code> with its options.</p>
+    <p slot="angular">Bind <code>[udxInView]</code> on the element to <code>{'{ motion, once, margin, amount }'}</code> with its options, or put <code>udxInView</code> with the name of a motion.</p>
+    <p slot="svelte">Give <code>motion()</code> an <code>inView</code> key: the name of a motion, or <code>{'{ motion, once, margin, amount }'}</code> with its options.</p>
+  </ForFramework>
+  <MotionUsage name="motion-in-view" layout="split" previewHeight={320}>
+    <HtmlExample slot="html" name="motion-in-view" />
+    <MotionInViewReact slot="react" client:visible />
+    <MotionInViewAngular slot="angular" client:visible />
+    <MotionInViewSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    An element out of the view waits in its first frame, and nothing is written inline: its style stays empty until it plays. An
+    element that is in view when it is attached plays too: it is held in its first frame at once, and plays when the view is first
+    read. Content that the server painted is seen at rest, then plays. Content above the fold that must stay still sets
+    <code>playWhenVisible</code> to <code>false</code>: it rests where it is. With <code>once</code> at <code>false</code>, an element
+    that leaves the view waits in its first frame again, and plays on each entry.
+  </p>
+
+  <h2 id="rise-each-track-as-it-arrives">Rise each track as it arrives</h2>
+  <p>
+    A track list in a box that scrolls: each track rises once, as it comes into the view of the list. Scroll the list to
+    see the rest arrive. The <DocLink href={glossaryHref('preset')}>preset</DocLink> <code>rise</code> fades each track in while it
+    rises 24 px.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-in-view="rise"</code> on each track: it waits in its first frame until it scrolls into view, then plays once.</p>
+    <p slot="react">Render each track as a <code>&lt;Motion as="li" inView="rise"&gt;</code>: it waits in its first frame until it enters the view, then plays once.</p>
+    <p slot="angular">Put <code>udxInView="rise"</code> on each track: it waits in its first frame until it enters the view, then plays once.</p>
+    <p slot="svelte">Give each track <code>{'{@attach motion({ inView: \'rise\' })}'}</code>: it waits in its first frame until it enters the view, then plays once.</p>
+  </ForFramework>
+  <MotionUsage name="motion-reveal" layout="split" previewHeight={[320, 296]}>
+    <HtmlExample slot="html" name="motion-reveal" />
+    <MotionRevealReact slot="react" client:idle />
+    <MotionRevealAngular slot="angular" client:idle />
+    <MotionRevealSvelte slot="svelte" client:idle />
+  </MotionUsage>
+
+  <h2 id="how-it-behaves">How it behaves</h2>
+  <h3 id="what-starts-it">What starts it</h3>
+  <p>
+    The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the view: an element that scrolls into view plays once. An element
+    that is already in view when it is attached plays too, unless <code>playWhenVisible</code> is <code>false</code>. If nothing
+    plays, see <DocLink href="/motion/troubleshooting#nothing-animates">Nothing animates</DocLink>.
+  </p>
+
+  <h3 id="from-waiting-to-rest">From waiting to rest</h3>
+  <Steps label="The life of a reveal">
+    <Step title="Waiting">The element waits in its first frame, out of sight, until it enters the view.</Step>
+    <Step title="Entry">The motion plays from its first frame to its last, once.</Step>
+    <Step title="At rest">The motion lets go of its inline styles: your classes apply again (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
+  </Steps>
+
+  <h3 id="rules">Rules</h3>
+  <ul>
+    <li>
+      Elements that enter the view together start one step apart, in visual order, when each has a
+      <DocLink href={glossaryHref('stagger')}>stagger</DocLink>: it is set on the element.
+    </li>
+    <li>
+      An element counts as in view while any part of it shows above the bottom tenth of the viewport. A box that scrolls
+      around it clips the view too, so a card in a feed plays when the feed shows it.
+    </li>
+  </ul>
+
+  <h2 id="variants">Variants</h2>
+  <h3 id="play-the-reveal-again-on-each-entry">Play the reveal again on each entry</h3>
+  <p>
+    Set <code>once</code> to <code>false</code> on the trigger. Each time the element enters the view, the motion plays from its
+    first frame, and when the element leaves the view, it goes back to its first frame. Define the motion once, in a module that
+    runs before the element is bound:
+  </p>
+  <Code data-code={defineRiseAgain} data-language="ts" />
+  <p>
+    The name goes in the trigger, with its option:
+    <ApiName html={'data-motion-in-view="rise-again" data-motion-in-view-once="false"'} react={'inView={{ motion: \'rise-again\', once: false }}'} angular={"[udxInView]=\"{ motion: 'rise-again', once: false }\""} svelte="inView: { motion: 'rise-again', once: false }" />.
+  </p>
+
+  <h2 id="options">Options</h2>
+  <p>
+    <code>stagger</code> sets the step between the elements that enter the view together: they start in visual order, one step
+    apart. <code>origin</code> sets where the stagger starts. <code>split</code>, which reveals a text piece by piece, is on
+    <DocLink href="/motion/text#options">Text</DocLink>.
+  </p>
+  <MotionOptions rows={inViewRows} caption="In view options and their defaults" />
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Reduced motion">
+      <ul>
+        <li>Under reduced motion, a reveal shows its element at once, in its end state. This is the default of the trigger.</li>
+        <li>To fade the element in instead, set <code>reduced: 'fade'</code> on the motion: only the opacity changes, and nothing moves.</li>
+        <li>A reveal that is running when reduced motion turns on jumps to its end.</li>
+        <li>With <code>--udx-motion: none</code> on the element or an ancestor, the element shows at once, whatever the <DocLink href={glossaryHref('policy')}>policy</DocLink>.</li>
+      </ul>
+      <p>To set the policy, see <DocLink href="/motion/accessibility">Accessibility</DocLink>.</p>
+    </Fact>
+    <Fact label="Timing">
+      <p>
+        Without a timing, a reveal moves on the <DocLink href={glossaryHref('spatial and effects springs')}>default spatial spring</DocLink>
+        and fades on the default effects spring, as an entry does. A timing you set applies to every field.
+      </p>
+      <MotionTokens tokens={['spring.default.spatial', 'spring.default.effects', 'stagger.normal']} />
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>If the browser has no <code>IntersectionObserver</code>, the element is shown in its end state at once, and nothing plays.</li>
+        <li>If an element must keep its reveal once it has played, leave <code>once</code> at <code>true</code>: with <code>false</code>, the element goes back to its first frame when it leaves the view, even while it is still playing.</li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

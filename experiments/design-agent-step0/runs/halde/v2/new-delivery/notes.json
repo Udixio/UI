@@ -1,0 +1,100 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "theme.config.ts",
+    "package.json",
+    "src/App.tsx (template)",
+    "src/index.css",
+    "src/main.tsx",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/chip/api.react.md",
+    "node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts",
+    "src/udixio.generated.css",
+    "server-rendered HTML of src/App.tsx (temporary vite --ssr build of my own screen, deleted afterwards), read to check which classes survive the components' class merge"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "component",
+      "summary": "Chip has no stateColor, so the hover and press layer of a chip filled with primary stays on-secondary-container instead of on-primary.",
+      "evidence": "server-rendered chip: style=\"--state-color:var(--color-on-secondary-container, var(--color-on-surface))\" on a bg-primary chip; Button documents stateColor, Chip does not (http://localhost:4321/components/chip/api.react.md)",
+      "workaround": "Selected chip is filled primary with its label and check icon set to on-primary through className; the state layer feedback is left as the component draws it."
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "docs",
+      "summary": "The Chip pages do not list the className parts (chip, label, stateLayer, leadingIcon, trailingIcon) nor say that a selected chip draws a check icon in text-primary.",
+      "evidence": "http://localhost:4321/components/chip/api.react.md has no className row; parts read in node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts and the check icon in the server-rendered HTML",
+      "workaround": "Read Chip.d.ts in node_modules and the rendered markup; set leadingIcon to text-on-primary when selected."
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "component",
+      "summary": "Udixio has no choose-one group: the exactly-one rule of the customer, zone, parcel, service and rider chip rows is written by hand over single Chips.",
+      "evidence": "http://localhost:4321/components.md lists Chips (filter/input list with items) but no single-select group; src/ui.tsx Choice and ChoiceRow",
+      "workaround": "Choice wraps Chip with selected, ignores deselecting, and ChoiceRow gives role=group and an aria-label."
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "component",
+      "summary": "Udixio has no time field; Ready from and Deliver by are TextFields with a custom mask.",
+      "evidence": "http://localhost:4321/components/text-field.react.md (types: text, date, select, native input kinds only)",
+      "workaround": "maskTime in src/tariff.ts keeps four digits and inserts the colon (idempotent); validation on submit."
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "agent-habit",
+      "summary": "The brief lists no business accounts except Corbel Print; the account chips are the business names that appear on the brief's board, which is a guess that they all hold accounts.",
+      "evidence": "brief, sample data of screen dispatch; src/tariff.ts ACCOUNTS",
+      "workaround": "Only names given by the brief are used; One-off caller is the last chip and reveals name and phone fields."
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "agent-habit",
+      "summary": "The zone has no numbered box among the eight of the kit, yet it sets the price and the proposed time; I placed it as a chip row inside box 3 Drop-off, since the zone is that of the drop-off address.",
+      "evidence": "DESIGN.md Layout, new-delivery; src/App.tsx box 3",
+      "workaround": null
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "agent-habit",
+      "summary": "The kit asks for a row of chips for the rider; box 8 is a ruled table with one chip per row, so that the dispatcher sees state, bike and job count next to each name and why a rider is disabled.",
+      "evidence": "DESIGN.md Components (choose-one fields); src/App.tsx box 8",
+      "workaround": "Each row keeps a square Chip as its control; Tomas and Lena are disabled (off, break) and cargo disables riders on a standard bike, with the reason on the row."
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "agent-habit",
+      "summary": "No browser was allowed, so the layout at 390 px and 1440 px was reasoned from the grid classes and checked only through server-rendered HTML, not looked at.",
+      "evidence": "task rules; npx vite build exit 0 and npx tsc --noEmit clean",
+      "workaround": null
+    },
+    {
+      "run": "halde/v2/new-delivery",
+      "category": "docs",
+      "summary": "The brief gives no job number for a new delivery, so the success line cannot name one.",
+      "evidence": "brief, screen new-delivery; DESIGN.md Voice (a success is a line of text)",
+      "workaround": "The success line states customer, zone, service, deliver by, price and rider, with no job number."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; a black header band with Halde and an outlined Back to the board button, then a mono title line \"New delivery\" with the sample moment, ruled by 2px on-surface, then one status line that holds the idle hint, the error summary or the success line.",
+    "Navigation: the header band only, one outlined button that goes nowhere; the screen has no other navigation.",
+    "Density: eight numbered boxes in three columns at 1440 px (customer, pickup, drop-off; parcel, service, deliver by; note, rider over two columns) with the price column at the right, so the whole waybill is read without leaving the screen; boxes share 1px outline hairlines instead of gaps.",
+    "Signature: the waybill, each box with its number in a ruled corner cell in the monospaced face, the heavy rule under the price header and under the rider table header.",
+    "The price box is the most prominent thing: the total in text-display-small mono, the written sum under it, a ruled summary of zone, service, parcel, times and rider; the single filled button Create delivery sits under it, full width.",
+    "At 390 px the boxes stack in order 1 to 8 and the price box with its button comes last; a rider record becomes two ruled lines (chip and state, then bike and jobs) and the table header is hidden.",
+    "The form is live: the zone, service and parcel recompute the price (€9.00 + €4.00 = €13.00 for the sample), Deliver by is proposed from ready from plus the zone time (halved for express) until the dispatcher edits it, and Use proposed restores it.",
+    "A cargo parcel disables riders who are not on a cargo bike and resets a rider already chosen, with a line that says so; a rider who is off or on break is always disabled.",
+    "Validation on Create delivery writes \"Not created. <Field> is empty.\" in the field's errorText, plus one summary line under the title; success is a text line, no toast and no animation of our own.",
+    "Colour: primary only on the selected chips; no tertiary or error fill, since a delivery being entered is neither unassigned nor late; everything else is black ink on paper and surface-container-lowest boxes.",
+    "Every Udixio component gets rounded-none and shadow-none; buttons use shape=\"squared\" and shapeFeedback=\"none\"; no motion is written beyond what the components do themselves."
+  ]
+}

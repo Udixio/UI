@@ -1,0 +1,225 @@
+{
+  "permanent": [
+    {
+      "file": "apps/doc/src/examples/angular/motion-sequences-intro.ts",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/motion-sequences-timeline.ts",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-intro.html",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
+      "id": "data-motion",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/html/motion-sequences-timeline.html",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/react/motion-sequences-intro.tsx",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/react/motion-sequences-timeline.tsx",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-intro.svelte",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its writing in 5c (data-motion on the root in HTML, settled in Svelte: spec 5.2 Sequences, like D9); rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/motion-sequences-timeline.svelte",
+      "id": "verb",
+      "reason": "D9: SequenceSpec.verb keeps its name and its two values until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/_gestures.astro",
+      "id": "udx-motion",
+      "reason": "spec 3.8: a gesture keeps its own restoreFocus input (udxMotionRestoreFocus on the gesture directive); the pattern reads it as the old Motion input"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/roadmap.astro",
+      "id": "old-preset",
+      "reason": "the history of the steps: the roadmap names the old names it replaced"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "data-motion",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-api",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-css",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "old-preset",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "settled",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/tests/old-names.mjs",
+      "id": "spec-field",
+      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
+    },
+    {
+      "file": "apps/doc/src/lib/motion-glossary.ts",
+      "id": "settled",
+      "reason": "D21: the sequence examples keep Svelte settled until 6/8"
+    },
+    {
+      "file": "apps/doc/src/components/FrameworkTabs.tsx",
+      "id": "old-api",
+      "reason": "Astro's navigate of the view transitions router, not the removed connectAstroTransitions"
+    },
+    {
+      "file": "apps/doc/src/components/motion/ElementTrace.tsx",
+      "id": "settled",
+      "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
+    },
+    {
+      "file": "apps/doc/src/components/motion/traceGeometry.ts",
+      "id": "settled",
+      "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
+    },
+    {
+      "file": "apps/doc/src/components/preview/CarouselScene.tsx",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/components/theme/ColorPicker.tsx",
+      "id": "settled",
+      "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
+    },
+    {
+      "file": "apps/doc/src/data/api/carousel-item.json",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/api/carousel.json",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/api/switch.json",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/components/switch.overview.mdx",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/data/pages/theme/sub-themes.mdx",
+      "id": "old-preset",
+      "reason": "the CSS cascade of the theme, not the removed preset cascade"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/carousel-gallery.ts",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/angular/carousel-navigation.ts",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/react/carousel-gallery.tsx",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/carousel-gallery.svelte",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/examples/svelte/carousel-navigation.svelte",
+      "id": "old-preset",
+      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/_sequences.astro",
+      "id": "settled",
+      "reason": "D21: the sequence keeps its settled option in 5c (spec 5.2 Sequences), rewritten in step 6/8"
+    },
+    {
+      "file": "apps/doc/src/data/components/temp.md",
+      "id": "verb-word",
+      "reason": "a grammatical verb in a component's writing guide (assist chips), not a motion word"
+    },
+    {
+      "file": "apps/doc/src/lib/motion-glossary.ts",
+      "id": "verb-word",
+      "reason": "the glossary's retired term 'verb' (history of the writing) and a grammatical 'verb form' in a comment"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/_sequences.astro",
+      "id": "verb-word",
+      "reason": "D9: the sequence keeps its verb option (appear, reveal) until step 6/8 (spec §5.2)"
+    },
+    {
+      "file": "apps/doc/src/pages/motion/roadmap.astro",
+      "id": "verb-word",
+      "reason": "the history of the steps: the roadmap names the verb it replaced"
+    },
+    {
+      "file": "packages/motion/README.md",
+      "id": "verb-word",
+      "reason": "line 11 is the negation 'it has no verb', said for readers of the old model; the sequence's verb (D9) is the other use"
+    },
+    {
+      "file": "packages/design-check/README.md",
+      "id": "verb-word",
+      "reason": "the design-check probe's own vocabulary, outside apps/doc: its README still describes the old verbs; reported as a finding for its owner"
+    },
+    {
+      "file": "apps/doc/src/data/pages/get-started/migration.mdx",
+      "id": "old-preset",
+      "reason": "the migration guide names the anim-* utilities it replaces (anim-slide-up and the like), so that a reader finds them"
+    }
+  ],
+  "pending": {}
+}

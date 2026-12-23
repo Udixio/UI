@@ -1,0 +1,39 @@
+<!-- A card whose width is an inline style. Its layout trigger is told of the change by watch: the attribute holds the value that changes with the style. -->
+<div
+  id="layout-watch-demo"
+  data-motion-scope
+  class="flex w-full max-w-88 flex-col items-start gap-4"
+>
+  <div
+    data-card="watched"
+    data-motion-layout
+    data-motion-layout-watch="narrow"
+    style="width: 50%"
+    class="h-20 rounded-2xl bg-tertiary-container"
+  ></div>
+  <button
+    type="button"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Widen
+  </button>
+</div>
+
+<script type="module">
+  import { connectMotion } from '@udixio/motion';
+
+  connectMotion();
+
+  const demo = document.getElementById('layout-watch-demo');
+  const card = demo.querySelector('[data-card="watched"]');
+  const toggle = demo.querySelector('button');
+  let wide = false;
+
+  toggle.addEventListener('click', () => {
+    wide = !wide;
+    // An inline style is not observed: the watched value changes with it, and the layout compares the box now.
+    card.style.width = wide ? '100%' : '50%';
+    card.setAttribute('data-motion-layout-watch', wide ? 'wide' : 'narrow');
+    toggle.textContent = wide ? 'Narrow' : 'Widen';
+  });
+</script>

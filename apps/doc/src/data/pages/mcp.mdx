@@ -1,38 +1,42 @@
 ---
-title: MCP — Utiliser le package @udixio/mcp
-description: Guide pour installer, lancer et connecter le serveur MCP de la lib UI Udixio.
+title: MCP — Using the @udixio/mcp package
+description: Guide to install, run and connect the MCP server of the Udixio UI library.
 ---
 
+# MCP — Using the `@udixio/mcp` package
 
-# MCP — Utiliser le package `@udixio/mcp`
+> **Deprecated.** `@udixio/mcp` embeds a frozen snapshot of the docs and theme taken at build
+> time, which goes stale with every evolution of the library. To connect an AI agent to Udixio UI
+> today, use the [Claude Code/Codex plugin or the markdown docs](/agents) instead, which always
+> read up-to-date data. This guide remains available for MCP clients that have no other
+> integration option.
 
-Ce guide explique comment utiliser le serveur MCP pour exposer aux assistants IA (Claude Desktop, Cursor, MCP Inspector, etc.) les informations de la librairie UI :
+This guide explains how to use the MCP server to expose the UI library's information to AI assistants (Claude Desktop, Cursor, MCP Inspector, etc.):
 
-- Liste des composants du design system
-- Recherche dans la documentation (MD/MDX)
-- Tokens de thème (couleurs, espaces, etc.)
-- Accès à des fichiers de doc via une resource `doc://{path}`
+- List of the design system's components
+- Search in the documentation (MD/MDX)
+- Theme tokens (colors, spacing, etc.)
+- Access to doc files through a `doc://{path}` resource
 
-Le serveur MCP est publié sous le nom npm public `@udixio/mcp` et expose un binaire `udixio-mcp`.
+The MCP server is published under the public npm name `@udixio/mcp` and exposes a `udixio-mcp` binary.
 
+## Prerequisites
 
-## Prérequis
+- Node.js ≥ 22
 
-- Node.js ≥ 18
+The `@udixio/mcp` package is self-contained: it embeds a snapshot (docs, theme, component index) and works without any configuration.
 
-Le package `@udixio/mcp` est auto‑contenu: il embarque un instantané (docs, thème, index des composants) et fonctionne sans aucune configuration.
-
-## Utilisation (zéro setup)
+## Usage (zero setup)
 
 ```bash
-# Installer le binaire globalement
+# Install the binary globally
 npm i -g @udixio/mcp
 
-# Lancer le serveur MCP (utilise les données embarquées)
+# Start the MCP server (uses the embedded data)
 udixio-mcp
 ```
 
-Intégration côté client (ex. Claude Desktop):
+Client-side integration (e.g. Claude Desktop):
 
 ```json
 {
@@ -42,17 +46,17 @@ Intégration côté client (ex. Claude Desktop):
 }
 ```
 
+## Exposed MCP tools
 
-## Outils MCP exposés (Tools)
+The server registers several "tools" available to the MCP client:
 
-Le serveur enregistre plusieurs « tools » accessibles côté client MCP :
+- `listComponents` — returns the list of components and their relative source files (embedded data).
+- `getComponentDoc` — takes `{ name: string }` and returns the matching doc/story paths (embedded data).
+- `searchDocs` — takes `{ query: string, limit?: number }` and runs a full-text search in the embedded documentation.
+- `getThemeTokens` — returns the theme object from the embedded snapshot.
+- `getMotionManifest` — returns the `@udixio/motion` manifest (triggers, presets, tokens, entries and their exports), or one section of it with `{ section }`.
 
-- `listComponents` — retourne la liste des composants et leurs fichiers source relatifs (données embarquées).
-- `getComponentDoc` — prend `{ name: string }` et renvoie des chemins de doc/story correspondants (données embarquées).
-- `searchDocs` — prend `{ query: string, limit?: number }` et effectue une recherche plein texte dans la documentation embarquée.
-- `getThemeTokens` — renvoie l’objet de thème issu du snapshot embarqué.
-
-Exemple d’appel (depuis un client MCP) :
+Example call (from an MCP client):
 
 ```json
 {
@@ -61,18 +65,18 @@ Exemple d’appel (depuis un client MCP) :
 }
 ```
 
+## MCP resources
 
-## Resources MCP
-
-Une resource est enregistrée pour lire directement des fichiers de doc par chemin relatif à `apps/doc/src` :
+A resource is registered to read doc files directly by path relative to `apps/doc/src`:
 
 - Template: `doc://{path}`
-- Exemple: `doc://components/button.mdx`
+- Example: `doc://components/button.mdx`
 
+The motion manifest is also available as the resource `motion://manifest`.
 
-## Intégration avec un client MCP (Claude Desktop)
+## Integration with an MCP client (Claude Desktop)
 
-Ajoutez/éditez votre configuration utilisateur pour déclarer le serveur MCP. Exemple minimal :
+Add or edit your user configuration to declare the MCP server. Minimal example:
 
 ```json
 {
@@ -84,9 +88,9 @@ Ajoutez/éditez votre configuration utilisateur pour déclarer le serveur MCP. E
 }
 ```
 
-Ensuite, dans le client, demandez par exemple :
+Then, in the client, ask for example:
 
-- « Appelle `listComponents` »
-- « Recherche dans la doc: `searchDocs` avec query=`colors` »
-- « Donne-moi les tokens de thème via `getThemeTokens` »
-- « Ouvre la resource `doc://path/vers/un/fichier.mdx` »
+- "Call `listComponents`"
+- "Search the docs: `searchDocs` with query=`colors`"
+- "Give me the theme tokens via `getThemeTokens`"
+- "Open the resource `doc://path/to/a/file.mdx`"

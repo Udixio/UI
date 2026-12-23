@@ -1,6 +1,11 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Button, Card, classNames, SideSheet } from '@udixio/ui-react';
-import { motion } from 'motion/react';
+import React, { Fragment, useEffect, useRef, useState } from 'react';
+import { Button, classNames, Divider, useMotion } from '@udixio/ui-react';
+import { useLinkFramework } from '@/lib/framework-choice';
+import {
+  splitFramework,
+  splitMotionPath,
+  withFramework,
+} from '@/lib/framework-url';
 
 // ─── Nav mode ─────────────────────────────────────────────────────────────────
 
@@ -23,41 +28,101 @@ export type NavSection = {
   groups?: NavGroup[];
 };
 
-type NavSidebarProps = {
-  mode: 'nav';
-  title: string;
+export type NavSidebarProps = {
   sections: NavSection[];
   basePath?: string;
-  current?: string | null;
+  /** Pathname used to mark the current page; defaults to `window.location`. */
+  pathname?: string | null;
+  /** Accessible name of the navigation landmark, e.g. "Animation documentation". */
+  label?: string;
 };
 
-const NavSidebar = ({
-  title,
+function resolveHref(page: NavPage, basePath: string) {
+  return page.href ?? `${basePath}/${page.slug}`;
+}
+
+/** `/motion/lists/` and `/motion/lists` are the same page; the root `/` keeps its slash. */
+function withoutTrailingSlash(path: string) {
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
+/**
+ * The page whose link matches `pathname`, a framework prefix aside: an exact match, a feature on any of its tabs
+ * (`/motion/presence/examples` is the page of Presence), or — for `/overview` links — any sibling route of that section
+ * (`/components/button/api` belongs to `/components/button/overview`).
+ */
+export function findActivePage(
+  sections: NavSection[],
+  basePath: string,
+  pathname: string | null,
+): NavPage | null {
+  if (!pathname) return null;
+  const current = withoutTrailingSlash(splitFramework(pathname).path);
+  const motion = splitMotionPath(current);
+  for (const { pages, groups } of sections) {
+    const all = groups ? groups.flatMap((g) => g.pages) : (pages ?? []);
+    for (const page of all) {
+      const href = withoutTrailingSlash(resolveHref(page, basePath));
+      if (current === href) return page;
+      if (
+        href.endsWith('/overview') &&
+        current.startsWith(href.slice(0, -'overview'.length))
+      ) {
+        return page;
+      }
+      // Each tab of a feature marks the feature; a link to a section of a page (`#`) does not.
+      if (
+        motion !== undefined &&
+        !href.includes('#') &&
+        splitMotionPath(href)?.slug === motion.slug
+      ) {
+        return page;
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * The grouped page links of one documentation section; the panel that hosts
+ * them (and its title) belongs to the caller. Its links name the framework of the reading (framework-urls spec §2.8).
+ */
+export const NavSidebar = ({
   sections,
   basePath = '',
-  current = null,
-}: Omit<NavSidebarProps, 'mode'>) => {
-  const [activePage, setActivePage] = useState<string | null>(current);
+  pathname: pathnameProp,
+  label,
+}: NavSidebarProps) => {
+  const [pathname, setPathname] = useState<string | null>(pathnameProp ?? null);
 
   useEffect(() => {
-    setActivePage(current);
-  }, [current]);
+    if (pathnameProp !== undefined) {
+      setPathname(pathnameProp);
+      return;
+    }
+    const sync = () => setPathname(window.location.pathname);
+    sync();
+    document.addEventListener('astro:page-load', sync);
+    return () => document.removeEventListener('astro:page-load', sync);
+  }, [pathnameProp]);
+
+  const framework = useLinkFramework(pathname);
+  const activePage = findActivePage(sections, basePath, pathname);
 
   return (
-    <SideSheet position="left" className="bg-surface-dim" title={title}>
-      <nav className="flex flex-col p-2 h-full overflow-y-auto custom-scrollbar">
-        {sections.map(({ category, pages, groups }) => {
-          const normalizedGroups: NavGroup[] =
-            groups ?? (pages ? [{ pages }] : []);
+    <nav className="flex flex-col gap-4 p-2" aria-label={label}>
+      {sections.map(({ category, pages, groups }) => {
+        const normalizedGroups: NavGroup[] =
+          groups ?? (pages ? [{ pages }] : []);
 
-          return (
-            <div key={category} className="mb-4">
+        return (
+          <Fragment key={category}>
+            <div>
               <div className="flex flex-col gap-1 rounded-3xl overflow-hidden">
                 {normalizedGroups.map((group, groupIndex) => (
-                  <Card
+                  <div
                     key={group.subCategory ?? groupIndex}
-                    variant={'filled'}
-                    className="rounded-lg overflow-hidden bg-surface-container-low pt-1"
+                    className=" overflow-hidden pt-1"
                   >
                     {groupIndex === 0 && (
                       <div className="px-3 pt-2 pb-1 text-label-small text-outline">
@@ -69,36 +134,40 @@ const NavSidebar = ({
                         {group.subCategory}
                       </div>
                     )}
-                    <div className={classNames('flex flex-col gap-1 p-1')}>
-                      {group.pages.map(({ slug, label, href }) => (
-                        <Button
-                          key={slug}
-                          size="small"
-                          href={href ?? `${basePath}/${slug}`}
-                          className={classNames('justify-start w-full', {
-                            'bg-transparent shadow-none!': slug !== activePage,
-                          })}
-                          label={label}
-                          activated={slug === activePage}
-                          onToggle={
-                            slug !== activePage
-                              ? (value) => {
-                                  if (value) setActivePage(slug);
-                                }
-                              : undefined
-                          }
-                          variant="tonal"
-                        />
-                      ))}
+                    <div className={classNames('flex flex-col gap-1 ')}>
+                      {group.pages.map((page) => {
+                        const isActive = page === activePage;
+                        return (
+                          // The current page is marked to the eye as it is to assistive technology: a tonal pill, as
+                          // Material marks the active destination of a navigation drawer.
+                          <Button
+                            key={page.slug}
+                            size="small"
+                            href={withFramework(
+                              resolveHref(page, basePath),
+                              framework,
+                            )}
+                            className={classNames('justify-start w-full', {
+                              'text-secondary bg-transparent shadow-none!':
+                                !isActive,
+                            })}
+                            label={page.label}
+                            aria-current={isActive ? 'page' : undefined}
+                            variant={isActive ? 'tonal' : 'text'}
+                            edgeAligned={false}
+                          />
+                        );
+                      })}
                     </div>
-                  </Card>
+                  </div>
                 ))}
               </div>
             </div>
-          );
-        })}
-      </nav>
-    </SideSheet>
+            <Divider />
+          </Fragment>
+        );
+      })}
+    </nav>
   );
 };
 
@@ -125,15 +194,35 @@ type TocSidebarProps = {
   mode: 'toc';
 };
 
+/**
+ * The highlight of the active table-of-contents link. It is a shared element: when the active link changes, the highlight
+ * of the previous link morphs into the one of the new link, even while the page scrolls.
+ */
+const TocHighlight = () => {
+  const highlight = useMotion<HTMLDivElement>({
+    layout: true,
+    shared: 'doc-sidebar-button',
+  });
+  return (
+    <div
+      ref={highlight.ref}
+      className="absolute pointer-events-none h-full w-full border border-outline-variant top-0 left-0 rounded-xl"
+    />
+  );
+};
+
 const TocSidebar = () => {
   const [headings, setHeadings] = useState<HeadingItem[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const headingsRef = useRef<HeadingItem[]>([]);
 
   useEffect(() => {
+    // A heading inside a live example or a scene belongs to the demo, not to the page's sections. The table of contents
+    // leaves it alone: listing it would be wrong, and giving it an id would change markup that its island has not
+    // hydrated yet.
     const nodes = Array.from(
       document.querySelectorAll<HTMLHeadingElement>('main h1, main h2'),
-    );
+    ).filter((el) => !el.closest('[data-view="preview"], [data-motion-scene]'));
 
     if (nodes.length === 0) {
       setHeadings([]);
@@ -213,56 +302,56 @@ const TocSidebar = () => {
   const title = headings.find((h) => h.level === 1)?.text;
   const sections = headings.filter((h) => h.level === 2);
 
-  if (headings.length === 0) return null;
-
+  // The shell (and its width) renders unconditionally, even before headings
+  // are known -- `headings` only populates once a post-mount effect scans
+  // the page, and gating the whole `<aside>` on that left no space reserved
+  // for it in the initial paint. That reserved 200px popping in ~1s later
+  // shifted the entire centered content column left by 100px out from under
+  // anything already mounted below it (e.g. a Switch mid-FLIP-baseline).
   return (
     <aside className="sticky top-0 h-screen p-4 pt-16 w-[200px]">
-      <div className="text-title-small text-on-surface-variant">
-        On this page
-      </div>
-      {title && <p className="mt-2 text-title-large">{title}</p>}
-      <nav className="flex flex-col mt-2 gap-1 w-fit">
-        {sections.map((h) => (
-          <div key={h.id} className="relative -mx-4">
-            <Button
-              size="small"
-              variant="text"
-              className={classNames(
-                'text-on-surface-variant w-full justify-start',
-                {
-                  'text-primary': h.id === activeId,
-                },
-              )}
-              activated={h.id === activeId}
-              href={`#${h.id}`}
-              onClick={(e) => handleClick(e, h.id)}
-            >
-              {h.text}
-            </Button>
-            {h.id === activeId && (
-              <motion.div
-                layoutId="doc-sidebar-button"
-                className="absolute pointer-events-none h-full w-full border border-outline-variant top-0 left-0 rounded-xl"
-              />
-            )}
+      {headings.length > 0 && (
+        <>
+          <div className="text-title-small text-on-surface-variant">
+            On this page
           </div>
-        ))}
-      </nav>
+          {title && <p className="mt-2 text-title-large">{title}</p>}
+          <nav
+            aria-label="On this page"
+            className="flex flex-col mt-2 gap-1 w-fit"
+          >
+            {sections.map((h) => (
+              <div key={h.id} className="relative -mx-4">
+                <Button
+                  size="small"
+                  variant="text"
+                  className={classNames(
+                    'text-on-surface-variant w-full justify-start',
+                    {
+                      'text-primary': h.id === activeId,
+                    },
+                  )}
+                  aria-current={h.id === activeId ? 'location' : undefined}
+                  href={`#${h.id}`}
+                  onClick={(e) => handleClick(e, h.id)}
+                >
+                  {h.text}
+                </Button>
+                {h.id === activeId && <TocHighlight />}
+              </div>
+            ))}
+          </nav>
+        </>
+      )}
     </aside>
   );
 };
 
 // ─── Unified export ───────────────────────────────────────────────────────────
 
-export type SidebarProps = NavSidebarProps | TocSidebarProps;
+export type SidebarProps = TocSidebarProps;
 
-export const Sidebar = (props: SidebarProps) => {
-  if (props.mode === 'nav') {
-    const { mode, ...rest } = props;
-    return <NavSidebar {...rest} />;
-  }
-  return <TocSidebar />;
-};
+export const Sidebar = (_props: SidebarProps) => <TocSidebar />;
 
 // ─── Theme nav data ───────────────────────────────────────────────────────────
 
@@ -272,7 +361,7 @@ export const THEME_SECTIONS: NavSection[] = [
     pages: [{ slug: 'builder', label: 'Builder', href: '/theme/builder' }],
   },
   {
-    category: '@udixio/ui-react',
+    category: 'Your theme',
     pages: [
       { slug: 'introduction', label: 'Introduction' },
       { slug: 'configuration', label: 'Configuration' },
@@ -285,7 +374,7 @@ export const THEME_SECTIONS: NavSection[] = [
     ],
   },
   {
-    category: '@udixio/theme',
+    category: 'Theme engine',
     groups: [
       {
         pages: [
@@ -305,5 +394,38 @@ export const THEME_SECTIONS: NavSection[] = [
         ],
       },
     ],
+  },
+];
+
+// ─── Get started nav data ─────────────────────────────────────────────────────
+
+export const GETSTARTED_SECTIONS: NavSection[] = [
+  {
+    category: 'Getting started',
+    pages: [
+      { slug: 'introduction', label: 'Introduction' },
+      { slug: 'react', label: 'React' },
+      { slug: 'angular', label: 'Angular' },
+      { slug: 'svelte', label: 'Svelte' },
+      { slug: 'troubleshooting', label: 'Troubleshooting' },
+    ],
+  },
+  {
+    category: 'Guides',
+    pages: [
+      { slug: 'icons', label: 'Icons' },
+      { slug: 'languages', label: 'Languages and right to left' },
+    ],
+  },
+  {
+    category: 'Versions',
+    pages: [
+      { slug: 'migration', label: 'Migration' },
+      { slug: 'versioning', label: 'Versioning and support' },
+    ],
+  },
+  {
+    category: 'AI agents',
+    pages: [{ slug: 'agents', label: 'Overview', href: '/agents' }],
   },
 ];

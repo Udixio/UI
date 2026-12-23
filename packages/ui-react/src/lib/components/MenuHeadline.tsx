@@ -1,9 +1,39 @@
+'use client';
 
-import React from 'react';
-import { useMenuHeadlineStyle, MenuHeadlineInterface } from '../styles/menu-headline.style';
-import { ReactProps } from '../utils';
+import { type MenuHeadlineInterface, menuHeadlineStyle } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+import { createUseStyle } from '../utils/create-use-style';
+import { useMenuContext } from './menu-context';
 
-export const MenuHeadline = ({ label, children, variant, className, ...restProps }: ReactProps<MenuHeadlineInterface> & { children?: React.ReactNode }) => {
-    const styles = useMenuHeadlineStyle({ variant, className });
-    return <div className={styles.headline} role="group" aria-label={label} {...restProps}>{children ?? label}</div>;
+export type ReactMenuHeadlineProps = ReactProps<MenuHeadlineInterface>;
+
+export const useMenuHeadlineStyle = createUseStyle(menuHeadlineStyle);
+
+/**
+ * A non-interactive visual heading inside a Menu.
+ * @status beta
+ * @category Selection
+ * @parent menu
+ * @devx Use MenuGroup when the heading must also name a semantic group.
+ * @a11y Rendered as presentational text and excluded from menu keyboard navigation.
+ * @limitations Does not create a heading landmark or label neighboring items.
+ */
+export const MenuHeadline = ({
+  label,
+  variant,
+  className,
+  ...restProps
+}: ReactMenuHeadlineProps) => {
+  const context = useMenuContext();
+  const resolvedVariant = variant ?? context.variant;
+  const styles = useMenuHeadlineStyle({
+    label,
+    variant: resolvedVariant,
+    className,
+  });
+  return (
+    <div {...restProps} className={styles.headline} role="presentation">
+      {label}
+    </div>
+  );
 };

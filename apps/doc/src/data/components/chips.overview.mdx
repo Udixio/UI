@@ -1,0 +1,74 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import ChipsListReact from '@/examples/react/chips-list.tsx';
+import { ChipsListAngular } from '@/examples/angular/chips-list.ts';
+import ChipsListSvelte from '@/examples/svelte/chips-list.svelte';
+import chipsListReactSource from '@/examples/react/chips-list.tsx?raw';
+import chipsListAngularSource from '@/examples/angular/chips-list.ts?raw';
+import chipsListSvelteSource from '@/examples/svelte/chips-list.svelte?raw';
+
+## Usage
+
+`Chips` renders a labelled collection from an `items` model. Each item can be
+selected, removed, disabled, linked, or given an icon. Use stable item `id`
+values when the collection can be reordered.
+
+React:
+
+```tsx
+import { Chips } from '@udixio/ui-react';
+```
+
+Angular:
+
+```ts
+import { Chips } from '@udixio/ui-angular';
+```
+
+Svelte:
+
+```svelte
+import { Chips } from '@udixio/ui-svelte';
+```
+
+## Controlled collection
+
+All adapters expose the collection as controlled state. React uses
+`items`/`onItemsChange`, Angular uses `[items]`/`(itemsChange)`, and Svelte uses
+`bind:items` or `items` with `onItemsChange`.
+
+<Code codes={{ react: chipsListReactSource, angular: chipsListAngularSource, svelte: chipsListSvelteSource }}>
+  <ChipsListReact slot="react" client:load />
+  <ChipsListAngular slot="angular" client:load />
+  <ChipsListSvelte slot="svelte" client:load />
+</Code>
+
+## Input variant
+
+Use `variant="input"` for editable tags. The component handles inline editing
+and removal, while the application remains the source of truth for `items`.
+Svelte projects update that model with a bindable `items` prop.
+
+A text field ends the row when the collection can change: Enter, or leaving the
+field, adds its text as a chip.
+
+`scrollable` prefers horizontal overflow to wrapping, and `draggable` enables
+native dragging for each chip. The individual [`Chip`](/components/chip/api)
+contract describes editing shortcuts and selection semantics.
+
+## Accessibility
+
+The collection is a list named by `label`, and each chip is one of its items.
+The text field is named after the list: "Add to Cities" for a list labelled
+"Cities". The `chips.add` message [translates it](/get-started/languages).
+
+| Keys                   | Actions                                                                 |
+| ---------------------- | ----------------------------------------------------------------------- |
+| Tab                    | Moves through the chips and the text field                              |
+| Arrow Left/Arrow Right | Moves to the previous or the next chip, and to the text field           |
+| Home/End               | Moves to the first or the last one                                      |
+| Delete/Backspace       | Removes the focused chip, when it can be; its neighbour takes the focus |
+| Backspace              | In the empty text field, moves back to the last chip                    |
+| F2                     | Edits the focused chip, in the input variant                            |

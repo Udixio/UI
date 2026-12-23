@@ -1,0 +1,1366 @@
+{
+  "version": 2,
+  "domains": {
+    "springs": [
+      "spring.fast.spatial",
+      "spring.fast.effects",
+      "spring.default.spatial",
+      "spring.default.effects",
+      "spring.slow.spatial",
+      "spring.slow.effects"
+    ],
+    "durations": [
+      "duration.short1",
+      "duration.short2",
+      "duration.short3",
+      "duration.short4",
+      "duration.medium1",
+      "duration.medium2",
+      "duration.medium3",
+      "duration.medium4",
+      "duration.long1",
+      "duration.long2",
+      "duration.long3",
+      "duration.long4",
+      "duration.extraLong1",
+      "duration.extraLong2",
+      "duration.extraLong3",
+      "duration.extraLong4"
+    ],
+    "easings": [
+      "easing.linear",
+      "easing.standard",
+      "easing.standardAccelerate",
+      "easing.standardDecelerate"
+    ],
+    "interrupt": [
+      "carry",
+      "restart"
+    ],
+    "stagger": [
+      "tight",
+      "normal",
+      "loose"
+    ],
+    "origin": [
+      "first",
+      "last",
+      "center"
+    ],
+    "split": [
+      "chars",
+      "words",
+      "lines"
+    ],
+    "axis": [
+      "block",
+      "inline"
+    ]
+  },
+  "shorthands": [
+    "x",
+    "y",
+    "scale",
+    "scaleX",
+    "scaleY",
+    "rotate",
+    "draw",
+    "along"
+  ],
+  "envelope": {
+    "required": [
+      "version",
+      "spec"
+    ]
+  },
+  "spec": {
+    "required": [
+      "keyframes"
+    ],
+    "optional": [
+      "timing",
+      "timingBy",
+      "delay",
+      "iterations",
+      "alternate",
+      "reduced"
+    ],
+    "deferred": [
+      "direction",
+      "distance"
+    ],
+    "reducedValues": [
+      "fade",
+      "end",
+      "start",
+      "none"
+    ]
+  },
+  "deferredDomains": {
+    "direction": {
+      "values": [
+        "start",
+        "end",
+        "up",
+        "down"
+      ],
+      "source": "§8.2.3"
+    }
+  },
+  "constraints": {
+    "minKeyframes": 1,
+    "minFrameFields": 1,
+    "finiteVisualValues": true,
+    "fractionVisualFields": [
+      "draw",
+      "along"
+    ],
+    "lengthVisualFields": [
+      "x",
+      "y"
+    ],
+    "lengthUnits": [
+      "px",
+      "%",
+      "em",
+      "rem",
+      "vw",
+      "vh",
+      "vmin",
+      "vmax",
+      "svw",
+      "svh",
+      "lvw",
+      "lvh",
+      "dvw",
+      "dvh",
+      "ch"
+    ],
+    "freeSpring": {
+      "stiffness": {
+        "exclusiveMinimum": 0,
+        "maximum": 100000
+      },
+      "dampingRatio": {
+        "minimum": 0.2,
+        "maximum": 1
+      },
+      "settle": {
+        "withinSeconds": 5,
+        "epsilon": 0.001
+      }
+    }
+  },
+  "reserved": {
+    "names": [
+      "enter",
+      "exit",
+      "in",
+      "out",
+      "transition",
+      "animate",
+      "initial",
+      "AnimatePresence"
+    ],
+    "motionNames": [
+      "presence",
+      "emphasis",
+      "layout",
+      "view",
+      "loop",
+      "hover",
+      "focus",
+      "scroll",
+      "pointer",
+      "change",
+      "none"
+    ],
+    "prefixes": [
+      "view-transition-"
+    ],
+    "exhaustive": false,
+    "source": "§8.1"
+  },
+  "triggers": [
+    {
+      "name": "presence",
+      "contract": "event",
+      "module": "core",
+      "level": 9,
+      "apart": false,
+      "options": [
+        "enter",
+        "exit",
+        "enterOnAttach",
+        "restoreFocus",
+        "flow"
+      ],
+      "live": [],
+      "reduced": "fade",
+      "readsTiming": true
+    },
+    {
+      "name": "hover",
+      "contract": "state",
+      "module": "states",
+      "level": 5,
+      "apart": false,
+      "options": [
+        "hold"
+      ],
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
+    },
+    {
+      "name": "press",
+      "contract": "state",
+      "module": "states",
+      "level": 7,
+      "apart": false,
+      "options": [
+        "hold"
+      ],
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
+    },
+    {
+      "name": "scroll",
+      "contract": "driver",
+      "module": "drivers",
+      "level": 3,
+      "apart": false,
+      "options": [
+        "track",
+        "container",
+        "range",
+        "axis"
+      ],
+      "live": [],
+      "reduced": "none",
+      "readsTiming": false
+    },
+    {
+      "name": "focus",
+      "contract": "state",
+      "module": "states",
+      "level": 6,
+      "apart": false,
+      "options": [
+        "within",
+        "hold"
+      ],
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
+    },
+    {
+      "name": "change",
+      "contract": "event",
+      "module": "core",
+      "level": 8,
+      "apart": false,
+      "options": [
+        "watch",
+        "interrupt",
+        "atEnd"
+      ],
+      "live": [
+        "watch"
+      ],
+      "reduced": "none",
+      "readsTiming": true
+    },
+    {
+      "name": "in-view",
+      "contract": "event",
+      "module": "core",
+      "level": 8,
+      "apart": false,
+      "options": [
+        "once",
+        "root",
+        "margin",
+        "amount",
+        "axis",
+        "playWhenVisible",
+        "atEnd"
+      ],
+      "live": [],
+      "reduced": "end",
+      "readsTiming": true
+    },
+    {
+      "name": "pointer",
+      "contract": "driver",
+      "module": "drivers",
+      "level": 3,
+      "apart": false,
+      "options": [
+        "area",
+        "axis"
+      ],
+      "live": [],
+      "reduced": "none",
+      "readsTiming": false
+    },
+    {
+      "name": "loop",
+      "contract": "driver",
+      "module": "drivers",
+      "level": 3,
+      "apart": false,
+      "options": [
+        "paused"
+      ],
+      "live": [
+        "paused"
+      ],
+      "reduced": "none",
+      "readsTiming": true
+    },
+    {
+      "name": "layout",
+      "contract": "event",
+      "module": "core",
+      "level": null,
+      "apart": true,
+      "options": [
+        "timing",
+        "watch",
+        "interrupt"
+      ],
+      "live": [
+        "watch"
+      ],
+      "reduced": "none",
+      "readsTiming": true
+    }
+  ],
+  "claimLevels": {
+    "kept": 2,
+    "driver": 3,
+    "state": 4,
+    "hover": 5,
+    "focus": 6,
+    "press": 7,
+    "event": 8,
+    "presence": 9
+  },
+  "spatialProperties": [
+    "x",
+    "y",
+    "scaleX",
+    "scaleY",
+    "translate",
+    "scale",
+    "rotate",
+    "transform",
+    "offset-distance",
+    "width",
+    "height",
+    "min-width",
+    "max-width",
+    "min-height",
+    "max-height",
+    "inline-size",
+    "block-size",
+    "min-inline-size",
+    "max-inline-size",
+    "min-block-size",
+    "max-block-size",
+    "inset",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "inset-block",
+    "inset-block-start",
+    "inset-block-end",
+    "inset-inline",
+    "inset-inline-start",
+    "inset-inline-end",
+    "margin",
+    "margin-top",
+    "margin-right",
+    "margin-bottom",
+    "margin-left",
+    "margin-block",
+    "margin-block-start",
+    "margin-block-end",
+    "margin-inline",
+    "margin-inline-start",
+    "margin-inline-end",
+    "padding",
+    "padding-top",
+    "padding-right",
+    "padding-bottom",
+    "padding-left",
+    "padding-block",
+    "padding-block-start",
+    "padding-block-end",
+    "padding-inline",
+    "padding-inline-start",
+    "padding-inline-end",
+    "gap",
+    "row-gap",
+    "column-gap",
+    "border-radius",
+    "border-top-left-radius",
+    "border-top-right-radius",
+    "border-bottom-right-radius",
+    "border-bottom-left-radius"
+  ],
+  "axisProperties": [
+    {
+      "axis": "x",
+      "name": "--udx-motion-axis-x",
+      "property": "translate",
+      "syntax": "<length-percentage>",
+      "initialValue": "0px"
+    },
+    {
+      "axis": "y",
+      "name": "--udx-motion-axis-y",
+      "property": "translate",
+      "syntax": "<length-percentage>",
+      "initialValue": "0px"
+    },
+    {
+      "axis": "scaleX",
+      "name": "--udx-motion-axis-scale-x",
+      "property": "scale",
+      "syntax": "<number>",
+      "initialValue": "1"
+    },
+    {
+      "axis": "scaleY",
+      "name": "--udx-motion-axis-scale-y",
+      "property": "scale",
+      "syntax": "<number>",
+      "initialValue": "1"
+    }
+  ],
+  "timing": {
+    "forms": {
+      "spring": {
+        "token": "springs"
+      },
+      "curve": {
+        "duration": {
+          "token": "durations",
+          "milliseconds": {
+            "exclusiveMinimum": 0
+          }
+        },
+        "easing": {
+          "token": "easings",
+          "css": "easing-function"
+        }
+      },
+      "free": {
+        "params": [
+          "stiffness",
+          "dampingRatio"
+        ],
+        "stiffness": {
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "dampingRatio": {
+          "minimum": 0.2,
+          "maximum": 1
+        },
+        "settle": {
+          "withinSeconds": 5,
+          "epsilon": 0.001
+        }
+      }
+    },
+    "accepts": {
+      "motion": [
+        "spring",
+        "curve",
+        "free"
+      ],
+      "animateStyle": [
+        "spring",
+        "curve",
+        "free"
+      ],
+      "morph": [
+        "spring",
+        "curve"
+      ],
+      "sequenceStep": [
+        "spring",
+        "curve",
+        "free"
+      ],
+      "createSpring": [
+        "spring"
+      ],
+      "gesture": [
+        "spring"
+      ],
+      "value": [
+        "spring",
+        "none"
+      ]
+    }
+  },
+  "presets": {
+    "blink": {
+      "keyframes": [
+        {
+          "opacity": 1
+        },
+        {
+          "opacity": 0.4
+        },
+        {
+          "opacity": 1
+        }
+      ],
+      "timing": {
+        "duration": "duration.extraLong4",
+        "easing": "easing.standard"
+      }
+    },
+    "breathe": {
+      "keyframes": [
+        {
+          "scale": 1
+        },
+        {
+          "scale": 1.04
+        },
+        {
+          "scale": 1
+        }
+      ],
+      "timing": {
+        "duration": "duration.extraLong4",
+        "easing": "easing.standard"
+      }
+    },
+    "dip": {
+      "keyframes": [
+        {
+          "scale": 0.96
+        }
+      ]
+    },
+    "fade": {
+      "keyframes": [
+        {
+          "opacity": 0
+        },
+        {
+          "opacity": 1
+        }
+      ]
+    },
+    "grow": {
+      "keyframes": [
+        {
+          "opacity": 0,
+          "scale": 0.8
+        },
+        {
+          "opacity": 1,
+          "scale": 1
+        }
+      ]
+    },
+    "parallax": {
+      "keyframes": [
+        {
+          "y": 48
+        },
+        {
+          "y": -48
+        }
+      ]
+    },
+    "rise": {
+      "keyframes": [
+        {
+          "opacity": 0,
+          "y": 24
+        },
+        {
+          "opacity": 1,
+          "y": 0
+        }
+      ]
+    },
+    "shake": {
+      "keyframes": [
+        {
+          "x": 0
+        },
+        {
+          "x": -6
+        },
+        {
+          "x": 6
+        },
+        {
+          "x": -4
+        },
+        {
+          "x": 4
+        },
+        {
+          "x": 0
+        }
+      ],
+      "timing": {
+        "duration": "duration.medium4",
+        "easing": "easing.linear"
+      }
+    },
+    "spin": {
+      "keyframes": [
+        {
+          "rotate": 0
+        },
+        {
+          "rotate": 360
+        }
+      ],
+      "timing": {
+        "duration": "duration.extraLong4",
+        "easing": "easing.linear"
+      }
+    },
+    "trace": {
+      "keyframes": [
+        {
+          "draw": 0
+        },
+        {
+          "draw": 1
+        }
+      ]
+    }
+  },
+  "tokens": {
+    "duration": {
+      "short1": 50,
+      "short2": 100,
+      "short3": 150,
+      "short4": 200,
+      "medium1": 250,
+      "medium2": 300,
+      "medium3": 350,
+      "medium4": 400,
+      "long1": 450,
+      "long2": 500,
+      "long3": 550,
+      "long4": 600,
+      "extraLong1": 700,
+      "extraLong2": 800,
+      "extraLong3": 900,
+      "extraLong4": 1000
+    },
+    "easing": {
+      "linear": "linear",
+      "standard": "cubic-bezier(0.2, 0, 0, 1)",
+      "standardAccelerate": "cubic-bezier(0.3, 0, 1, 1)",
+      "standardDecelerate": "cubic-bezier(0, 0, 0, 1)"
+    },
+    "distance": {
+      "sm": 8,
+      "md": 24,
+      "lg": 64
+    },
+    "stagger": {
+      "tight": 20,
+      "normal": 50,
+      "loose": 100,
+      "max": 400
+    },
+    "springs": {
+      "spring.fast.spatial": {
+        "expressive": {
+          "dampingRatio": 0.6,
+          "stiffness": 800
+        },
+        "standard": {
+          "dampingRatio": 0.9,
+          "stiffness": 1400
+        }
+      },
+      "spring.fast.effects": {
+        "expressive": {
+          "dampingRatio": 1,
+          "stiffness": 3800
+        },
+        "standard": {
+          "dampingRatio": 1,
+          "stiffness": 3800
+        }
+      },
+      "spring.default.spatial": {
+        "expressive": {
+          "dampingRatio": 0.8,
+          "stiffness": 380
+        },
+        "standard": {
+          "dampingRatio": 0.9,
+          "stiffness": 700
+        }
+      },
+      "spring.default.effects": {
+        "expressive": {
+          "dampingRatio": 1,
+          "stiffness": 1600
+        },
+        "standard": {
+          "dampingRatio": 1,
+          "stiffness": 1600
+        }
+      },
+      "spring.slow.spatial": {
+        "expressive": {
+          "dampingRatio": 0.8,
+          "stiffness": 200
+        },
+        "standard": {
+          "dampingRatio": 0.9,
+          "stiffness": 300
+        }
+      },
+      "spring.slow.effects": {
+        "expressive": {
+          "dampingRatio": 1,
+          "stiffness": 800
+        },
+        "standard": {
+          "dampingRatio": 1,
+          "stiffness": 800
+        }
+      }
+    },
+    "css": {
+      "scale": "--udx-motion-scale",
+      "value": "--udx-motion-value-<name>",
+      "duration": {
+        "short1": "--udx-motion-duration-short1",
+        "short2": "--udx-motion-duration-short2",
+        "short3": "--udx-motion-duration-short3",
+        "short4": "--udx-motion-duration-short4",
+        "medium1": "--udx-motion-duration-medium1",
+        "medium2": "--udx-motion-duration-medium2",
+        "medium3": "--udx-motion-duration-medium3",
+        "medium4": "--udx-motion-duration-medium4",
+        "long1": "--udx-motion-duration-long1",
+        "long2": "--udx-motion-duration-long2",
+        "long3": "--udx-motion-duration-long3",
+        "long4": "--udx-motion-duration-long4",
+        "extraLong1": "--udx-motion-duration-extra-long1",
+        "extraLong2": "--udx-motion-duration-extra-long2",
+        "extraLong3": "--udx-motion-duration-extra-long3",
+        "extraLong4": "--udx-motion-duration-extra-long4"
+      },
+      "easing": {
+        "linear": "--udx-motion-easing-linear",
+        "standard": "--udx-motion-easing-standard",
+        "standardAccelerate": "--udx-motion-easing-standard-accelerate",
+        "standardDecelerate": "--udx-motion-easing-standard-decelerate"
+      },
+      "distance": {
+        "sm": "--udx-motion-distance-sm",
+        "md": "--udx-motion-distance-md",
+        "lg": "--udx-motion-distance-lg"
+      },
+      "stagger": {
+        "tight": "--udx-motion-stagger-tight",
+        "normal": "--udx-motion-stagger-normal",
+        "loose": "--udx-motion-stagger-loose",
+        "max": "--udx-motion-stagger-max"
+      },
+      "spring": {
+        "fast.spatial": {
+          "duration": "--udx-motion-spring-fast-spatial-duration",
+          "easing": "--udx-motion-spring-fast-spatial-easing"
+        },
+        "fast.effects": {
+          "duration": "--udx-motion-spring-fast-effects-duration",
+          "easing": "--udx-motion-spring-fast-effects-easing"
+        },
+        "default.spatial": {
+          "duration": "--udx-motion-spring-default-spatial-duration",
+          "easing": "--udx-motion-spring-default-spatial-easing"
+        },
+        "default.effects": {
+          "duration": "--udx-motion-spring-default-effects-duration",
+          "easing": "--udx-motion-spring-default-effects-easing"
+        },
+        "slow.spatial": {
+          "duration": "--udx-motion-spring-slow-spatial-duration",
+          "easing": "--udx-motion-spring-slow-spatial-easing"
+        },
+        "slow.effects": {
+          "duration": "--udx-motion-spring-slow-effects-duration",
+          "easing": "--udx-motion-spring-slow-effects-easing"
+        }
+      }
+    }
+  },
+  "entries": [
+    {
+      "name": "@udixio/motion",
+      "source": "src/index.ts",
+      "exports": [
+        "AttachOptions",
+        "Attached",
+        "AttachedView",
+        "Attachment",
+        "AxisBase",
+        "AxisProgress",
+        "Binding",
+        "Box",
+        "BuiltInTrigger",
+        "Capability",
+        "ChangeOptions",
+        "Channel",
+        "ClaimEntry",
+        "ClaimListeners",
+        "ClaimRegistry",
+        "ClaimSource",
+        "ClaimView",
+        "ConnectOptions",
+        "ContentPlan",
+        "Contract",
+        "CurveTiming",
+        "DrivenClaim",
+        "DriverTrigger",
+        "DurationToken",
+        "EasingToken",
+        "EventTrigger",
+        "FocusOptions",
+        "GestureBinding",
+        "GestureOptions",
+        "GestureRef",
+        "GestureSpec",
+        "GestureType",
+        "HandBackAim",
+        "HeldClaim",
+        "IgnoredReason",
+        "InViewOptions",
+        "InertHold",
+        "LayoutOptions",
+        "LayoutTracking",
+        "Live",
+        "LoopHandle",
+        "LoopOptions",
+        "MOTION_BOX",
+        "ManualPlayOptions",
+        "MotionBackend",
+        "MotionBoxDeclaration",
+        "MotionElement",
+        "MotionEndDetail",
+        "MotionEndEvent",
+        "MotionFrames",
+        "MotionHandle",
+        "MotionName",
+        "MotionPhase",
+        "MotionProvider",
+        "MotionReading",
+        "MotionRef",
+        "MotionRegistry",
+        "MotionRequest",
+        "MotionReservation",
+        "MotionRuntime",
+        "MotionScheme",
+        "MotionSource",
+        "MotionSpec",
+        "MotionStartDetail",
+        "MotionStartEvent",
+        "MotionTiming",
+        "MotionTokens",
+        "Of",
+        "OwnTransform",
+        "PlayedAnimations",
+        "PlayedClaim",
+        "PointerOptions",
+        "PresenceOptions",
+        "PresencePhase",
+        "PresenceRuntime",
+        "PresenceTaker",
+        "PressOptions",
+        "PressStart",
+        "ReducedCause",
+        "ReducedForm",
+        "ReducedPlan",
+        "ReducedRender",
+        "ReservedParts",
+        "ResolvedCurve",
+        "ResolvedSpring",
+        "ScrollCommon",
+        "ScrollOptions",
+        "SequenceBinding",
+        "SequenceRef",
+        "SequenceSpec",
+        "SequenceStep",
+        "SequenceStepName",
+        "SequenceStepRegistry",
+        "SpringParams",
+        "SpringRef",
+        "SpringSupport",
+        "SpringToken",
+        "StaggerOptions",
+        "StaggerStep",
+        "StateOptions",
+        "StateTrigger",
+        "StateTween",
+        "Stretch",
+        "StyleKeyframe",
+        "Target",
+        "Timing",
+        "TimingGroup",
+        "TimingPlan",
+        "Trigger",
+        "TriggerBinding",
+        "TriggerFacts",
+        "TriggerReplay",
+        "TriggerRuntime",
+        "Triggers",
+        "UnreadMotion",
+        "ValueAxis",
+        "ValueBinding",
+        "ValueFormat",
+        "ValueRef",
+        "ValueSource",
+        "ValueSpec",
+        "ValueUnit",
+        "ViewAxis",
+        "ViewRangeName",
+        "VisualFrame",
+        "attach",
+        "attachmentsOf",
+        "claimsOf",
+        "composeHandles",
+        "connectMotion",
+        "deferredHandle",
+        "defineMotion",
+        "defineShared",
+        "defineTokens",
+        "defineTrigger",
+        "getBinding",
+        "getMotionRuntime",
+        "isMotionDevelopment",
+        "isMotionSource",
+        "motionBox",
+        "onGestureDefined",
+        "onSequenceDefined",
+        "onValueDefined",
+        "press",
+        "reserveMotion",
+        "resolveCurve",
+        "resolveGesture",
+        "resolveSequence",
+        "resolveSpring",
+        "resolveValue",
+        "resolveWaapiTiming",
+        "retainMotionRuntime",
+        "seekToEnd",
+        "setPresentByHidden",
+        "setStateTween",
+        "springParams",
+        "staggerDelay",
+        "staggered",
+        "stateTween",
+        "triggerNamesOf",
+        "validateMotionSpec",
+        "viewedBox",
+        "visualRanks",
+        "watchView"
+      ]
+    },
+    {
+      "name": "@udixio/motion/active",
+      "source": "src/active.ts",
+      "exports": [
+        "ActiveOptions",
+        "ActiveState",
+        "watchActive"
+      ]
+    },
+    {
+      "name": "@udixio/motion/animate",
+      "source": "src/animate-entry.ts",
+      "exports": [
+        "AnimateStyleOptions",
+        "CurveTiming",
+        "MotionElement",
+        "MotionHandle",
+        "MotionReservation",
+        "ReservedParts",
+        "SpringNumber",
+        "SpringNumberOptions",
+        "SpringRef",
+        "StyleKeyframe",
+        "Timing",
+        "animateStyle",
+        "composeHandles",
+        "createSpring",
+        "cssTiming",
+        "reserveMotion",
+        "staggerCap",
+        "staggerDelay",
+        "staggerStep"
+      ]
+    },
+    {
+      "name": "@udixio/motion/attributes",
+      "source": "src/attributes-entry.ts",
+      "exports": [
+        "BUILT_IN_OPTIONS",
+        "ReadOptions",
+        "TriggerLookup",
+        "attributeNames",
+        "readTriggerAttributes"
+      ]
+    },
+    {
+      "name": "@udixio/motion/axis-split",
+      "source": "src/axis-split-entry.ts",
+      "exports": [
+        "AXIS_PROPERTIES",
+        "AxisChannel",
+        "AxisProperty",
+        "ChannelTop",
+        "SplitProperty",
+        "axisKeyframes",
+        "bridgeKeyframe",
+        "registerAxisProperties",
+        "splitNeeded"
+      ]
+    },
+    {
+      "name": "@udixio/motion/drivers",
+      "source": "src/driver-entry.ts",
+      "exports": [
+        "ScrollAxis",
+        "ScrollOffset",
+        "ViewGeometry",
+        "ViewOffset",
+        "documentScrollPosition",
+        "documentScrollProgress",
+        "parseScrollRange",
+        "parseViewRange",
+        "pointerTrigger",
+        "scrollPositionOf",
+        "scrollRangeProgress",
+        "scrollRangeText",
+        "scrollTrigger",
+        "scrollerOf",
+        "viewGeometry",
+        "viewProgress",
+        "viewRangeText"
+      ]
+    },
+    {
+      "name": "@udixio/motion/gesture",
+      "source": "src/gesture-entry.ts",
+      "exports": [
+        "GestureBinding",
+        "GestureOptions",
+        "GestureRef",
+        "GestureSpec",
+        "GestureType",
+        "SpringState",
+        "defineGesture",
+        "gesture",
+        "getGesture",
+        "onGestureDefined",
+        "resolveGesture",
+        "stepSpring",
+        "validateGestureSpec"
+      ]
+    },
+    {
+      "name": "@udixio/motion/inserted",
+      "source": "src/inserted.ts",
+      "exports": [
+        "insertedByScript",
+        "watchInsertions"
+      ]
+    },
+    {
+      "name": "@udixio/motion/layout",
+      "source": "src/layout.ts",
+      "exports": [
+        "AxisProgress",
+        "Box",
+        "ContentPlan",
+        "LayoutFlight",
+        "LayoutMeasure",
+        "LayoutTracking",
+        "OwnTransform",
+        "Radii",
+        "SharedRegistry",
+        "SpringParams",
+        "Stretch",
+        "correctedRadius",
+        "easingOf",
+        "flipFrames",
+        "flushLayoutAround",
+        "hasLayout",
+        "isFlying",
+        "isStretched",
+        "layoutScopeOf",
+        "lerpBox",
+        "liveContentBoxes",
+        "parseOwnTransform",
+        "parseRadii",
+        "projectBox",
+        "projectText",
+        "retarget",
+        "sameBox",
+        "sampleContent",
+        "sharedOf",
+        "springOffset",
+        "springSettleTime",
+        "springVelocity",
+        "stretchOf",
+        "toLayoutBox",
+        "toVisualBox",
+        "trackLayout"
+      ]
+    },
+    {
+      "name": "@udixio/motion/loaders",
+      "source": "src/loaders-entry.ts",
+      "exports": [
+        "AttributesApi",
+        "AxisSplitApi",
+        "DriversApi",
+        "GestureApi",
+        "SequenceApi",
+        "StatesApi",
+        "TextApi",
+        "ValueApi",
+        "attributesModule",
+        "axisSplitModule",
+        "driversModule",
+        "gesturesModule",
+        "loadAttributes",
+        "loadAxisSplit",
+        "loadDrivers",
+        "loadGestures",
+        "loadLayoutEngine",
+        "loadSequences",
+        "loadStates",
+        "loadText",
+        "loadValues",
+        "sequencesModule",
+        "statesModule",
+        "textModule",
+        "valuesModule"
+      ]
+    },
+    {
+      "name": "@udixio/motion/manifest",
+      "source": "src/manifest.ts",
+      "exports": [
+        "ManifestCurveTiming",
+        "ManifestDurationToken",
+        "ManifestEasingToken",
+        "ManifestReduced",
+        "ManifestShorthand",
+        "ManifestSpringRef",
+        "MotionDocument",
+        "MotionValidationCode",
+        "MotionValidationError",
+        "MotionValidationResult",
+        "NAME_PATTERN",
+        "TimingForm",
+        "motionManifest",
+        "timingIssues",
+        "validateMotionDocument"
+      ]
+    },
+    {
+      "name": "@udixio/motion/policy",
+      "source": "src/policy.ts",
+      "exports": [
+        "MotionPolicy",
+        "createMotionPolicy",
+        "motionPolicy",
+        "watchMotionPolicy"
+      ]
+    },
+    {
+      "name": "@udixio/motion/preset-specs",
+      "source": "src/preset-specs.ts",
+      "exports": [
+        "blinkSpec",
+        "breatheSpec",
+        "dipSpec",
+        "fadeSpec",
+        "growSpec",
+        "parallaxSpec",
+        "riseSpec",
+        "shakeSpec",
+        "spinSpec",
+        "traceSpec"
+      ]
+    },
+    {
+      "name": "@udixio/motion/presets",
+      "source": "src/presets.ts",
+      "exports": [
+        "blink",
+        "breathe",
+        "dip",
+        "fade",
+        "grow",
+        "parallax",
+        "rise",
+        "shake",
+        "spin",
+        "trace"
+      ]
+    },
+    {
+      "name": "@udixio/motion/providers/animejs",
+      "source": "src/providers/animejs.ts",
+      "exports": [
+        "animejsProvider"
+      ]
+    },
+    {
+      "name": "@udixio/motion/providers/waapi",
+      "source": "src/providers/waapi.ts",
+      "exports": [
+        "frameToKeyframe",
+        "waapiProvider"
+      ]
+    },
+    {
+      "name": "@udixio/motion/scope",
+      "source": "src/scope-entry.ts",
+      "exports": [
+        "BUILT_IN_FACTS",
+        "BUILT_IN_TRIGGERS",
+        "DEFINED_TRIGGER_FACTS",
+        "MotionInspection",
+        "MotionInspectionAttachment",
+        "MotionInspectionBinding",
+        "RESERVED_TRIGGER_PREFIXES",
+        "RESERVED_TRIGGER_WORDS",
+        "STARTING_TRIGGERS",
+        "definedMotions",
+        "definedTriggers",
+        "inspect",
+        "onMotionDefined",
+        "onTriggerDefined",
+        "readMotion",
+        "resolveMotion",
+        "resolveTrigger",
+        "revert"
+      ]
+    },
+    {
+      "name": "@udixio/motion/sequence",
+      "source": "src/sequence-entry.ts",
+      "exports": [
+        "SequenceBinding",
+        "SequenceRef",
+        "SequenceSpec",
+        "SequenceStep",
+        "defineSequence",
+        "getSequence",
+        "onSequenceDefined",
+        "resolveSequence",
+        "sequence"
+      ]
+    },
+    {
+      "name": "@udixio/motion/states",
+      "source": "src/state-entry.ts",
+      "exports": [
+        "ComponentSpring",
+        "MAX_SAMPLED_SCALE",
+        "MIN_SAMPLED_SCALE",
+        "MIN_SAMPLES",
+        "SAMPLES_PER_SECOND",
+        "SPRING_PROPERTIES",
+        "SPRING_TOLERANCES",
+        "SpringEnd",
+        "SpringEnds",
+        "SpringParams",
+        "SpringProperty",
+        "SpringValue",
+        "focusTrigger",
+        "hoverTrigger",
+        "pressTrigger",
+        "readSpringValue",
+        "sampleSpring",
+        "springEndsOf",
+        "springOffset",
+        "springSampleCount",
+        "springSettleTime",
+        "springStateTween",
+        "springVelocity",
+        "startVelocities"
+      ]
+    },
+    {
+      "name": "@udixio/motion/svg",
+      "source": "src/svg-entry.ts",
+      "exports": [
+        "MorphOptions",
+        "morph"
+      ]
+    },
+    {
+      "name": "@udixio/motion/testing",
+      "source": "src/testing/index.ts",
+      "exports": [
+        "Scenario",
+        "TOLERANCES",
+        "VisualState",
+        "compareSamples",
+        "f2FadeSlide",
+        "readVisualState",
+        "runScenario"
+      ]
+    },
+    {
+      "name": "@udixio/motion/text",
+      "source": "src/text-entry.ts",
+      "exports": [
+        "SplitBy",
+        "TextSplit",
+        "getSplit",
+        "splitText"
+      ]
+    },
+    {
+      "name": "@udixio/motion/value",
+      "source": "src/value-entry.ts",
+      "exports": [
+        "ValueAxis",
+        "ValueBinding",
+        "ValueFormat",
+        "ValueRef",
+        "ValueSource",
+        "ValueSpec",
+        "ValueUnit",
+        "defineValue",
+        "getValue",
+        "onValueDefined",
+        "resolveValue",
+        "validateValueSpec",
+        "value"
+      ]
+    }
+  ]
+}

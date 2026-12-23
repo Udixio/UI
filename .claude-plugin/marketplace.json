@@ -1,0 +1,72 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "udixio-ui",
+  "description": "Plugins maintained alongside the Udixio UI component libraries.",
+  "owner": {
+    "name": "Udixio",
+    "url": "https://github.com/Udixio"
+  },
+  "plugins": [
+    {
+      "name": "udixio-ui-governance",
+      "description": "Audit, synchronize, and create Udixio UI components across React, Angular, Svelte, core behavior, accessibility, and documentation.",
+      "author": {
+        "name": "Udixio"
+      },
+      "category": "development",
+      "keywords": [
+        "angular",
+        "accessibility",
+        "component-governance",
+        "material-design",
+        "multiframework",
+        "react",
+        "svelte"
+      ],
+      "source": "./plugins/udixio-ui-governance",
+      "homepage": "https://github.com/Udixio/UI",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "udixio-ui-usage",
+      "description": "Help agents correctly consume, review and migrate to @udixio/ui-react, @udixio/ui-angular and @udixio/ui-svelte components in a downstream project.",
+      "author": {
+        "name": "Udixio"
+      },
+      "category": "development",
+      "keywords": [
+        "angular",
+        "react",
+        "svelte",
+        "component-usage",
+        "design-system",
+        "material-design"
+      ],
+      "source": "./plugins/udixio-ui-usage",
+      "homepage": "https://github.com/Udixio/UI",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "udixio",
+      "description": "Design and build pages with Udixio: a brand kit computed by the theme engine, then a page designed one section at a time and checked in a browser by @udixio/design-check, for React, Angular and Svelte.",
+      "author": {
+        "name": "Udixio"
+      },
+      "category": "development",
+      "keywords": [
+        "design",
+        "brand",
+        "theme",
+        "motion",
+        "landing-page",
+        "react",
+        "angular",
+        "svelte",
+        "design-system"
+      ],
+      "source": "./plugins/udixio",
+      "homepage": "https://github.com/Udixio/UI",
+      "license": "Apache-2.0"
+    }
+  ]
+}

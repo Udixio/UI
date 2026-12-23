@@ -1,0 +1,59 @@
+---
+import DocLink from '@/components/DocLink.astro';
+// The fields of a motion spec. The names and the reduced forms are read from the manifest's `spec`; the words that say what each
+// field takes and does are written here, where the manifest has no prose. The type of MotionSpec is a union that does not read as
+// a table, so the reference shows this one instead.
+import manifest from '@udixio/motion/motion-manifest.json';
+
+const spec = manifest.spec as unknown as { required: string[]; optional: string[]; reducedValues: string[] };
+
+/** What each field of a motion spec takes, and what it does. A field the manifest names and this list does not describe fails the build. */
+const FIELDS: Record<string, { values: string; description: string }> = {
+  keyframes: {
+    values: 'a frame, or a list of frames',
+    description: 'The frames the motion plays, at least one. x and y take a number in px, or a number and a unit such as -50% or 2rem; a calc() or a var() is refused.',
+  },
+  timing: {
+    values: 'spring.* · free spring · { duration, easing }',
+    description: 'The spring, the free spring, or the curve the motion plays on, for every field of it. Without it, each field plays on the default springs of its trigger.',
+  },
+  timingBy: {
+    values: 'a field, and its timing',
+    description: 'The timing of one field of the motion, which overrides timing for that field.',
+  },
+  delay: {
+    values: 'milliseconds, 0 or more',
+    description: 'The time before the motion starts, in milliseconds.',
+  },
+  iterations: {
+    values: 'an integer, 1 or more',
+    description: 'How many times the motion plays. A loop repeats for ever: its trigger writes that, not this field.',
+  },
+  alternate: {
+    values: 'true · false',
+    description: 'Whether each iteration plays back the way the one before it played, so that an iterated motion goes back and forth.',
+  },
+  reduced: {
+    values: spec.reducedValues.join(' · '),
+    description: 'What the motion shows under reduced motion: fade (a short fade of the opacity), end (the end state at once), start (the start state at once), or none (nothing is written).',
+  },
+};
+
+const rows = [...spec.required, ...spec.optional].map((name) => {
+  const field = FIELDS[name];
+  if (field === undefined) throw new Error(`ApiSpecFields: no description for the field "${name}"`);
+  return { name, required: spec.required.includes(name), values: field.values, description: field.description };
+});
+---
+<div>
+  <p data-title>Fields</p>
+  <dl data-rows>
+    {rows.map((row) => (
+      <div>
+        <dt>{row.name}{row.required && <small data-required>required</small>}</dt>
+        <dd><span>{row.description}</span><small>values <code>{row.values}</code></small></dd>
+      </div>
+    ))}
+  </dl>
+  <p class="mt-2 text-body-small">The presets of the library and their keyframes are in the <DocLink href="/motion/presets">Presets</DocLink> tables.</p>
+</div>

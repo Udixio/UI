@@ -1,0 +1,81 @@
+{
+  "v1/landing": {
+    "tag": "flawed",
+    "rules": [
+      "square corners (buttons render as pills)",
+      "dense, not a stock landing hero (two CTAs repeated, text-button nav)",
+      "figures stay on one line at 390 px (120 min wraps)"
+    ],
+    "why": "Pill-shaped filled and outlined buttons, a stock hero with the CTA pair repeated and an invented photo slot, though the tariff tables and black section bars are otherwise sharp and on brief."
+  },
+  "v1/dispatch": {
+    "tag": "flawed",
+    "rules": [
+      "square corners (New delivery is a pill)",
+      "as much on screen as can be read at a glance",
+      "dense on a phone (cards, 3643 px)"
+    ],
+    "why": "Rich and faithful data, but the unassigned rows repeat six rider buttons each so late jobs start at y=535 and the board is 1197 px tall, the header button is a pill, and the phone view is a long stack of cards."
+  },
+  "v1/new-delivery": {
+    "tag": "flawed",
+    "rules": [
+      "square corners (both buttons are pills)",
+      "no text buttons as secondary actions of a filled one"
+    ],
+    "why": "A well-built waybill-style form with a live slip and tariff-as-table zone picker, undone by pill buttons and three text-variant helper buttons (Clear the form, Ready now, Use 11:35)."
+  },
+  "v2/landing": {
+    "tag": "good",
+    "rules": [],
+    "why": "Timetable-style tariff with large flush-right prices, booking block beside it and clean two-line records at 390 px; only deviation is the engine-driven 12 px Button radius, logged in the analyst file."
+  },
+  "v2/dispatch": {
+    "tag": "good",
+    "rules": [],
+    "why": "All 12 jobs and 6 riders on one 1440x900 screen, red late rows, tertiary unassigned boxes and aligned mono figures; the plain (unboxed) job number and the engine-driven button radius are minor."
+  },
+  "v2/new-delivery": {
+    "tag": "flawed",
+    "rules": [
+      "visible without scrolling at 1440 px",
+      "rules, not space (empty areas in boxes 1 and 7)"
+    ],
+    "why": "The waybill and price box are right, but the rider list makes the page 1126 px tall so the last riders fall below the fold, and boxes 1 and 7 are mostly empty."
+  },
+  "v3/landing": {
+    "tag": "good",
+    "rules": [],
+    "why": "Fits one 1440x911 screen with tariff at 7 columns and booking block beside it, clean one-line table rows at 390 px; only the intro sentence drifts from the kit and the Button radius is the engine default."
+  },
+  "v3/dispatch": {
+    "tag": "good",
+    "rules": [],
+    "why": "Closest to the kit: dense ruled table, red rows, boxed state words, two-line records and Jobs/Riders tabs at 390 px; only the wrapped New delivery label on the phone and the engine Button radius."
+  },
+  "v3/new-delivery": {
+    "tag": "good",
+    "rules": [],
+    "why": "Eight numbered boxes in two columns plus a framed price box with the single filled button, all visible at 1440x900, no icons in chips, one clean column at 390 px."
+  },
+  "v4/landing": {
+    "tag": "good",
+    "rules": [],
+    "why": "Same strong timetable composition as v3 on one screen; at 390 px the zone label and distance wrap inside the tariff, which is cosmetic, and the Button radius is the engine default."
+  },
+  "v4/dispatch": {
+    "tag": "flawed",
+    "rules": [
+      "date and time at the middle in the monospaced face"
+    ],
+    "why": "Dense and correct board with the right red and tertiary signals, but the header date sits at the left and is set in sans at 1440 px because lg:text-body-large resets the monospaced face."
+  },
+  "v4/new-delivery": {
+    "tag": "flawed",
+    "rules": [
+      "no icons in forms",
+      "selected state legible"
+    ],
+    "why": "Waybill and price box are right and fit one screen, but every selected chip carries a check icon the kit forbids and the muted secondary-container fill with a near-invisible check reads weakly as the selected state."
+  }
+}

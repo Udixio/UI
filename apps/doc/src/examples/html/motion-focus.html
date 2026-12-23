@@ -1,0 +1,32 @@
+<!-- A card lifts while a control in it has the focus.
+     data-motion-focus-within holds it for all. -->
+<div
+  role="group"
+  aria-label="Actions"
+  data-motion-focus="lift"
+  data-motion-focus-within
+  class="flex items-center gap-3 rounded-2xl bg-primary-container p-4"
+>
+  <button
+    type="button"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Previous
+  </button>
+  <button
+    type="button"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Next
+  </button>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  // A state: held while the focus lasts.
+  defineMotion('lift', { keyframes: { scale: 1.04 } });
+
+  connectMotion();
+</script>

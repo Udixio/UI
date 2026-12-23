@@ -1,3 +1,84 @@
+# Changelog
+
+The stable releases of Udixio UI, summed up for the people who use it. Each package also has its own changelog, with every commit: [ui-react](packages/ui-react/CHANGELOG.md), [ui-angular](packages/ui-angular/CHANGELOG.md), [ui-svelte](packages/ui-svelte/CHANGELOG.md), [theme](packages/theme/CHANGELOG.md), [tailwind](packages/tailwind/CHANGELOG.md), [motion](packages/motion/CHANGELOG.md), [core](packages/core/CHANGELOG.md), [mcp](packages/mcp/CHANGELOG.md).
+
+What a version number promises is written in [Versioning and support](https://ui.udixio.fr/get-started/versioning).
+
+## 6.0.0 and 1.0.0 (2026-12-23): the first stable version
+
+`@udixio/ui-react`, `@udixio/theme` and `@udixio/tailwind` 6.0. `@udixio/ui-angular`, `@udixio/ui-svelte`, `@udixio/core`, `@udixio/motion`, `@udixio/mcp` and the `@udixio/icons-*` packages 1.0.
+
+From this version on, a breaking change waits for a major version. To upgrade, follow the [migration guide](https://ui.udixio.fr/get-started/migration).
+
+### New
+
+- **Svelte.** `@udixio/ui-svelte` has the same components as React and Angular.
+- **Animation.** `@udixio/motion` plays a named motion when an element appears, enters the view, is hovered or pressed, follows the scroll, or changes place. It works in React, Angular, Svelte and plain HTML, and follows the reduced motion setting. See [Motion](https://ui.udixio.fr/motion).
+- **Components.** `Badge`, `Dialog`, `RadioGroup` and `Radio`, `Search`, `Select`, `SplitButton`, `Toolbar` and nested menus.
+- **Light and dark areas.** `.light` and `.dark` can be nested at any depth in a page.
+- **Theme.** A palette or a colour can be derived from another one. The page itself takes the colours and the type of the theme.
+- **Bundlers.** `@udixio/tailwind/vite` is a Vite plugin of its own.
+- **Right to left.** The components work in a right-to-left page: their styles use logical classes, and the arrow keys, the slider, the switch, the carousel, the FAB menu and the linear progress follow the reading direction. `SideSheet` takes `position="start"` and `"end"`.
+- **Translatable texts.** `LocaleProvider` (React, Svelte) and `provideLocale()` (Angular) set the texts the components write themselves, the locale of the dates and the first day of the week, once for the app. `useLocale()`, `injectLocale()` and `getLocale()` read them. See [Languages and right to left](https://ui.udixio.fr/get-started/languages).
+- **Server rendering.** `@udixio/ui-react` can be imported in a React Server Component: its browser modules declare `'use client'`. Next.js, Angular SSR and SvelteKit are tested with real apps.
+- **Accessibility.** Every component can be used with the keyboard alone, in the three frameworks. `Chips`, `Toolbar` and `Carousel` move the focus with the arrows, Home and End, the buttons of a rich `Tooltip` can be reached, and a selected, checked or focused state shows in the forced colours of the system. `Chips` with the `input` variant ends with a text field that adds a chip in every framework. The rules are checked with axe in light, dark and forced colours.
+- **Angular 22.** `@udixio/ui-angular` works with Angular 21 and 22.
+
+### Changed
+
+- **Fab** follows the sizes of Material 3: `small` is 56 px, `medium` 80 px, `large` 96 px. The default size keeps its 56 px.
+- **IconButton** and a compact **Fab** show their label in a tooltip.
+- **Button** no longer aligns a `text` button to the edge unless you ask for it with `edgeAligned`.
+- **Tabs** scroll when they do not fit, and every panel stays in the page, hidden while it is not selected.
+- **Colours.** The default variant computes its neutral colours and its dark accents in a new way, so they move by a few tones.
+- **Tooltips** follow the timing, the shape and the colours of Material 3, and they no longer block the pointer once closed.
+- **Node.js** 22 or later is needed to build an app or to run `@udixio/mcp`.
+- The components of `@udixio/ui-react` have working TypeScript types again: those of 5.0.1 did not resolve.
+- `@udixio/ui-react` ships one file per module, imports `@udixio/core` instead of bundling it, and declares `sideEffects`, so a bundler drops the components an app does not use. The exports stay the same.
+- **SideSheet** defaults to `position="end"`, the same side as the former `right` in a left-to-right page.
+- **Toolbar** is one tab stop: the arrows move among its controls.
+- **NavigationRail** renders a `nav` landmark. Name it with `aria-label` when the page has several.
+- **Snackbar** has one more element around it, the live region that announces it, and its countdown waits while the pointer or the focus is on it.
+- `Tabs`, `Carousel`, `NavigationRail`, `Menu` and a select `TextField` read children written in a Server Component, which they ignored before.
+
+### Fixed
+
+- **Chips** (React): Tab leaves an editable chip, which it could not do before.
+- **Chip**: the icon of a selected chip takes the colour of its label, so it stays visible on the container, and a selected `elevated` chip shows that container.
+- **Date and select TextField**: the calendar and the options take the focus, close with Escape and return the focus to the field. The button that opens them stays when the field is in error.
+- **DatePicker**: the visible month always has a tab stop, and the years can be reached with the keyboard.
+- **Carousel**: Enter and Space work on a link or a button inside a slide.
+- **Snackbar** is announced by screen readers in every framework.
+- **Angular fields**: a `Checkbox`, `Slider`, `Search` or `TextField` without a `name` is no longer sent with its form as "undefined" or "null".
+- **MenuSubmenu**: the nested menu is named by the label of its row, and **MenuHeadline** has enough contrast.
+- **Theme.** A custom palette no longer makes the engine fail with the `TonalSpot`, `Vibrant`, `Expressive` and `Neutral` variants.
+- **Angular Chips** without a `variant` are outlined again, as in React.
+- **Svelte DatePicker**: the month button and the years that are not selected take the colours of React and Angular.
+- **TypeScript types.** An app compiles without `skipLibCheck`: some types of React, Angular, Svelte and the theme did not resolve, so the editor missed mistakes in the props. They also resolve in an app with `moduleResolution: "nodenext"`, as the `vite.config.ts` of a new Vite app.
+- **Next.js.** A build no longer fails with `Can't resolve 'webpack'`.
+- **SplitButton** keeps its inner corners between the two buttons when the page changes its reading direction.
+- **Angular and Svelte** look the same as React: the size of the buttons in a `Toolbar`, the surface of a `ContextMenu` or a `MenuSubmenu` that holds groups, and the labels given as content to the items of the Svelte `NavigationRail`.
+- **Theme configuration.** The type of `fontStyles` accepts a single size of a role, as the generator always did.
+
+### Removed
+
+- The `anim-*` utilities, the `data-anim-*` attributes and `initAnimateOnScroll`, replaced by `@udixio/motion`.
+- The `transition` option of the components, replaced by `motion`.
+- `SmoothScroll` and `RippleEffect` in React.
+- The `className` input in Angular, replaced by the native `class` and by `classes`.
+- The object forms `{ hex }`, `{ alias }` and `{ palette }` in the `colors` of a theme.
+- The dependency of `@udixio/core` on React, and that of `@udixio/ui-react` on `motion` and `lenis`.
+
+## Versions 1.0 to 5.0
+
+Between August 2025 and August 2026, each package was released on its own and this file was not kept up to date. The breaking changes of each major version are in the package changelogs:
+
+- `@udixio/ui-react`: [1.0](packages/ui-react/CHANGELOG.md#100-2025-08-22), [2.0](packages/ui-react/CHANGELOG.md#200-2025-10-15), [3.0](packages/ui-react/CHANGELOG.md#300-unreleased), [4.0](packages/ui-react/CHANGELOG.md#400-2026-08-10), [5.0](packages/ui-react/CHANGELOG.md#500-2026-08-11)
+- `@udixio/theme`: [1.0](packages/theme/CHANGELOG.md#100-2025-08-04), [2.0](packages/theme/CHANGELOG.md#200-2025-10-15), [3.0](packages/theme/CHANGELOG.md#300-2026-08-10), [4.0](packages/theme/CHANGELOG.md#400-2026-08-10), [5.0](packages/theme/CHANGELOG.md#500-2026-08-11)
+- `@udixio/tailwind`: [1.0](packages/tailwind/CHANGELOG.md#100-2025-08-04), [2.0](packages/tailwind/CHANGELOG.md#200-2025-10-15), [3.0](packages/tailwind/CHANGELOG.md#300-2026-08-10), [4.0](packages/tailwind/CHANGELOG.md#400-2026-08-10), [5.0](packages/tailwind/CHANGELOG.md#500-2026-08-11)
+
+Before that, all the packages shared one version, listed below.
+
 ## [1.9.4](https://github.com/Udixio/UI/compare/v1.9.3...v1.9.4) (2025-07-18)
 
 

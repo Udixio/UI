@@ -1,0 +1,13 @@
+{
+  "name": "@udixio/ssr-support",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "dependencies": {
+    "axe-core": "^4.10.2",
+    "playwright": "^1.64.0"
+  }
+}

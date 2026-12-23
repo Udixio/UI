@@ -1,59 +1,79 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   themeConfigStore,
   themeServiceStore,
+  themeServiceVersionStore,
 } from '@/stores/themeConfigStore.ts';
-import { ColorAlias, ColorFromPalette } from '@udixio/theme';
-import { Card, classNames, Icon, TextField } from '@udixio/ui-react';
+import type { Color } from '@udixio/theme';
+import { Card, Icon, TextField, useMotion } from '@udixio/ui-react';
+import { defineMotion } from '@udixio/motion';
+import { loadLayoutEngine } from '@udixio/motion/loaders';
 import PaletteToneRow from './PaletteToneRow';
 import ColorTokenCard from './ColorTokenCard';
-import { AnimatePresence, motion } from 'motion/react';
-import { kebabCase } from 'change-case';
+import { Collapsible } from './Collapsible';
 import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
 import { iKeyboardArrowUp } from '@udixio/icons-rounded-400/keyboard_arrow_up';
 
-// A richer UX gallery focusing on usability: search, filter, copy, and previews.
+/**
+ * A token of a group: it enters one step after the previous one, rising 8 px and growing from 98 %, and it moves to its
+ * place when a filter removes the tokens before it.
+ */
+defineMotion('token-item', {
+  keyframes: [
+    { opacity: 0, y: 8, scale: 0.98 },
+    { opacity: 1, y: 0, scale: 1 },
+  ],
+  timing: 'spring.default.spatial',
+});
 
-type Token = { name: string; value: string };
+const TokenItem = ({ name, color }: { name: string; color: Color }) => {
+  const item = useMotion<HTMLDivElement>({
+    presence: 'token-item',
+    stagger: 'normal',
+    layout: true,
+  });
+  return (
+    <div ref={item.ref}>
+      <ColorTokenCard name={name} color={color} />
+    </div>
+  );
+};
 
+// The palette names as the theme names them (`palette.name`), in display order.
 const paletteOrder = [
-  'Primary',
-  'Secondary',
-  'Tertiary',
-  'Neutral',
-  'NeutralVariant',
-  'Error',
-  'Success',
+  'primary',
+  'secondary',
+  'tertiary',
+  'neutral',
+  'neutralVariant',
+  'error',
+  'success',
 ] as const;
 
-type PaletteFamily = (typeof paletteOrder)[number] | 'others';
-
-function getPaletteFamily(color: ColorFromPalette): PaletteFamily {
-  return color.options.palette.name as PaletteFamily;
-}
-
 export const TokenGallery: React.FC = () => {
-  const $themeApi = useStore(themeServiceStore);
+  const $themeApi = useStore(themeServiceStore, { ssr: 'initial' });
 
-  useStore(themeConfigStore); // re-render on theme change
+  useStore(themeConfigStore, { ssr: 'initial' }); // re-render on theme change
+  const themeServiceVersion = useStore(themeServiceVersionStore, {
+    ssr: 'initial',
+  });
   const [query, setQuery] = useState('');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>(
-    { Primary: true },
+    { primary: true },
   );
-  const [selectedToneByGroup, setSelectedToneByGroup] = useState<
-    Record<string, { name: string; color: ColorFromPalette } | null>
-  >({});
-  const [hoveredTokenByGroup, setHoveredTokenByGroup] = useState<
-    Record<string, { name: string; color: ColorFromPalette } | null>
-  >({});
+
+  // The layout engine is loaded on demand: loading it now lets a filter move the tokens that remain.
+  useEffect(() => {
+    void loadLayoutEngine();
+  }, []);
 
   const tokens = useMemo(() => {
     if (!$themeApi) {
       return null;
     }
     return Array.from($themeApi.colors.getAll().entries());
-  }, [$themeApi]);
+  }, [$themeApi, themeServiceVersion]);
 
   const filtered = useMemo(() => {
     if (!tokens) return [];
@@ -67,16 +87,9 @@ export const TokenGallery: React.FC = () => {
   }, [tokens, query]);
 
   const groups = useMemo(() => {
-    const map = new Map<string, { name: string; color: ColorFromPalette }[]>();
+    const map = new Map<string, { name: string; color: Color }[]>();
     for (const t of filtered) {
-      if (t[1] instanceof ColorAlias) {
-        t[1] = t[1].color();
-      }
-      if (!(t[1] instanceof ColorFromPalette)) {
-        console.error(t[1]);
-        throw new Error('Invalid color type');
-      }
-      const fam = t[1].options.palette.name;
+      const fam = t[1].options?.palette.name ?? 'others';
       if (!map.has(fam)) map.set(fam, []);
       map.get(fam)!.push({
         name: t[0],
@@ -88,87 +101,18 @@ export const TokenGallery: React.FC = () => {
     return map;
   }, [filtered]);
 
-  const parseCssVarHex = (cssVarName: string): string | null => {
-    if (typeof window === 'undefined') return null;
-    const val = getComputedStyle(document.documentElement)
-      .getPropertyValue(cssVarName)
-      .trim();
-    if (!val) return null;
-    // Normalize rgb(...) to hex if needed by creating a dummy element
-    if (val.startsWith('#')) return val;
-    // Attempt to compute actual color by assigning to a temp element
-    const el = document.createElement('div');
-    el.style.color = `var(${cssVarName})`;
-    const rgb = getComputedStyle(el).color;
-    el.remove();
-    // rgb(a, r, g, b) -> convert
-    const m = rgb.match(/rgba?\((\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-    if (m) {
-      const r = Number(m[1]).toString(16).padStart(2, '0');
-      const g = Number(m[2]).toString(16).padStart(2, '0');
-      const b = Number(m[3]).toString(16).padStart(2, '0');
-      return `#${r}${g}${b}`;
-    }
-    return null;
-  };
-
-  // Animation variants for palette keys reveal
-  const gridVariants = {
-    hidden: {
-      opacity: 0,
-      height: 0,
-    },
-    show: {
-      opacity: 1,
-      height: 'auto',
-      transition: { staggerChildren: 0.035, when: 'beforeChildren' },
-    },
-  } as const;
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 8, scale: 0.98 },
-    show: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: { type: 'spring', stiffness: 300, damping: 24 },
-    },
-    exit: { opacity: 0, y: -6, scale: 0.98, transition: { duration: 0.15 } },
-  } as const;
-  const handleTokenHover = (name: string, color: ColorFromPalette) => {
-    const group = getPaletteFamily(color);
-    const hex = color.getHex();
-    if (!hex) return;
-    setSelectedToneByGroup((prev) => ({
-      ...prev,
-      [group]: { name, color },
-    }));
-    setHoveredTokenByGroup((prev) => ({
-      ...prev,
-      [group]: { name, color },
-    }));
-  };
-
-  const handleTokenHoverEnd = (name: string, color: ColorFromPalette) => {
-    const group = getPaletteFamily(color);
-    setSelectedToneByGroup((prev) => ({ ...prev, [group]: null }));
-    setHoveredTokenByGroup((prev) => ({ ...prev, [group]: null }));
-  };
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 bg-surface-container p-4 rounded-xl border border-outline-variant/40">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 bg-surface-container p-4 rounded-xl border border-outline-variant">
         <div className="flex-1">
           <TextField
             variant={'outlined'}
             name={'token-search'}
             label="Search tokens"
             placeholder="e.g. primary, surface, container..."
-            supportingText={
-              'Explore all color tokens available in the theme.'
-            }
+            supportingText={'Explore all color tokens available in the theme.'}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
             className="w-full"
           />
         </div>
@@ -187,7 +131,7 @@ export const TokenGallery: React.FC = () => {
             <Card
               key={group}
               variant="filled"
-              className="overflow-hidden border border-outline-variant/30"
+              className="overflow-hidden border border-outline-variant"
             >
               <div
                 onClick={() =>
@@ -209,58 +153,32 @@ export const TokenGallery: React.FC = () => {
                 <div className="flex items-center gap-2 text-label-medium text-on-surface-variant">
                   {expandedGroups[group] ? 'Hide' : 'Show'}
                   <Icon
-                    icon={expandedGroups[group] ? iKeyboardArrowUp : iKeyboardArrowDown}
+                    icon={
+                      expandedGroups[group]
+                        ? iKeyboardArrowUp
+                        : iKeyboardArrowDown
+                    }
                     className="text-xs"
                   />
                 </div>
               </div>
 
-              <AnimatePresence initial={false}>
-                {expandedGroups[group] && (
-                  <motion.div
-                    key={`${group}-content`}
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    transition={{ duration: 0.2 }}
-                    className="overflow-hidden bg-surface-container-lowest"
-                  >
-                    <div className="p-4 space-y-4 border-t border-outline-variant/20">
-                      <div className="bg-surface/50 rounded-lg p-2 border border-outline-variant/20">
-                        <PaletteToneRow
-                          api={$themeApi}
-                          group={group as any}
-                          highlighted={selectedToneByGroup[group] ?? null}
-                        />
-                      </div>
+              <Collapsible
+                open={!!expandedGroups[group]}
+                className="bg-surface-container-lowest"
+              >
+                <div className="p-4 space-y-4 border-t border-outline-variant">
+                  <div className="bg-surface rounded-lg p-2 border border-outline-variant">
+                    <PaletteToneRow api={$themeApi} group={group as any} />
+                  </div>
 
-                      <motion.div
-                        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pt-2"
-                        variants={gridVariants}
-                        initial="hidden"
-                        animate="show"
-                        exit="hidden"
-                      >
-                        {groups.get(group)!.map((t) => {
-                          const name = t.name;
-                          return (
-                            <motion.div key={name} variants={itemVariants} layout>
-                                <ColorTokenCard
-                                  name={name}
-                                  color={t.color}
-                                onSelect={handleTokenHover}
-                                onHoverEnd={() =>
-                                  handleTokenHoverEnd(name, t.color)
-                                }
-                              />
-                            </motion.div>
-                          );
-                        })}
-                      </motion.div>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pt-2">
+                    {groups.get(group)!.map((t) => (
+                      <TokenItem key={t.name} name={t.name} color={t.color} />
+                    ))}
+                  </div>
+                </div>
+              </Collapsible>
             </Card>
           ))}
       </div>

@@ -1,13 +1,18 @@
 ---
 import Layout from '@/layouts/layout.astro';
 import { ThemePreviewTabs } from '@/components/theme/ThemePreviewTabs';
+import { ThemeQuickEdit } from '@/components/theme/ThemeQuickEdit';
 import { Button, Card, Icon } from '@udixio/ui-react';
 import { iArrowForward } from '@udixio/icons-rounded-400/arrow_forward';
 import { iPalette } from '@udixio/icons-rounded-400/palette';
 import { iCode } from '@udixio/icons-rounded-400/code';
 import { iSettings } from '@udixio/icons-rounded-400/settings';
 import { iWidgets } from '@udixio/icons-rounded-400/widgets';
-import { Code } from 'astro-expressive-code/components';
+import { Code } from 'astro:components';
+import {
+  transformerDiffLines,
+  transformerMarkWords,
+} from '@/lib/code-annotations';
 
 const tailwindExample = `
 <div class="bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-8 flex flex-col gap-6">
@@ -93,7 +98,7 @@ import { iPalette } from "@udixio/icons-rounded-400/palette";
 
         <div class="flex flex-wrap items-center justify-center gap-4 mt-4">
           <Button
-            href="/theme/introduction"
+            href="/get-started/introduction"
             variant="filled"
             size="large"
             icon={iArrowForward}
@@ -148,7 +153,8 @@ import { iPalette } from "@udixio/icons-rounded-400/palette";
           </p>
         </div>
 
-        <div class="flex justify-center w-full mt-4">
+        <div class="flex flex-col items-center gap-6 w-full mt-4">
+          <ThemeQuickEdit client:load />
           <ThemePreviewTabs client:load />
         </div>
       </section>
@@ -262,7 +268,12 @@ import { iPalette } from "@udixio/icons-rounded-400/palette";
             </div>
 
             <div class="[&>figure]:!m-0 [&>figure]:!rounded-none border-t border-outline-variant/20 flex-1 overflow-hidden">
-              <Code code={tailwindExample} lang="tsx" del="3-5" />
+              <Code
+                code={tailwindExample}
+                lang="tsx"
+                theme="css-variables"
+                transformers={[transformerDiffLines({ del: '3-5' })]}
+              />
             </div>
           </Card>
 
@@ -288,7 +299,22 @@ import { iPalette } from "@udixio/icons-rounded-400/palette";
             </div>
 
             <div class="[&>figure]:!m-0 [&>figure]:!rounded-none border-t border-outline-variant/20 flex-1 overflow-hidden relative z-10">
-              <Code code={udixioExample} lang="tsx" ins="4,6,15" meta="mark='text-headline-small' mark='text-on-surface' mark='text-body-large' mark='text-on-surface-variant' mark='bg-primary-container' mark='text-on-primary-container'" />
+              <Code
+                code={udixioExample}
+                lang="tsx"
+                theme="css-variables"
+                transformers={[
+                  transformerDiffLines({ ins: '4,6,15' }),
+                  transformerMarkWords([
+                    'text-headline-small',
+                    'text-on-surface-variant',
+                    'text-on-surface',
+                    'text-body-large',
+                    'bg-primary-container',
+                    'text-on-primary-container',
+                  ]),
+                ]}
+              />
             </div>
               <div
                 class="mt-8 p-4 rounded-xl bg-surface-container border border-outline-variant/30 flex flex-col gap-2"
@@ -299,7 +325,6 @@ import { iPalette } from "@udixio/icons-rounded-400/palette";
                   based on the theme.
                 </p>
               </div>
-            </div>
           </Card>
         </div>
       </section>
@@ -320,7 +345,7 @@ import { iPalette } from "@udixio/icons-rounded-400/palette";
         </p>
         <div class="relative z-10">
           <Button
-            href="/theme/introduction"
+            href="/get-started/introduction"
             variant="filled"
             size="large"
             icon={iArrowForward}

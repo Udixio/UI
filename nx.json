@@ -1,35 +1,59 @@
 {
   "targetDefaults": {
     "build": {
-      "dependsOn": ["^build"],
+      "dependsOn": [
+        "^build"
+      ],
       "cache": true
     },
     "@nx/vite:test": {
       "cache": true,
-      "inputs": ["default", "^default"]
+      "inputs": [
+        "default",
+        "^default"
+      ]
     },
     "@nx/vite:build": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["default", "^default"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "default",
+        "^default"
+      ]
     },
     "@nx/js:tsc": {
       "cache": true,
-      "dependsOn": ["^build"],
-      "inputs": ["default", "^default"]
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "default",
+        "^default"
+      ]
     },
     "lint": {
       "cache": true
     },
     "test": {
       "cache": true,
-      "dependsOn": ["^build"]
+      "dependsOn": [
+        "^build"
+      ]
     },
     "e2e": {
       "cache": true
     },
-    "build-storybook": {
-      "cache": true
+    "@nx/angular:package": {
+      "cache": true,
+      "dependsOn": [
+        "^build"
+      ],
+      "inputs": [
+        "production",
+        "^production"
+      ]
     }
   },
   "workspaceLayout": {
@@ -38,7 +62,10 @@
   },
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "namedInputs": {
-    "default": ["{projectRoot}/**/*", "sharedGlobals"],
+    "default": [
+      "{projectRoot}/**/*",
+      "sharedGlobals"
+    ],
     "production": [
       "default",
       "!{projectRoot}/.eslintrc.json",
@@ -47,25 +74,20 @@
       "!{projectRoot}/tsconfig.spec.json",
       "!{projectRoot}/jest.config.[jt]s",
       "!{projectRoot}/src/test-setup.[jt]s",
-      "!{projectRoot}/test-setup.[jt]s",
-      "!{projectRoot}/**/*.stories.@(js|jsx|ts|tsx|mdx)",
-      "!{projectRoot}/.storybook/**/*",
-      "!{projectRoot}/tsconfig.storybook.json"
+      "!{projectRoot}/test-setup.[jt]s"
     ],
-    "sharedGlobals": ["{workspaceRoot}/.github/workflows/ci.yml"]
+    "sharedGlobals": [
+      "{workspaceRoot}/.github/workflows/ci.yml",
+      "{workspaceRoot}/tools/vite/**/*"
+    ]
   },
   "plugins": [
     {
-      "plugin": "@nx/storybook/plugin",
-      "options": {
-        "serveStorybookTargetName": "storybook",
-        "buildStorybookTargetName": "build-storybook",
-        "testStorybookTargetName": "test-storybook",
-        "staticStorybookTargetName": "static-storybook"
-      }
-    },
-    {
       "plugin": "@nx/js/typescript",
+      "exclude": [
+        "apps/ssr-*/**/*",
+        "apps/visual/**/*"
+      ],
       "options": {
         "typecheck": {
           "targetName": "typecheck"
@@ -103,6 +125,11 @@
     },
     {
       "plugin": "@nx/vite/plugin",
+      "exclude": [
+        "packages/design-check/**/*",
+        "apps/ssr-sveltekit/**/*",
+        "apps/visual/**/*"
+      ],
       "options": {
         "buildTargetName": "build",
         "testTargetName": "test",
@@ -114,26 +141,51 @@
         "buildDepsTargetName": "build-deps",
         "watchDepsTargetName": "watch-deps"
       }
+    },
+    {
+      "plugin": "@nx/vitest",
+      "exclude": [
+        "packages/design-check/**/*",
+        "apps/ssr-sveltekit/**/*",
+        "apps/visual/**/*"
+      ],
+      "options": {
+        "testTargetName": "vitest:test",
+        "ciTargetName": "test-ci",
+        "testMode": "watch"
+      }
     }
   ],
   "release": {
-    "projects": ["packages/*", "packages/icons/*"],
+    "projects": [
+      "packages/*",
+      "packages/icons/*"
+    ],
     "projectsRelationship": "independent",
     "conventionalCommits": {
+      "useCommitScope": false,
       "types": {
-        "feat": { "semverBump": "minor" },
-        "fix":  { "semverBump": "patch" }
+        "feat": {
+          "semverBump": "minor"
+        },
+        "fix": {
+          "semverBump": "patch"
+        }
       }
+    },
+    "releaseTag": {
+      "checkAllBranchesWhen": true
     },
     "version": {
       "preVersionCommand": "npm run build",
-      "conventionalCommits": true
+      "conventionalCommits": true,
+      "fallbackCurrentVersionResolver": "disk",
+      "preserveLocalDependencyProtocols": false,
+      "adjustSemverBumpsForZeroMajorVersion": false
     },
     "changelog": {
       "projectChangelogs": true,
-      "workspaceChangelog": {
-        "createRelease": "github"
-      }
+      "automaticFromRef": true
     }
   },
   "generators": {
@@ -141,8 +193,16 @@
       "library": {
         "unitTestRunner": "vitest"
       }
+    },
+    "@nx/angular:library": {
+      "linter": "eslint",
+      "unitTestRunner": "jest"
+    },
+    "@nx/angular:component": {
+      "style": "css"
     }
   },
   "defaultBase": "origin/main",
-  "neverConnectToCloud": true
+  "neverConnectToCloud": true,
+  "analytics": true
 }

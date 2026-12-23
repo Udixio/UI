@@ -10,10 +10,11 @@ Sub-themes let you apply a different color palette to any section of your page �
 ## Setup
 
 ```ts
-import { defineConfig } from '@udixio/ui-react';
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
 
-export const config = defineConfig({
-  sourceColor: '#6750A4',   // purple — main theme
+export default defineConfig({
+  sourceColor: '#6750A4', // purple — main theme
   darkMode: 'class',
   darkSelector: '.dark',
   subThemes: {
@@ -28,7 +29,7 @@ export const config = defineConfig({
 
 ```html
 <!-- Main theme (purple) -->
-<div class="dynamic">
+<div>
   <button class="bg-primary text-on-primary">Default</button>
 </div>
 
@@ -63,33 +64,17 @@ This guarantees all sub-themes feel visually cohesive — same saturation, same 
 
 ## CSS generated
 
-For each sub-theme, the plugin generates a scoped block:
+Each sub-theme writes its own light and dark colors, and the `--color-*` tokens are resolved again on its element:
 
 ```css
-/* Light mode — .dynamic + .theme-ocean together */
-@layer theme {
-  .dynamic.theme-ocean,
-  .dynamic .theme-ocean {
-    --color-primary: #006E99;
-    --color-on-primary: #FFFFFF;
-    --color-surface: #F5FAFE;
-    /* … all tokens */
-  }
-}
-
-/* Dark mode */
-@layer theme {
-  .dark .dynamic.theme-ocean,
-  .dark .dynamic .theme-ocean,
-  .dark.dynamic .theme-ocean {
-    --color-primary: #65D3FF;
-    --color-surface: #001E2B;
-    /* … */
-  }
+.theme-ocean {
+  --udx-light-primary: #006496;
+  --udx-dark-primary: #539acf;
+  /* … all tokens */
 }
 ```
 
-The flexible selector covers all placement combinations — `.theme-ocean` can be on the same element as `.dynamic` or on any descendant.
+So a sub-theme needs no other class around it, and follows [dark mode](/theme/dark-mode) like the rest of the page. Under `ThemeProvider`, its colors change at runtime when `.theme-ocean` is on the `.dynamic` element, or inside it.
 
 ## Nesting and combining
 
@@ -131,19 +116,24 @@ subThemes: {
 
 ```html
 <div class="theme-sunset bg-primary-container rounded-lg p-3">
-  <span class="text-on-primary-container text-label-md">Hot deal</span>
+  <span class="text-on-primary-container text-label-medium">Hot deal</span>
 </div>
 ```
 
 ### Side-by-side theme preview
 
 ```tsx
-{Object.keys(config.subThemes).map(name => (
-  <div key={name} className={`theme-${name} bg-surface-container p-4 rounded-xl`}>
-    <div className="bg-primary h-8 rounded" />
-    <p className="text-on-surface text-body-sm mt-2">{name}</p>
-  </div>
-))}
+{
+  Object.keys(config.subThemes).map((name) => (
+    <div
+      key={name}
+      className={`theme-${name} bg-surface-container p-4 rounded-xl`}
+    >
+      <div className="bg-primary h-8 rounded" />
+      <p className="text-on-surface text-body-small mt-2">{name}</p>
+    </div>
+  ));
+}
 ```
 
 ## Dark mode compatibility

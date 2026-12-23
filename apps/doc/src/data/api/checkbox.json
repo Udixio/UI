@@ -1,64 +1,454 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Selection",
-    "devx": "- Supports controlled (`checked`) and uncontrolled (`defaultChecked`) modes.\n- Handles `indeterminate` state strictly as visual (updates UI, but underlying input is checked/unchecked based on logic).",
-    "a11y": "- Uses native input for accessibility.\n- Supports standard keyboard interaction."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/Checkbox.tsx",
-  "description": "Checkboxes allow the user to select one or more items from a set.",
+  "schemaVersion": 5,
   "displayName": "Checkbox",
-  "methods": [],
-  "props": {
-    "indeterminate": {
-      "defaultValue": {
-        "value": false
+  "description": "Checkboxes let people select one or more items from a list, or turn an item on or off.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Checkbox.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- Use `checked` with `onCheckedChange` for controlled state, or `defaultChecked` for uncontrolled state.\n- Use `indeterminate` only for a parent option whose child selection is mixed.",
+        "a11y": "- Renders a native checkbox with standard keyboard and form behavior.\n- `invalid` sets `aria-invalid`; provide an accessible description with `aria-describedby` when explaining the error.",
+        "limitations": "- The component does not render a visible label; associate one with `id` and `<label htmlFor>`, or provide an ARIA name."
       },
-      "description": "",
-      "name": "indeterminate",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/checkbox.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"box\" | \"input\" | \"icon\" | \"stateLayer\" | \"checkbox\", string>> | ClassNameComponent<CheckboxInterface>"
+          },
+          "defaultValue": null
+        },
+        "checked": {
+          "name": "checked",
+          "description": "Controlled mode: explicitly control whether the checkbox is checked.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents interaction and form changes.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name of the underlying form control.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires the checkbox to be selected before its form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "Value submitted with the form when checked.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "defaultChecked": {
+          "name": "defaultChecked",
+          "description": "Uncontrolled mode: initial checked state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the underlying form control. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "style": {
+          "name": "style",
+          "description": "Styles applied to the Checkbox touch target.",
+          "required": false,
+          "type": {
+            "name": "CSSProperties"
+          },
+          "defaultValue": null
+        },
+        "indeterminate": {
+          "name": "indeterminate",
+          "description": "Marks the checkbox as partially selected without changing its checked value.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "invalid": {
+          "name": "invalid",
+          "description": "Exposes the native invalid state and uses the error color role.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "onCheckedChange": {
+          "name": "onCheckedChange",
+          "description": "Called once for each accepted checked-state transition.",
+          "required": false,
+          "type": {
+            "name": "(checked: boolean) => void"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
       }
     },
-    "disabled": {
-      "defaultValue": {
-        "value": false
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/checkbox/checkbox.ts",
+      "selector": "udx-checkbox",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- `checked` is controlled; `defaultChecked` initializes uncontrolled use.\n- `checkedChange` emits one accepted transition and supports `[(checked)]`.",
+        "a11y": "- Renders a native checkbox with standard keyboard and form behavior.\n- `invalid` sets `aria-invalid`; use `aria-describedby` for an error explanation.",
+        "limitations": "- Associate a visible `<label for>` or provide `aria-label`; this component does not render label text.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "",
-      "name": "disabled",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/checkbox.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "checked": {
+          "name": "checked",
+          "description": "Controlled mode: explicitly control whether the checkbox is checked.",
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "defaultValue": null
+        },
+        "defaultChecked": {
+          "name": "defaultChecked",
+          "description": "Uncontrolled mode: initial checked state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "indeterminate": {
+          "name": "indeterminate",
+          "description": "Marks the checkbox as partially selected without changing its checked value.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents interaction and form changes.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "invalid": {
+          "name": "invalid",
+          "description": "Exposes the native invalid state and uses the error color role.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name of the underlying form control.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the underlying form control. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "value": {
+          "name": "value",
+          "description": "Value submitted with the form when checked.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires the checkbox to be selected before its form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "ariaLabel": {
+          "name": "ariaLabel",
+          "description": "Accessible-name override when no visible label is available.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-label"
+        },
+        "ariaDescribedBy": {
+          "name": "ariaDescribedBy",
+          "description": "Id reference for text that describes validation or usage.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-describedby"
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"icon\" | \"stateLayer\" | \"checkbox\" | \"input\" | \"box\", string>> | ClassNameComponent<CheckboxInterface>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
+      },
+      "outputs": {
+        "checkedChange": {
+          "name": "checkedChange",
+          "description": "Called once for each accepted checked-state transition.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        }
       }
     },
-    "error": {
-      "defaultValue": {
-        "value": false
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/checkbox/Checkbox.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- `checked` is bindable (`bind:checked`); `defaultChecked` initializes uncontrolled use. To\n  reject a change, bind with a function binding whose setter decides.\n- `indeterminate` marks a parent option whose child selection is mixed without changing its\n  checked value.",
+        "a11y": "- Renders a native checkbox with standard keyboard and form behavior, a 40px touch target, and\n  the native mixed state.\n- `invalid` sets `aria-invalid`; provide an accessible description with `aria-describedby` when\n  explaining the error.",
+        "limitations": "- The component does not render a visible label; associate one with `id` and `<label for>`, or\n  provide `aria-label`/`aria-labelledby`."
       },
-      "description": "",
-      "name": "error",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/checkbox.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "style": {
+          "name": "style",
+          "description": "Inline styles applied to the root touch target.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"icon\" | \"checkbox\" | \"stateLayer\" | \"input\" | \"box\", string>> | ClassNameComponent<CheckboxInterface>"
+          },
+          "defaultValue": null
+        },
+        "onCheckedChange": {
+          "name": "onCheckedChange",
+          "description": "Notifies an accepted checked-state request.",
+          "required": false,
+          "type": {
+            "name": "(checked: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "onfocus": {
+          "name": "onfocus",
+          "description": "Runs when the native checkbox receives focus.",
+          "required": false,
+          "type": {
+            "name": "(event: FocusEvent) => void"
+          },
+          "defaultValue": null
+        },
+        "onblur": {
+          "name": "onblur",
+          "description": "Runs when the native checkbox loses focus.",
+          "required": false,
+          "type": {
+            "name": "(event: FocusEvent) => void"
+          },
+          "defaultValue": null
+        },
+        "checked": {
+          "name": "checked",
+          "description": "Controlled mode: explicitly control whether the checkbox is checked.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultChecked": {
+          "name": "defaultChecked",
+          "description": "Uncontrolled mode: initial checked state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "indeterminate": {
+          "name": "indeterminate",
+          "description": "Marks the checkbox as partially selected without changing its checked value.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Prevents interaction and form changes.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "invalid": {
+          "name": "invalid",
+          "description": "Exposes the native invalid state and uses the error color role.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name of the underlying form control.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "id": {
+          "name": "id",
+          "description": "Id of the underlying form control. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "value": {
+          "name": "value",
+          "description": "Value submitted with the form when checked.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires the checkbox to be selected before its form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
       }
     }
   }

@@ -1,10 +1,10 @@
-import { argbFromHex } from '@material/material-color-utilities';
-import { Hct } from '../material-color-utilities/htc';
-import { Variant } from '../variant/variant';
-import { ConfigInterface } from '../config';
+import { Color } from '../color/color.base';
+import type { API } from '../API';
+import type { Variant } from '../variant/variant';
+import type { SourceColor } from '../config';
 
 export interface ContextOptions {
-  sourceColor: ConfigInterface['sourceColor'] | Hct;
+  sourceColor: SourceColor;
   contrastLevel: number;
   isDark: boolean;
   variant: Variant;
@@ -13,6 +13,8 @@ export interface ContextOptions {
 export class Context {
   private _options?: ContextOptions;
   private _temOptions: ContextOptions | null = null;
+  private _version = 0;
+  private api?: API;
   private readonly updateCallbacks: Array<
     (changed: (keyof Context)[]) => void
   > = [];
@@ -59,22 +61,48 @@ export class Context {
     return { result, dependencies: Array.from(dependencies) };
   }
 
+  /** Provides the execution context to colors used as a source. */
+  init(api: API): void {
+    this.api = api;
+    const options = this._options;
+    if (options?.sourceColor instanceof Color) {
+      this._options = {
+        ...options,
+        sourceColor: options.sourceColor.init(api),
+      };
+    }
+  }
+
+  private normalizeSourceColor(sourceColor: SourceColor): SourceColor {
+    if (typeof sourceColor === 'string') {
+      return Color.fromHex(sourceColor);
+    }
+    if (sourceColor instanceof Color && this.api) {
+      return sourceColor.init(this.api);
+    }
+    return sourceColor;
+  }
+
   set(options: ContextOptions) {
     if (this._options) {
       return this.update(options);
     }
-    if (typeof options.sourceColor === 'string') {
-      options.sourceColor = Hct.fromInt(argbFromHex(options.sourceColor));
-    }
 
+    const normalizedOptions = {
+      ...options,
+      sourceColor: this.normalizeSourceColor(options.sourceColor),
+    };
     const changed: (keyof Context)[] = [];
-    for (const key of Object.keys(options) as (keyof ContextOptions)[]) {
+    for (const key of Object.keys(
+      normalizedOptions,
+    ) as (keyof ContextOptions)[]) {
       changed.push(key);
     }
 
-    this._options = options;
+    this._options = normalizedOptions;
 
     if (changed.length > 0) {
+      this._version += 1;
       this.updateCallbacks.forEach((callback) => callback(changed));
     }
   }
@@ -84,27 +112,43 @@ export class Context {
     if (!options) {
       throw new Error('Options not found');
     }
-    if (typeof args.sourceColor === 'string') {
-      args.sourceColor = Hct.fromInt(argbFromHex(args.sourceColor));
-    }
+
+    const normalizedArgs =
+      args.sourceColor === undefined
+        ? args
+        : {
+            ...args,
+            sourceColor: this.normalizeSourceColor(args.sourceColor),
+          };
 
     // compute changed keys
     const changed: (keyof Context)[] = [];
-    for (const key of Object.keys(args) as (keyof ContextOptions)[]) {
-      if ((args as any)[key] !== (options as any)[key]) {
+    for (const key of Object.keys(normalizedArgs) as (keyof ContextOptions)[]) {
+      if ((normalizedArgs as any)[key] !== (options as any)[key]) {
         changed.push(key);
       }
     }
 
     this._options = {
       ...options,
-      ...args,
+      ...normalizedArgs,
     };
 
     // notify listeners with changed keys (if any)
     if (changed.length > 0) {
+      this._version += 1;
       this.updateCallbacks.forEach((callback) => callback(changed));
     }
+  }
+
+  /**
+   * Monotonic version used by memoized resolutions.
+   *
+   * It changes before the callbacks so that a color read during a callback
+   * already observes the new generation of the context.
+   */
+  get version(): number {
+    return this._version;
   }
 
   private getOptions(): ContextOptions {
@@ -134,18 +178,15 @@ export class Context {
     return this.getOptions().contrastLevel;
   }
 
-  set sourceColor(sourceColor: string) {
+  set sourceColor(sourceColor: SourceColor) {
     this.update({ sourceColor });
   }
-  get sourceColor(): Hct {
-    let sourceColor = this.getOptions().sourceColor;
-    if (typeof sourceColor == 'function') {
-      sourceColor = sourceColor(this);
-    }
-    if (typeof sourceColor === 'string') {
-      sourceColor = Hct.fromInt(argbFromHex(sourceColor));
-    }
-    return sourceColor;
+  get sourceColor(): Color {
+    const sourceColor = this.getOptions().sourceColor;
+    const resolved =
+      typeof sourceColor === 'function' ? sourceColor(this) : sourceColor;
+    if (typeof resolved === 'string') return Color.fromHex(resolved);
+    return this.api ? resolved.init(this.api) : resolved;
   }
   get rawSourceColor(): ContextOptions['sourceColor'] {
     return this.getOptions().sourceColor;
@@ -158,15 +199,26 @@ export class Context {
     return this.getOptions().variant;
   }
 
+  /**
+   * Runs the callback under options that override the current ones for its
+   * duration. Calls may nest: the options in effect before this call (the base
+   * ones, or an enclosing `temp`) are restored on exit, even when the callback
+   * throws.
+   */
   temp<T>(args: Partial<ContextOptions>, callback: () => T): T {
+    const previousTempOptions = this._temOptions;
     const previousOptions = this.getOptions();
+    this._version += 1;
     this._temOptions = {
       ...previousOptions,
       ...args,
     };
-    const result = callback();
-    this._temOptions = null;
-    return result;
+    try {
+      return callback();
+    } finally {
+      this._temOptions = previousTempOptions;
+      this._version += 1;
+    }
   }
 
   onUpdate(callback: (changed: (keyof Context)[]) => void): void {

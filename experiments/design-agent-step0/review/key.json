@@ -1,0 +1,38 @@
+{
+  "brindille/landing": {
+    "A": "v2",
+    "B": "v1",
+    "C": "v3",
+    "D": "v4"
+  },
+  "brindille/today": {
+    "A": "v4",
+    "B": "v2",
+    "C": "v3",
+    "D": "v1"
+  },
+  "brindille/add-plant": {
+    "A": "v2",
+    "B": "v1",
+    "C": "v4",
+    "D": "v3"
+  },
+  "halde/landing": {
+    "A": "v3",
+    "B": "v2",
+    "C": "v1",
+    "D": "v4"
+  },
+  "halde/dispatch": {
+    "A": "v1",
+    "B": "v3",
+    "C": "v2",
+    "D": "v4"
+  },
+  "halde/new-delivery": {
+    "A": "v2",
+    "B": "v1",
+    "C": "v3",
+    "D": "v4"
+  }
+}

@@ -11,7 +11,10 @@ export default [
           ignoredFiles: [
             '{projectRoot}/eslint.config.{js,cjs,mjs,ts,cts,mts}',
             '{projectRoot}/vite.config.{js,ts,mjs,mts}',
+            '{projectRoot}/**/*.spec.ts',
           ],
+          // Imported by its subpaths (`@modelcontextprotocol/sdk/server/mcp.js`), which the Nx graph does not map to the package.
+          ignoredDependencies: ['@modelcontextprotocol/sdk'],
         },
       ],
     },

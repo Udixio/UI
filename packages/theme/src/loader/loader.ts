@@ -26,7 +26,7 @@ export const loader = async (config: ConfigInterface, load = true) => {
       api.palettes.add(palettes);
     }
     if (colors) {
-      api.colors.addColors(colors);
+      api.colors.addConfiguredColors(colors);
     }
     if (plugins) {
       plugins.forEach((plugin) => {

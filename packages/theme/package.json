@@ -1,14 +1,24 @@
 {
   "name": "@udixio/theme",
-  "version": "2.1.22",
+  "version": "6.0.0",
   "type": "module",
   "main": "./dist/node.js",
   "module": "./dist/node.js",
-  "types": "./dist/node.d.ts",
+  "types": "./dist/index.node.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
   "exports": {
     "./package.json": "./package.json",
     ".": {
-      "development": "./src/index.node.ts",
+      "development": {
+        "browser": "./src/index.browser.ts",
+        "node": "./src/index.node.ts",
+        "default": "./src/index.browser.ts"
+      },
       "types": "./dist/index.node.d.ts",
       "browser": {
         "import": "./dist/browser.js",
@@ -21,6 +31,36 @@
       },
       "import": "./dist/node.js",
       "require": "./dist/node.cjs"
+    },
+    "./vite": {
+      "development": {
+        "node": "./src/vite.ts",
+        "default": "./src/vite.ts"
+      },
+      "types": "./dist/vite.d.ts",
+      "node": {
+        "import": "./dist/vite.js",
+        "require": "./dist/vite.cjs",
+        "default": "./dist/vite.js"
+      },
+      "import": "./dist/vite.js",
+      "require": "./dist/vite.cjs",
+      "default": "./dist/vite.js"
+    },
+    "./rollup": {
+      "development": {
+        "node": "./src/rollup.ts",
+        "default": "./src/rollup.ts"
+      },
+      "types": "./dist/rollup.d.ts",
+      "node": {
+        "import": "./dist/rollup.js",
+        "require": "./dist/rollup.cjs",
+        "default": "./dist/rollup.js"
+      },
+      "import": "./dist/rollup.js",
+      "require": "./dist/rollup.cjs",
+      "default": "./dist/rollup.js"
     }
   },
   "bin": {
@@ -46,6 +86,59 @@
   },
   "publishConfig": {
     "provenance": true,
-    "access": "public"
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/index.node.d.ts",
+        "browser": {
+          "import": "./dist/browser.js",
+          "require": "./dist/browser.cjs"
+        },
+        "node": {
+          "import": "./dist/node.js",
+          "require": "./dist/node.cjs",
+          "default": "./dist/node.js"
+        },
+        "import": "./dist/node.js",
+        "require": "./dist/node.cjs"
+      },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "node": {
+          "import": "./dist/vite.js",
+          "require": "./dist/vite.cjs",
+          "default": "./dist/vite.js"
+        },
+        "import": "./dist/vite.js",
+        "require": "./dist/vite.cjs",
+        "default": "./dist/vite.js"
+      },
+      "./rollup": {
+        "types": "./dist/rollup.d.ts",
+        "node": {
+          "import": "./dist/rollup.js",
+          "require": "./dist/rollup.cjs",
+          "default": "./dist/rollup.js"
+        },
+        "import": "./dist/rollup.js",
+        "require": "./dist/rollup.cjs",
+        "default": "./dist/rollup.js"
+      }
+    }
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "^build"
+        ],
+        "options": {
+          "cwd": "packages/theme",
+          "command": "vitest run"
+        }
+      }
+    }
   }
 }

@@ -1,0 +1,58 @@
+{
+  "name": "@udixio/ui-svelte",
+  "version": "1.0.0",
+  "type": "module",
+  "svelte": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    "./package.json": "./package.json",
+    ".": {
+      "types": "./dist/index.d.ts",
+      "development": "./src/index.ts",
+      "svelte": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!dist/**/*.spec.*",
+    "!dist/tests",
+    "!src/**/*.spec.*",
+    "!src/**/*.fixture.svelte",
+    "!src/tests"
+  ],
+  "sideEffects": false,
+  "peerDependencies": {
+    "@udixio/core": "1.0.0",
+    "@udixio/motion": "1.0.0",
+    "svelte": "^5.46.4"
+  },
+  "dependencies": {
+    "@udixio/icons-rounded-400": "1.0.0",
+    "@udixio/tailwind": "6.0.0",
+    "@udixio/theme": "6.0.0"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-svg-core": "^7.0.0",
+    "@types/jest-axe": "^3.5.9",
+    "jest-axe": "^10.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Udixio/UI.git"
+  },
+  "publishConfig": {
+    "provenance": true,
+    "access": "public",
+    "exports": {
+      "./package.json": "./package.json",
+      ".": {
+        "types": "./dist/index.d.ts",
+        "svelte": "./dist/index.js",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "license": "Apache-2.0"
+}

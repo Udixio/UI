@@ -1,105 +1,130 @@
 ---
 title: Theme — Introduction
-description: Set up dynamic theming in a React app with ThemeProvider and defineConfig in under 5 minutes.
+description: Configure the shared theme.config.ts and runtime theme provider for React, Angular and Svelte.
 ---
+
+import Code from '@/components/Code.astro';
+import ThemeProviderReactExample from '@/examples/react/theme-provider.tsx';
+import { ThemeProviderAngularExample } from '@/examples/angular/theme-provider.ts';
+import ThemeProviderSvelteExample from '@/examples/svelte/theme-provider.svelte';
+import themeProviderReactSource from '@/examples/react/theme-provider.tsx?raw';
+import themeProviderAngularSource from '@/examples/angular/theme-provider.ts?raw';
+import themeProviderSvelteSource from '@/examples/svelte/theme-provider.svelte?raw';
 
 # Theme
 
-Udixio's theme system generates a complete set of color and typography tokens from a single source color. Drop in `ThemeProvider`, call `defineConfig`, and every component on your page adapts automatically.
+Udixio's theme starts with one shared `theme.config.ts` file. React, Angular
+and Svelte use the same configuration contract: a source color is converted
+into color, typography and state tokens, then emitted as a stylesheet for
+Tailwind CSS.
 
-## Installation
+## Packages
 
-```bash
-npm install @udixio/ui-react
-```
+The responsibilities are deliberately separated:
 
-`@udixio/ui-react` re-exports everything you need — no separate theme package required for standard usage.
+- `@udixio/tailwind` exposes `defineConfig` and `TailwindPlugin`.
+- `@udixio/theme` contains the color engine, palettes, variants, loader and
+  build integrations.
+- `@udixio/ui-react`, `@udixio/ui-angular` and `@udixio/ui-svelte` provide the
+  framework components and runtime `ThemeProvider` adapters.
 
-## Quick setup
+To install them and wire the build, follow the guide of your framework: [React](/get-started/react), [Angular](/get-started/angular) or [Svelte](/get-started/svelte).
 
-```tsx
+## The shared `theme.config.ts`
+
+Create this file at the root of the project. The content is the same for all
+three frameworks:
+
+```ts
 // theme.config.ts
-import { defineConfig } from '@udixio/ui-react';
+import { defineConfig } from '@udixio/tailwind';
+import { Variants } from '@udixio/theme';
 
-export const themeConfig = defineConfig({
+export default defineConfig({
   sourceColor: '#6750A4',
+  variant: Variants.Udixio,
+  contrastLevel: 0,
+
   darkMode: 'class',
   darkSelector: '.dark',
+
+  palettes: {
+    brand: '#FF5722',
+  },
+
+  colors: {
+    highlight: '#FFB300',
+  },
+
+  fontFamily: {
+    expressive: ['Playfair Display', 'Georgia', 'serif'],
+    neutral: ['Inter', 'system-ui', 'sans-serif'],
+  },
 });
 ```
 
-```tsx
-// App.tsx (or your root layout)
-import { ThemeProvider } from '@udixio/ui-react';
-import { themeConfig } from './theme.config';
+`defineConfig` combines the core theme options with the Tailwind and
+typography options. It also wires `TailwindPlugin` and `FontPlugin`, so an
+application normally does not instantiate those plugins itself.
 
-export default function App() {
-  return (
-    <body className="dynamic dark">
-      <ThemeProvider config={themeConfig} />
-      {/* rest of your app */}
-    </body>
-  );
-}
-```
+## Build output
 
-That's it. Every element inside `.dynamic` now inherits live color variables. Removing `.dark` switches to light mode.
-
-## What `ThemeProvider` does
-
-`ThemeProvider` renders a single `<style>` tag. It recalculates and reinjects that tag whenever `config` changes — the rest of the DOM is untouched.
-
-The CSS it generates has two layers:
-
-```css
-/* Static layer — used by Tailwind at build time */
-@theme {
-  --color-primary: #6750A4;
-  --color-surface: #FFFBFE;
-  /* … all tokens */
-}
-
-/* Dynamic layer — updated at runtime, scoped to .dynamic */
-@layer theme {
-  .dynamic { --color-primary: #6750A4; /* … */ }
-  .dark .dynamic { --color-primary: #D0BCFF; /* … */ }
-}
-```
-
-## What `defineConfig` does
-
-`defineConfig` from `@udixio/ui-react` is a thin wrapper that:
-- Sets `Variants.Udixio` as the default variant
-- Wires `TailwindPlugin` and `FontPlugin` automatically with the options you pass
-- Merges `TailwindPluginOptions` and `FontPluginOptions` into a **flat** config object
-
-You never instantiate plugins manually — just pass their options directly:
+The Node/CLI build writes `udixio.generated.css` by default. Configure the
+path when the stylesheet belongs in a specific source directory:
 
 ```ts
-defineConfig({
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
   sourceColor: '#6750A4',
-
-  // TailwindPlugin options — flat
-  darkMode: 'class',
-  darkSelector: '.dark',
-  subThemes: { ocean: '#006699' },
-
-  // FontPlugin options — flat
-  fontFamily: {
-    expressive: ['Playfair Display', 'serif'],
-    neutral: ['Inter', 'sans-serif'],
-  },
-})
+  outFile: 'src/styles/udixio.generated.css',
+});
 ```
+
+Each framework consumes the same generated stylesheet:
+
+| Framework | Build integration                                 | Runtime provider                     |
+| --------- | ------------------------------------------------- | ------------------------------------ |
+| React     | `@udixio/tailwind/vite` or another bundler plugin | `ThemeProvider` for live web changes |
+| Angular   | `udixio-theme` CLI or a compatible build plugin   | `ThemeProvider` for live web changes |
+| Svelte    | `@udixio/tailwind/vite` or another bundler plugin | `ThemeProvider` for live web changes |
+
+## Dynamic themes on the web
+
+For a static light/dark theme, the generated CSS is enough. On the web, a
+React, Angular or Svelte application can use `ThemeProvider` to regenerate the
+dynamic layer after the theme configuration changes at runtime. The provider is
+exported from the matching UI package and accepts the same configuration. It
+generates the colors in a Web Worker, or on the main thread if the browser
+cannot create one:
+
+<Code
+  codes={{
+    react: themeProviderReactSource,
+    angular: themeProviderAngularSource,
+    svelte: themeProviderSvelteSource,
+  }}
+>
+  <ThemeProviderReactExample slot="react" client:load />
+  <ThemeProviderAngularExample slot="angular" client:load />
+  <ThemeProviderSvelteExample slot="svelte" client:load />
+</Code>
+
+`ThemeProvider` itself does not toggle the `.dark` selector — your application
+still controls that class or uses `darkMode: 'media'`. In Angular and Svelte it
+wraps the content; in React it takes no children, and sits next to it. For server rendering,
+each UI package also exports `generateThemeCss(config)`; pass its result to
+`initialCss` to render the stylesheet immediately.
 
 ## Next steps
 
-| Page | What you'll learn |
-|------|-------------------|
-| [Configuration](/theme/configuration) | All `defineConfig` options |
-| [Colors & Surfaces](/theme/colors) | Tailwind classes for color tokens |
-| [Dark mode](/theme/dark-mode) | Strategies, `.dynamic`, runtime toggle |
-| [Sub-themes](/theme/sub-themes) | Multiple color schemes on one page |
-| [Typography](/theme/typography) | `text-display-lg`, font family setup |
-| [Variants](/theme/variants) | Change the visual flavor |
-| [Custom palettes](/theme/palettes) | Add brand colors |
+| Page                                  | What you'll learn                            |
+| ------------------------------------- | -------------------------------------------- |
+| [Configuration](/theme/configuration) | All `defineConfig` options                   |
+| [Colors & Surfaces](/theme/colors)    | Tailwind classes and semantic color tokens   |
+| [Dark mode](/theme/dark-mode)         | Class/media strategies and runtime web usage |
+| [Sub-themes](/theme/sub-themes)       | Multiple color schemes on one page           |
+| [Typography](/theme/typography)       | `text-display-large`, font family setup      |
+| [Variants](/theme/variants)           | Change the visual flavor                     |
+| [Custom palettes](/theme/palettes)    | Add brand colors                             |

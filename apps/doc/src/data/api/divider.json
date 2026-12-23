@@ -1,29 +1,129 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Layout",
-    "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/Divider.tsx",
-  "description": "Dividers are thin lines that group content in lists or other containers",
+  "schemaVersion": 5,
   "displayName": "Divider",
-  "methods": [],
-  "props": {
-    "orientation": {
-      "defaultValue": {
-        "value": "horizontal"
+  "description": "Dividers are thin lines that group content in lists or other containers.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Divider.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Layout",
+        "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers.",
+        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
+        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology."
       },
-      "description": "",
-      "name": "orientation",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/divider.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"divider\", string>> | ClassNameComponent<DividerInterface>"
+          },
+          "defaultValue": null
+        },
+        "orientation": {
+          "name": "orientation",
+          "description": "Visual and semantic axis of the dividing line.",
+          "required": false,
+          "type": {
+            "name": "\"vertical\" | \"horizontal\""
+          },
+          "defaultValue": {
+            "value": "'horizontal'"
+          }
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"vertical\" | \"horizontal\""
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/divider/divider.ts",
+      "selector": "udx-divider",
+      "tags": {
+        "status": "beta",
+        "category": "Layout",
+        "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers.",
+        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
+        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+      },
+      "inputs": {
+        "orientation": {
+          "name": "orientation",
+          "description": "Visual and semantic axis of the dividing line.",
+          "required": false,
+          "type": {
+            "name": "\"vertical\" | \"horizontal\" | undefined"
+          },
+          "defaultValue": {
+            "value": "'horizontal'"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"divider\", string>> | ClassNameComponent<DividerInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {}
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/divider/Divider.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Layout",
+        "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers.",
+        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
+        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"divider\", string>> | ClassNameComponent<DividerInterface>"
+          },
+          "defaultValue": null
+        },
+        "orientation": {
+          "name": "orientation",
+          "description": "Visual and semantic axis of the dividing line.",
+          "required": false,
+          "type": {
+            "name": "\"vertical\" | \"horizontal\""
+          },
+          "defaultValue": {
+            "value": "'horizontal'"
+          }
+        }
       }
     }
   }

@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Audit Adapter Parity'
+  short_description: 'Compare an Angular or Svelte adapter with its React source'
+  default_prompt: 'Use $audit-parity to compare the Angular or Svelte adapter of a component with its React source and repair contract drift.'

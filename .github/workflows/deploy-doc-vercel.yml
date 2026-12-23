@@ -10,7 +10,12 @@ on:
       - 'pnpm-lock.yaml'
       - 'package.json'
       - 'pnpm-workspace.yaml'
+      - 'packages/**'
   workflow_dispatch:
+
+concurrency:
+  group: deploy-doc-vercel-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deploy:
@@ -27,14 +32,16 @@ jobs:
       - name: Setup PNPM
         uses: pnpm/action-setup@v3
         with:
-          version: 8
-          run_install: true
+          run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
 
       - name: Build Doc
         run: npx nx run apps-doc:build
@@ -66,7 +73,8 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          url=$(pnpm dlx vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          # One archive: the site has more files than the 5000 uploads a day the plan allows.
+          url=$(pnpm dlx vercel@latest deploy --prebuilt --prod --archive=tgz --token "$VERCEL_TOKEN")
           echo "deployment_url=$url" >> $GITHUB_OUTPUT
 
       - name: Output Deployment URL

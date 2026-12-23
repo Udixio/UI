@@ -2,7 +2,7 @@
 import Layout from '@/layouts/layout.astro';
 import { getCollection, render } from 'astro:content';
 import Code from '@/components/Code.astro';
-import { Sidebar, THEME_SECTIONS } from '@/components/Sidebar';
+import DocLink from '@/components/DocLink.astro';
 
 export async function getStaticPaths() {
   const pages = await getCollection('pages');
@@ -22,29 +22,12 @@ export async function getStaticPaths() {
 const { page } = Astro.props;
 const { Content } = await render(page);
 
-const pathname = Astro.url.pathname;
-const isThemePage = pathname.startsWith('/theme/');
-const themeSlug = isThemePage ? pathname.replace(/^\/theme\//, '') : null;
 ---
 
-<Layout docSidebar>
-  {isThemePage && (
-    <Fragment slot="sidebar">
-      <Sidebar
-        client:load
-        transition:name="theme-sidebar"
-        transition:persist
-        mode="nav"
-        title="Theme"
-        sections={THEME_SECTIONS}
-        basePath="/theme"
-        current={themeSlug}
-      />
-    </Fragment>
-  )}
+<Layout docSidebar title={page.data.title} description={page.data.description}>
   <section class="px-8 py-10 max-w-screen-lg mx-auto">
     <div class="prose-markdown">
-      <Content components={{ pre: Code }} />
+      <Content components={{ pre: Code, a: DocLink }} />
     </div>
   </section>
 </Layout>

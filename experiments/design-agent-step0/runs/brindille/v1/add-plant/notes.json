@@ -1,0 +1,89 @@
+{
+  "reads": [
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/menu.react.md",
+    "http://localhost:4321/components/search.react.md",
+    "http://localhost:4321/components/icon-button.react.md",
+    "http://localhost:4321/components/snackbar.react.md",
+    "package.json",
+    "theme.config.ts",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "node_modules/@udixio/tailwind/README.md",
+    "node_modules/@udixio/icons-rounded-400/package.json",
+    "node_modules/@udixio/icons-rounded-400/dist/arrow_back.d.ts",
+    "node_modules/@udixio/icons-rounded-400/dist/water_drop.d.ts",
+    "node_modules/@udixio/ui-react/dist/index.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/index.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/icon/icon.d.ts"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "component",
+      "summary": "There is no single-choice control (radio group or segmented button) for picking one option among a few; Chip only documents toggle-style selection.",
+      "evidence": "http://localhost:4321/components/chip.react.md",
+      "workaround": "Used filter Chips (selected / onSelectedChange) in a role=\"group\", where a chosen chip cannot be unselected, so a group behaves like radios."
+    },
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "component",
+      "summary": "There is no component for a tag-like summary surface (a care label with a punched hole); Card has no header, media or hole slots.",
+      "evidence": "http://localhost:4321/components/card.react.md",
+      "workaround": "Composed a filled Card with theme tokens and a small absolutely positioned circle for the hole."
+    },
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "docs",
+      "summary": "The Icon component, needed to render icon data inside custom markup (the water drop in the care label), has no page in the docs I read; I found its props only in the package type declarations.",
+      "evidence": "node_modules/@udixio/ui-react/dist/lib/icon/icon.d.ts",
+      "workaround": "Read the .d.ts and used <Icon icon={iWaterDrop} className=\"size-6\" />."
+    },
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "docs",
+      "summary": "The docs I read do not list the token class names (text-headline-*, bg-tertiary-container, font-expressive); I took them from the generated stylesheet in src.",
+      "evidence": "src/udixio.generated.css",
+      "workaround": "Used the utilities named in that file."
+    },
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "docs",
+      "summary": "Nothing in the docs says whether @udixio/icons-rounded-400 must be a dependency of the project; it is not in package.json but resolves through the shared node_modules.",
+      "evidence": "package.json",
+      "workaround": "Imported icons from @udixio/icons-rounded-400/<name> as the Snackbar and Chip examples do."
+    },
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "agent-habit",
+      "summary": "I guessed that the form should open prefilled with the brief's sample entry, and that the first-task line should appear only for that exact combination, because the brief gives one schedule and no scheduling rule.",
+      "evidence": "src/data.ts:51",
+      "workaround": "Other combinations show \"Brindille works it out as soon as you add the plant.\" instead of an invented schedule."
+    },
+    {
+      "run": "brindille/v1/add-plant",
+      "category": "agent-habit",
+      "summary": "I did not run the screen in a browser (not allowed here), so chip selected states, wrapping and contrast at 390 px and 1440 px are reasoned from the layout classes, not observed.",
+      "evidence": "npx vite build exits 0; no visual check",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero image; the top is a small \"Today\" back button, a handwritten \"Add a plant\" title and one sentence, then the form straight away.",
+    "Navigation: no tab bar or rail on this task screen; the only way out is the text button back to Today, which goes nowhere.",
+    "Density: one question per step, six numbered steps with wide gaps on a single column, like a beginner's cookbook; every control is a large tap target for one-handed use.",
+    "Signature: a care label card in the warm tertiary container, with a punched hole and handwritten (Caveat) nickname and first task, filling in as the person answers.",
+    "On desktop the label sits in a sticky right column beside the steps; on phone it follows the steps, right above the submit button.",
+    "Controls: plant, light, pot size and last watered are filter chips (all options visible at once); nickname and place are text fields.",
+    "Voice: short second-person sentences, no counters, no red, no warnings; the submit button is simply disabled with a calm hint until a plant is chosen.",
+    "The only picture is a dashed [placeholder] photo box in the care label, since the brief has no photographs.",
+    "No motion written by me; only the components' own motion is used."
+  ]
+}

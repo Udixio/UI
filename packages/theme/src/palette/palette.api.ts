@@ -1,9 +1,11 @@
 import { PaletteManager } from './palette.manager';
 import { Palette, PaletteCallback } from './palette';
-import { Hct } from '../material-color-utilities/htc';
-import { argbFromHex } from '@material/material-color-utilities';
+import { Color } from '../color/color.base';
+import type { ColorInput } from '../color/color.types';
 
 export type AddPaletteOptions = Record<string, PaletteCallback>;
+export type PaletteValue = ColorInput | PaletteCallback;
+export type PaletteOptions = Record<string, PaletteValue>;
 
 export class PaletteApi {
   private readonly paletteManager: PaletteManager;
@@ -11,38 +13,41 @@ export class PaletteApi {
     this.paletteManager = paletteManager;
   }
 
-  add(args: Record<string, PaletteCallback | string>): void {
-    Object.entries(args).forEach(([key, callback]) => {
-      if (typeof callback === 'string') {
-        this.paletteManager.addCustomPalette(
-          key,
-          Hct.fromInt(argbFromHex(callback)),
-        );
+  get version(): number {
+    return this.paletteManager.version;
+  }
+
+  add(args: PaletteOptions): void {
+    Object.entries(args).forEach(([key, value]) => {
+      if (typeof value === 'string') {
+        this.paletteManager.addCustomPalette(key, Color.fromHex(value));
       } else {
-        this.paletteManager.addCustomPalette(key, callback);
+        this.paletteManager.addCustomPalette(key, value);
       }
     });
   }
 
-  override(args: Record<string, PaletteCallback | string>): void {
-    Object.entries(args).forEach(([key, callback]) => {
-      if (typeof callback === 'string') {
-        this.paletteManager.override(key, Hct.fromInt(argbFromHex(callback)));
+  override(args: PaletteOptions): void {
+    Object.entries(args).forEach(([key, value]) => {
+      if (typeof value === 'string') {
+        this.paletteManager.override(key, Color.fromHex(value));
       } else {
-        this.paletteManager.override(key, callback);
+        this.paletteManager.override(key, value);
       }
     });
   }
 
   getSerializableState(): Record<string, { hue: number; chroma: number }> {
     const result: Record<string, { hue: number; chroma: number }> = {};
-    for (const [key, palette] of Object.entries(this.paletteManager._palettes)) {
+    for (const [key, palette] of Object.entries(
+      this.paletteManager._palettes,
+    )) {
       result[key] = { hue: palette.hue, chroma: palette.chroma };
     }
     return result;
   }
 
-  sync(args: Record<string, PaletteCallback | string> | undefined): void {
+  sync(args: PaletteOptions | undefined): void {
     const incoming = new Set(Object.keys(args ?? {}));
     Object.keys(this.paletteManager._palettes).forEach((key) => {
       if (!incoming.has(key)) {
@@ -53,14 +58,7 @@ export class PaletteApi {
   }
 
   get(
-    key:
-      | 'primary'
-      | 'secondary'
-      | 'tertiary'
-      | 'neutral'
-      | 'neutralVariant'
-      | 'error'
-      | string,
+    key: 'primary' | 'secondary' | 'tertiary' | 'neutral' | 'error' | string,
   ): Palette {
     return this.paletteManager.get(key);
   }

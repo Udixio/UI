@@ -1,0 +1,93 @@
+<section
+  aria-label="Interactive states"
+  class="flex flex-col items-start gap-6"
+>
+  <udx-button label="Before recipients" variant="text" />
+  <udx-chips
+    label="Recipients"
+    [items]="recipients()"
+    (itemsChange)="recipients.set($any($event))"
+  />
+  <udx-button label="After recipients" variant="text" />
+
+  <udx-text-field label="Departure" name="departure" type="date" />
+  <udx-text-field
+    label="Return"
+    name="return"
+    type="date"
+    errorText="Choose a later date"
+  />
+  <udx-text-field label="Email" name="email" errorText="Enter an email" />
+
+  <udx-toolbar
+    accessibleLabel="Text tools"
+    [maxVisible]="2"
+    [actions]="tools"
+  />
+  <udx-search label="Search files">
+    <div role="option" aria-selected="false" tabindex="-1" class="p-4">
+      Report
+    </div>
+    <div role="option" aria-selected="false" tabindex="-1" class="p-4">
+      Invoice
+    </div>
+  </udx-search>
+  <udx-carousel accessibleLabel="Articles" class="w-96">
+    <udx-carousel-item>
+      <div class="bg-surface-container p-6">
+        <button type="button" (click)="followed.set(true)">
+          {{ followed() ? 'Followed' : 'Follow' }}
+        </button>
+      </div>
+    </udx-carousel-item>
+    <udx-carousel-item>
+      <div class="bg-surface-container p-6">Second article</div>
+    </udx-carousel-item>
+  </udx-carousel>
+  <udx-button
+    label="Export"
+    variant="outlined"
+    udxTooltip="Files are exported as CSV"
+    udxTooltipTitle="Formats"
+    udxTooltipVariant="rich"
+    [udxTooltipButtons]="learnMore"
+  />
+  <udx-icon-button
+    label="Favourite"
+    [icon]="iHome"
+    toggleable
+    [defaultPressed]="true"
+  />
+  <udx-button label="Saving" loading />
+
+  <udx-button label="Delete file" (click)="dialogOpen.set(true)" />
+  <udx-dialog
+    title="Delete the file?"
+    supportingText="It cannot be restored."
+    [open]="dialogOpen()"
+    (openChange)="dialogOpen.set($event)"
+  >
+    <udx-button
+      udxDialogActions
+      variant="text"
+      size="small"
+      label="Keep"
+      (click)="dialogOpen.set(false)"
+    />
+  </udx-dialog>
+  <udx-button label="Show filters" (click)="sheetOpen.set(true)" />
+  <udx-side-sheet
+    variant="modal"
+    title="Filters"
+    [open]="sheetOpen()"
+    (openChange)="sheetOpen.set($event)"
+  >
+    <p class="p-4">Every filter</p>
+  </udx-side-sheet>
+  <udx-button label="Send" (click)="snackbarOpen.set(true)" />
+  <udx-snackbar
+    message="Invitation sent"
+    [open]="snackbarOpen()"
+    (openChange)="snackbarOpen.set($event)"
+  />
+</section>

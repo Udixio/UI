@@ -1,3 +1,131 @@
+# 1.0.0 (2026-12-15)
+
+### 🚀 Features
+
+- ⚠️  **mcp:** the motion sections and tools follow manifest version 2 ([27713678](https://github.com/Udixio/UI/commit/27713678))
+- **mcp:** expose the motion manifest as a tool and a resource ([e2eaaf7d](https://github.com/Udixio/UI/commit/e2eaaf7d))
+
+### 🩹 Fixes
+
+- **mcp:** the theme snapshot reads the 3.0 Color API ([d77e3ab8](https://github.com/Udixio/UI/commit/d77e3ab8))
+- **mcp:** purge the bundled doc before copying it ([867bad79](https://github.com/Udixio/UI/commit/867bad79))
+- **release:** strip development condition from published exports ([ff7ef462](https://github.com/Udixio/UI/commit/ff7ef462))
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+- **mcp:** stop the spec config from resolving a second SDK copy ([88b99efd](https://github.com/Udixio/UI/commit/88b99efd))
+
+### ⚠️  Breaking Changes
+
+- **mcp:** the motion sections and tools follow manifest version 2  ([27713678](https://github.com/Udixio/UI/commit/27713678))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 6.0.0
+
+### ❤️ Thank You
+
+- Claude Haiku 5.5
+- Claude Opus 5
+- Claude Opus 5.5
+- Joël VIGREUX
+
+## 0.7.1-next.12 (2026-10-25)
+
+### 🩹 Fixes
+
+- **release:** strip development condition from published exports ([ff7ef462](https://github.com/Udixio/UI/commit/ff7ef462))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.12
+
+### ❤️ Thank You
+
+- Claude Opus 5.5
+- Joël VIGREUX
+
+## 0.7.1-next.11 (2026-10-08)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.11
+
+## 0.7.1-next.10 (2026-09-25)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.10
+
+## 0.7.1-next.9 (2026-09-25)
+
+### 🩹 Fixes
+
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.9
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 0.7.1-next.6 (2026-09-18)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.6
+
+## 0.7.1-next.5 (2026-09-18)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.5
+
+## 0.7.1-next.4 (2026-09-17)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.4
+
+## 0.7.1-next.2 (2026-08-24)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.2
+
+## 0.7.1-next.0 (2026-08-16)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.1-next.0
+
+## 0.7.0 (2026-08-11)
+
+### 🩹 Fixes
+
+- **mcp:** make constructor mocks instantiable with new ([092e5745](https://github.com/Udixio/UI/commit/092e5745))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 5.0.0
+
+### ❤️ Thank You
+
+- Claude Sonnet 5
+- Joël VIGREUX
+
+## 0.6.0 (2026-08-10)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 4.0.0
+
+## 0.5.0 (2026-08-10)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/theme to 3.0.0
+
 ## 0.4.17 (2026-04-11)
 
 ### 🧱 Updated Dependencies

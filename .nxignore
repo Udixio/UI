@@ -1,0 +1,3 @@
+# The design agent experiment is a standalone consumer app built from packed tarballs,
+# not a workspace project: its vite.config.ts must not reach the Nx project graph.
+/experiments

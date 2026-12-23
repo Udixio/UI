@@ -1,0 +1,77 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import RadioGroupStatesReact from '@/examples/react/radio-group-states.tsx';
+import { RadioGroupStatesAngular } from '@/examples/angular/radio-group-states.ts';
+import RadioGroupStatesSvelte from '@/examples/svelte/radio-group-states.svelte';
+import radioGroupStatesReactSource from '@/examples/react/radio-group-states.tsx?raw';
+import radioGroupStatesAngularSource from '@/examples/angular/radio-group-states.ts?raw';
+import radioGroupStatesSvelteSource from '@/examples/svelte/radio-group-states.svelte?raw';
+import RadioGroupValidationReact from '@/examples/react/radio-group-validation.tsx';
+import { RadioGroupValidationAngular } from '@/examples/angular/radio-group-validation.ts';
+import RadioGroupValidationSvelte from '@/examples/svelte/radio-group-validation.svelte';
+import radioGroupValidationReactSource from '@/examples/react/radio-group-validation.tsx?raw';
+import radioGroupValidationAngularSource from '@/examples/angular/radio-group-validation.ts?raw';
+import radioGroupValidationSvelteSource from '@/examples/svelte/radio-group-validation.svelte?raw';
+
+## Usage
+
+Radio buttons let people select one option from a set, with every option in
+sight. For independent options, use [`Checkbox`](/components/checkbox/overview);
+for a long list, use [`Select`](/components/select/overview), which hides the
+options until they are needed.
+
+`RadioGroup` holds the selected value, and each `Radio` in it is one option. A
+`Radio` outside of a group throws an error. Associate each one with a visible
+`<label>` using `id` / `htmlFor` in React, or `id` / `for` in Angular and Svelte.
+
+## Selected and disabled options
+
+Use `value` with `onValueChange` in React, `[(value)]` in Angular, or
+`bind:value` in Svelte. `defaultValue` initializes uncontrolled use. `null`
+selects nothing. `disabled` applies to one option on a `Radio`, and to all of
+them on the group.
+
+The options stack in a column. Pass `flex-row` in the group's classes to lay
+them out in a row.
+
+<Code
+  codes={{
+    react: radioGroupStatesReactSource,
+    angular: radioGroupStatesAngularSource,
+    svelte: radioGroupStatesSvelteSource,
+  }}
+>
+  <RadioGroupStatesReact slot="react" client:load />
+  <RadioGroupStatesAngular slot="angular" client:load />
+  <RadioGroupStatesSvelte slot="svelte" client:load />
+</Code>
+
+## Form validation
+
+Set `name` on the group to submit the value of the selected option with a form.
+Use `required` when a choice is mandatory. Expose the error state with `invalid`,
+and connect its explanation with `aria-describedby`.
+
+<Code
+  codes={{
+    react: radioGroupValidationReactSource,
+    angular: radioGroupValidationAngularSource,
+    svelte: radioGroupValidationSvelteSource,
+  }}
+>
+  <RadioGroupValidationReact slot="react" client:load />
+  <RadioGroupValidationAngular slot="angular" client:load />
+  <RadioGroupValidationSvelte slot="svelte" client:load />
+</Code>
+
+## Accessibility
+
+- The group has `role="radiogroup"`. Name it with `aria-labelledby` or
+  `aria-label`.
+- `Radio` renders a native radio button. The group is a single stop of the tab
+  order, and the arrow keys move the selection among its options.
+- Each option has a 48px target around its 20px drawing.
+- A selected option cannot be cleared by the person. Offer an explicit “None”
+  option when the choice is optional.

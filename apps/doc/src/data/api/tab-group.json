@@ -1,31 +1,151 @@
 {
-  "tags": {
-    "status": "beta",
-    "parent": "Tabs",
-    "category": "Navigation",
-    "devx": "- Provides selection + slide direction for Tabs/TabPanels.",
-    "limitations": "- No URL/hash syncing or persistence built in."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/TabGroup.tsx",
-  "description": "TabGroup provides shared state for Tabs and TabPanels",
+  "schemaVersion": 5,
   "displayName": "TabGroup",
-  "methods": [],
-  "props": {
-    "defaultTab": {
-      "defaultValue": {
-        "value": 0
+  "description": "Tab groups share one selection between a tab list and its panels.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/TabGroup.tsx",
+      "tags": {
+        "status": "beta",
+        "parent": "Tabs",
+        "category": "Navigation",
+        "devx": "- Wrap `Tabs` and `TabPanels` in a `TabGroup` to connect them; `Tabs` alone\n  (no `TabGroup`) is enough for a navigation-only tab list with no panels.\n- Use `selectedTab`/`onSelectedTabChange` for controlled selection, or\n  `defaultSelectedTab` (defaults to `0`) when uncontrolled.",
+        "a11y": "- Renders no DOM element and no ARIA role itself; the `tablist`/`tab`/\n  `tabpanel` roles live on the connected `Tabs`/`Tab`/`TabPanel`.",
+        "limitations": "- No URL/hash syncing or persistence built in."
       },
-      "description": "",
-      "name": "defaultTab",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/tab-group.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"tabGroup\", string>> | ClassNameComponent<TabGroupInterface>"
+          },
+          "defaultValue": null
+        },
+        "selectedTab": {
+          "name": "selectedTab",
+          "description": "Controlled index of the selected tab.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "defaultSelectedTab": {
+          "name": "defaultSelectedTab",
+          "description": "Index selected on mount when the group is uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/tabs/tab-group.ts",
+      "selector": "udx-tab-group",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "parent": "Tabs",
+        "devx": "- Project `udx-tabs` and `udx-tab-panels`; wrap them in a `udx-tab-group`\n  to connect them. `udx-tabs` alone (no group) is enough for a\n  navigation-only tab list with no panels.\n- Use `selectedTab`/`selectedTabChange` for controlled selection, or\n  `defaultSelectedTab` (defaults to `0`) when uncontrolled.",
+        "a11y": "- Renders `display: contents` and no ARIA role itself; the `tablist`/\n  `tab`/`tabpanel` roles live on the connected `udx-tabs`/`udx-tab`/\n  `udx-tab-panel`.",
+        "limitations": "- No URL/hash syncing or persistence built in."
+      },
+      "inputs": {
+        "selectedTab": {
+          "name": "selectedTab",
+          "description": "Controlled index of the selected tab.",
+          "required": false,
+          "type": {
+            "name": "number | null"
+          },
+          "defaultValue": null
+        },
+        "defaultSelectedTab": {
+          "name": "defaultSelectedTab",
+          "description": "Index selected on mount when the group is uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "number | null"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        }
+      },
+      "outputs": {
+        "selectedTabChange": {
+          "name": "selectedTabChange",
+          "description": "Emits each accepted selection request and supports `[(selectedTab)]`.",
+          "required": false,
+          "type": {
+            "name": "number | null"
+          },
+          "defaultValue": null
+        }
+      },
+      "content": {
+        "default": {
+          "name": "default",
+          "selector": "*",
+          "description": "Default projected content."
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/tabs/TabGroup.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "parent": "Tabs",
+        "devx": "Wrap `Tabs` and `TabPanels`; `selectedTab` is bindable and `defaultSelectedTab` seeds uncontrolled use.",
+        "a11y": "Renders no DOM element or ARIA role itself.",
+        "limitations": "No URL/hash syncing or persistence is built in."
+      },
+      "props": {
+        "selectedTab": {
+          "name": "selectedTab",
+          "description": "Controlled index of the selected tab.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultSelectedTab": {
+          "name": "defaultSelectedTab",
+          "description": "Index selected on mount when the group is uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "onSelectedTabChange": {
+          "name": "onSelectedTabChange",
+          "description": "Notifies an accepted selected-tab transition.",
+          "required": false,
+          "type": {
+            "name": "(index: number | null) => void"
+          },
+          "defaultValue": null
+        }
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
+        }
       }
     }
   }

@@ -1,0 +1,37 @@
+<!-- A spinner in a Save button: it shows and turns while
+     the save runs, and is hidden and holds still otherwise. -->
+<button
+  type="button"
+  id="save"
+  class="inline-flex h-10 items-center rounded-full bg-primary px-6 text-label-large text-on-primary"
+>
+  <span
+    data-motion-loop="spin"
+    data-motion-loop-paused="true"
+    class="mr-2 h-4 w-4 rounded-full border-2 border-current border-t-transparent align-middle hidden"
+  ></span>
+  Save
+</button>
+
+<script type="module">
+  import '@udixio/motion/presets';
+  import { connectMotion } from '@udixio/motion';
+
+  connectMotion();
+
+  // The save runs for two seconds: the spinner
+  // shows and turns while it does, then is hidden.
+  const save = document.getElementById('save');
+  const spinner = save.firstElementChild;
+  const show = (loading) => {
+    spinner.classList.toggle('hidden', !loading);
+    spinner.classList.toggle('inline-block', loading);
+    spinner.dataset.motionLoopPaused = String(!loading);
+  };
+  let timer;
+  save.addEventListener('click', () => {
+    show(true);
+    clearTimeout(timer);
+    timer = setTimeout(() => show(false), 2000);
+  });
+</script>

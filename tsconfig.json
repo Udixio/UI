@@ -3,6 +3,13 @@
   "compileOnSave": false,
   "files": [],
   "references": [
+    { "path": "./packages/ui-angular" },
+    { "path": "./apps/doc" },
+    { "path": "./apps/ssr-angular" },
+    { "path": "./apps/ssr-next" },
+    { "path": "./apps/ssr-sveltekit" },
+    { "path": "./apps/angular-22" },
+    { "path": "./apps/visual" },
     {
       "path": "./packages/tailwind"
     },
@@ -77,6 +84,18 @@
     },
     {
       "path": "./packages/icons/icons-sharp-700"
+    },
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/design-check"
+    },
+    {
+      "path": "./packages/motion"
+    },
+    {
+      "path": "./packages/ui-svelte"
     }
   ],
   "ts-node": {

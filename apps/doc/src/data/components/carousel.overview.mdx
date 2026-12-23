@@ -1,108 +1,89 @@
+---
+---
+
+import Code from '@/components/Code.astro';
+import CarouselBasicSvelte from '@/examples/svelte/carousel-basic.svelte';
+import CarouselGallerySvelte from '@/examples/svelte/carousel-gallery.svelte';
+import CarouselNavigationSvelte from '@/examples/svelte/carousel-navigation.svelte';
+import CarouselBasicReact from '@/examples/react/carousel-basic.tsx';
+import { CarouselBasicAngular } from '@/examples/angular/carousel-basic.ts';
+import carouselBasicReactSource from '@/examples/react/carousel-basic.tsx?raw';
+import carouselBasicAngularSource from '@/examples/angular/carousel-basic.ts?raw';
+import CarouselGalleryReact from '@/examples/react/carousel-gallery.tsx';
+import { CarouselGalleryAngular } from '@/examples/angular/carousel-gallery.ts';
+import carouselGalleryReactSource from '@/examples/react/carousel-gallery.tsx?raw';
+import carouselGalleryAngularSource from '@/examples/angular/carousel-gallery.ts?raw';
+import CarouselNavigationReact from '@/examples/react/carousel-navigation.tsx';
+import { CarouselNavigationAngular } from '@/examples/angular/carousel-navigation.ts';
+import carouselNavigationReactSource from '@/examples/react/carousel-navigation.tsx?raw';
+import carouselNavigationAngularSource from '@/examples/angular/carousel-navigation.ts?raw';
+import carouselBasicSvelteSource from '@/examples/svelte/carousel-basic.svelte?raw';
+import carouselGallerySvelteSource from '@/examples/svelte/carousel-gallery.svelte?raw';
+import carouselNavigationSvelteSource from '@/examples/svelte/carousel-navigation.svelte?raw';
+
 Use Carousel with CarouselItem children to create a horizontally scrollable showcase.
 
-```bash
-import { Carousel, CarouselItem } from "@udixio/ui-react"
-```
-
-```tsx
-<Carousel variant="hero" gap={8}>
-  <CarouselItem>
-    <div className="p-6 bg-surface rounded-xl">Slide 1</div>
-  </CarouselItem>
-  <CarouselItem>
-    <div className="p-6 bg-surface rounded-xl">Slide 2</div>
-  </CarouselItem>
-  <CarouselItem>
-    <div className="p-6 bg-surface rounded-xl">Slide 3</div>
-  </CarouselItem>
-</Carousel>
-```
+<Code
+  codes={{
+    react: carouselBasicReactSource,
+    angular: carouselBasicAngularSource,
+    svelte: carouselBasicSvelteSource,
+  }}
+>
+  <CarouselBasicReact slot="react" client:load />
+  <CarouselBasicAngular slot="angular" client:load />
+  <CarouselBasicSvelte slot="svelte" client:load />
+</Code>
 
 ## Behavior and callbacks
 
 - `gap`: spacing between items.
-- `marginPourcent`: outer margins as a percentage of the viewport width.
 - `scrollSensitivity`: adjust scroll/drag responsiveness.
-- `onChange`: called with the active index.
+- `defaultIndex`: initial centered index for uncontrolled usage.
+- `onIndexChange`: called with the accepted centered-index transition.
 
-```jsx
-<Carousel
-  variant="hero"
-  gap={16}
-  marginPourcent={12}
-  scrollSensitivity={0.8}
-  onChange={(index) => console.log('Active slide:', index)}
+Svelte uses `bind:index` for controlled selection and keeps `CarouselItem`
+content in the component's children snippet.
+
+<Code
+  codes={{
+    react: carouselGalleryReactSource,
+    angular: carouselGalleryAngularSource,
+    svelte: carouselGallerySvelteSource,
+  }}
 >
-  {Array.from({length: 15}, (_, i) => i + 1).map((i) => {
-    const fmt = i % 3;
-    const w = fmt === 0 ? 640 : fmt === 1 ? 400 : 240;
-    const h = fmt === 0 ? 240 : fmt === 1 ? 400 : 640;
-    return (
-      <CarouselItem key={i}>
-        <div className="bg-surface rounded-xl h-full flex flex-col">
-          <div className="flex-1 min-h-0">
-            <img className="size-full object-cover rounded-2xl" src={`https://picsum.photos/seed/udx-${i}-fmt-${fmt}/${w}/${h}`} alt="Cover" />
-          </div>
-          <p class={'text-title-large m-8 text-nowrap'}>Slide {i}</p>
-        </div>
-      </CarouselItem>
-    );
-  })}
-</Carousel>
-```
-
+  <CarouselGalleryReact slot="react" client:load />
+  <CarouselGalleryAngular slot="angular" client:load />
+  <CarouselGallerySvelte slot="svelte" client:load />
+</Code>
 
 ### With navigation buttons
 
-```jsx
-() => {
-  const total = 15;
+`onMetricsChange`/`metricsChange` reports the currently visible item count, so
+external controls can step by a sensible amount and stay in sync with the
+carousel's own scroll position.
+Svelte receives the same metrics object through `onMetricsChange`.
 
-  const [index, setIndex] = React.useState(0);
-  const [step, setStep] = React.useState(1);
-  const [visible, setVisible] = React.useState({ approx: 0, full: 0 });
+<Code
+  codes={{
+    react: carouselNavigationReactSource,
+    angular: carouselNavigationAngularSource,
+    svelte: carouselNavigationSvelteSource,
+  }}
+>
+  <CarouselNavigationReact slot="react" client:load />
+  <CarouselNavigationAngular slot="angular" client:load />
+  <CarouselNavigationSvelte slot="svelte" client:load />
+</Code>
 
-  const prev = () => setIndex((i) => Math.max(0, i - step));
-  const next = () => setIndex((i) => Math.min(total - 1, i + step));
+## Accessibility
 
-  return (
-    <div className="w-full">
-      <Carousel
-        variant="hero"
-        scrollSensitivity={0.8}
-        index={index}
-        onChange={setIndex}
-        onMetricsChange={(m) => {
-          setStep(m.stepHalf); // step equals half of visible items
-          setVisible({ approx: m.visibleApprox, full: m.visibleFull });
-        }}
-      >
-        {Array.from({ length: total }, (_, i) => i + 1).map((i) => {
-          const fmt = i % 3;
-          const w = fmt === 0 ? 640 : fmt === 1 ? 400 : 240;
-          const h = fmt === 0 ? 240 : fmt === 1 ? 400 : 640;
-          return (
-            <CarouselItem key={i}>
-              <div className="bg-surface rounded-xl h-full flex flex-col ">
-                <div className="flex-1 min-h-0">
-                  <img className="size-full object-cover rounded-2xl" src={`https://picsum.photos/seed/udx-${i}-fmt-${fmt}/${w}/${h}`} alt="Cover" />
-                </div>
-                <p className={'text-title-large m-8 text-nowrap'}>Slide {i}</p>
-              </div>
-            </CarouselItem>
-          );
-        })}
-      </Carousel>
-      <div className="w-full mt-3 flex items-center justify-between gap-3">
-        <div className="text-on-surface-variant text-body-small">
-          Visible ≈ {visible.approx.toFixed(2)} (full {visible.full}), step: {step}
-        </div>
-        <div className="flex gap-3">
-          <Button variant="text" label="Previous" onClick={prev} />
-          <Button variant="filled" label="Next" onClick={next} />
-        </div>
-      </div>
-    </div>
-  );
-}
-```
+The carousel is a region, and each item is a slide named by its position.
+
+| Keys                   | Actions                                                 |
+| ---------------------- | ------------------------------------------------------- |
+| Tab                    | Focuses the current slide, then the controls inside it  |
+| Arrow Left/Arrow Right | Moves to the previous or the next slide, and centers it |
+| Home/End               | Moves to the first or the last slide                    |
+
+A link or a button inside a slide keeps its own keys, Enter included.

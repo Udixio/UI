@@ -7,13 +7,13 @@ description: FontPlugin reference — token generation, FontStyle type, initiali
 
 `FontPlugin` generates the Material Design 3 typography tokens consumed by `TailwindPlugin`. It runs **before** `TailwindPlugin` in the default plugin order — `TailwindPlugin` reads its output to build the CSS `text-*` utilities.
 
-When using `defineConfig` from `@udixio/ui-react`, `FontPlugin` is wired automatically. This page covers the internals for direct use.
+When using `defineConfig` from `@udixio/tailwind`, `FontPlugin` is wired automatically. This page covers the internals for direct use.
 
 ## Direct instantiation
 
 ```ts
 import { loader } from '@udixio/theme';
-import { FontPlugin } from '@udixio/ui-react';
+import { FontPlugin } from '@udixio/theme';
 
 const api = await loader({
   sourceColor: '#6750A4',
@@ -50,8 +50,8 @@ new FontPlugin({
 
 ```ts
 type FontStyle = {
-  fontSize: number;       // rem
-  lineHeight: number;     // rem
+  fontSize: number; // rem
+  lineHeight: number; // rem
   fontWeight: number;
   letterSpacing?: number; // rem (optional)
   fontFamily: FontFamily; // 'expressive' | 'neutral' — auto-assigned, can be overridden
@@ -64,27 +64,24 @@ type FontStyle = {
 
 ```ts
 plugins: [
-  new FontPlugin(fontOptions),   // 1. generates typography tokens
+  new FontPlugin(fontOptions), // 1. generates typography tokens
   new TailwindPlugin(twOptions), // 2. reads tokens, generates CSS
-]
+];
 ```
 
 `defineConfig` enforces this order automatically.
 
 ## Accessing font tokens
 
-After `api.load()`, the plugin instance exposes the computed token map:
+After `api.load()`, `getFonts()` returns the computed `fontStyles`, indexed by role and then by size, with the `fontFamily` map:
 
 ```ts
 const fontPlugin = api.plugins.getPlugin(FontPlugin).getInstance();
-console.log(fontPlugin.tokens);
-// {
-//   'display-lg': { fontSize: 3.5625, lineHeight: 4, fontWeight: 400, ... },
-//   'body-md': { fontSize: 0.875, lineHeight: 1.25, fontWeight: 400, ... },
-//   ...
-// }
+const { fontStyles } = fontPlugin.getFonts();
+console.log(fontStyles.display.large);
+// { fontSize: 3.5625, lineHeight: 4, fontWeight: 400, letterSpacing: -0.015625, fontFamily: 'expressive' }
 ```
 
 ## User-facing documentation
 
-For the Tailwind class reference (`text-display-lg`, `text-body-md`, etc.) and `fontFamily`/`fontStyles` usage in `defineConfig`, see [Typography](/theme/typography).
+For the Tailwind class reference (`text-display-large`, `text-body-medium`, etc.) and `fontFamily`/`fontStyles` usage in `defineConfig`, see [Typography](/theme/typography).

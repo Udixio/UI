@@ -1,0 +1,84 @@
+<!-- A track list in a box that scrolls: each track rises as it enters the view, and again on each entry. -->
+<ol
+  tabindex="0"
+  aria-label="Tracks"
+  class="flex h-64 w-full max-w-88 flex-col gap-2 overflow-y-auto rounded-3xl bg-surface-container p-3"
+>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Intro</span>
+    <span class="text-body-medium text-on-surface-variant">1:12</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Night drive</span>
+    <span class="text-body-medium text-on-surface-variant">3:48</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Glass city</span>
+    <span class="text-body-medium text-on-surface-variant">4:05</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Low tide</span>
+    <span class="text-body-medium text-on-surface-variant">3:21</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Harbour</span>
+    <span class="text-body-medium text-on-surface-variant">4:40</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Afterglow</span>
+    <span class="text-body-medium text-on-surface-variant">3:55</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Halfway</span>
+    <span class="text-body-medium text-on-surface-variant">2:58</span>
+  </li>
+  <li
+    data-motion-in-view="rise-in"
+    data-motion-in-view-once="false"
+    class="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high px-4 py-3"
+  >
+    <span class="text-title-small text-on-surface">Paper moon</span>
+    <span class="text-body-medium text-on-surface-variant">4:12</span>
+  </li>
+</ol>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // rise-in: a track fades in and rises 24 px, as it enters the view of the list.
+  defineMotion('rise-in', {
+    keyframes: [
+      { opacity: 0, y: 24 },
+      { opacity: 1, y: 0 },
+    ],
+  });
+  connectMotion();
+</script>

@@ -1,14 +1,28 @@
 @import 'tailwindcss';
-@import "./udixio.css";
+@import '@udixio/motion/motion.css';
+@import "./udixio.generated.css";
 
 
 @plugin '@tailwindcss/typography';
 
 @source "../../node_modules/@udixio/ui-react";
+@source "../../node_modules/@udixio/ui-angular";
+@source "../../node_modules/@udixio/core";
 @source "../../src/";
 
 body {
     @apply bg-surface text-on-surface text-body-medium;
+}
+
+/*
+ * The dot grid of the demo surface, the one background of every live example (src/components/demoSurface.ts holds the
+ * rest of its look as utilities). A dot sits on the centre of each 16 px cell, and the grid is centred, so the dots frame
+ * a centred example evenly. The colour follows the theme: on-surface at 13 %.
+ */
+@utility demo-surface {
+    background-image: radial-gradient(circle, color-mix(in oklab, var(--color-on-surface) 13%, transparent) 1px, transparent 1.4px);
+    background-size: 16px 16px;
+    background-position: center;
 }
 
 .astro-code.github-dark, pre.prism-code {
@@ -51,8 +65,10 @@ body {
         }
     }
 
+    /* `before/after:content-none` removes the literal backticks added by
+       @tailwindcss/typography around inline code, redundant with the background. */
     code:not(.card code):not(.not-prose *) {
-        @apply text-on-surface bg-surface-container-highest p-1 mx-1 rounded text-body-medium;
+        @apply text-on-surface bg-surface-container-highest p-1 mx-1 rounded text-body-medium before:content-none after:content-none;
     }
 
     li:not(.not-prose *) {
@@ -61,6 +77,11 @@ body {
 
     td:not(.not-prose *) {
         @apply text-on-surface-variant text-body-medium;
+    }
+
+    /* The typography plugin gives a header cell its fixed grey, unreadable in the dark theme. */
+    th:not(.not-prose *) {
+        @apply text-on-surface;
     }
 
     blockquote:not(.not-prose *) {
@@ -117,4 +138,3 @@ body {
 /**::-webkit-scrollbar-corner {*/
 /*    @apply bg-surface-container-highest;*/
 /*}*/
-

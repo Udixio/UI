@@ -1,0 +1,169 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import ApiName from '@/components/ApiName.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import Steps from '@/components/motion/Steps.astro';
+import Step from '@/components/motion/Step.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import MotionOptions from '@/components/motion/MotionOptions.astro';
+import { layoutOptionRows } from '@/lib/motionDocs';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { MotionLayoutTriggerReact } from '@/examples/react/motion-layout-trigger.tsx';
+import { MotionLayoutTriggerAngular } from '@/examples/angular/motion-layout-trigger.ts';
+import MotionLayoutTriggerSvelte from '@/examples/svelte/motion-layout-trigger.svelte';
+import { MotionLayoutWatchReact } from '@/examples/react/motion-layout-watch.tsx';
+import { MotionLayoutWatchAngular } from '@/examples/angular/motion-layout-watch.ts';
+import MotionLayoutWatchSvelte from '@/examples/svelte/motion-layout-watch.svelte';
+import { glossaryHref } from '@/lib/motion-glossary';
+---
+<MotionPage
+  slug="layout"
+  title="Motion: move to a new place"
+  description="An element with a layout trigger moves to its new place and size when the layout around it changes; its content keeps its shape."
+>
+  <Fragment slot="summary">
+    An element that changes its place or its size travels to the new one, and its content keeps its shape.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead href="/motion/choosing-an-api#motion-or-animate-style" link="Compare in Choosing an API">
+      <Fragment slot="title"><ApiName html={'data-motion-layout'} react={'<Motion layout>'} angular={'udxLayout'} svelte={'motion({ layout: true })'} /></Fragment>
+      <Fragment slot="when">an element changes its place or its size and stays on the page: a card that opens and pushes its neighbour down.</Fragment>
+      <Fragment slot="because">a <DocLink href={glossaryHref('layout motion')}>layout motion</DocLink> carries it from its old box to its new one, and its content keeps its shape.</Fragment>
+    </Choice>
+    <Choice code={false} title="Presence" when="Prefer it when" href="/motion/presence" link="Presence">
+      <Fragment slot="when">the element enters the page or leaves it: a toast, a dialog.</Fragment>
+      <Fragment slot="because">it has no earlier box to move from: its entry and its exit play instead.</Fragment>
+    </Choice>
+    <Choice code={false} title="Shared elements" when="Prefer it when" href="/motion/shared-elements" link="Shared elements">
+      <Fragment slot="when">one element replaces another, and the reader must follow the change: a cover that opens into its player.</Fragment>
+      <Fragment slot="because">the new element starts from the place and size of the old one.</Fragment>
+    </Choice>
+    <Choice code={false} title="Lists" when="Prefer it when" href="/motion/lists" link="Lists">
+      <Fragment slot="when">several items enter and leave together: a queue.</Fragment>
+      <Fragment slot="because">they come in one after the other, and the others close the gap when one leaves.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="the-layout-trigger">The layout trigger</h2>
+  <p>
+    <code>layout</code> is a trigger of its own: an element that has it follows its layout, and each move of its box flies it from
+    its old place to its new one. It takes no name and no preset: the change of the layout around it is the trigger.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-layout</code> on each element that moves, inside a <code>data-motion-scope</code> container.</p>
+    <p slot="react">Pass the <code>layout</code> prop to each <code>&lt;Motion&gt;</code> that moves, inside a <code>data-motion-scope</code> container.</p>
+    <p slot="angular">Put <code>udxLayout</code> on each element that moves, inside a <code>data-motion-scope</code> container.</p>
+    <p slot="svelte">Attach <code>{'motion({ layout: true })'}</code> to each element that moves, inside a <code>data-motion-scope</code> container.</p>
+  </ForFramework>
+  <MotionUsage name="motion-layout-trigger" layout="split" previewHeight={300}>
+    <HtmlExample slot="html" name="motion-layout-trigger" />
+    <MotionLayoutTriggerReact slot="react" client:visible />
+    <MotionLayoutTriggerAngular slot="angular" client:visible />
+    <MotionLayoutTriggerSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    The card below has no state of its own: it flies because the card above grows, since both are in one scope and both carry the trigger.
+  </p>
+
+  <h2 id="watch-an-inline-style">Watch an inline style</h2>
+  <p>
+    The layout does not observe an inline <code>style</code>: a change of it moves nothing on its own. The option <code>watch</code> names the
+    value that changes with the style. A change of that value compares the layout at once, and flies the element if its box has moved.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-layout-watch</code> on the element, with the value that changes: a change of the attribute compares the layout.</p>
+    <p slot="react">Pass <code>{'layout={{ watch: wide }}'}</code>, with the value that changes with the style, to the <code>&lt;Motion&gt;</code>.</p>
+    <p slot="angular">Bind the value that changes with the style to <code>[udxLayoutWatch]</code>, on an element with <code>udxLayout</code>: a change of the value compares the layout.</p>
+    <p slot="svelte">Pass <code>layout: true</code> to <code>motion()</code>, and the value that changes with the style as <code>layout.watch</code> in its getter: a change of the value compares the layout.</p>
+  </ForFramework>
+  <MotionUsage name="motion-layout-watch" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-layout-watch" />
+    <MotionLayoutWatchReact slot="react" client:visible />
+    <MotionLayoutWatchAngular slot="angular" client:visible />
+    <MotionLayoutWatchSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    Without <code>watch</code>, the card would jump to its new width, since the layout is not told of it. The option is live: a change of it
+    does not attach the trigger again.
+  </p>
+
+  <h2 id="how-it-behaves">How it behaves</h2>
+  <h3 id="what-starts-it">What starts it</h3>
+  <p>
+    The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is a change of the layout in the <DocLink href={glossaryHref('scope')}>scope</DocLink>:
+    an attribute or a class of one of its elements, a child that is added, removed or moved, or <code>hidden</code>. The
+    layout engine observes these, so none of them calls <code>play()</code>.
+  </p>
+
+  <h3 id="from-the-old-box-to-the-new">From the old box to the new one</h3>
+  <Steps label="The life of a layout move">
+    <Step title="Change">The layout of the scope changes, and the new boxes of its elements are measured.</Step>
+    <Step title="Move">The element moves from its old box to its new one, on the default spatial spring.</Step>
+    <Step title="At rest">The move ends, and the element keeps its new place with no inline style left (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
+  </Steps>
+
+  <h3 id="rules">Rules</h3>
+  <ul>
+    <li>
+      The scope is the closest ancestor with <code>data-motion-scope</code>, or else the element's parent. Put the attribute
+      on the container of the elements that must move together.
+    </li>
+    <li>
+      An element that appears or disappears does not animate itself: it has no earlier box to move from. Use a
+      <DocLink href={glossaryHref('presence')}>presence</DocLink> for it, or a <DocLink href={glossaryHref('shared identity')}>shared key</DocLink> for a morph.
+    </li>
+    <li>An inline style is not observed: give the layout a <code>watch</code> value that changes with it, as the section above does.</li>
+    <li>
+      The layout engine is asked for as soon as the first element with a layout trigger is attached. A change made while it
+      downloads is shown with no flight; a page that cannot accept that calls <code>await loadLayoutEngine()</code>, from
+      <code>@udixio/motion/loaders</code>, when it loads.
+    </li>
+    <li>
+      A layout neighbour of a presence flies when the presence's exit ends, not when it starts: the element that leaves keeps its place
+      until its exit has played, and then the elements around it close the gap.
+    </li>
+  </ul>
+
+  <h2 id="options">Options</h2>
+  <p>
+    A layout takes the options below. <DocLink href={glossaryHref('interrupt')}>interrupt</DocLink> decides what a new move does during a
+    move, <code>watch</code> names the value that changes with an inline style, and <code>timing</code> gives the move its own spring. The key of a
+    morph is the element's <code>shared</code>, see <DocLink href="/motion/shared-elements">Shared elements</DocLink>.
+  </p>
+  <MotionOptions rows={layoutOptionRows} caption="Options of the layout" />
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Reduced motion">
+      <p>
+        Under reduced motion, or with <code>--udx-motion: none</code> on the element or an ancestor, the new layout applies at
+        once. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+      </p>
+    </Fact>
+    <Fact label="Timing">
+      <p>
+        A layout moves on the <DocLink href={glossaryHref('spatial and effects springs')}>default spatial spring</DocLink>, unless its
+        <code>timing</code> option gives it another spring, such as the slow one.
+      </p>
+      <MotionTokens tokens={['spring.default.spatial', 'spring.slow.spatial']} />
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>If a moving element holds content deeper than three levels, or more than 24 elements, the content beyond that does not follow the move: give each part that must keep its shape its own <code>layout</code>.</li>
+        <li>If you put text directly in a moving element, with no element around it, the text is stretched during the move: wrap it in a <code>span</code>.</li>
+        <li>If a change happens outside the scope, the element is not animated: put the change and the element in one scope, with <code>data-motion-scope</code> on their common ancestor.</li>
+        <li>If the element is an SVG element, binding a layout motion throws: wrap the SVG in an HTML element, since a layout motion needs a box.</li>
+        <li>If a neighbour is removed and an element flies to fill its place, in Safari (WebKit) its flight starts a few milliseconds ahead of the place it had, up to one frame of the move when the removal is made in an event handler: there is nothing to set, and the move ends at the same place and time.</li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

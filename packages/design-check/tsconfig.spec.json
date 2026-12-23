@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/vitest",
+    "types": ["node", "vitest/importMeta"],
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true
+  },
+  "include": [
+    "vite.config.ts",
+    "eslint.config.mjs",
+    "package.json",
+    "src/**/*.ts"
+  ],
+  "references": []
+}
