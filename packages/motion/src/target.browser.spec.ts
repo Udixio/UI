@@ -1457,6 +1457,8 @@ describe('the split of a text, played by its trigger', () => {
     p.innerHTML = html;
     p.style.cssText = `margin:0;${style}`;
     page.append(spacer(), p, spacer());
+    // The former test can leave the document scrolled: this page is as tall, so the browser keeps the position, and `p` is in view.
+    window.scrollTo(0, 0);
     return p;
   }
 
