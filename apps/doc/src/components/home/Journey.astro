@@ -90,36 +90,42 @@ const frameworks = [
 ] as const;
 ---
 <section data-journey class="relative grid grid-cols-1 bg-surface">
+  {/* What sticks is the scope: the stage is measured against it, so its layout motion sees the crossing and not the scroll. */}
   <div
-    data-journey-stage
-    data-motion-layout
-    class="sticky top-[57svh] z-10 col-start-1 row-start-1 h-[43svh] self-start overflow-clip rounded-t-[2.5rem] lg:top-4 lg:mx-4 lg:h-[calc(100svh-2rem)] lg:w-[calc(52%-1rem)] lg:justify-self-end lg:rounded-[3rem] lg:data-[side=start]:justify-self-start"
+    data-motion-scope
+    class="pointer-events-none sticky top-[57svh] z-10 col-start-1 row-start-1 grid h-[43svh] self-start lg:top-4 lg:mx-4 lg:h-[calc(100svh-2rem)]"
   >
-    <StageLayer step="hero" field="bg-primary" live>
-      <div class="-rotate-5"><ThemePanelReact client:load /></div>
-    </StageLayer>
-    <StageLayer step="roles" field="bg-primary" fill><ThemeRoles roles={roles} /></StageLayer>
-    <StageLayer step="dark" field="" fill>
-      <OppositeMode client:load className="absolute inset-0 bg-primary"><ThemeRoles roles={roles} /></OppositeMode>
-    </StageLayer>
-    {variants.map(({ id, name }) => (
-      <StageLayer step={id} theme={{ id, colors: colors[id] }} bars={variantBars}>
-        <ThemePanelReact client:visible shown={{ variant: name, contrast: 0 }} />
+    <div
+      data-journey-stage
+      data-motion-layout
+      class="pointer-events-auto relative overflow-clip rounded-t-[2.5rem] lg:w-[calc(52%-0.5rem)] lg:justify-self-end lg:rounded-[3rem] lg:data-[side=start]:justify-self-start"
+    >
+      <StageLayer step="hero" field="bg-primary" live>
+        <div class="-rotate-5"><ThemePanelReact client:load /></div>
       </StageLayer>
-    ))}
-    <StageLayer step="brand" theme={{ id: 'brand', colors: colors.brand }} field="bg-secondary" bars={brandBars}>
-      <ThemePanelReact
-        client:visible
-        shown={{ variant: 'Udixio', contrast: 0 }}
-        action={{ label: 'bg-brand', className: 'bg-(--color-brand) text-(--color-on-brand)' }}
-      />
-    </StageLayer>
-    <StageLayer step="file" theme={{ id: 'file', colors: colors.file }} field="bg-tertiary">
-      <ThemePanelReact client:visible shown={{ variant: 'Udixio', contrast: 1 }} />
-    </StageLayer>
-    <StageLayer step="react" field="bg-secondary-container" live><ThemePanelReact client:visible /></StageLayer>
-    <StageLayer step="angular" field="bg-tertiary" live><ThemePanelAngular client:visible /></StageLayer>
-    <StageLayer step="svelte" field="bg-primary-container" live><ThemePanelSvelte client:visible /></StageLayer>
+      <StageLayer step="roles" field="bg-primary" fill><ThemeRoles roles={roles} /></StageLayer>
+      <StageLayer step="dark" field="" fill>
+        <OppositeMode client:load className="absolute inset-0 bg-primary"><ThemeRoles roles={roles} /></OppositeMode>
+      </StageLayer>
+      {variants.map(({ id, name }) => (
+        <StageLayer step={id} theme={{ id, colors: colors[id] }} bars={variantBars}>
+          <ThemePanelReact client:visible shown={{ variant: name, contrast: 0 }} />
+        </StageLayer>
+      ))}
+      <StageLayer step="brand" theme={{ id: 'brand', colors: colors.brand }} field="bg-secondary" bars={brandBars}>
+        <ThemePanelReact
+          client:visible
+          shown={{ variant: 'Udixio', contrast: 0 }}
+          action={{ label: 'bg-brand', className: 'bg-(--color-brand) text-(--color-on-brand)' }}
+        />
+      </StageLayer>
+      <StageLayer step="file" theme={{ id: 'file', colors: colors.file }} field="bg-tertiary">
+        <ThemePanelReact client:visible shown={{ variant: 'Udixio', contrast: 1 }} />
+      </StageLayer>
+      <StageLayer step="react" field="bg-secondary-container" live><ThemePanelReact client:visible /></StageLayer>
+      <StageLayer step="angular" field="bg-tertiary" live><ThemePanelAngular client:visible /></StageLayer>
+      <StageLayer step="svelte" field="bg-primary-container" live><ThemePanelSvelte client:visible /></StageLayer>
+    </div>
   </div>
 
   <div class="col-start-1 row-start-1 px-6 pb-[43svh] text-on-surface lg:px-0 lg:pb-0">

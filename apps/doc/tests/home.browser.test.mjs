@@ -130,6 +130,29 @@ for (const name of browsers) {
       },
     );
 
+    await t.test(
+      'the stage stays in its place while the scroll changes what it shows',
+      async () => {
+        const { page, errors } = await open();
+        await read(page, 'roles');
+        const tops = await page
+          .locator('[data-journey-stage]')
+          .evaluate(async (stage) => {
+            const seen = new Set();
+            for (let frame = 0; frame < 60; frame++) {
+              window.scrollBy({ top: 25, behavior: 'instant' });
+              await new Promise((resolve) => requestAnimationFrame(resolve));
+              seen.add(Math.round(stage.getBoundingClientRect().top));
+            }
+            return [...seen];
+          });
+        assert.equal(await layer(page, 'dark').isVisible(), true);
+        assert.equal(tops.length, 1, `tops: ${tops}`);
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
     await t.test('a swatch gives the whole page another color', async () => {
       const { page, errors } = await open();
       const background = () =>
