@@ -97,6 +97,17 @@ describe('createModalController', () => {
     expect(document.activeElement).toBe(get('trigger'));
   });
 
+  it('waits for a surface that is shown some frames later to give it the initial focus', async () => {
+    const button = get('first-button');
+    const focus = button.focus.bind(button);
+    // A browser refuses the focus of an element that is not shown yet, which jsdom does not lay out.
+    button.focus = () => undefined;
+    open('first');
+    expect(document.activeElement).not.toBe(button);
+    button.focus = focus;
+    await vi.waitFor(() => expect(document.activeElement).toBe(button));
+  });
+
   it('gives the initial focus to the element marked autofocus', () => {
     get('first').insertAdjacentHTML('beforeend', '<input id="name" autofocus>');
     open('first');

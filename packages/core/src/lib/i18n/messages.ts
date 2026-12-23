@@ -15,6 +15,8 @@ export interface UdixioMessages {
   chips: {
     /** Accessible name of a chip set without a `label`. */
     label: string;
+    /** Accessible name of the field that adds a chip; `{label}` is the name of the chip set. */
+    add: string;
   };
   datePicker: {
     previousMonth: string;
@@ -88,7 +90,7 @@ export const DEFAULT_MESSAGES: UdixioMessages = {
     slideRoleDescription: 'slide',
     slideLabel: '{position} / {total}',
   },
-  chips: { label: 'Chips' },
+  chips: { label: 'Chips', add: 'Add to {label}' },
   datePicker: {
     previousMonth: 'Previous month',
     nextMonth: 'Next month',

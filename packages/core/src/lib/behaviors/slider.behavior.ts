@@ -43,6 +43,22 @@ export function resolveSliderBounds(
   return { min: resolvedMin, max: resolvedMax };
 }
 
+/**
+ * The range and the value that assistive technologies read, all finite: an open
+ * end, which ARIA has no number for, is read at the bound that the track shows.
+ * The text of the value is what names it.
+ */
+export function getSliderAriaRange(
+  value: number,
+  { min, max, marks }: SliderRange,
+): { min: number; max: number; now: number } {
+  const bounds = resolveSliderBounds(min, max, marks);
+  return {
+    ...bounds,
+    now: Math.min(bounds.max, Math.max(bounds.min, value)),
+  };
+}
+
 /** Converts a value to a 0..100 handle position. */
 export function getSliderPercentFromValue(
   value: number,

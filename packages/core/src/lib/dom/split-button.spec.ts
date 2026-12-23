@@ -91,6 +91,33 @@ describe('createSplitButtonController', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
+  it('leaves the menu with Tab, from its button', () => {
+    const { controller, menuButton, menu, onDismiss } = createFixture();
+    controller.setOpen(true);
+    const item = menu.querySelector('button');
+    item?.focus();
+    const event = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      bubbles: true,
+      cancelable: true,
+    });
+    item?.dispatchEvent(event);
+    expect(document.activeElement).toBe(menuButton);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onDismiss).toHaveBeenCalledWith('outside');
+    controller.destroy();
+  });
+
+  it('dismisses on Escape from its button', () => {
+    const { controller, menuButton, onDismiss } = createFixture();
+    controller.setOpen(true);
+    menuButton.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    expect(onDismiss).toHaveBeenCalledWith('escape');
+    controller.destroy();
+  });
+
   it('dismisses on Escape from the menu and restores focus when closed', async () => {
     const { controller, menuButton, menu, onDismiss } = createFixture();
     controller.setOpen(true);
