@@ -2,6 +2,24 @@
 // D4). Each pattern reads the old writing only: the new writing (presence, inView, change, scroll, loop, layout, the
 // phase mark, and the presets rise, grow, trace, dip and spin) matches none of them.
 
+// The old presets are ordinary words too: a carousel has slides, and CSS has cascade layers. So a name counts only where
+// it is written as one: the value of a trigger, of a motion field or of a motion utility, in quotes, or named as a preset.
+const PRESET = '(?:press|scale|draw|rotate|reflow|slide|cascade)\\b';
+const TRIGGER =
+  '(?:presence|inView|hover|press|focus|change|scroll|pointer|loop|layout|udxPresence|udxInView|udxHover|udxPress|udxFocus|udxChange|udxScroll|udxPointer|udxLoop|udxLayout|data-motion-presence|data-motion-inview|data-motion-hover|data-motion-press|data-motion-focus|data-motion-change|data-motion-scroll|data-motion-pointer|data-motion-loop|data-motion-layout)';
+const OLD_PRESET = new RegExp(
+  [
+    `\\bmotion:\\s*['"\x60]\\s*${PRESET}`,
+    `\\bname=[\\s{'"\x60]*${PRESET}`,
+    `\\b${TRIGGER}\\]?(?:=[\\s{'"\x60]*|:\\s*['"\x60][\\s{'"\x60]*)${PRESET}`,
+    `\\bmotion-(?:[\\w-]+-)?\\[[^\\]]*\\b${PRESET}`,
+    `--udx-motion-[\\w-]+:\\s*${PRESET}`,
+    // These three name nothing else in code, so quotes are enough.
+    `(['"\x60])(?:reflow|slide|cascade)\\1`,
+    `\\b(?:reflow|slide|cascade)\\s+(?:preset|motion)s?\\b`,
+  ].join('|'),
+);
+
 /** One row per old name: its id, the pattern that matches it, and the new writing that replaces it. */
 export const OLD_NAMES = [
   {
@@ -57,8 +75,7 @@ export const OLD_NAMES = [
   },
   {
     id: 'old-preset',
-    pattern:
-      /\b(?:reflow|slide|cascade)\b|\bmotion:\s*['"\x60]\s*(?:press|scale|draw|rotate)\b|\bname=[\s{'"\x60]*(?:press|scale|draw|rotate)\b|\b(?:presence|inView|hover|press|focus|change|scroll|pointer|loop|udxPresence|udxInView|udxHover|udxPress|udxFocus|udxChange|udxScroll|udxPointer|udxLoop|data-motion-presence|data-motion-inview|data-motion-hover|data-motion-press|data-motion-focus|data-motion-change|data-motion-scroll|data-motion-pointer|data-motion-loop)\]?(?:=[\s{'"\x60]*|:\s*['"\x60][\s{'"\x60]*)(?:press|scale|draw|rotate)\b|\bmotion-\[[^\]]*\b(?:press|scale|draw|rotate)\b/,
+    pattern: OLD_PRESET,
     replacedBy:
       'one of the ten presets of the model §2.5: rise, grow, trace, dip or spin',
   },

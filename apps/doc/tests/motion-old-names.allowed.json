@@ -87,11 +87,6 @@
     },
     {
       "file": "apps/doc/tests/old-names.mjs",
-      "id": "old-preset",
-      "reason": "the patterns themselves: the list this file checks, not a use of the old names"
-    },
-    {
-      "file": "apps/doc/tests/old-names.mjs",
       "id": "settled",
       "reason": "the patterns themselves: the list this file checks, not a use of the old names"
     },
@@ -121,64 +116,9 @@
       "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
     },
     {
-      "file": "apps/doc/src/components/preview/CarouselScene.tsx",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
       "file": "apps/doc/src/components/theme/ColorPicker.tsx",
       "id": "settled",
       "reason": "settled: the English word for a value at rest, in the trace and the colour picker, not the removed option"
-    },
-    {
-      "file": "apps/doc/src/data/api/carousel-item.json",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/data/api/carousel.json",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/data/api/switch.json",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/data/components/switch.overview.mdx",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/data/pages/theme/sub-themes.mdx",
-      "id": "old-preset",
-      "reason": "the CSS cascade of the theme, not the removed preset cascade"
-    },
-    {
-      "file": "apps/doc/src/examples/angular/carousel-gallery.ts",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/examples/angular/carousel-navigation.ts",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/examples/react/carousel-gallery.tsx",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/examples/svelte/carousel-gallery.svelte",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
-    },
-    {
-      "file": "apps/doc/src/examples/svelte/carousel-navigation.svelte",
-      "id": "old-preset",
-      "reason": "the slide of a carousel (its items and its aria-roledescription), not the removed preset slide"
     },
     {
       "file": "apps/doc/src/pages/motion/_sequences.astro",
@@ -214,11 +154,6 @@
       "file": "packages/design-check/README.md",
       "id": "verb-word",
       "reason": "the design-check probe's own vocabulary, outside apps/doc: its README still describes the old verbs; reported as a finding for its owner"
-    },
-    {
-      "file": "apps/doc/src/data/pages/get-started/migration.mdx",
-      "id": "old-preset",
-      "reason": "the migration guide names the anim-* utilities it replaces (anim-slide-up and the like), so that a reader finds them"
     }
   ],
   "pending": {}
