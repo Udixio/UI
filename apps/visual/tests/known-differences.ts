@@ -39,8 +39,6 @@ export const knownDifferences: Partial<
         'toolbar-vibrant',
       ],
     ),
-    'context-menu':
-      'ContextMenu: a menu with groups has a second padding and shadow around them',
     'menu-select-field':
       'TextField: the menu of a select field stops at 280px instead of taking the width of the field',
     ...entries(

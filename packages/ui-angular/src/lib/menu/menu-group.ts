@@ -14,7 +14,7 @@ import {
   type MenuGroupProps,
 } from '@udixio/core';
 import { createStyle } from '../utils/create-style';
-import { MENU_CONTEXT } from './menu-context';
+import { MENU_CONTEXT, type MenuContext } from './menu-context';
 
 /**
  * Groups related MenuItem children under an optional visible label.
@@ -70,4 +70,9 @@ export class MenuGroup {
       this.hostClass(),
     ),
   }));
+
+  /** Whether `menu` is the closest one, rather than the parent of the submenu that holds the group. */
+  belongsTo(menu: MenuContext): boolean {
+    return this.context === menu;
+  }
 }

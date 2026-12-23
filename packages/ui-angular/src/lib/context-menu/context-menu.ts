@@ -4,6 +4,8 @@ import {
   Component,
   ElementRef,
   booleanAttribute,
+  computed,
+  contentChildren,
   forwardRef,
   input,
   output,
@@ -20,8 +22,9 @@ import {
   resolveBoxElement,
   showContextMenuPopover,
 } from '@udixio/core/dom';
-import { MENU_CONTEXT } from '../menu/menu-context';
+import { MENU_CONTENT_HOST, MENU_CONTEXT } from '../menu/menu-context';
 import { Menu } from '../menu/menu';
+import { MenuGroup } from '../menu/menu-group';
 
 /**
  * Opens a Menu at the pointer or keyboard context-menu position.
@@ -41,6 +44,12 @@ import { Menu } from '../menu/menu';
   providers: [
     {
       provide: MENU_CONTEXT,
+      useExisting: forwardRef(() => ContextMenu),
+    },
+  ],
+  viewProviders: [
+    {
+      provide: MENU_CONTENT_HOST,
       useExisting: forwardRef(() => ContextMenu),
     },
   ],
@@ -91,6 +100,13 @@ export class ContextMenu {
   /** Notifies visibility changes caused by user interaction. */
   readonly openChange = output<boolean>();
   readonly purpose = () => 'actions' as const;
+  private readonly groups = contentChildren(MenuGroup, {
+    descendants: true,
+  });
+  /** Whether the menu holds groups, which carry the surface in its place. */
+  readonly hasGroups = computed(() =>
+    this.groups().some((group) => group.belongsTo(this)),
+  );
 
   /** The place of the popup while it is rendered: open, or playing its exit. */
   protected readonly position = signal<{ x: number; y: number } | null>(null);
