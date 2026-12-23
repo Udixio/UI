@@ -18,6 +18,24 @@ and Svelte use the same configuration contract: a source color is converted
 into color, typography and state tokens, then emitted as a stylesheet for
 Tailwind CSS.
 
+## Start from the builder
+
+The [theme builder](/theme/builder) writes this file for you. Pick a finished
+theme or your own color, choose a style, and see the result on live components,
+in light and dark mode. **Get the code** gives the `theme.config.ts` to copy or
+download, and **Copy a link to this theme** lets someone else open it. The
+builder keeps your theme in the browser until your next visit.
+
+What you set there maps to these options:
+
+| In the builder            | In `theme.config.ts`                                           |
+| ------------------------- | -------------------------------------------------------------- |
+| Your color                | [`sourceColor`](/theme/configuration#sourcecolor)              |
+| Style                     | [`variant`](/theme/variants)                                   |
+| Contrast                  | [`contrastLevel`](/theme/configuration#contrastlevel)          |
+| Palettes, background tint | [`palettes`](/theme/palettes#overriding-a-standard-palette)    |
+| Background depth          | [`colors`](/theme/configuration#colors), on the surface tokens |
+
 ## Packages
 
 The responsibilities are deliberately separated:

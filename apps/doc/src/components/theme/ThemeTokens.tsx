@@ -8,7 +8,7 @@ import {
 import type { Color } from '@udixio/theme';
 import { Chip, TextField } from '@udixio/ui-react';
 import { iSearch } from '@udixio/icons-rounded-400/search';
-import ColorTokenCard from './ColorTokenCard';
+import ColorTokenCard, { type TokenFormat } from './ColorTokenCard';
 
 type TokenDef = {
   name: string;
@@ -136,6 +136,12 @@ const GROUPS: GroupDef[] = [
   },
 ];
 
+const FORMATS: { value: TokenFormat; label: string }[] = [
+  { value: 'hex', label: 'Hex' },
+  { value: 'class', label: 'Tailwind class' },
+  { value: 'variable', label: 'CSS variable' },
+];
+
 const ALL_KEYS = ['all', ...GROUPS.map((g) => g.key)];
 const CHIP_LABELS: Record<string, string> = {
   all: 'All',
@@ -154,6 +160,7 @@ export const ThemeTokens: React.FC = () => {
   });
   const [query, setQuery] = useState('');
   const [activeGroup, setActiveGroup] = useState('all');
+  const [format, setFormat] = useState<TokenFormat>('hex');
 
   const colorMap = useMemo(() => {
     if (!$api) return new Map<string, Color>();
@@ -177,7 +184,7 @@ export const ThemeTokens: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       {/* Toolbar */}
       {/* The field, then the chips: the column is too narrow for a field and six chips in one row. */}
       <div className="flex flex-col gap-3">
@@ -207,6 +214,26 @@ export const ThemeTokens: React.FC = () => {
             />
           ))}
         </div>
+        <div
+          role="group"
+          aria-labelledby="token-format"
+          className="flex flex-wrap items-center gap-2"
+        >
+          <span
+            id="token-format"
+            className="me-1 text-label-large text-on-surface-variant"
+          >
+            Copy as
+          </span>
+          {FORMATS.map(({ value, label }) => (
+            <Chip
+              key={value}
+              label={label}
+              selected={format === value}
+              onSelectedChange={() => setFormat(value)}
+            />
+          ))}
+        </div>
       </div>
 
       {/* Groups */}
@@ -226,7 +253,7 @@ export const ThemeTokens: React.FC = () => {
             </div>
 
             {/* Token grid: as many columns as the width holds a hex and its copy icon in */}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,100%),1fr))] gap-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(10.5rem,100%),1fr))] gap-3">
               {tokens.map((t) => {
                 const color = colorMap.get(t.name);
                 if (!color) return null;
@@ -236,6 +263,7 @@ export const ThemeTokens: React.FC = () => {
                 return (
                   <ColorTokenCard
                     key={t.name}
+                    format={format}
                     name={t.name}
                     color={color}
                     onColor={onColor}

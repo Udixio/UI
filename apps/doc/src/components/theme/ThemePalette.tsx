@@ -12,6 +12,7 @@ const FAMILIES = [
   { key: 'secondary', label: 'Secondary' },
   { key: 'tertiary', label: 'Tertiary' },
   { key: 'neutral', label: 'Neutral' },
+  { key: 'error', label: 'Error' },
 ] as const;
 
 export const ThemePalette: React.FC = () => {
@@ -20,7 +21,7 @@ export const ThemePalette: React.FC = () => {
   useStore(themeServiceVersionStore, { ssr: 'initial' });
 
   return (
-    <div className="space-y-5 px-6 pb-6">
+    <div className="space-y-5">
       {FAMILIES.map(({ key, label }) => (
         <div key={key}>
           <p className="text-label-medium text-on-surface mb-2">{label}</p>

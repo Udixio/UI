@@ -5,7 +5,24 @@ import { Card, Icon } from '@udixio/ui-react';
 import { iContentCopy } from '@udixio/icons-rounded-400/content_copy';
 import { iContentCopyFilled } from '@udixio/icons-rounded-400/filled/content_copy';
 
+/** What a press on a token copies, and what its card shows. */
+export type TokenFormat = 'hex' | 'variable' | 'class';
+
+/** The utility that uses a token as it is meant to be: `on*` colours are for texts, outlines for borders, the others for backgrounds. */
+const utilityOf = (name: string) => {
+  if (/^on[A-Z]|On[A-Z]/.test(name)) return 'text';
+  return name.startsWith('outline') ? 'border' : 'bg';
+};
+
+const formatToken = (name: string, color: Color, format: TokenFormat) => {
+  if (format === 'variable') return `var(--color-${kebabCase(name)})`;
+  if (format === 'class') return `${utilityOf(name)}-${kebabCase(name)}`;
+  return color.hex;
+};
+
 type Props = {
+  /** Defaults to `hex`. */
+  format?: TokenFormat;
   name: string;
   color: Color;
   onColor?: Color;
@@ -23,7 +40,7 @@ type TokenSwatchProps = {
   onSelect?: (name: string, color: Color) => void;
   onHoverEnd?: () => void;
   className?: string;
-  compact?: boolean;
+  format: TokenFormat;
   textColorName?: string;
 };
 
@@ -35,10 +52,9 @@ const TokenSwatch: React.FC<TokenSwatchProps> = ({
   onSelect,
   onHoverEnd,
   className,
-  compact = false,
+  format,
   textColorName,
 }) => {
-  const hex = color.hex ?? '';
   const tone = Math.round(color.tone);
   const cssVar = `--color-${kebabCase(name)}`;
 
@@ -59,19 +75,13 @@ const TokenSwatch: React.FC<TokenSwatchProps> = ({
             ? 'black'
             : 'white',
       }}
-      className={`relative flex w-full rounded-none text-left focus-visible:-outline-offset-4 ${compact ? 'flex-row items-center gap-2' : 'flex-col justify-between'} ${className ?? ''}`}
+      className={`relative flex w-full flex-col justify-between rounded-none text-left focus-visible:-outline-offset-4 ${className ?? ''}`}
     >
-      <span
-        className={`text-label-medium truncate ${compact ? 'shrink-0' : ''}`}
-      >
-        {name}
-      </span>
+      <span className="text-label-medium truncate">{name}</span>
 
-      <span
-        className={`flex items-end justify-between gap-2 ${compact ? 'min-w-0 flex-1' : ''}`}
-      >
-        <span className="text-title-medium truncate">
-          {copied ? 'Copied!' : hex}
+      <span className="flex items-end justify-between gap-2">
+        <span className="text-title-small truncate">
+          {copied ? 'Copied!' : formatToken(name, color, format)}
         </span>
 
         <Icon
@@ -84,6 +94,7 @@ const TokenSwatch: React.FC<TokenSwatchProps> = ({
 };
 
 export const ColorTokenCard: React.FC<Props> = ({
+  format = 'hex',
   name,
   onSelect,
   color,
@@ -95,7 +106,9 @@ export const ColorTokenCard: React.FC<Props> = ({
 
   const handleCopy = async (tokenName: string, tokenColor: Color) => {
     try {
-      await navigator.clipboard.writeText(tokenColor.hex ?? '');
+      await navigator.clipboard.writeText(
+        formatToken(tokenName, tokenColor, format),
+      );
       setCopiedName(tokenName);
       setTimeout(() => setCopiedName(null), 1200);
     } catch {
@@ -111,7 +124,7 @@ export const ColorTokenCard: React.FC<Props> = ({
     return (
       <Card
         variant="outlined"
-        className="grid h-[150px] grid-rows-[2fr_1fr] overflow-hidden p-0"
+        className="grid h-40 grid-rows-[5fr_4fr] overflow-hidden p-0"
       >
         <TokenSwatch
           name={name}
@@ -121,6 +134,7 @@ export const ColorTokenCard: React.FC<Props> = ({
           onSelect={onSelect}
           onHoverEnd={onHoverEnd}
           className="min-h-0 px-4 py-3"
+          format={format}
           textColorName={resolvedOnColorName}
         />
         <TokenSwatch
@@ -130,8 +144,8 @@ export const ColorTokenCard: React.FC<Props> = ({
           onCopy={handleCopy}
           onSelect={onSelect}
           onHoverEnd={onHoverEnd}
-          className="min-h-0 border-t border-current/20 px-3 py-2"
-          compact
+          className="min-h-0 border-t border-current/20 px-4 py-3"
+          format={format}
           textColorName={name}
         />
       </Card>
@@ -154,8 +168,8 @@ export const ColorTokenCard: React.FC<Props> = ({
       <div className="text-label-medium truncate">{name}</div>
 
       <div className="flex items-end justify-between gap-2">
-        <div className="text-title-medium truncate">
-          {copiedName === name ? 'Copied!' : color.hex}
+        <div className="text-title-small truncate">
+          {copiedName === name ? 'Copied!' : formatToken(name, color, format)}
         </div>
 
         <Icon

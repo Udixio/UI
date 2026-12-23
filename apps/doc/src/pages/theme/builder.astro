@@ -1,22 +1,46 @@
 ---
-import { ThemePicker } from '@/components/theme/ThemePicker';
+import { ThemeBuilderActions } from '@/components/theme/ThemeBuilderActions';
 import { ThemeBuilderContent } from '@/components/theme/ThemeBuilderContent';
+import { ThemeBuilderNav } from '@/components/theme/ThemeBuilderNav';
+import { ThemePicker } from '@/components/theme/ThemePicker';
 import Layout from '@/layouts/layout.astro';
-import { Card, Divider } from '@udixio/ui-react';
+
+/*
+ * One column on a narrow page: the settings, then what they give. From 56rem of page width, the settings stay in view in a column of
+ * their own, which scrolls by itself. The width that counts is the page's, beside the navigation, so it is a container's.
+ */
+const navClass =
+  'sticky top-0 max-[600px]:top-16 z-10 mb-4 pt-4 flex justify-center';
 ---
 <Layout
   title="Theme Builder"
-  description="Customize your Material Design 3 theme colors and preview Udixio UI components live."
+  description="Compose your Material Design 3 theme from one color, see it live on Udixio UI components in light and dark mode, and take the theme.config.ts home."
 >
-  <section class="flex items-start bg-surface-container">
-    <Card variant='filled' className="sticky top-0 p-8 h-screen max-w-md flex-1 bg-surface-container overflow-auto">
-      <ThemePicker client:load />
-    </Card>
-    <Divider orientation="vertical" />
-    <div id="builder-scroll" class="flex-[2] overflow-y-auto h-screen">
-      <div class="mx-auto w-full max-w-[1400px]">
+  <div class="@container">
+    <div class="flex flex-col @4xl:flex-row @4xl:items-start">
+      <div class={`${navClass} px-4 @4xl:hidden`}>
+        <ThemeBuilderNav client:load withSettings />
+      </div>
+      <div
+        id="section-customize"
+        class="scroll-mt-24 px-4 pb-14 @xl:px-8 @4xl:sticky @4xl:top-0 @4xl:h-screen @4xl:w-104 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:border-e @4xl:border-outline-variant @4xl:py-8"
+      >
+        <h1 class="text-headline-medium text-on-surface">Theme builder</h1>
+        <p class="mt-1 mb-8 text-body-large text-on-surface-variant">
+          Choose a color. Udixio derives a whole theme from it, light and dark, and
+          this site wears it as you go.
+        </p>
+        <ThemePicker client:load />
+      </div>
+      <div class="min-w-0 flex-1 px-4 pb-6 @xl:px-8">
+        <div class={`${navClass} hidden @4xl:flex`}>
+          <ThemeBuilderNav client:load />
+        </div>
         <ThemeBuilderContent client:only="react" />
       </div>
     </div>
-  </section>
+    <div class="pointer-events-none sticky bottom-4 z-20 flex flex-col items-center gap-10 px-4 pb-4 @4xl:ms-104">
+      <ThemeBuilderActions client:only="react" />
+    </div>
+  </div>
 </Layout>

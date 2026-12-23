@@ -9,14 +9,18 @@ import {
   type PaletteCoordinates,
   surfaceContainerTone,
 } from '@udixio/theme';
+import { SURFACE_LAYERS, surfaceLayerAt } from '@/lib/theme-surface-layers.ts';
 
-export const themeConfigStore = atom<ConfigInterface>({
+/** The site's own theme, as every page starts with it. */
+export const siteThemeConfig: ConfigInterface = {
   ...config,
   sourceColor:
     typeof config.sourceColor === 'string'
       ? Color.fromHex(config.sourceColor)
       : config.sourceColor,
-});
+};
+
+export const themeConfigStore = atom<ConfigInterface>(siteThemeConfig);
 
 export const themeServiceStore = atom<API | null>(null);
 
@@ -96,7 +100,8 @@ export const createPartialPaletteOverride = (
   edited: Partial<PaletteCoordinates>,
 ): PaletteCallback => {
   const callback: PaletteCallback = (_context, base) => {
-    if (!base) throw new Error('A partial override needs the inherited palette');
+    if (!base)
+      throw new Error('A partial override needs the inherited palette');
     return { ...base, ...edited };
   };
   partialPaletteOverrides.set(callback, edited);
@@ -115,67 +120,27 @@ export const isDerivedPaletteOverride = (value: unknown): boolean =>
   isSecondaryHuePaletteOverride(value) ||
   isBackgroundChromaPaletteOverride(value);
 
-/**
- * The layers on which the udixio variant places its surfaces, in
- * `surfaceContainerTone` order. `surfaceDim` and `surfaceBright` swap layers
- * between modes.
- */
-const SURFACE_LAYERS = {
-  surface: 0.5,
-  surfaceContainerLowest: 0,
-  surfaceContainerLow: 1,
-  surfaceContainer: 2,
-  surfaceContainerHigh: 3,
-  surfaceContainerHighest: 4,
-} as const;
-const OUTER_SURFACE_LAYERS = { near: 0.5, far: 5 } as const;
-
 const surfaceLevelColors = new WeakMap<ColorsConfig, number>();
 
 /**
- * Builds the `colors` configuration driven by the "Background level" slider:
- * 1 leaves the variant intact, 0 brings `surface` back to layer 0.1 (offset
- * −0.4), and each step from 2 to 5 adds a layer. Tones are still computed by
+ * Builds the `colors` configuration driven by the "Background level" slider
+ * (lib/theme-surface-layers.ts). Tones are still computed by
  * `surfaceContainerTone`, so they follow the mode and the contrast.
  */
-export const DEFAULT_SURFACE_LEVEL = 1;
-
-export const surfaceLevelShift = (level: number): number =>
-  level === 0 ? -0.4 : level - DEFAULT_SURFACE_LEVEL;
-
 export const createSurfaceLevelColors = (level: number): ColorsConfig => {
-  const shift = surfaceLevelShift(level);
-  const layer = (base: number) => Math.max(0, base + shift);
-
   const colors: ColorsConfig = (api) => ({
     ...Object.fromEntries(
-      Object.entries(SURFACE_LAYERS).map(([key, base]) => [
+      Object.entries(SURFACE_LAYERS).map(([key, { light, dark }]) => [
         key,
-        (color) => color.withTone(surfaceContainerTone(layer(base), api)),
+        (color) =>
+          color.withTone(
+            surfaceContainerTone(
+              surfaceLayerAt(api.context.isDark ? dark : light, level),
+              api,
+            ),
+          ),
       ]),
     ),
-    surfaceDim: (color) =>
-      color.withTone(
-        surfaceContainerTone(
-          layer(
-            api.context.isDark
-              ? OUTER_SURFACE_LAYERS.near
-              : OUTER_SURFACE_LAYERS.far,
-          ),
-          api,
-        ),
-      ),
-    surfaceBright: (color) =>
-      color.withTone(
-        surfaceContainerTone(
-          layer(
-            api.context.isDark
-              ? OUTER_SURFACE_LAYERS.far
-              : OUTER_SURFACE_LAYERS.near,
-          ),
-          api,
-        ),
-      ),
   });
   surfaceLevelColors.set(colors, level);
   return colors;

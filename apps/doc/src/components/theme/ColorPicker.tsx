@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -17,14 +16,8 @@ import {
   themeServiceVersionStore,
 } from '@/stores/themeConfigStore.ts';
 import { useStore } from '@nanostores/react';
-import {
-  Button,
-  IconButton,
-  Slider,
-  TextField,
-  Tooltip,
-} from '@udixio/ui-react';
-import { iInfo } from '@udixio/icons-rounded-400/info';
+import { parseHex } from '@/lib/theme-draft.ts';
+import { Button, Slider, TextField } from '@udixio/ui-react';
 import {
   type API,
   Color,
@@ -46,12 +39,6 @@ const CONTRAST_CURVE_STEPS = 32;
 const CONTRAST_TONE_ITERATIONS = 10;
 const CONTRAST_RATIOS = [3, 4.5, 7] as const;
 const THEME_UPDATE_INTERVAL = 250;
-/** WCAG 2 text contrast thresholds against the surface. */
-const CONTRAST_LEVELS = [
-  { label: 'AA', minimum: 4.5 },
-  { label: 'AAA', minimum: 7 },
-] as const;
-
 const CONTRAST_CURVE_STYLES: Record<
   (typeof CONTRAST_RATIOS)[number],
   { color: string; opacity: number; width: number }
@@ -393,7 +380,7 @@ const CoordinateField = ({
       name={name}
       value={shown}
       disabled={disabled}
-      className="coordinate-field min-w-0 flex-1"
+      className="coordinate-field min-w-0"
       min={min}
       max={max}
       step={1}
@@ -413,13 +400,6 @@ const CoordinateField = ({
       }}
     />
   );
-};
-
-const normalizeHex = (value: string) => {
-  const trimmed = value.trim();
-  const match = trimmed.match(/^#?([0-9a-fA-F]{6})$/);
-  if (!match) return null;
-  return `#${match[1].toUpperCase()}`;
 };
 
 const relativeLuminance = (color: Color) => {
@@ -554,13 +534,6 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
     themeServiceVersion,
   ]);
 
-  const contrastRatio = useMemo(() => {
-    const colorLuminance = relativeLuminance(currentColor);
-    const lighter = Math.max(colorLuminance, surfaceLuminance);
-    const darker = Math.min(colorLuminance, surfaceLuminance);
-    return (lighter + 0.05) / (darker + 0.05);
-  }, [currentColor, surfaceLuminance]);
-
   const contrastCurves = useMemo(() => {
     // While dragging the hue, every step redraws the square; the curves wait
     // for the release so they do not block the frame.
@@ -662,7 +635,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
 
   const updateCurrentFromHex = useCallback(
     (hex: string) => {
-      const normalized = normalizeHex(hex);
+      const normalized = parseHex(hex);
       if (!normalized) return;
       localEditPendingRef.current = true;
       const typed = Color.fromHex(normalized);
@@ -1092,7 +1065,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               source color. The map (chroma × tone) is for the source only. */}
           {!isPalette && (
             <div
-              className="relative aspect-square w-full touch-none select-none"
+              className="relative aspect-[4/3] w-full touch-none select-none"
               role="slider"
               tabIndex={0}
               aria-label="HCT chroma and tone picker with contrast curves against surface: 3:1, 4.5:1 and 7:1"
@@ -1101,7 +1074,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               aria-valuenow={Math.round(boundedChroma * 10) / 10}
               aria-valuetext={`Chroma ${formatCoordinate(
                 boundedChroma,
-              )}, ton ${formatCoordinate(tone)}`}
+              )}, tone ${formatCoordinate(tone)}`}
               onKeyDown={handleFieldKeyDown}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -1226,85 +1199,20 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               />
             )}
           </div>
-          {/* Contrast against the surface is a property of a colour at a
-              tone; a palette has no tone, so no badge for it. */}
-          {!isPalette && (
-            <div className="flex items-center gap-3 text-label-medium">
-              <p className="flex items-center gap-3" aria-live="polite">
-                {CONTRAST_LEVELS.map(({ label, minimum }) => {
-                  const passes = contrastRatio >= minimum;
-                  return (
-                    <span
-                      key={label}
-                      className={
-                        passes ? 'text-success' : 'text-error line-through'
-                      }
-                    >
-                      {label}
-                    </span>
-                  );
-                })}
-              </p>
-              <Tooltip
-                variant="rich"
-                content={
-                  <div className="grid gap-3">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-title-small">Contraste</span>
-                      <span className="text-title-medium tabular-nums">
-                        {Math.round(contrastRatio * 10) / 10}:1
-                      </span>
-                    </div>
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body-small">
-                      {CONTRAST_LEVELS.map(({ label, minimum }) => {
-                        const passes = contrastRatio >= minimum;
-                        return (
-                          <Fragment key={label}>
-                            <dt
-                              className={
-                                passes
-                                  ? 'text-success'
-                                  : 'text-error line-through'
-                              }
-                            >
-                              {label}
-                            </dt>
-                            <dd className="text-on-surface-variant tabular-nums">
-                              ≥ {minimum}:1
-                            </dd>
-                          </Fragment>
-                        );
-                      })}
-                    </dl>
-                    <p className="text-body-small text-on-surface-variant">
-                      Relative to the theme surface.
-                    </p>
-                  </div>
-                }
-              >
-                <IconButton
-                  icon={iInfo}
-                  variant="standard"
-                  size="xSmall"
-                  label="About contrast"
-                />
-              </Tooltip>
-            </div>
-          )}
           {/* Hex first (what gets pasted and copied), then the three HCT
               coordinates the map and the ramp already display, as exact
               numbers. Chroma may exceed what the current tone shows: the
               tone then moves to the nearest one that displays it, and a tone
               that no longer displays the chroma clips it, so the color always
               stays displayable. */}
-          <div className="flex gap-2">
+          <div className="grid grid-cols-3 gap-x-2 gap-y-3">
             <TextField
               variant={'outlined'}
               value={inputValue}
               label="Hex"
               name={`color-${paletteKey ?? 'source'}-hex`}
               placeholder={'#AABBCC'}
-              className="min-w-0 flex-[1.5]"
+              className="col-span-full min-w-0"
               onChange={(value) => {
                 setInputValue(value);
                 updateCurrentFromHex(value);
