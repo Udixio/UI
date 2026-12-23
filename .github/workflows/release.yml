@@ -71,20 +71,17 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Only the packages the release moved to a stable version get `latest`: a prerelease never becomes `latest`.
-      # A trusted publisher cannot create a package, and one missing package would leave the release half published.
       - name: List the stable packages
         id: stable
         run: |
           PROJECTS=$(node .github/scripts/stable-projects.mjs)
-          missing=()
-          for name in ${PROJECTS//,/ }; do
-            npm view "$name" name > /dev/null 2>&1 || missing+=("$name")
-          done
-          if [ "${#missing[@]}" -gt 0 ]; then
-            echo "Not on npm yet: ${missing[*]}. Create each one with scripts/create-npm-package.sh, then run this again." >&2
-            exit 1
-          fi
           echo "projects=$PROJECTS" >> "$GITHUB_OUTPUT"
+
+      # One package npm refuses would leave the release half published.
+      - name: Check that npm accepts every package
+        run: node .github/scripts/assert-publishable.mjs "$PROJECTS"
+        env:
+          PROJECTS: ${{ steps.stable.outputs.projects }}
 
       - name: Build packages
         run: npm run build
