@@ -39,13 +39,13 @@ const links = [
   <Journey />
 
   <section class="overflow-clip bg-surface-container px-4 pt-24 pb-28 lg:px-[3%] lg:pt-40 lg:pb-48">
-    <div class="relative z-10 mb-16 flex flex-col gap-6 px-2 lg:mb-36 lg:flex-row lg:items-end lg:justify-between lg:px-[3%]">
+    <div class="relative z-10 mb-8 flex flex-col gap-6 px-2 lg:flex-row lg:items-end lg:justify-between lg:px-[3%]">
       <h2 class={`${heading} text-on-surface`}>
         <span class="text-primary">{components.length}</span> components.<br />Try a few
       </h2>
       <div class="flex max-w-90 shrink-0 flex-col items-start gap-6 lg:w-90 lg:pb-3">
         <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          Each one reads your theme, renders on the server with Next.js, Angular and SvelteKit, and follows right-to-left pages. Restyle any part with Tailwind classes.
+          Dates, texts and the direction of the page follow the language. Restyle any part with Tailwind classes.
         </p>
         <Button href="/components" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See them all" />
       </div>
@@ -53,13 +53,14 @@ const links = [
     <ComponentWall client:visible />
   </section>
 
-  <section class="relative h-svh min-h-170 overflow-clip bg-surface">
+  <section class="relative h-svh min-h-210 overflow-clip bg-surface lg:min-h-170">
     <Playground client:visible />
     <div class="pointer-events-none relative flex h-full flex-col justify-between px-6 py-16 lg:justify-center lg:gap-10 lg:px-[6%] lg:py-0">
-      <h2 class={`${heading} text-on-surface`}>Motion<br />is included</h2>
+      <h2 class={`${heading} max-w-[9ch] text-on-surface`} data-motion-in-view="rise" data-motion-split="words">Motion is included</h2>
       <div class="flex max-w-[42ch] flex-col items-start gap-6">
+        <pre class="font-mono text-sm leading-6 text-on-surface lg:text-lg lg:leading-8"><code>{'<h2 data-motion-in-view="rise"\n    data-motion-split="words">'}</code></pre>
         <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          Throw a shape: it keeps the speed of your hand. The same package moves this page. It works in React, Angular, Svelte and plain HTML, and respects reduced motion.
+          These two attributes brought the title in. Now throw a shape: the same package follows your hand, in React, Angular, Svelte and plain HTML.
         </p>
         <Button href="/motion" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See what moves" className="pointer-events-auto" />
       </div>

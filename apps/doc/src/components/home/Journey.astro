@@ -68,6 +68,7 @@ const frameworks = [
   {
     id: 'react',
     name: 'React',
+    fit: 'Server Components included, tested in a Next.js app.',
     field: 'bg-secondary-container text-on-secondary-container',
     code: [
       ['<Switch', ' checked={on} onCheckedChange={setOn} />'],
@@ -78,6 +79,7 @@ const frameworks = [
   {
     id: 'angular',
     name: 'Angular',
+    fit: 'Two-way binding, on Angular 21 and 22, tested with server rendering.',
     field: 'bg-tertiary text-on-tertiary',
     code: [
       ['<udx-switch', ' [(checked)]="on" />'],
@@ -88,6 +90,7 @@ const frameworks = [
   {
     id: 'svelte',
     name: 'Svelte',
+    fit: 'Svelte 5 and its bind, tested in a SvelteKit app.',
     field: 'bg-primary-container text-on-primary-container',
     code: [
       ['<Switch', ' bind:checked={on} />'],
@@ -179,7 +182,7 @@ const frameworks = [
 
     <ThemeStep id="subTheme" colors={colors.subTheme} ocean>
       <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>Any element can wear another theme</h2>
-      <p class="mt-4 max-w-[38ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
+      <p class="mt-4 max-w-[29ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
         Put theme-ocean on it. Light and dark nest in each other too, at any depth.
       </p>
       <ThemeFile source={source} variant="Udixio" settings={4} />
@@ -228,7 +231,7 @@ const frameworks = [
       </div>
     </div>
 
-    {frameworks.map(({ id, name, field, code }) => (
+    {frameworks.map(({ id, name, fit, field, code }) => (
       <div
         class:list={[scene, covered, field]}
         data-journey-scene={id}
@@ -237,8 +240,8 @@ const frameworks = [
         <div class={words}>
           <p class="text-title-medium lg:text-headline-small">The same panel, written in</p>
           <h2 class={`${display} mt-2 text-[clamp(4rem,20vw,8rem)] lg:mt-4 lg:text-[clamp(6rem,11.5vw,14rem)]`}>{name}</h2>
-          <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(1.125rem,1.65vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
-          <p class="mt-8 max-w-[40ch] text-title-large max-lg:hidden">Behavior, styles and props are written once, in a shared core. A fix reaches all three.</p>
+          <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(1rem,1.5vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
+          <p class="mt-8 max-w-[40ch] text-title-large max-lg:hidden">{fit} Behavior and styles come from one core, so a fix reaches all three.</p>
         </div>
         <div class={slot}>
           {id === 'react' && <HomeRoomReact client:load />}

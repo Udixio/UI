@@ -29,7 +29,7 @@ const readable = (role: string) => {
 
 /** The bars are tall on the side of the panel and short under the words: a slope, with a wave on it. */
 const height = (index: number, count: number) =>
-  Math.round(90 - (58 * index) / (count - 1) + 7 * Math.sin(index * 1.9));
+  Math.round(90 - (61 * index) / (count - 1) + 4 * Math.sin(index * 1.9));
 /** A narrow screen has room for this many bars. */
 const COMPACT = 9;
 ---
@@ -56,7 +56,7 @@ const COMPACT = 9;
   {...(rising ? scrolled('home-copy', JOURNEY.paletteCopy) : {})}
 >
   <h2 class={`${display} ${sentence}`}>{roles.length} roles, in light and in dark</h2>
-  <p class="mt-4 max-w-[40ch] text-body-large text-pretty lg:mt-6 lg:text-title-large">
-    Surfaces, text, containers, outlines, errors. The engine computes each one from your color.
+  <p class="mt-4 max-w-[42ch] text-body-large text-pretty lg:mt-6 lg:text-title-large">
+    Each one is a Tailwind class that follows the mode, so you write no dark: variant.
   </p>
 </div>

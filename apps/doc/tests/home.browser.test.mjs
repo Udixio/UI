@@ -13,7 +13,7 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
 const FRAMEWORKS = ['react', 'angular', 'svelte'];
 /** The scroll, in screens, where each scene of the pinned stage rests (src/components/home/journeyBeats.ts). */
-const REST = { react: 10.05, angular: 10.9, svelte: 11.75 };
+const REST = { react: 7.45, angular: 8, svelte: 8.6 };
 /** The headings of the stage: the opening, the roles, five variants, the brand, the sub-theme, two contrasts, the file, three frameworks. */
 const HEADINGS = 15;
 
@@ -204,6 +204,36 @@ for (const name of browsers) {
         assert.equal(
           await scene(page, 'angular').getByText('Heating to 17°').count(),
           1,
+        );
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'another language turns the wall around, with its dates and its texts',
+      async () => {
+        const { page, errors } = await open();
+        const arabic = page.getByRole('button', { name: 'العربية' });
+        await arabic.scrollIntoViewIfNeeded();
+        await until(async () => {
+          await arabic.click();
+          return arabic.getAttribute('aria-pressed');
+        }, 'true');
+        const wall = page.locator('[lang="ar"]');
+        assert.equal(await wall.getAttribute('dir'), 'rtl');
+        assert.equal(await wall.getByText('مارس').count(), 1, 'the month');
+        const tabs = await Promise.all(
+          ['يوم', 'شهر'].map((name) =>
+            wall.getByRole('tab', { name, exact: true }).boundingBox(),
+          ),
+        );
+        assert.ok(tabs[0].x > tabs[1].x, 'the first tab is on the right');
+        assert.equal(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          ),
+          0,
         );
         assert.deepEqual(errors, []);
         await page.context().close();

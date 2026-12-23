@@ -27,9 +27,9 @@ defineMotion('home-flood', {
 defineMotion('home-traveller', {
   keyframes: [
     { x: 0, y: '3svh', rotate: -6, scale: 1.08, offset: 0 },
-    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(0.9) },
-    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(2.05) },
-    { x: 0, y: 0, rotate: 0, scale: 1, offset: inTraveller(2.65) },
+    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(0.75) },
+    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(1.8) },
+    { x: 0, y: 0, rotate: 0, scale: 1, offset: inTraveller(2.18) },
     { x: 0, y: 0, rotate: 0, scale: 1, offset: 1 },
   ],
 });
@@ -38,9 +38,9 @@ defineMotion('home-traveller', {
 defineMotion('home-traveller-compact', {
   keyframes: [
     { y: '20svh', rotate: -5, offset: 0 },
-    { y: '25svh', rotate: 0, offset: inTraveller(0.9) },
-    { y: '25svh', rotate: 0, offset: inTraveller(2.05) },
-    { y: 0, rotate: 0, offset: inTraveller(2.65) },
+    { y: '25svh', rotate: 0, offset: inTraveller(0.75) },
+    { y: '25svh', rotate: 0, offset: inTraveller(1.8) },
+    { y: 0, rotate: 0, offset: inTraveller(2.18) },
     { y: 0, rotate: 0, offset: 1 },
   ],
 });
