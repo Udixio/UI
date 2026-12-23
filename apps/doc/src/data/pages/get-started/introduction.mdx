@@ -1,0 +1,50 @@
+---
+title: Get started
+description: Install Udixio UI and render your first Material Design 3 component in React, Angular or Svelte.
+---
+
+# Get started
+
+Udixio UI is a Material Design 3 component library for **React**, **Angular** and **Svelte**, on top of **Tailwind CSS v4**. The three share the same color and typography engine, the same styles and the same behavior.
+
+## How theming works
+
+Everything visual comes from a single file you write, `theme.config.ts`. Udixio turns it into a CSS stylesheet — every color token, the type scale, state layers, shadows — which Tailwind then compiles into the utility classes the components use (`bg-primary`, `text-body-medium`, …).
+
+That stylesheet has to be regenerated whenever `theme.config.ts` changes, so the setup below always wires one of two generators:
+
+- a **bundler plugin**, `@udixio/tailwind/vite` for Vite — it regenerates on build, and watches the config in dev;
+- the **`udixio-theme` CLI** — the same generator, driven from an npm script, for toolchains that don't take a bundler plugin (Angular CLI or Next.js, for instance).
+
+Pick whichever fits your build; the output is identical.
+
+## Prerequisites
+
+- Node.js ≥ 22
+- `tailwindcss@^4` and its integration for your bundler — Udixio's tokens plug into Tailwind's CSS-first `@theme`
+- React 19, Angular 21 or 22, or Svelte 5
+
+[Versioning and support](/get-started/versioning) has the full list, with the browsers.
+
+## Pick your framework
+
+| Guide                               | For                                                       |
+| ----------------------------------- | --------------------------------------------------------- |
+| [**React**](/get-started/react)     | A Vite app, or a [Next.js](/get-started/react#nextjs) one |
+| [**Angular**](/get-started/angular) | An Angular CLI app, with or without server rendering      |
+| [**Svelte**](/get-started/svelte)   | A SvelteKit app, or a Vite one                            |
+
+Each guide goes from an empty project to a first component. If something doesn't look right on the way, see [Troubleshooting](/get-started/troubleshooting).
+
+## Where to go next
+
+| Page                                                  | What you'll learn                                                                                                |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [Components](/components)                             | Browse the full component catalog with live previews and API references                                          |
+| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG                                                                    |
+| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option: palettes, sub-themes, typography, contrast                                          |
+| [Theme — Dark mode](/theme/dark-mode)                 | Follow the system, or add a dark mode switch                                                                     |
+| [Motion](/motion)                                     | Animate what enters, leaves, moves or reacts, with live examples                                                 |
+| [Languages and right to left](/get-started/languages) | Translate the texts the components write themselves, set the locale of the dates, lay the page out right to left |
+| [Migration](/get-started/migration)                   | Move an app from Udixio UI 5.0, or from a `next` prerelease, to the stable version                               |
+| [AI agents](/agents)                                  | Give an AI coding agent the exact API of the components                                                          |

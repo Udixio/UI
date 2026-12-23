@@ -1,0 +1,38 @@
+{
+  "name": "udixio-ui-governance",
+  "version": "0.5.0+codex.20260920075953",
+  "description": "Audit, synchronize, and create Udixio UI components across React, Angular, Svelte, core behavior, accessibility, and documentation.",
+  "author": {
+    "name": "Udixio"
+  },
+  "repository": "https://github.com/Udixio/UI",
+  "license": "Apache-2.0",
+  "keywords": [
+    "angular",
+    "accessibility",
+    "component-governance",
+    "material-design",
+    "multiframework",
+    "react",
+    "svelte"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Udixio UI Governance",
+    "shortDescription": "Govern React, Angular and Svelte components without drift.",
+    "longDescription": "Audits long-lived public API design, component quality, accessibility, shared contracts, React-Angular and React-Svelte parity, tests, and documentation. It proposes durable contracts before repair or synchronization and can create complete Material 3 components for all three adapters.",
+    "developerName": "Udixio",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Audit Button end to end and fix every verified issue.",
+      "Review a component public API and propose stable names before synchronization.",
+      "Synchronize the Angular component from its React source.",
+      "Synchronize the Svelte component from its React source.",
+      "Create a Material 3 component for React, Angular and Svelte."
+    ]
+  }
+}

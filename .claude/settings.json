@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "udixio-ui-usage@udixio-ui": true,
+    "udixio-ui-governance@udixio-ui": true
+  },
+  "extraKnownMarketplaces": {
+    "udixio-ui": {
+      "source": {
+        "source": "directory",
+        "path": "."
+      }
+    }
+  }
+}

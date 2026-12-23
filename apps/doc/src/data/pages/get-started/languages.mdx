@@ -1,0 +1,124 @@
+---
+title: Languages and right to left
+description: Translate the texts the components write themselves, set the locale of the dates, and lay a page out right to left.
+---
+
+import Code from '@/components/Code.astro';
+import LocaleProviderReact from '@/examples/react/locale-provider.tsx';
+import { LocaleProviderAngular } from '@/examples/angular/locale-provider.ts';
+import LocaleProviderSvelte from '@/examples/svelte/locale-provider.svelte';
+import localeProviderReactSource from '@/examples/react/locale-provider.tsx?raw';
+import localeProviderAngularSource from '@/examples/angular/locale-provider.ts?raw';
+import localeProviderSvelteSource from '@/examples/svelte/locale-provider.svelte?raw';
+
+# Languages and right to left
+
+A few texts of a page are written by the components, not by you: the name of the
+button that closes a snackbar, the placeholder of a search field, the months of
+a calendar. They are in English until you give the application another language.
+
+<Code
+  codes={{
+    react: localeProviderReactSource,
+    angular: localeProviderAngularSource,
+    svelte: localeProviderSvelteSource,
+  }}
+>
+  <LocaleProviderReact slot="react" client:load />
+  <LocaleProviderAngular slot="angular" client:load />
+  <LocaleProviderSvelte slot="svelte" client:load />
+</Code>
+
+## Set the language once
+
+Wrap the application in `LocaleProvider` in React and Svelte, or add
+`provideLocale()` to the providers of the application config in Angular. It
+takes three options, and each one can be left out:
+
+| Option         | What it sets                                                          | Default                   |
+| -------------- | --------------------------------------------------------------------- | ------------------------- |
+| `locale`       | The language of the months and weekdays, as a BCP 47 tag (`fr`, `ar`) | The locale of the browser |
+| `weekStartDay` | The first day of the week in the calendars: `0` is Sunday, `1` Monday | `0`                       |
+| `messages`     | The texts of the components                                           | English                   |
+
+A text comes from the first of these that gives it:
+
+1. the prop of the component, such as `closeLabel` on a `Snackbar`;
+2. the nearest provider;
+3. the providers around it;
+4. the English text.
+
+So a catalogue can be partial, and one part of a page can have a language of its
+own.
+
+## Write the messages
+
+`messages` has one group per component. `DEFAULT_MESSAGES`, exported by
+`@udixio/core`, holds every English text: it is the list to translate. The
+`UdixioMessagesOverride` type completes the names in your editor.
+
+```ts
+import type { UdixioMessagesOverride } from '@udixio/core';
+
+export const french: UdixioMessagesOverride = {
+  carousel: { slideLabel: 'Diapositive {position} sur {total}' },
+  chips: { add: 'Ajouter à {label}' },
+  fabMenu: { close: 'Fermer {label}' },
+  sideSheet: { close: 'Fermer', closeTitled: 'Fermer {title}' },
+  snackbar: { close: 'Fermer le message' },
+};
+```
+
+A name in braces is replaced by the value the component gives it, wherever the
+sentence of your language wants it. The messages are plain strings, so they can
+live in the JSON files of your translation library.
+
+In React, keep the object constant between two renders, in a module or in a
+state: a new object renders again every component that reads it.
+
+## Change the language while the application runs
+
+In React and Svelte, give the provider other options. In Angular, pass
+`provideLocale` a function that returns a signal; it can inject your services:
+
+```ts
+export const appConfig: ApplicationConfig = {
+  providers: [provideLocale(() => inject(LanguageService).locale)],
+};
+```
+
+A component of yours can follow the same language with `useLocale()` in React,
+`injectLocale()` in Angular and `getLocale()` in Svelte.
+
+## Right to left
+
+The provider does not change the direction of the page. Set it where the browser
+reads it, on the document, with the language:
+
+```html
+<html lang="ar" dir="rtl"></html>
+```
+
+The components follow the direction of the element they are in, so a `dir` on a
+part of the page works as well. In a right-to-left page:
+
+- the layout is mirrored, with the icons, the paddings and the menus on the other side;
+- a slider, a switch, a linear progress and a carousel start from the right;
+- the left arrow key goes to the next tab, day, chip or carousel item, and raises a slider;
+- the next month of a calendar comes in from the left.
+
+`left` and `right` keep their meaning where a prop offers them, as the
+`position` of a `SideSheet` or of a `Tooltip` does. For a side sheet that follows
+the reading direction, use `start` and `end`.
+
+Your own classes follow the direction when they are logical: `ps-4` rather than
+`pl-4`, `me-2` rather than `mr-2`, `text-start` rather than `text-left`. An icon
+that points somewhere, such as an arrow, is turned with `rtl:rotate-180`.
+
+## Limits
+
+- The calendars are Gregorian, and the days are written with the digits 0 to 9 in
+  every language.
+- A date field is typed as year, month, day. `textField.datePlaceholder`
+  translates the letters of the hint, not the order.
+- A `ContextMenu` opens to the right of the pointer in both directions.

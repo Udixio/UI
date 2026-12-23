@@ -1,61 +1,56 @@
-import React, { useId, useMemo, useRef, useState } from 'react';
-import { TabGroupContext, TabGroupContextValue } from './TabGroupContext';
-import { TabGroupInterface } from '../interfaces/tab-group.interface';
-import { ReactProps } from '../utils/component';
+'use client';
+
+import { type ReactNode, useId, useMemo } from 'react';
+import type { TabGroupInterface } from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+import { useControllableState } from '../utils/use-controllable-state';
+import { TabGroupContext, type TabGroupContextValue } from './TabGroupContext';
+
+export type ReactTabGroupProps = ReactProps<TabGroupInterface> & {
+  children?: ReactNode;
+  onSelectedTabChange?: (index: number | null) => void;
+};
 
 /**
- * TabGroup provides shared state for Tabs and TabPanels
+ * TabGroup shares selection state between a `Tabs` tablist and a `TabPanels`
+ * placed anywhere in its subtree.
  * @status beta
  * @parent Tabs
  * @category Navigation
  * @devx
- * - Provides selection + slide direction for Tabs/TabPanels.
+ * - Wrap `Tabs` and `TabPanels` in a `TabGroup` to connect them; `Tabs` alone
+ *   (no `TabGroup`) is enough for a navigation-only tab list with no panels.
+ * - Use `selectedTab`/`onSelectedTabChange` for controlled selection, or
+ *   `defaultSelectedTab` (defaults to `0`) when uncontrolled.
+ * @a11y
+ * - Renders no DOM element and no ARIA role itself; the `tablist`/`tab`/
+ *   `tabpanel` roles live on the connected `Tabs`/`Tab`/`TabPanel`.
  * @limitations
  * - No URL/hash syncing or persistence built in.
  */
 export const TabGroup = ({
   children,
-  selectedTab: externalSelectedTab,
-  setSelectedTab: externalSetSelectedTab,
-  defaultTab = 0,
-}: ReactProps<TabGroupInterface>) => {
-  const [internalSelectedTab, internalSetSelectedTab] = useState<number | null>(
-    defaultTab,
-  );
-  const previousTabRef = useRef<number | null>(null);
+  selectedTab,
+  defaultSelectedTab = 0,
+  onSelectedTabChange,
+}: ReactTabGroupProps) => {
+  const [resolvedSelectedTab, setSelectedTab] = useControllableState({
+    value: selectedTab,
+    defaultValue: defaultSelectedTab,
+    onChange: onSelectedTabChange,
+    componentName: 'TabGroup',
+    stateName: 'selectedTab',
+  });
 
-  // Priorité : props externes > état interne
-  const selectedTab =
-    externalSelectedTab !== undefined
-      ? externalSelectedTab
-      : internalSelectedTab;
-
-  const setSelectedTab = externalSetSelectedTab ?? internalSetSelectedTab;
-
-  // Calculer la direction du slide
-  const direction =
-    previousTabRef.current !== null && selectedTab !== null
-      ? selectedTab > previousTabRef.current
-        ? 1
-        : -1
-      : 0;
-
-  // Mettre à jour la référence précédente
-  if (selectedTab !== previousTabRef.current) {
-    previousTabRef.current = selectedTab;
-  }
-
-  const id = useId();
+  const tabsId = useId();
 
   const contextValue: TabGroupContextValue = useMemo(
     () => ({
-      selectedTab,
-      setSelectedTab,
-      previousTab: previousTabRef.current,
-      direction,
-      tabsId: id,
+      selectedTab: resolvedSelectedTab,
+      tabsId,
+      select: setSelectedTab,
     }),
-    [selectedTab, setSelectedTab, direction, id],
+    [resolvedSelectedTab, tabsId, setSelectedTab],
   );
 
   return (

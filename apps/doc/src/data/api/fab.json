@@ -1,64 +1,449 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Action",
-    "devx": "- Requires `label` or children; icon-only still needs a label for a11y.",
-    "limitations": "- No built-in positioning; placement is handled by the layout."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/Fab.tsx",
-  "description": "Floating action buttons (FABs) help people take primary actions",
+  "schemaVersion": 5,
   "displayName": "Fab",
-  "methods": [],
-  "props": {
-    "variant": {
-      "defaultValue": {
-        "value": "primary"
+  "description": "Floating action buttons help people take primary actions.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Fab.tsx",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Requires `label` and `icon`; arbitrary children are not accepted.\n- `type` defaults to `'button'` to prevent accidental form submissions.\n- Shows `label` in a tooltip while compact; `tooltip` overrides or disables it.",
+        "a11y": "- Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.\n- A compact fab names its icon in a tooltip on hover and focus, as Material 3 requires; it only\n  describes the target when its text says something the accessible name does not.",
+        "limitations": "- No built-in positioning; placement is handled by layout.\n- Disabled links are inert and removed from the tab order."
       },
-      "description": "",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name and extended visible text.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon representing the primary action.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual color treatment.",
+          "required": false,
+          "type": {
+            "name": "FabVariant"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Visual size.",
+          "required": false,
+          "type": {
+            "name": "FabSize"
+          },
+          "defaultValue": {
+            "value": "'small'"
+          }
+        },
+        "tooltip": {
+          "name": "tooltip",
+          "description": "Visual tooltip text, shown while the fab is compact. Defaults to `label`;\nset to `false` to hide it. An extended fab never shows one, its label\nalready being visible.",
+          "required": false,
+          "type": {
+            "name": "string | false"
+          },
+          "defaultValue": null
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Displays the visible text label beside the icon.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables interaction.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "Classes or state-aware element classes applied through the shared style contract.",
+          "required": false,
+          "type": {
+            "name": "string | ClassNameComponent<FabInterface> | Partial<Record<\"label\" | \"icon\" | \"stateLayer\" | \"fab\" | \"touchTarget\", string>>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "FabVariant"
       }
     },
-    "size": {
-      "defaultValue": {
-        "value": "medium"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/fab/fab.ts",
+      "selector": "udx-fab",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Requires the `label` and `icon` inputs.\n- `type` defaults to `'button'` to prevent accidental form submissions.\n- Shows `label` in a tooltip while compact; `tooltip` overrides or disables it.",
+        "a11y": "- Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.\n- A compact fab names its icon in a tooltip on hover and focus, as Material 3 requires; it only\n  describes the target when its text says something the accessible name does not.",
+        "limitations": "- No built-in positioning; placement is handled by layout.\n- Disabled links are inert and removed from the tab order.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "",
-      "name": "size",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name and extended visible text.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon representing the primary action.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual color treatment.",
+          "required": false,
+          "type": {
+            "name": "FabVariant | undefined"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Visual size.",
+          "required": false,
+          "type": {
+            "name": "FabSize | undefined"
+          },
+          "defaultValue": {
+            "value": "'small'"
+          }
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Displays the visible text label beside the icon.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "tooltip": {
+          "name": "tooltip",
+          "description": "Visual tooltip text, shown while the fab is compact. Defaults to `label`;\nset to `false` to hide it.",
+          "required": false,
+          "type": {
+            "name": "string | false | undefined"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables interaction.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"label\" | \"icon\" | \"touchTarget\" | \"stateLayer\" | \"fab\", string>> | ClassNameComponent<FabInterface>"
+          },
+          "defaultValue": null
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the inner element to a native link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "target": {
+          "name": "target",
+          "description": "Native link browsing-context target.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "rel": {
+          "name": "rel",
+          "description": "Native link relationship tokens.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "tabIndex": {
+          "name": "tabIndex",
+          "description": "Tab order override applied to the inner interactive element.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "title": {
+          "name": "title",
+          "description": "Optional native advisory title; no tooltip is generated implicitly.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "type": {
+          "name": "type",
+          "description": "Native action button type.",
+          "required": false,
+          "type": {
+            "name": "\"button\" | \"submit\" | \"reset\""
+          },
+          "defaultValue": {
+            "value": "'button'"
+          }
+        },
+        "ariaCurrent": {
+          "name": "ariaCurrent",
+          "description": "Current-item state for navigation links.",
+          "required": false,
+          "type": {
+            "name": "boolean | \"page\" | \"step\" | \"location\" | \"date\" | \"time\" | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-current"
+        },
+        "ariaExpanded": {
+          "name": "ariaExpanded",
+          "description": "Expanded state forwarded to the inner interactive element.",
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-expanded"
+        },
+        "ariaControls": {
+          "name": "ariaControls",
+          "description": "Id of the element controlled by this FAB.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-controls"
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"small\" | \"medium\" | \"large\""
-      }
+      },
+      "outputs": {}
     },
-    "extended": {
-      "defaultValue": {
-        "value": false
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/fab/Fab.svelte",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Requires `label` and `icon`; arbitrary children are not accepted.\n- `type` defaults to `'button'` to prevent accidental form submissions.\n- Shows `label` in a tooltip while compact; `tooltip` overrides or disables it.\n- `extended` keeps the label mounted while the shared controller animates its\n  width and opacity, so toggling the prop does not interrupt the exit state.",
+        "a11y": "- Uses native button/link semantics, a stable accessible name, a 48px target, and visible focus.\n- A compact fab names its icon in a tooltip on hover and focus, as Material 3 requires; it only\n  describes the target when its text says something the accessible name does not.",
+        "limitations": "- No built-in positioning; placement is handled by layout.\n- Disabled links are inert and removed from the tab order."
       },
-      "description": "",
-      "name": "extended",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"label\" | \"icon\" | \"touchTarget\" | \"stateLayer\" | \"fab\", string>> | ClassNameComponent<FabInterface>"
+          },
+          "defaultValue": null
+        },
+        "title": {
+          "name": "title",
+          "description": "Optional native advisory title; it also supplies the compact tooltip fallback.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "onclick": {
+          "name": "onclick",
+          "description": "Handles clicks accepted by the button or link interaction contract.",
+          "required": false,
+          "type": {
+            "name": "(event: MouseEvent & { currentTarget: EventTarget & (HTMLButtonElement | HTMLAnchorElement); }) => void"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Accessible name and extended visible text.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon representing the primary action.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Visual color treatment.",
+          "required": false,
+          "type": {
+            "name": "FabVariant"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Visual size.",
+          "required": false,
+          "type": {
+            "name": "FabSize"
+          },
+          "defaultValue": {
+            "value": "'small'"
+          }
+        },
+        "tooltip": {
+          "name": "tooltip",
+          "description": "Visual tooltip text, shown while the fab is compact. Defaults to `label`;\nset to `false` to hide it. An extended fab never shows one, its label\nalready being visible.",
+          "required": false,
+          "type": {
+            "name": "string | false"
+          },
+          "defaultValue": null
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Displays the visible text label beside the icon.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables interaction.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the native element from button to link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "target": {
+          "name": "target",
+          "description": "Native link browsing-context target.",
+          "required": false,
+          "type": {
+            "name": "HTMLAttributeAnchorTarget"
+          },
+          "defaultValue": null
+        },
+        "rel": {
+          "name": "rel",
+          "description": "Native link relationship tokens.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "form": {
+          "name": "form",
+          "description": "Id of an external `<form>` associated with the native button.\nButton-only attributes are not valid on a navigation link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
       }
     }
   }

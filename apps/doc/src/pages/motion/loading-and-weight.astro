@@ -1,0 +1,87 @@
+---
+// What @udixio/motion downloads and when (the weight of each import path, measured), and which browser releases have each
+// feature the package falls back from. Moved here from Getting started and the facts of the root page, which link to it.
+import MotionPage from '@/components/MotionPage.astro';
+import WeightTable from '@/components/motion/WeightTable.astro';
+import { FEATURES, MINIMUM_BROWSERS, PLAIN_PAGE, formatKb } from '@/lib/motion-facts';
+
+const CELL = 'py-1.5 pr-3 align-top';
+const CODE = 'font-mono text-[0.92em]';
+const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.version}${browser.note ? ` (${browser.note})` : ''}`).join(', ');
+---
+<MotionPage
+  slug="loading-and-weight"
+  title="Motion: loading and weight"
+  description="What each import path of @udixio/motion and each adapter weighs, gzipped and measured, when it loads, and which release of each browser has each feature the package falls back from."
+>
+  <h2 id="weight">What loads, and when</h2>
+  <p>
+    The core binds every motion, and it loads with the page. Each other import path loads the first time a page needs it, or when
+    you import it. The weights below are measured, gzipped, on the published build, and compared release by release. The package
+    sets no size budget: a change of weight is reported, not refused.
+  </p>
+  <WeightTable />
+  <div class="not-prose mt-6 grid gap-2">
+    <h3 id="no-bundler" class="m-0 text-title-small text-on-surface">A page with no bundler</h3>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      A page with no bundler loads {PLAIN_PAGE.requests} files, {formatKb(PLAIN_PAGE.bytes)} raw and {formatKb(PLAIN_PAGE.gzipBytes)} gzipped. These are
+      the figures of a reference page that maps the main entry (<code class={CODE}>@udixio/motion</code>), <code class={CODE}>@udixio/motion/presets</code> and
+      <code class={CODE}>@udixio/motion/layout</code>: the files they load at once, one per module. A page that maps fewer entries, such as the one in
+      Getting started, loads fewer files. The figures are not comparable with a bundle.
+    </p>
+  </div>
+  <div class="not-prose mt-4 grid gap-3">
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      The engine is part of the core: the modules it needs are reached by the static imports of <code class={CODE}>attach</code>
+      (and of <code class={CODE}>connectMotion</code>), so <code class={CODE}>attach</code> binds in the calling task, and no chunk is waited for.
+      A bundler drops the engine from a page that calls neither <code class={CODE}>attach</code> nor <code class={CODE}>connectMotion</code>.
+      Any import of the main entry carries the definition store and the request and loader of the axis-split entry.
+      The exception is esbuild with code splitting (its <code class={CODE}>splitting</code> option): a page that imports anything from the main
+      entry loads at once the modules that the lazy entries share with it, engine modules among them, whatever it uses.
+      Rollup, rolldown and webpack load that floor and what the page uses.
+      Three entries load on first use:
+      <code class={CODE}>states</code> holds <code class={CODE}>hover</code> and <code class={CODE}>press</code>, <code class={CODE}>drivers</code>
+      holds <code class={CODE}>scroll</code>, and <code class={CODE}>attributes</code> reads the trigger attributes of the markup, which the scanner
+      loads the first time it meets one. Every row is a bundle of its entry. <code class={CODE}>states</code>, <code class={CODE}>drivers</code>, <code class={CODE}>axis-split</code>, and
+      <code class={CODE}>scope</code> leave out the files the core loads, so each row is what it adds to a
+      page that has the core; the other rows are standalone bundles.
+    </p>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      A page with a Udixio component that animates loads the registry with <code class={CODE}>@udixio/motion/animate</code>, the entry the components of
+      <code class={CODE}>@udixio/core</code> import for their own animations.
+    </p>
+    <p class="m-0 max-w-[68ch] text-body-medium text-on-surface-variant">
+      <code class={CODE}>@udixio/motion/inserted</code>, which tells an element that a script inserted from the page's own content, is a
+      helper of the Svelte adapter. A page without Svelte does not load it, and it is not counted in the sum of the chunks.
+    </p>
+  </div>
+  <h2 id="browsers">Browsers and fallbacks</h2>
+  <div class="not-prose grid gap-3">
+    <p class="m-0 max-w-[62ch] text-body-medium text-on-surface-variant">
+      The package is built to browserslist's <code class="font-mono text-[0.92em]">defaults</code> query, whose oldest releases are
+      {minimum}. Older releases are not run: the fallbacks suite removes one feature at a time, as an older engine lacks it, and checks
+      what the package does. The table gives the first release of each engine that has each feature the package falls back from.
+    </p>
+    <table class="w-full border-collapse text-left text-body-small text-on-surface-variant">
+      <caption class="sr-only">The first release of each engine that has each feature the package falls back from</caption>
+      <thead>
+        <tr class="border-b border-outline-variant text-on-surface">
+          <th scope="col" class={`${CELL} font-normal`}>Feature</th>
+          <th scope="col" class={`${CELL} font-normal`}>Chrome</th>
+          <th scope="col" class={`${CELL} font-normal`}>Firefox</th>
+          <th scope="col" class={`${CELL} font-normal`}>Safari</th>
+        </tr>
+      </thead>
+      <tbody>
+        {FEATURES.map((feature) => (
+          <tr class="border-b border-outline-variant">
+            <th scope="row" class={`${CELL} font-normal text-on-surface`}>{feature.name}</th>
+            <td class={`${CELL} tabular-nums`}>{feature.first.Chrome}</td>
+            <td class={`${CELL} tabular-nums`}>{feature.first.Firefox}</td>
+            <td class={`${CELL} tabular-nums`}>{feature.first.Safari}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</MotionPage>

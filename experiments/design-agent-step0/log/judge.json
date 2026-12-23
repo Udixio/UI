@@ -1,0 +1,158 @@
+{
+  "brindille/landing": {
+    "fit": [
+      "B",
+      "D",
+      "C",
+      "A"
+    ],
+    "fitWhy": [
+      "B reads most like the brief: the tilted handwritten care tag with the sample morning, the numbered three facts and a warm \"a friend thought of you\" closing band carry the warm, encouraging, gift-label feel.",
+      "D is calm and warm with a handwritten hero, a \"What Brindille says\" example card and the three facts in soft cards, a tidy familiar layout.",
+      "C has the same warm handwritten voice but its example leads with an overdue date (\"Due Monday 13 April\") and its small plain CTA feels less inviting.",
+      "A carries the same palette and voice but leaves a large empty gap between hero and facts, so it feels thinner and less guided."
+    ],
+    "quality": [
+      "D",
+      "B",
+      "C",
+      "A"
+    ],
+    "qualityWhy": [
+      "D has tight, balanced spacing, a clear hero/CTA/example hierarchy and stacks cleanly on mobile in both themes.",
+      "B has the richest structure and best section rhythm, but on desktop the care tag overlaps and clips the placeholder caption (\"Photo of a wi...\").",
+      "C is clean and legible in both themes, but the small CTA is weaker than the headline and the example card floats with a stray caption.",
+      "A is legible but has a large dead gap under the hero on both widths and an undersized logo placeholder."
+    ]
+  },
+  "brindille/today": {
+    "fit": [
+      "D",
+      "B",
+      "A",
+      "C"
+    ],
+    "fitWhy": [
+      "D speaks exactly in the brief's voice: \"Three small jobs today\", \"A day late, that happens.\" instead of a scolding late flag, big friendly Mark done buttons, plus the plant list and an undoable done item.",
+      "B is calm and familiar with the task in a handwritten hand and a clear done checkbox, but marks the late Gus card with a full salmon fill and a bare \"Due Monday 13 April\".",
+      "A has the same calm handwritten tasks as B, but its late card is likewise flagged by colour only and the done checkbox sits far from the instruction.",
+      "C shrinks the actual instruction (\"Water, 200 ml\") to tiny handwriting under larger plain text, so the one thing a beginner must read is the hardest to read."
+    ],
+    "quality": [
+      "D",
+      "B",
+      "A",
+      "C"
+    ],
+    "qualityWhy": [
+      "D has the clearest hierarchy (plant, task, late chip, big action), a useful desktop side panel and good dark mode; only the oversized buttons and floating Add button crowd mobile.",
+      "B has a clean single column, legible task text, checkboxes next to the content and well-sized section headings in both themes.",
+      "A is close to B but the Done controls float right away from the task and the coming-up dates drift to the far edge on desktop.",
+      "C inverts its hierarchy: the date heading and the task text are tiny handwriting while secondary text is larger, hurting legibility at both widths."
+    ]
+  },
+  "brindille/add-plant": {
+    "fit": [
+      "B",
+      "A",
+      "D",
+      "C"
+    ],
+    "fitWhy": [
+      "B is the cookbook the brief loves: six numbered handwritten questions with reassuring hints (\"A rough idea is fine\"), catalogue chips instead of a dropdown and a live care label showing the first task.",
+      "A is a plain, calm form with friendly question labels and a handwritten Add button that keeps a little warmth.",
+      "D is the same plain form with friendly questions, but nothing beyond a generic dropdown and a small Add button to reassure a beginner.",
+      "C is the same generic form and its half-filled state (light and watering set, plant empty) reads as a form, not as guidance."
+    ],
+    "quality": [
+      "B",
+      "D",
+      "C",
+      "A"
+    ],
+    "qualityWhy": [
+      "B has clear numbered steps, tappable catalogue chips, a summary panel that confirms the schedule, and holds up on mobile and in dark mode.",
+      "D is a clean, evenly spaced single-column form with consistent label-to-control spacing in both themes.",
+      "C is clean with a full-width Add on mobile, but chip groups sit cramped under their labels and the prefill is inconsistent.",
+      "A is clean but its oversized blob-shaped Add button is out of scale with the form at both widths."
+    ]
+  },
+  "halde/landing": {
+    "fit": [
+      "C",
+      "A",
+      "B",
+      "D"
+    ],
+    "fitWhy": [
+      "C is the waybill the brief loves: ruled boxes with numbers in the corner, numbered black section bars, a \"short answer\" table for carry/where/by when/price and a worked tariff example, only let down by pill-shaped buttons.",
+      "A is a blunt timetable: a factual headline, monospaced figures in ruled rows and the hours stated up front, with nothing glossy; only its rounded Book button breaks the square rule.",
+      "B is equally dense and ruled with monospaced figures, but adds two rounded buttons and a pastel Book pill that soften the blunt look.",
+      "D is the same ruled tariff sheet but has the weakest identity: the rounded Book pill plus a lighter header line and less emphasis on hours and who we are."
+    ],
+    "quality": [
+      "C",
+      "B",
+      "A",
+      "D"
+    ],
+    "qualityWhy": [
+      "C has the clearest scan path (short answer, then numbered sections), tables that hold at both widths and a coherent dark mode.",
+      "B balances tariff and booking in two columns, gives each booking path an explicit action, and reflows the zone table cleanly on mobile.",
+      "A is legible and well aligned, but the booking box carries no action and the dark mode keeps a light header bar that jars.",
+      "D wraps \"Zone A\" onto two lines on mobile, leaves dead space under the footer on desktop and keeps the jarring light header in dark mode."
+    ]
+  },
+  "halde/dispatch": {
+    "fit": [
+      "A",
+      "C",
+      "D",
+      "B"
+    ],
+    "fitWhy": [
+      "A is the work-order board of the brief: jobs grouped into unassigned / late and problems / assigned / picked up / delivered bands, a minutes-left column with a \"-12\" late flag, the rider strip on top and one-click assign chips that respect cargo bikes.",
+      "C is a dense timetable of square rows with monospaced times, late and problem rows on top and the rider table beside it, and keeps every field on mobile.",
+      "D is equally dense and square with the rider table alongside, but its tiny state badges and empty \"—\" rider cells make the unassigned jobs less obvious.",
+      "B is the same dense table but its count bar has weak, small labels and the mobile view drops ready time, service and load behind a jobs/riders tab."
+    ],
+    "quality": [
+      "A",
+      "C",
+      "D",
+      "B"
+    ],
+    "qualityWhy": [
+      "A gives the strongest hierarchy for the job: grouping, countdowns and inline assign actions, readable in both themes; only its mobile view is very long.",
+      "C has clear coloured count tiles, well aligned columns, a separated rider table and a mobile card layout that keeps all data in both themes.",
+      "D is tidy and aligned with a usable mobile list, but the assign action is only implied by a caption and the light header bar jars in dark mode.",
+      "B is aligned but leaves most of the desktop screen empty, has no visible assign action and hides details on mobile."
+    ]
+  },
+  "halde/new-delivery": {
+    "fit": [
+      "B",
+      "A",
+      "C",
+      "D"
+    ],
+    "fitWhy": [
+      "B is the carbon-copy waybill: numbered ruled panels, the zone tariff inline as a timetable with the chosen row inverted, and a \"Delivery slip\" with a job-number corner and a monospaced price breakdown.",
+      "A is a dense ruled grid of eight numbered boxes on one desktop screen, with one-tap account chips and a rider table showing state, bike and jobs, plus a monospaced price summary.",
+      "C has the same numbered square boxes and a strong price panel, but less information per box (no tariff, terse rider line), so it reads plainer.",
+      "D repeats C's structure but its washed-out slate selection states and small Create button make it the least sharp and blunt."
+    ],
+    "quality": [
+      "B",
+      "A",
+      "C",
+      "D"
+    ],
+    "qualityWhy": [
+      "B has the clearest flow from input to a full slip summary, unambiguous inverted selections and a sticky price bar with the action on mobile, in both themes.",
+      "A fits everything aligned on one desktop screen with a detailed summary, but on mobile the price and Create button only appear at the very bottom.",
+      "C is clean and well spaced with a prominent price and action and a sticky price bar on mobile, though the right column leaves dead space.",
+      "D has low-contrast selected chips, especially in dark mode, a small Create button and dimmed riders whose availability is only explained in a caption."
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+# continuous.cold.browser.spec.ts (step 5c, Task 12)
+
+Old file: `packages/motion/src/continuous.cold.browser.spec.ts` · base `e48f5331` (feat/anime) · carried 1 · removed with 0 · finding 0 · total 1 (grep count at the base: 1)
+
+| #   | Old test                                                                                                                      | Outcome | New test (file › title), or the row it goes with                                                                                                                                                                                                                                               |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | a loop or a scrub bound before its module loads waits for it: a pause holds, a destroy cancels, a refused call throws at once | carried | triggers/loop.cold.browser.spec.ts › a loop attached before its drivers entry loads waits for it: it shows nothing meanwhile, a pause holds, a detach cancels, and a bare loop plays once the entry loads (written in this task). Its refused scrub calls go with MotionBinding (§5.2, row 1). |

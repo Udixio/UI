@@ -1,16 +1,21 @@
-import { Context } from 'src/context';
+import { Context } from '../context';
 import { Palette, PaletteCallback } from './palette';
-import { Hct } from '../material-color-utilities/htc';
+import { Color } from '../color/color.base';
 import { ColorApi } from '../color';
 
 export class PaletteManager {
   _palettes: Record<string, Palette> = {};
+  private _version = 0;
   context: Context;
   colorApi: ColorApi;
 
+  get version(): number {
+    return this._version;
+  }
+
   get palettes(): Readonly<Record<string, Palette>> {
     return {
-      ...this.context.variant.palettes,
+      ...this.context.variant.palettesFor(this.context),
       ...this._palettes,
     };
   }
@@ -19,26 +24,36 @@ export class PaletteManager {
     this.colorApi = args.colorApi;
     this.context = args.context;
 
-    this.context.onUpdate((changed) =>
-      Object.entries(this.palettes).forEach(([key, value]) => {
-        value.update(changed);
-      }),
-    );
+    this.context.onUpdate((changed) => {
+      // Variant palettes hidden by an override still need to follow the
+      // context. Otherwise removing the override reveals the palette state
+      // from before the latest source-color update.
+      Object.values(this.context.variant.palettesFor(this.context)).forEach(
+        (palette) => palette.update(changed),
+      );
+      Object.values(this._palettes).forEach((palette) =>
+        palette.update(changed),
+      );
+    });
   }
 
-  addCustomPalette(key: string, args: Hct | PaletteCallback): void {
-    let palette: Palette;
-    if (args instanceof Hct) {
-      palette = Palette.fromVariant(key, args, this.context);
-    } else {
-      palette = new Palette(key, args, this.context);
-    }
+  addCustomPalette(key: string, args: Color | PaletteCallback): void {
+    const callback = this.toCallback(
+      args,
+      'The API is not initialized. Please call bootstrap() before adding a color palette.',
+    );
+    const palette = new Palette(
+      key,
+      callback,
+      this.context,
+      this.variantCallback(key),
+    );
     this.add(key, palette);
     this.colorApi.addFromCustomPalette(key);
   }
 
   add(key: string, palette: PaletteCallback | Palette): void {
-    if (this._palettes['key']) {
+    if (this._palettes[key]) {
       throw new Error(`Palette with key ${key} already exists`);
     }
     if (!(palette instanceof Palette))
@@ -47,14 +62,7 @@ export class PaletteManager {
   }
 
   get(
-    key:
-      | 'primary'
-      | 'secondary'
-      | 'tertiary'
-      | 'neutral'
-      | 'neutralVariant'
-      | 'error'
-      | string,
+    key: 'primary' | 'secondary' | 'tertiary' | 'neutral' | 'error' | string,
   ): Palette {
     const palette = this.palettes[key];
     if (!palette) {
@@ -65,15 +73,82 @@ export class PaletteManager {
 
   private set(key: string, palette: Palette) {
     this._palettes[key] = palette;
+    this._version += 1;
   }
 
   update(key: string, args: PaletteCallback | Palette): void {
-    if (!this.palettes['key']) {
+    const existing = this._palettes[key];
+    if (!existing) {
       throw new Error(`Palette with key ${key} not found`);
     }
-    if (!(args instanceof Palette)) {
-      args = new Palette(key, args, this.context);
+    if (args instanceof Palette) {
+      this.set(key, args);
+    } else {
+      existing.setCallback(args);
+      this._version += 1;
     }
-    this.set(key, args);
+  }
+
+  remove(key: string): void {
+    if (this._palettes[key]) {
+      delete this._palettes[key];
+      this._version += 1;
+    }
+  }
+
+  override(key: string, args: Color | PaletteCallback): void {
+    const callback = this.toCallback(
+      args,
+      'The API is not initialized. Please call bootstrap() before overriding a color palette.',
+    );
+
+    if (this._palettes[key]) {
+      this.update(key, callback);
+    } else {
+      const palette = new Palette(
+        key,
+        callback,
+        this.context,
+        this.variantCallback(key),
+      );
+      this.set(key, palette);
+      const isVariantPalette = !!this.context.variant.palettesFor(this.context)[
+        key
+      ];
+      if (!isVariantPalette) {
+        this.colorApi.addFromCustomPalette(key);
+      }
+    }
+  }
+
+  private toCallback(
+    args: Color | PaletteCallback,
+    errorMessage: string,
+  ): PaletteCallback {
+    if (!(args instanceof Color)) return args;
+
+    const api = this.colorApi.api;
+    if (!api) throw new Error(errorMessage);
+
+    const color = args.init(api);
+    return (context) => context.variant.customPalettes(context, color);
+  }
+
+  /**
+   * Resolves the active variant recipe lazily so an override follows variant
+   * changes instead of retaining the callback from the creation context.
+   */
+  private variantCallback(key: string): PaletteCallback | undefined {
+    if (!this.context.variant.paletteCallbacks[key]) return undefined;
+
+    return (context) => {
+      const callback = context.variant.paletteCallbacks[key];
+      if (!callback) {
+        throw new Error(
+          `Palette ${key} is not defined by the active variant and cannot be overridden compositionally`,
+        );
+      }
+      return callback(context);
+    };
   }
 }

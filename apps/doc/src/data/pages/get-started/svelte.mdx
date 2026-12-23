@@ -1,0 +1,204 @@
+---
+title: Get started — Svelte
+description: Install @udixio/ui-svelte in a Vite or SvelteKit app, wire the theme build step, and render your first Material Design 3 component.
+---
+
+# Svelte
+
+## Installation
+
+```bash
+npm install @udixio/ui-svelte @udixio/core @udixio/motion @udixio/theme @udixio/tailwind
+npm install -D tailwindcss @tailwindcss/vite
+```
+
+`@udixio/ui-svelte` works with Svelte 5, from 5.46.4. This guide covers a SvelteKit app (`npx sv create my-app`) and a Vite app (`npm create vite@latest my-app -- --template svelte-ts`).
+
+- `@udixio/core` and `@udixio/motion` are the peer dependencies of `@udixio/ui-svelte`: the styles and the behaviour of the components, and their animations.
+- `@udixio/theme` and `@udixio/tailwind` are the color and typography engine.
+- `tailwindcss` and its Vite integration compile the tokens into utility classes.
+
+## 1. Define your theme
+
+Create `theme.config.ts` at your project root:
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  outFile: 'src/udixio.generated.css',
+});
+```
+
+`sourceColor` is the only required option. `outFile` is where the generated stylesheet is written; the generator also adds it to a sibling `.gitignore`, since it's a build artifact.
+
+Every other option (custom palettes, sub-themes, fonts, dark mode, contrast) is covered in [Theme — Configuration](/theme/configuration).
+
+## 2. Wire the build plugin
+
+The `udixio` plugin runs the generator. It loads `theme.config.ts` at the start of every build, and in dev it watches the file: change your source color, and the page follows. Add it with Tailwind to the plugins that your `vite.config.ts` already has.
+
+In a SvelteKit app:
+
+```ts
+// vite.config.ts
+import { sveltekit } from '@sveltejs/kit/vite';
+import tailwindcss from '@tailwindcss/vite';
+import udixio from '@udixio/tailwind/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  // Keep the options that your project gives to sveltekit()
+  plugins: [tailwindcss(), udixio(), sveltekit()],
+});
+```
+
+In a Vite app:
+
+```ts
+// vite.config.ts
+import { svelte } from '@sveltejs/vite-plugin-svelte';
+import tailwindcss from '@tailwindcss/vite';
+import udixio from '@udixio/tailwind/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [tailwindcss(), udixio(), svelte()],
+});
+```
+
+It takes two options, both optional:
+
+| Option       | Default            |                                            |
+| ------------ | ------------------ | ------------------------------------------ |
+| `configPath` | `'./theme.config'` | Path to your config, without the extension |
+| `verbose`    | `false`            | Logs each theme load and config change     |
+
+## 3. Import the generated CSS
+
+Put this in your global stylesheet, `src/app.css`. In a Vite app, it replaces the styles of the template, which would override those of the theme:
+
+```css
+/* src/app.css */
+@import 'tailwindcss';
+@import './udixio.generated.css';
+
+/* lets Tailwind see the utility classes used inside the component library */
+@source '../node_modules/@udixio/ui-svelte';
+@source '../node_modules/@udixio/core';
+```
+
+Both `@source` lines are required: Tailwind only emits the classes it finds in the files it scans, and it does not scan `node_modules`. The paths are relative to the stylesheet. In a monorepo that hoists its dependencies, point them at the root `node_modules`.
+
+A Vite app already imports `app.css` in `src/main.ts`. In SvelteKit, import it in the root layout:
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import '../app.css';
+
+  let { children } = $props();
+</script>
+
+{@render children()}
+```
+
+## 4. Render a component
+
+In `src/routes/+page.svelte` (SvelteKit) or `src/App.svelte` (Vite):
+
+```svelte
+<script lang="ts">
+  import { Button, Switch } from '@udixio/ui-svelte';
+
+  let notify = $state(true);
+</script>
+
+<main class="flex flex-col items-start gap-4 p-6">
+  <h1 class="text-headline-medium text-primary">Hello</h1>
+  <Switch aria-label="Notifications" bind:checked={notify} />
+  <Button label={notify ? 'Mute' : 'Notify me'} onclick={() => (notify = !notify)} />
+</main>
+```
+
+Run `npm run dev`: the page takes the color of your theme. If it doesn't, see [Troubleshooting](/get-started/troubleshooting).
+
+The theme names the Roboto font but does not load it: see [Loading fonts](/theme/typography#loading-fonts). To give the button an icon, see [Icons](/get-started/icons).
+
+## Use the components
+
+- **State.** The values that a component changes are bindable: `bind:checked`, `bind:pressed`, `bind:value`… Each one also has a callback, such as `onCheckedChange`.
+- **Events.** Native events keep their Svelte 5 names: `onclick`, `onfocus`.
+- **Content.** Text goes in `label`, and richer content in the `children` snippet, written between the tags.
+- **Classes.** `class` goes to the root element and is merged with the component's own classes, so your utilities win on conflicts. To style an element inside the component, use `classes`, an object keyed by element name:
+
+```svelte
+<TextField label="Code" class="w-60" classes={{ input: 'uppercase' }} />
+```
+
+The API tab of each [component](/components) lists its props, its snippets and the elements that `classes` accepts.
+
+## Change the theme while the app runs
+
+The generated stylesheet is enough for a fixed theme, dark mode included: [Dark mode](/theme/dark-mode) only toggles a class. Skip this section unless the source color, the variant or the palettes change at runtime, because `ThemeProvider` brings the color engine to the browser.
+
+Wrap your app in `ThemeProvider`, and add `dynamic` to the element that holds the content. It generates the colors again when its `config` prop changes, and writes them on `.dynamic`:
+
+```svelte
+<script lang="ts">
+  import { Button, ThemeProvider } from '@udixio/ui-svelte';
+  import themeConfig from '../theme.config';
+</script>
+
+<ThemeProvider config={themeConfig}>
+  <main class="dynamic">
+    <Button label="Themed action" />
+  </main>
+</ThemeProvider>
+```
+
+## Server rendering
+
+The components render on the server with SvelteKit and hydrate as they are: a fixed theme needs nothing more.
+
+With `ThemeProvider`, generate its CSS in the root layout, so that the first paint already has it:
+
+```ts
+// src/routes/+layout.server.ts
+import { generateThemeCss } from '@udixio/ui-svelte';
+import themeConfig from '../../theme.config';
+
+export const load = async () => ({
+  themeCss: await generateThemeCss(themeConfig),
+});
+```
+
+```svelte
+<!-- src/routes/+layout.svelte -->
+<script lang="ts">
+  import '../app.css';
+  import { ThemeProvider } from '@udixio/ui-svelte';
+  import themeConfig from '../../theme.config';
+
+  let { data, children } = $props();
+</script>
+
+<ThemeProvider config={themeConfig} initialCss={data.themeCss}>
+  <div class="dynamic">
+    {@render children()}
+  </div>
+</ThemeProvider>
+```
+
+## Next steps
+
+| Page                                                  | What you'll learn                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Components](/components)                             | Browse the full component catalog                                       |
+| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG                           |
+| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option                                             |
+| [Theme — Dark mode](/theme/dark-mode)                 | `darkMode`, `darkSelector`, a dark mode switch                          |
+| [Languages and right to left](/get-started/languages) | Translate the texts that the components write                           |
+| [Troubleshooting](/get-started/troubleshooting)       | Components without styles, missing colors, a theme that does not change |

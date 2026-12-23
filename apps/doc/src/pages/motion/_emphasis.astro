@@ -1,0 +1,238 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import ApiName from '@/components/ApiName.astro';
+import Code from '@/components/Code.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import Steps from '@/components/motion/Steps.astro';
+import Step from '@/components/motion/Step.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import MotionOptions from '@/components/motion/MotionOptions.astro';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { MotionEmphasisReact } from '@/examples/react/motion-emphasis.tsx';
+import { MotionEmphasisAngular } from '@/examples/angular/motion-emphasis.ts';
+import MotionEmphasisSvelte from '@/examples/svelte/motion-emphasis.svelte';
+import { MotionChangeReact } from '@/examples/react/motion-change.tsx';
+import { MotionChangeAngular } from '@/examples/angular/motion-change.ts';
+import MotionChangeSvelte from '@/examples/svelte/motion-change.svelte';
+import { MotionChangeReplayReact } from '@/examples/react/motion-change-replay.tsx';
+import { MotionChangeReplayAngular } from '@/examples/angular/motion-change-replay.ts';
+import MotionChangeReplaySvelte from '@/examples/svelte/motion-change-replay.svelte';
+import { glossaryHref } from '@/lib/motion-glossary';
+
+const defineLikePop = `import { defineMotion } from '@udixio/motion';
+
+// A like pops the button: it grows to 135 % and comes back, on the fast spatial spring.
+defineMotion('like-pop', {
+  keyframes: [{ scale: 1 }, { scale: 1.35 }, { scale: 1 }],
+  timing: 'spring.fast.spatial',
+});`;
+
+const changeRows = [
+  {
+    name: 'watch',
+    values: 'any value',
+    default: 'none',
+    description: 'The value a change of which plays the motion. A new value plays it, and does not attach the trigger again.',
+  },
+  {
+    name: 'interrupt',
+    values: 'restart or carry',
+    default: 'restart',
+    description: 'What a play that starts while another runs does: restart plays from the first frame, carry goes on from where the element is.',
+  },
+];
+---
+<MotionPage
+  slug="emphasis"
+  title="Motion: on change"
+  description="Replay a short motion each time a value changes, in HTML, React, Angular and Svelte: a pop on each click, a shake when a value is refused, or a replay from a control."
+>
+  <Fragment slot="summary">
+    An element that stays on the page answers each change of a value with a short motion, so that the eye finds what
+    changed.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead href="/motion/choosing-an-api#replay" link="Compare in Choosing an API">
+      <Fragment slot="title"><ApiName html={'data-motion-change'} react={'<Motion change>'} angular={'udxChange'} svelte="change" /></Fragment>
+      <Fragment slot="when">an element stays on the page and a change of a value must show: a like, or a field whose value is refused.</Fragment>
+      <Fragment slot="because">the same short motion replays on each change, and the element never leaves the page, so the reader keeps their place.</Fragment>
+    </Choice>
+    <Choice code={false} title="Presence" when="Prefer it when" href="/motion/presence" link="Presence">
+      <Fragment slot="when">the element enters the page or leaves it: a toast, a dialog, a message.</Fragment>
+      <Fragment slot="because">its entry and its exit play, so nothing pops in or vanishes.</Fragment>
+    </Choice>
+    <Choice code={false} title="Layout" when="Prefer it when" href="/motion/layout" link="Layout">
+      <Fragment slot="when">the element changes its place or its size: a mini-player that grows.</Fragment>
+      <Fragment slot="because">a layout motion carries it from its old place to its new one.</Fragment>
+    </Choice>
+    <Choice code={false} title="Values" when="Prefer it when" href="/motion/values" link="Values">
+      <Fragment slot="when">a number changes and the page must follow it: a progress bar, a play count.</Fragment>
+      <Fragment slot="because">the number is written to a CSS variable, and your CSS decides what it moves.</Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="pop-a-button-on-each-click">Pop a button on each click</h2>
+  <p>
+    Each click on Like pops the button and adds a like. The count is the watched value of the
+    <DocLink href={glossaryHref('trigger')}>trigger</DocLink>, and each new count replays the
+    <DocLink href={glossaryHref('emphasis')}>emphasis</DocLink> <code>like-pop</code>, defined below.
+  </p>
+  <ForFramework>
+    <p slot="html">Set <code>data-motion-change</code> to the name of the motion, and set <code>data-motion-change-watch</code> to the count: each new value replays the pop.</p>
+    <p slot="react">Pass <code>change={'{{ motion, watch }}'}</code> to a <code>&lt;Motion as=&#123;Button&#125;&gt;</code>: each new value of <code>watch</code> replays the pop.</p>
+    <p slot="angular">Put <code>udxChange</code> on the <code>udx-button</code>, and bind the count to <code>[udxChangeWatch]</code>: each new value replays the pop.</p>
+    <p slot="svelte">Give <code>motion()</code> the name under <code>change</code>, and the count under <code>change.watch</code> in its getter: each new value replays the pop.</p>
+  </ForFramework>
+  <MotionUsage name="motion-emphasis" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-emphasis" />
+    <MotionEmphasisReact slot="react" client:visible />
+    <MotionEmphasisAngular slot="angular" client:visible />
+    <MotionEmphasisSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="watch-a-value-with-change">Watch a value with change</h2>
+  <p>
+    A <DocLink href={glossaryHref('trigger')}>trigger</DocLink> that watches a value plays its motion each time the value changes.
+    The first value plays nothing, and a value is compared with <code>Object.is</code>: an object or an array plays each time it
+    is a new one.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-change</code> on the element, with the name of a motion, and its watched value in <code>data-motion-change-watch</code>: each change of that attribute plays the motion.</p>
+    <p slot="react">Pass <code>change={'{{ motion, watch }}'}</code> to a <code>&lt;Motion&gt;</code>: each new value of <code>watch</code> plays the motion.</p>
+    <p slot="angular">Put <code>udxChange</code> on the element, with the name of a motion, and bind its watched value to <code>[udxChangeWatch]</code>: each new value plays the motion.</p>
+    <p slot="svelte">Pass the name of a motion under <code>change</code> to <code>motion()</code>, and its watched value under <code>change.watch</code> in the getter: each new value plays the motion.</p>
+  </ForFramework>
+  <MotionUsage name="motion-change" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-change" />
+    <MotionChangeReact slot="react" client:visible />
+    <MotionChangeAngular slot="angular" client:visible />
+    <MotionChangeSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    <code>watch</code> is a live option: a new value plays the motion, and does not attach the trigger again. The option
+    <DocLink href={glossaryHref('interrupt')}>interrupt</DocLink> decides a play that starts while another runs: <code>restart</code> (the default) plays from its first
+    frame, and <code>carry</code> goes on from where the element is.
+  </p>
+
+  <h3 id="replay-from-a-control">Replay from a control</h3>
+  <p>
+    A replay plays the motion of a change again, now, without a change of the value. It is the trigger's own replay, so the
+    handle it returns can be reversed.
+  </p>
+  <ForFramework>
+    <p slot="html">Call <code>{'play({ trigger: \'change\' })'}</code> on the attachment of the element, from <code>@udixio/motion</code>: <code>{'attachmentsOf(element)[0]?.play({ trigger: \'change\' })'}</code>.</p>
+    <p slot="react">Give the <code>&lt;Motion&gt;</code> a <code>motionRef</code>, and call <code>{'motionRef.current?.play({ trigger: \'change\' })'}</code> from a handler.</p>
+    <p slot="angular">Take the directive in a template reference, <code>#nudge="udxMotion"</code>, and call <code>{'nudge.play({ trigger: \'change\' })'}</code> from a handler.</p>
+    <p slot="svelte">Take the element with <code>bind:this</code>, and call <code>{'attachmentsOf(element)[0]?.play({ trigger: \'change\' })'}</code> from <code>@udixio/motion</code>.</p>
+  </ForFramework>
+  <MotionUsage name="motion-change-replay" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-change-replay" />
+    <MotionChangeReplayReact slot="react" client:visible />
+    <MotionChangeReplayAngular slot="angular" client:visible />
+    <MotionChangeReplaySvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    A replay ends and gives its motion back: the sentence does not keep the change. To leave a change on the page, set a state
+    instead, as <DocLink href="/motion/app-states">App states</DocLink> does.
+  </p>
+
+  <h2 id="how-it-behaves">How it behaves</h2>
+  <h3 id="what-starts-it">What starts it</h3>
+  <ForFramework>
+    <p slot="html">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is a new value of <code>data-motion-change-watch</code>: the motion replays.</p>
+    <p slot="react">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is a new value of <code>watch</code>: the motion replays.</p>
+    <p slot="angular">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is a new value of <code>[udxChangeWatch]</code>: the motion replays.</p>
+    <p slot="svelte">The <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is a new value of <code>change.watch</code> in the getter: the motion replays.</p>
+  </ForFramework>
+
+  <h3 id="from-the-trigger-to-rest">From the trigger to rest</h3>
+  <Steps label="The life of a change">
+    <Step title="Trigger">The watched value takes a new value.</Step>
+    <Step title="Replay">The keyframes play from the first one to the last.</Step>
+    <Step title="At rest">The motion lets go of its inline styles: your classes apply again (<DocLink href={glossaryHref('at rest')}>at rest</DocLink>).</Step>
+  </Steps>
+
+  <h3 id="rules">Rules</h3>
+  <ul>
+    <li>
+      Put the motion on the component itself, not on a wrapper: the pop moves the whole button. See
+      <DocLink href="/motion/choosing-an-api#element-or-component">Put the motion on an element, or on a component</DocLink>.
+    </li>
+    <li>
+      A replay that comes while the previous one still plays follows the <a href="#options">interrupt option</a>.
+    </li>
+    <li>
+      An element that also enters and leaves takes a <DocLink href={glossaryHref('presence')}>presence</DocLink> beside its change: the two are separate triggers.
+    </li>
+  </ul>
+
+  <h2 id="variants">Variants</h2>
+  <h3 id="shake-a-field-when-its-value-is-refused">Shake a field when its value is refused</h3>
+  <p>
+    The preset <code>shake</code> moves the element 6 px from side to side, then settles. Each refusal is a new value of the
+    watched count, so each one shakes the field, with its label and its error.
+  </p>
+  <ForFramework>
+    <p slot="html">Set <code>data-motion-change="shake"</code> on the field, and <code>data-motion-change-watch</code> to the count of refusals.</p>
+    <p slot="react">Pass <code>change={'{{ motion: \'shake\', watch: refusals }}'}</code> to a <code>&lt;Motion as=&#123;TextField&#125;&gt;</code>.</p>
+    <p slot="angular">Put <code>udxChange="shake"</code> on the <code>udx-text-field</code>, and bind the count of refusals to <code>[udxChangeWatch]</code>.</p>
+    <p slot="svelte">Give the field <code>change: 'shake'</code>, and the count of refusals as <code>change.watch</code> in the getter of <code>motion()</code>.</p>
+  </ForFramework>
+  <MotionUsage name="motion-emphasis-shake" live={false} />
+
+  <h3 id="define-your-own-emphasis">Define your own emphasis</h3>
+  <p>
+    Define the motion with <code>defineMotion()</code>, once, in a module that runs before the element is bound. Its keyframes
+    play forward on each replay, so end them where they start, and the element comes back to rest. The like button of the
+    example uses this one, which grows the element to 135 % and back, on the fast spatial spring:
+  </p>
+  <Code data-code={defineLikePop} data-language="ts" />
+  <p>
+    Then name it as you name a preset:
+    <ApiName html={'data-motion-change="like-pop"'} react={'change={{ motion: \'like-pop\', watch }}'} angular={'udxChange="like-pop"'} svelte="change: 'like-pop'" />.
+    <DocLink href="/motion/choosing-an-api#preset-or-definition">Choosing an API</DocLink> says when a preset is enough.
+  </p>
+
+  <h2 id="options">Options</h2>
+  <p>
+    <DocLink href={glossaryHref('interrupt')}>interrupt</DocLink> decides what a replay that comes while the previous one still plays does:
+    <code>restart</code> plays it again from the first frame, and <code>carry</code> goes on from where the element is.
+  </p>
+  <MotionOptions rows={changeRows} caption="Change options and their defaults" />
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Reduced motion">
+      <p>
+        Under reduced motion (<code>prefers-reduced-motion: reduce</code>, or <code>data-motion-policy="reduce"</code> on
+        <code>&lt;html&gt;</code>: the <DocLink href={glossaryHref('policy')}>policy</DocLink>), and with <code>--udx-motion: none</code>
+        on the element or an ancestor, a change does not move: the element shows its end frame at once. So do not let the
+        motion alone say what happened: the refused field of the variant above also shows its error and sets
+        <code>aria-invalid</code>. See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+      </p>
+    </Fact>
+    <Fact label="Timing">
+      <p>
+        The pop of the example sets its own timing, the fast spatial spring. A shake sets its own timing, a linear curve of
+        400 ms: each of its five moves takes 80 ms and reaches its full 6 px.
+      </p>
+      <MotionTokens tokens={['spring.fast.spatial', 'duration.medium4', 'easing.linear']} />
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>
+          If the element must also enter and leave, give it a presence as well, in the same element's trigger list.
+        </li>
+        <li>Something else? See <DocLink href="/motion/troubleshooting">Troubleshooting</DocLink> and <DocLink href="/motion/limits">Limits</DocLink>.</li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

@@ -1,0 +1,364 @@
+{
+  "schemaVersion": 5,
+  "displayName": "RadioGroup",
+  "description": "Radio groups hold the options of one choice, and the value that is selected among them.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/RadioGroup.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- Use `value` with `onValueChange` for controlled state, or `defaultValue` for uncontrolled state. `null` selects nothing.\n- `name` is generated when omitted; pass one to submit the value with a form.\n- The options stack in a column; pass `className=\"flex-row\"` to lay them out in a row.",
+        "a11y": "- Exposes `role=\"radiogroup\"`; name it with `aria-labelledby` or `aria-label`.\n- The group is one stop of the tab order, and the arrow keys move the selection among its options: the browser provides both.\n- `required` and `invalid` are announced with the group.",
+        "limitations": "- A selected option cannot be cleared by the person; offer an explicit \"None\" option when the choice is optional."
+      },
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"radioGroup\", string>> | ClassNameComponent<RadioGroupInterface>"
+          },
+          "defaultValue": null
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled. Defaults to `null`: no option is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "Controlled value: the `value` of the selected Radio, or `null` when none is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "name": {
+          "name": "name",
+          "description": "Name the options share, submitted with the form. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables every option of the group.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires an option to be selected before the form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "invalid": {
+          "name": "invalid",
+          "description": "Exposes the group as invalid and uses the error color role on its options.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "children": {
+          "name": "children",
+          "description": "Radio options, each with its own label.",
+          "required": false,
+          "type": {
+            "name": "ReactNode"
+          },
+          "defaultValue": null
+        },
+        "onValueChange": {
+          "name": "onValueChange",
+          "description": "Called once for each accepted change, with the value of the option that is now selected.",
+          "required": false,
+          "type": {
+            "name": "(value: string) => void"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/radio/radio-group.ts",
+      "selector": "udx-radio-group",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- `value` is controlled and supports `[(value)]`; `defaultValue` initializes uncontrolled use. `null` selects nothing.\n- `name` is generated when omitted; pass one to submit the value with a form.\n- The options stack in a column; pass `class=\"flex-row\"` to lay them out in a row.",
+        "a11y": "- Exposes `role=\"radiogroup\"`; name it with `aria-labelledby` or `aria-label`.\n- The group is one stop of the tab order, and the arrow keys move the selection among its options: the browser provides both.\n- `required` and `invalid` are announced with the group.",
+        "limitations": "- A selected option cannot be cleared by the person; offer an explicit \"None\" option when the choice is optional.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+      },
+      "inputs": {
+        "value": {
+          "name": "value",
+          "description": "Controlled value: the `value` of the selected Radio, or `null` when none is selected.",
+          "required": false,
+          "type": {
+            "name": "string | null"
+          },
+          "defaultValue": null
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled. Defaults to `null`: no option is selected.",
+          "required": false,
+          "type": {
+            "name": "string | null"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name the options share, submitted with the form. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables every option of the group.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires an option to be selected before the form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "invalid": {
+          "name": "invalid",
+          "description": "Exposes the group as invalid and uses the error color role on its options.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "ariaLabel": {
+          "name": "ariaLabel",
+          "description": "Accessible name of the group when no visible label is available.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-label"
+        },
+        "ariaLabelledBy": {
+          "name": "ariaLabelledBy",
+          "description": "Id reference for the visible label of the group.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-labelledby"
+        },
+        "ariaDescribedBy": {
+          "name": "ariaDescribedBy",
+          "description": "Id reference for text that describes validation or usage.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-describedby"
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"radioGroup\", string>> | ClassNameComponent<RadioGroupInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {
+        "valueChange": {
+          "name": "valueChange",
+          "description": "Emits each accepted change, with the value of the option that is now selected, and supports `[(value)]`.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        }
+      },
+      "content": {
+        "default": {
+          "name": "default",
+          "selector": "*",
+          "description": "Default projected content."
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/radio/RadioGroup.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "devx": "- `value` is bindable (`bind:value`); `defaultValue` initializes uncontrolled use. `null` selects nothing. To reject a\n  change, bind with a function binding whose setter decides.\n- `name` is generated when omitted; pass one to submit the value with a form.\n- The options stack in a column; pass `class=\"flex-row\"` to lay them out in a row.",
+        "a11y": "- Exposes `role=\"radiogroup\"`; name it with `aria-labelledby` or `aria-label`.\n- The group is one stop of the tab order, and the arrow keys move the selection among its options: the browser provides both.\n- `required` and `invalid` are announced with the group.",
+        "limitations": "- A selected option cannot be cleared by the person; offer an explicit \"None\" option when the choice is optional."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"radioGroup\", string>> | ClassNameComponent<RadioGroupInterface>"
+          },
+          "defaultValue": null
+        },
+        "onValueChange": {
+          "name": "onValueChange",
+          "description": "Notifies each accepted change, with the value of the option that is now selected.",
+          "required": false,
+          "type": {
+            "name": "(value: string) => void"
+          },
+          "defaultValue": null
+        },
+        "value": {
+          "name": "value",
+          "description": "Controlled value: the `value` of the selected Radio, or `null` when none is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "defaultValue": {
+          "name": "defaultValue",
+          "description": "Initial value when uncontrolled. Defaults to `null`: no option is selected.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "null"
+          }
+        },
+        "name": {
+          "name": "name",
+          "description": "Name the options share, submitted with the form. Auto-generated if not provided.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables every option of the group.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "required": {
+          "name": "required",
+          "description": "Requires an option to be selected before the form can submit.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "invalid": {
+          "name": "invalid",
+          "description": "Exposes the group as invalid and uses the error color role on its options.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        }
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Radio options, each with its own label."
+        }
+      }
+    }
+  }
+}

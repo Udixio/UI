@@ -2,26 +2,27 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"],
+      "@udixio/ui-angular": ["../../packages/ui-angular/src/index.ts"]
     },
     "jsx": "react-jsx",
     "jsxImportSource": "react"
   },
-  "include": [
-    ".astro/types.d.ts",
-    "**/*"
-  ],
-  "exclude": [
-    "dist"
-  ],
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
   "references": [
+    { "path": "../../packages/motion" },
     {
       "path": "../../packages/ui-react"
     },
     {
       "path": "../../packages/tailwind"
+    },
+    {
+      "path": "../../packages/icons/icons-rounded-400"
+    },
+    {
+      "path": "../../packages/core"
     },
     {
       "path": "../../packages/theme"

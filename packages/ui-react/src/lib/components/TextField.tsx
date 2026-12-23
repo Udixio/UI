@@ -1,36 +1,96 @@
-import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
+'use client';
+
+import React, {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { Icon } from '../icon';
-import {
-  faCalendarDays,
-  faChevronDown,
-  faChevronUp,
-  faCircleExclamation,
-} from '@fortawesome/free-solid-svg-icons';
-import { motion } from 'motion/react';
+import { iCalendarToday } from '@udixio/icons-rounded-400/calendar_today';
+import { iError } from '@udixio/icons-rounded-400/error';
+import { iKeyboardArrowDown } from '@udixio/icons-rounded-400/keyboard_arrow_down';
+import { iKeyboardArrowUp } from '@udixio/icons-rounded-400/keyboard_arrow_up';
 import { DatePicker } from './DatePicker';
 import { Button } from './Button';
 import { Menu } from './Menu';
-import { MenuItem } from './MenuItem';
+import { MenuItem, type ReactMenuItemProps } from './MenuItem';
 import { Divider } from './Divider';
 import { MenuHeadline } from './MenuHeadline';
-
-import TextareaAutosize from 'react-textarea-autosize';
-import { useTextFieldStyle } from '../styles/text-field.style';
-import { classNames } from '../utils';
-import { ReactProps } from '../utils/component';
+import {
+  classNames,
+  formatTextFieldIsoDate,
+  parseTextFieldIsoDate,
+  resolveTextFieldFloating,
+  resolveTextFieldTrailingIcon,
+  sanitizeTextFieldDateInput,
+  textFieldStyle,
+  type TextFieldInterface,
+  type TextFieldOption,
+} from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+import {
+  createTextFieldLabelController,
+  createPopupController,
+  createTextareaAutosizeController,
+  opensOptions,
+  type TextFieldLabelController,
+  type TextareaAutosizeController,
+} from '@udixio/core/dom';
+import { useLocale } from '../locale';
+import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
+import { useControllableState } from '../utils/use-controllable-state';
 import { AnchorPositioner } from './AnchorPositioner';
-import { TextFieldInterface } from '../interfaces';
+
+export type ReactTextFieldOption = TextFieldOption & {
+  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+};
+
+export type ReactTextFieldProps = Omit<
+  ReactProps<TextFieldInterface>,
+  'ref' | 'options'
+> & {
+  children?: ReactNode;
+  style?: CSSProperties;
+  ref?: React.Ref<HTMLInputElement | HTMLTextAreaElement>;
+  options?: ReactTextFieldOption[];
+  /** Native lower bound forwarded to the underlying input. */
+  min?: number | string;
+  /** Native upper bound forwarded to the underlying input. */
+  max?: number | string;
+  /** Native increment forwarded to the underlying input. */
+  step?: number | string;
+};
+
+export const useTextFieldStyle = createUseStyle(textFieldStyle);
 
 /**
- * Text fields let users enter text into a UI
+ * Text fields let users enter text into a UI.
  * @status beta
  * @category Input
  * @devx
  * - Supports controlled (`value`) and uncontrolled (`defaultValue`) usage.
- * - `multiline` switches to textarea mode.
- * - `type="select" ` switches to select mode with `options`
+ * - `multiline` switches to an auto-growing textarea.
+ * - `type="select"` switches to select mode with `options` or projected `MenuItem` children.
+ * - `type="date"` switches to date-picker mode; the field stays typable (`YYYY-MM-DD`).
+ * - `mask` transforms typed/pasted input on every keystroke (a card number, a phone number, an
+ *   ID); it defaults to the built-in `YYYY-MM-DD` mask for `type="date"`, and providing one
+ *   overrides it.
+ * - The outlined variant's legend notch animates on `@udixio/motion` through one shared
+ *   `@udixio/core/dom` controller, also used by the Angular and Svelte adapters. The floating label
+ *   itself is a plain CSS transition.
  * @a11y
- * - `aria-describedby` links supporting text/error to input.
+ * - `aria-describedby` links supporting text/error to the input.
+ * - `aria-invalid` reflects `errorText`.
+ * - The calendar of a date field is a dialog: it takes the focus on its current day, keeps Tab inside, and gives the focus back to its button, which stays reachable when the field is in error.
+ * - A select field is a combobox: the arrows, Enter and Space open its options with the focus on the selected one; Escape and Tab close them.
+ * @limitations
+ * - `ref` targets the underlying `<input>`/`<textarea>`, not the field's root element.
  */
 export const TextField = ({
   variant = 'filled',
@@ -58,26 +118,36 @@ export const TextField = ({
   onFocus,
   onBlur,
   options,
+  mask,
   children,
   ...restProps
-}: ReactProps<TextFieldInterface> & { children?: React.ReactNode }) => {
+}: ReactTextFieldProps) => {
+  const { textField: messages } = useLocale().messages;
   const generatedId = useId();
   const id = idProp || generatedId;
   const helperTextId = `${id}-helper`;
 
-  const isControlled = valueProp !== undefined;
-  const [internalValue, setInternalValue] = useState(defaultValue ?? '');
-  const value = isControlled ? valueProp : internalValue;
+  const [value, setValue] = useControllableState({
+    value: valueProp,
+    defaultValue: defaultValue ?? '',
+    onChange,
+    componentName: 'TextField',
+    stateName: 'value',
+  });
 
   const [isFocused, setIsFocused] = useState(false);
   const [showErrorIcon, setShowErrorIcon] = useState(!!errorText?.length);
 
-  const internalRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
-  const inputRef = (ref as any) || internalRef;
-
+  const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   const textFieldRef = useRef<HTMLDivElement>(null);
-  const calendarTriggerRef = useRef<HTMLDivElement>(null);
-  const datePickerRef = useRef<HTMLDivElement>(null);
+  const legendRef = useRef<HTMLLegendElement>(null);
+  const calendarTriggerRef = useRef<HTMLButtonElement>(null);
+  const [popup, setPopup] = useState<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (typeof ref === 'function') ref(inputRef.current);
+    else if (ref) ref.current = inputRef.current;
+  }, [ref]);
 
   const hasSupportingText =
     showSupportingText ?? (!!errorText?.length || !!supportingText?.length);
@@ -89,7 +159,7 @@ export const TextField = ({
   const focusInput = () => {
     if (inputRef.current && !isFocused && !disabled) {
       if (type !== 'select') {
-        inputRef.current.focus();
+        inputRef.current.focus({ preventScroll: true });
       }
     }
   };
@@ -103,9 +173,17 @@ export const TextField = ({
       });
       return () => window.cancelAnimationFrame(rafId);
     }
-  }, [autoFocus, disabled, inputRef, type]);
+    return undefined;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoFocus, disabled, type]);
+
+  const isFirstFocusEffectRef = useRef(true);
 
   useEffect(() => {
+    if (isFirstFocusEffectRef.current) {
+      isFirstFocusEffectRef.current = false;
+      return;
+    }
     if (isFocused) {
       setShowErrorIcon(false);
       onFocus?.();
@@ -115,22 +193,18 @@ export const TextField = ({
       }
       onBlur?.();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isFocused]);
+
+  const effectiveMask =
+    mask ?? (type === 'date' ? sanitizeTextFieldDateInput : undefined);
 
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const newValue = event.target.value;
-
-    if (!isControlled) {
-      setInternalValue(newValue);
-    }
-
+    setValue(effectiveMask ? effectiveMask(newValue) : newValue);
     setShowErrorIcon(false);
-
-    if (onChange) {
-      onChange(event);
-    }
   };
 
   // Date Picker Logic
@@ -138,13 +212,10 @@ export const TextField = ({
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [tempDate, setTempDate] = useState<Date | null>(null);
 
-  const initialDateValue = useMemo(() => {
-    const val = String(value);
-    if (!val) return null;
-    const [y, m, d] = val.split('-').map(Number);
-    if (y && m && d) return new Date(y, m - 1, d);
-    return null;
-  }, [value]);
+  const initialDateValue = useMemo(
+    () => parseTextFieldIsoDate(String(value)),
+    [value],
+  );
 
   const handleDatePickerToggle = () => {
     if (disabled) return;
@@ -162,85 +233,42 @@ export const TextField = ({
     } else if (!isSelectInput || !showMenu) {
       setIsFocused(false);
     }
-  }, [showDatePicker]);
-
-  useEffect(() => {
-    if (!showDatePicker) return;
-
-    const isInside = (target: Node | null) => {
-      if (!target) return false;
-      return (
-        textFieldRef.current?.contains(target) ||
-        datePickerRef.current?.contains(target)
-      );
-    };
-
-    const handlePointerDown = (e: PointerEvent) => {
-      const target = e.target as Node;
-      const inDatePicker = datePickerRef.current?.contains(target);
-      const inCalendarTrigger = calendarTriggerRef.current?.contains(target);
-      if (!inDatePicker && !inCalendarTrigger) {
-        setShowDatePicker(false);
-      }
-    };
-
-    const handleFocusIn = (e: FocusEvent) => {
-      if (!isInside(e.target as Node)) {
-        setShowDatePicker(false);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setShowDatePicker(false);
-      }
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showDatePicker]);
 
   const handleDateConfirm = () => {
-    const newValue = tempDate ? tempDate.toLocaleDateString('en-CA') : '';
-
-    if (!isControlled) {
-      setInternalValue(newValue);
-    }
-
-    if (onChange) {
-      const event = {
-        target: {
-          value: newValue,
-          name,
-          type,
-        },
-      } as React.ChangeEvent<HTMLInputElement>;
-      onChange(event);
-    }
+    setValue(formatTextFieldIsoDate(tempDate));
     setShowDatePicker(false);
   };
 
   // Select Logic
   const isSelectInput = type === 'select';
   const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
 
   const displayValue = useMemo(() => {
-    if (isSelectInput && options) {
+    if (!isSelectInput) return value;
+    if (options) {
       const selectedOption = options.find(
         (o) => String(o.value) === String(value),
       );
-      return selectedOption ? selectedOption.label : value;
+      return selectedOption ? String(selectedOption.label) : value;
     }
-    return value;
-  }, [value, isSelectInput, options]);
+    // Projected MenuItem children carry the label the field must display,
+    // exactly like `options` entries do.
+    let selectedLabel: string | undefined;
+    React.Children.forEach(children, (child) => {
+      if (
+        selectedLabel === undefined &&
+        isElementOf<ReactMenuItemProps>(child, MenuItem) &&
+        child.props.value !== undefined &&
+        String(child.props.value) === String(value) &&
+        typeof child.props.label === 'string'
+      ) {
+        selectedLabel = child.props.label;
+      }
+    });
+    return selectedLabel ?? value;
+  }, [value, isSelectInput, options, children]);
 
   const handleSelectToggle = () => {
     if (disabled) return;
@@ -249,97 +277,171 @@ export const TextField = ({
   };
 
   const handleSelectOption = (optionValue: string | number) => {
-    if (!isControlled) {
-      setInternalValue(String(optionValue));
-    }
-
-    if (onChange) {
-      const event = {
-        target: {
-          value: String(optionValue),
-          name,
-          type,
-        },
-      } as React.ChangeEvent<HTMLInputElement>;
-      onChange(event);
-    }
+    setValue(String(optionValue));
     setShowMenu(false);
     setIsFocused(false);
   };
 
-  // Close menu on outside click
+  const closePopup = () => {
+    setShowDatePicker(false);
+    setShowMenu(false);
+    if (isSelectInput) setIsFocused(false);
+  };
+  const closePopupRef = useRef(closePopup);
+  closePopupRef.current = closePopup;
+
+  // The open calendar or options: their focus, their keys and their dismissal.
   useEffect(() => {
-    if (!showMenu) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        textFieldRef.current &&
-        !textFieldRef.current.contains(event.target as Node) &&
-        menuRef.current &&
-        !menuRef.current.contains(event.target as Node)
-      ) {
-        setShowMenu(false);
-        setIsFocused(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showMenu]);
+    const field = textFieldRef.current;
+    if (!field || !popup) return;
+    const controller = createPopupController({
+      anchor: field,
+      popup,
+      trigger: () => calendarTriggerRef.current ?? inputRef.current,
+      onDismiss: () => closePopupRef.current(),
+    });
+    return () => controller.destroy();
+  }, [popup]);
 
-  const effectiveTrailingIcon = useMemo(() => {
-    if (trailingIcon) return trailingIcon;
-    if (isDateInput) return faCalendarDays;
-    if (isSelectInput) return showMenu ? faChevronUp : faChevronDown;
-    return undefined;
-  }, [trailingIcon, isDateInput, isSelectInput, showMenu]);
-
-  // Enhance styles for date input or select
-  const inputSpecialClass =
-    isDateInput || isSelectInput
-      ? '[&::-webkit-calendar-picker-indicator]:hidden cursor-pointer selection:bg-transparent'
-      : '';
-
-  const styles = useTextFieldStyle({
-    showSupportingText: hasSupportingText,
-    isFocused,
-    showErrorIcon,
-    disabled,
-    name,
-    label,
-    autoComplete,
-    className,
-    onChange,
-    placeholder,
-    supportingText,
+  const effectiveTrailingIcon = resolveTextFieldTrailingIcon({
     type,
-    leadingIcon,
-    trailingIcon: effectiveTrailingIcon,
-    variant,
-    errorText,
-    value: String(displayValue),
-    suffix,
-    multiline,
+    trailingIcon,
+    isMenuOpen: showMenu,
+    dateIcon: iCalendarToday,
+    menuOpenIcon: iKeyboardArrowUp,
+    menuClosedIcon: iKeyboardArrowDown,
   });
 
-  const TextComponent = multiline ? TextareaAutosize : 'input';
-  // For select, we want the input to be readOnly but still focusable?
-  // Actually, for better UX, standard select inputs are often readOnly text fields.
+  const opensPopup = (isDateInput || isSelectInput) && !!effectiveTrailingIcon;
+
+  // Select's value only ever comes from picking an option, never typing.
+  const inputSpecialClass = isSelectInput
+    ? 'cursor-pointer selection:bg-transparent'
+    : '';
+
+  const isFloating = resolveTextFieldFloating({
+    isFocused,
+    hasValue: typeof displayValue === 'string' && displayValue.length > 0,
+    type,
+    isMenuOpen: showMenu,
+  });
+
+  const styles = useTextFieldStyle({
+    label,
+    variant,
+    type,
+    multiline,
+    value,
+    defaultValue,
+    onChange,
+    disabled,
+    name,
+    id,
+    placeholder,
+    autoComplete,
+    autoFocus,
+    onFocus,
+    onBlur,
+    leadingIcon,
+    trailingIcon,
+    suffix,
+    supportingText,
+    errorText,
+    showSupportingText,
+    options,
+    mask,
+    showErrorIcon,
+    isFocused,
+    isFloating,
+    hasSupportingText,
+    className,
+  });
+
+  const TextComponent = multiline ? 'textarea' : 'input';
   const textComponentProps = multiline
     ? {}
     : {
-        type: isSelectInput ? 'text' : type,
+        // A native `type="date"` control would show its own browser date
+        // picker alongside the shared `DatePicker` popover, so date mode
+        // still uses plain text -- but stays typable (`YYYY-MM-DD`), unlike
+        // select mode, whose value only ever comes from picking an option.
+        type: isSelectInput || isDateInput ? 'text' : type,
         readOnly: isSelectInput,
+        ...(isSelectInput && {
+          role: 'combobox',
+          'aria-haspopup': 'listbox',
+          'aria-expanded': showMenu,
+          onKeyDown: (event: React.KeyboardEvent<HTMLInputElement>) => {
+            restProps.onKeyDown?.(event);
+            if (showMenu || !opensOptions(event.nativeEvent)) return;
+            event.preventDefault();
+            handleSelectToggle();
+          },
+        }),
       };
 
-  const isFloating =
-    isFocused ||
-    (typeof value === 'string' && value.length > 0) ||
-    type == 'date' ||
-    (isSelectInput && showMenu);
+  // Outlined legend notch: the shared `@udixio/core/dom` controller, scoped to
+  // the legend alone -- it is the only element with a genuine `width: auto`
+  // animation problem CSS cannot solve. Rooting this any wider (e.g. at
+  // `.content`) would also animate that fieldset's own unrelated CSS
+  // transitions (the active indicator's width, the outlined border's
+  // width/color on focus) at the same time, fighting them and producing a
+  // visible flash/jump -- the same class of bug documented on
+  // `createSwitchThumbController`'s `.handle-container` scoping. The controller
+  // reads whether the notch is open from `notchedRef`, which each render keeps
+  // current.
+  const notchedRef = useRef(false);
+  notchedRef.current = isFloating && variant === 'outlined';
+  const labelControllerRef = useRef<TextFieldLabelController | null>(null);
+  const isFirstLabelUpdateRef = useRef(true);
 
-  const showLegend = isFloating && variant === 'outlined';
-  const showLabel = !showLegend;
+  useLayoutEffect(() => {
+    const root = legendRef.current;
+    if (!root) return;
+
+    isFirstLabelUpdateRef.current = true;
+    const controller = createTextFieldLabelController({
+      root,
+      notched: () => notchedRef.current,
+    });
+    labelControllerRef.current = controller;
+
+    return () => {
+      controller.destroy();
+      if (labelControllerRef.current === controller) {
+        labelControllerRef.current = null;
+      }
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    if (isFirstLabelUpdateRef.current) {
+      isFirstLabelUpdateRef.current = false;
+      return;
+    }
+    labelControllerRef.current?.update();
+  }, [isFloating, variant]);
+
+  // Multiline autosize: shared controller, no framework-specific package.
+  const autosizeControllerRef = useRef<TextareaAutosizeController | null>(null);
+
+  useLayoutEffect(() => {
+    if (!multiline) return undefined;
+    const textarea = inputRef.current as HTMLTextAreaElement | null;
+    if (!textarea) return undefined;
+
+    const controller = createTextareaAutosizeController({ textarea });
+    autosizeControllerRef.current = controller;
+
+    return () => {
+      controller.destroy();
+      autosizeControllerRef.current = null;
+    };
+  }, [multiline]);
+
+  useLayoutEffect(() => {
+    autosizeControllerRef.current?.update();
+  }, [displayValue]);
 
   return (
     <div ref={textFieldRef} className={styles.textField} style={style}>
@@ -354,84 +456,42 @@ export const TextField = ({
         <div className={styles.stateLayer}></div>
         {leadingIcon && (
           <div className={styles.leadingIcon}>
-            {React.isValidElement(leadingIcon) ? (
-              leadingIcon
-            ) : (
-              <Icon className={'w-5 h-5'} icon={leadingIcon}></Icon>
-            )}
+            <Icon className={'w-5 h-5'} icon={leadingIcon}></Icon>
           </div>
         )}
 
-        <motion.legend
-          aria-hidden="true"
-          variants={{
-            hidden: { width: 0, padding: 0 },
-            visible: { width: 'auto', padding: '0 8px' },
-          }}
-          initial={showLegend ? 'visible' : 'hidden'}
-          animate={showLegend ? 'visible' : 'hidden'}
-          className={
-            'max-w-full ml-2 px-2 text-body-small h-0 overflow-hidden whitespace-nowrap'
-          }
-          transition={{ duration: 0.2 }}
-        >
-          <span className={'transform inline-flex -translate-y-1/2 opacity-0'}>
+        <legend ref={legendRef} aria-hidden="true" className={styles.legend}>
+          <span className={'inline-flex -translate-y-1/2 opacity-0'}>
             {label}
           </span>
-        </motion.legend>
+        </legend>
 
         <div className={'flex-1 relative'}>
-          {showLabel && (
-            <motion.label
-              htmlFor={id}
-              className={classNames(
-                'absolute left-4  transition-all duration-300 pointer-events-none',
-                {
-                  'text-body-small top-2': variant == 'filled' && isFloating,
-                  'text-body-large top-1/2 transform -translate-y-1/2': !(
-                    variant == 'filled' && isFloating
-                  ),
-                },
-              )}
-              transition={{ duration: 0.3 }}
-              layoutId={variant === 'outlined' ? `${id}-label` : undefined}
-            >
-              <span className={styles.label}>{label}</span>
-            </motion.label>
-          )}
-
-          {showLegend && (
-            <motion.label
-              htmlFor={id}
-              className={classNames(
-                'absolute left-2 -top-3 px-1 text-body-small z-10',
-                styles.label,
-              )}
-              layoutId={`${id}-label`}
-              transition={{ duration: 0.3 }}
-            >
-              {label}
-            </motion.label>
-          )}
+          <label htmlFor={id} className={styles.label}>
+            {label}
+          </label>
 
           <TextComponent
             {...(restProps as any)}
             ref={inputRef as any}
-            value={displayValue} // Use displayValue for select
+            value={displayValue}
             onChange={handleChange}
             className={classNames(styles.input, inputSpecialClass)}
             id={id}
             name={name}
-            placeholder={isFocused ? (placeholder ?? undefined) : ''}
-            onFocus={() => {
-              if (!isSelectInput) setIsFocused(true);
-            }}
-            onBlur={() => {
-              // For select, we manage focus manually with menu state usually
-              if (!isSelectInput) setIsFocused(false);
-            }}
+            placeholder={
+              isFocused
+                ? (placeholder ??
+                  (isDateInput ? messages.datePlaceholder : undefined))
+                : ''
+            }
+            onFocus={() => setIsFocused(true)}
+            // The options take the focus from the field, which stays the active one until they close.
+            onBlur={() => setIsFocused(showMenu)}
             disabled={disabled}
             autoComplete={autoComplete}
+            inputMode={isDateInput ? 'numeric' : undefined}
+            maxLength={isDateInput ? 10 : undefined}
             aria-invalid={!!errorText?.length}
             aria-describedby={hasSupportingText ? helperTextId : undefined}
             {...textComponentProps}
@@ -440,50 +500,48 @@ export const TextField = ({
 
         <div className={styles.activeIndicator}></div>
 
-        {!showErrorIcon && (
-          <>
-            {effectiveTrailingIcon && (
-              <div
-                ref={isDateInput ? calendarTriggerRef : undefined}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  if (isDateInput) handleDatePickerToggle();
-                  if (isSelectInput) handleSelectToggle();
-                }}
-                className={classNames(
-                  styles.trailingIcon,
-                  (isDateInput || isSelectInput) && 'cursor-pointer',
-                )}
-              >
-                <div className="flex items-center justify-center w-full h-full">
-                  {React.isValidElement(effectiveTrailingIcon) ? (
-                    effectiveTrailingIcon
-                  ) : (
-                    <Icon
-                      className={'h-5'}
-                      icon={effectiveTrailingIcon as any}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-            {!effectiveTrailingIcon && suffix && (
-              <span className={styles.suffix}>{suffix}</span>
-            )}
-          </>
-        )}
-
-        {showErrorIcon && (
+        {opensPopup ? (
+          <button
+            ref={isDateInput ? calendarTriggerRef : undefined}
+            type="button"
+            disabled={disabled}
+            // The arrow of a select is for the pointer: the field itself opens the options.
+            tabIndex={isSelectInput ? -1 : undefined}
+            aria-label={
+              isDateInput ? messages.chooseDate : messages.showOptions
+            }
+            aria-haspopup={isDateInput ? 'dialog' : 'listbox'}
+            aria-expanded={isDateInput ? showDatePicker : showMenu}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (isDateInput) handleDatePickerToggle();
+              if (isSelectInput) handleSelectToggle();
+            }}
+            className={classNames(styles.trailingIcon, 'cursor-pointer')}
+          >
+            <span className="flex items-center justify-center w-full h-full">
+              <Icon
+                className={classNames('h-5', { 'text-error': showErrorIcon })}
+                icon={showErrorIcon ? iError : effectiveTrailingIcon}
+              />
+            </span>
+          </button>
+        ) : showErrorIcon ? (
           <div
             className={classNames(styles.trailingIcon, {
-              ' absolute right-0': !effectiveTrailingIcon,
+              ' absolute end-0': !effectiveTrailingIcon,
             })}
           >
-            <Icon
-              className={'h-5 text-error'}
-              icon={faCircleExclamation}
-            ></Icon>
+            <Icon className={'h-5 text-error'} icon={iError}></Icon>
           </div>
+        ) : effectiveTrailingIcon ? (
+          <div className={styles.trailingIcon}>
+            <div className="flex items-center justify-center w-full h-full">
+              <Icon className={'h-5'} icon={effectiveTrailingIcon} />
+            </div>
+          </div>
+        ) : (
+          suffix && <span className={styles.suffix}>{suffix}</span>
         )}
       </fieldset>
 
@@ -493,7 +551,7 @@ export const TextField = ({
             ? errorText
             : supportingText?.length
               ? supportingText
-              : '\u00A0'}
+              : ' '}
         </p>
       )}
 
@@ -501,7 +559,10 @@ export const TextField = ({
         <>
           <AnchorPositioner anchorRef={textFieldRef} position="bottom">
             <div
-              ref={datePickerRef}
+              ref={setPopup}
+              role="dialog"
+              aria-modal="true"
+              aria-label={messages.chooseDate}
               className="z-50 shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden"
             >
               <DatePicker
@@ -515,14 +576,14 @@ export const TextField = ({
                   size="small"
                   onClick={() => setShowDatePicker(false)}
                 >
-                  Cancel
+                  {messages.cancel}
                 </Button>
                 <Button
                   variant="filled"
                   size="small"
                   onClick={handleDateConfirm}
                 >
-                  OK
+                  {messages.confirm}
                 </Button>
               </div>
             </div>
@@ -536,22 +597,34 @@ export const TextField = ({
           position="bottom"
           style={{ width: textFieldRef.current?.offsetWidth }}
         >
-          <div ref={menuRef}>
-            <Menu className={'max-w-full'} selected={value}>
+          <div ref={setPopup}>
+            <Menu
+              className="max-w-full"
+              purpose="selection"
+              accessibleLabel={label || messages.options}
+            >
               {children
                 ? React.Children.map(children, (child) => {
-                    if (
-                      React.isValidElement(child) &&
-                      child.type === MenuItem
-                    ) {
-                      return React.cloneElement(child, {
-                        onClick: (e: React.MouseEvent) => {
+                    if (isElementOf<ReactMenuItemProps>(child, MenuItem)) {
+                      return React.cloneElement<ReactMenuItemProps>(child, {
+                        selected: child.props.value === value,
+                        onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
                           if (child.props.onClick) {
-                            child.props.onClick(e);
+                            child.props.onClick(
+                              e as React.MouseEvent<
+                                HTMLButtonElement & HTMLAnchorElement
+                              >,
+                            );
                           }
-                          handleSelectOption(child.props.value ?? '');
+                          const optionValue = child.props.value;
+                          handleSelectOption(
+                            typeof optionValue === 'string' ||
+                              typeof optionValue === 'number'
+                              ? optionValue
+                              : '',
+                          );
                         },
-                      } as any);
+                      });
                     }
                     return child;
                   })
@@ -560,18 +633,24 @@ export const TextField = ({
                       return <Divider key={i} className="my-1" />;
                     }
                     if (opt.type === 'headline') {
-                      return <MenuHeadline key={i} label={opt.label} />;
+                      return opt.label ? (
+                        <MenuHeadline key={i} label={opt.label} />
+                      ) : null;
                     }
                     return (
                       <MenuItem
                         key={opt.value ?? i}
+                        label={opt.label}
+                        leadingIcon={opt.leadingIcon}
+                        trailingIcon={opt.trailingIcon}
+                        disabled={opt.disabled}
+                        selected={opt.value === value}
                         onClick={(e) => {
                           if (opt.onClick) {
                             opt.onClick(e);
                           }
                           handleSelectOption(opt.value ?? '');
                         }}
-                        {...opt}
                       >
                         {opt.label}
                       </MenuItem>

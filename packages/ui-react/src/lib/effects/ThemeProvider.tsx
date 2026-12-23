@@ -1,124 +1,68 @@
-import {
-  type API,
-  type ConfigInterface,
-  ContextOptions,
-  loader,
-} from '@udixio/theme';
-import { useEffect, useRef, useState } from 'react';
-import { TailwindPlugin } from '@udixio/tailwind';
+'use client';
 
-function isValidHexColor(hexColorString: string) {
-  const regex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
-  return regex.test(hexColorString);
-}
+import {
+  createDynamicThemeWorker,
+  createDynamicThemeWorkerMessage,
+  DynamicThemeRuntime,
+  TailwindPlugin,
+  type DynamicThemeWorker,
+} from '@udixio/tailwind';
+import type { API, ConfigInterface } from '@udixio/theme';
+import { useEffect, useRef, useState } from 'react';
+import ReactThemeWorkerConstructor from './theme.worker.ts?worker';
 
 export const ThemeProvider = ({
   config,
-  throttleDelay = 100, // Délai par défaut de 300ms
+  throttleDelay = 100,
   onLoad,
   loadTheme = false,
+  initialCss,
 }: {
   config: Readonly<ConfigInterface>;
   onLoad?: (api: API) => void;
   throttleDelay?: number;
   loadTheme?: boolean;
+  /** Pre-generated CSS from the server (e.g. via `generateThemeCss`).
+   *  When provided, the component renders immediately without waiting for the
+   *  Worker — eliminates FOUC on SSR pages with dynamic themes. */
+  initialCss?: string;
 }) => {
-  const [themeApi, setThemeApi] = useState<API | null>(null);
+  const [outputCss, setOutputCss] = useState<string | null>(initialCss ?? null);
 
-  // Charger l'API du thème une fois au montage
-  useEffect(() => {
-    (async () => {
-      const api = await loader(config, loadTheme);
-      setThemeApi(api);
-    })();
-  }, []);
-
-  const [outputCss, setOutputCss] = useState<string | null>(null);
-
-  // Throttle avec exécution en tête (leading) et en fin (trailing)
-  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastExecTimeRef = useRef<number>(0);
-  const lastArgsRef = useRef<Partial<ContextOptions> | null>(null);
+  const runtimeRef = useRef<DynamicThemeRuntime | null>(null);
+  const initialConfigRef = useRef(config);
+  const initialLoadThemeRef = useRef(loadTheme);
+  const onLoadRef = useRef(onLoad);
 
   useEffect(() => {
-    if (!themeApi) return; // Attendre que l'API soit prête
+    onLoadRef.current = onLoad;
+  }, [onLoad]);
 
-    const ctx: Partial<ContextOptions> = {
-      ...config,
-      // Assurer la compatibilité avec l'API qui attend sourceColorHex
-      sourceColor: config.sourceColor,
-    };
-
-    const now = Date.now();
-    const timeSinceLast = now - lastExecTimeRef.current;
-
-    const invoke = async (args: Partial<ContextOptions>) => {
-      // applique et notifie
-      await applyThemeChange(args);
-    };
-
-    // Leading: si délai écoulé ou jamais exécuté, exécuter tout de suite
-    if (lastExecTimeRef.current === 0 || timeSinceLast >= throttleDelay) {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
-      lastArgsRef.current = null;
-      lastExecTimeRef.current = now;
-      void invoke(ctx);
-    } else {
-      // Sinon, mémoriser la dernière requête et programmer une exécution en trailing
-      lastArgsRef.current = ctx;
-      if (!timeoutRef.current) {
-        const remaining = Math.max(0, throttleDelay - timeSinceLast);
-        timeoutRef.current = setTimeout(async () => {
-          timeoutRef.current = null;
-          const args = lastArgsRef.current;
-          lastArgsRef.current = null;
-          if (args) {
-            lastExecTimeRef.current = Date.now();
-            await invoke(args);
-          }
-        }, remaining);
-      }
-    }
-
-    // Cleanup: au changement de dépendances, ne rien faire ici (on gère trailing)
-    return () => {};
-  }, [config, throttleDelay, themeApi]);
-
-  const applyThemeChange = async (ctx: Partial<ContextOptions>) => {
-    if (typeof ctx.sourceColor == 'string') {
-      if (!isValidHexColor(ctx.sourceColor)) {
-        throw new Error('Invalid hex color');
-      }
-    }
-
-    if (!themeApi) {
-      // L'API n'est pas prête; ignorer silencieusement car l'effet principal attend themeApi
-      return;
-    }
-    themeApi.context.update(ctx);
-
-    await themeApi.load();
-
-    const outputCss = themeApi?.plugins
-      .getPlugin(TailwindPlugin)
-      .getInstance().outputCss;
-    setOutputCss(outputCss);
-
-    onLoad?.(themeApi);
-  };
-
-  // Cleanup lors du démontage du composant
   useEffect(() => {
+    const runtime = new DynamicThemeRuntime({
+      config: initialConfigRef.current,
+      loadTheme: initialLoadThemeRef.current,
+      createWorker: () =>
+        createDynamicThemeWorker() ??
+        (new ReactThemeWorkerConstructor() as unknown as DynamicThemeWorker),
+      getCss: (api) =>
+        api.plugins.getPlugin(TailwindPlugin).getInstance().outputCss,
+      createWorkerMessage: createDynamicThemeWorkerMessage,
+      onCss: setOutputCss,
+      onLoad: (api) => onLoadRef.current?.(api),
+    });
+    runtimeRef.current = runtime;
+    runtime.start();
+
     return () => {
-      if (timeoutRef.current) {
-        clearTimeout(timeoutRef.current);
-        timeoutRef.current = null;
-      }
+      runtime.destroy();
+      runtimeRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    runtimeRef.current?.update(config, throttleDelay);
+  }, [config, throttleDelay]);
 
   if (!outputCss) {
     return null;

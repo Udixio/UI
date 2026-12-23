@@ -5,6 +5,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type { ConfigInterface } from '@udixio/theme';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,6 +16,10 @@ const DOC_SRC = path.join(REPO_ROOT, 'apps/doc/src');
 const THEME_TS = path.join(REPO_ROOT, 'apps/doc/theme.config.ts');
 const THEME_JSON = path.join(REPO_ROOT, 'apps/doc/theme.config.json');
 const UI_SRC = path.join(REPO_ROOT, 'packages/ui-react/src');
+const MOTION_MANIFEST = path.join(
+  REPO_ROOT,
+  'packages/motion/motion-manifest.json',
+);
 
 // Targets for bundled assets
 const DIST_BUNDLED = path.join(PKG_ROOT, 'dist/bundled');
@@ -67,6 +72,11 @@ async function snapshotDocs() {
   const files = await findFiles(DOC_SRC, ['.md', '.mdx', '.astro']);
   const targetDocDist = path.join(DIST_BUNDLED, 'doc-src');
   const targetDocSrc = path.join(SRC_BUNDLED, 'doc-src');
+  // Purge first: a page removed from the docs must not stay in the bundle.
+  await Promise.all([
+    fs.rm(targetDocDist, { recursive: true, force: true }),
+    fs.rm(targetDocSrc, { recursive: true, force: true }),
+  ]);
   await Promise.all([ensureDir(targetDocDist), ensureDir(targetDocSrc)]);
 
   for (const file of files) {
@@ -94,7 +104,7 @@ interface ThemeSnapshot {
 }
 
 async function snapshotTheme(): Promise<void> {
-  let configModule: { default?: unknown } | null = null;
+  let configModule: { default?: ConfigInterface } | null = null;
 
   // Try to import the theme config
   try {
@@ -117,13 +127,7 @@ async function snapshotTheme(): Promise<void> {
     return;
   }
 
-  const config = configModule.default as {
-    sourceColor: string;
-    contrastLevel?: number;
-    isDark?: boolean;
-    variant?: { name: string };
-    palettes?: Record<string, string>;
-  };
+  const config: ConfigInterface = configModule.default;
 
   // Use the @udixio/theme loader to generate complete tokens
   try {
@@ -141,37 +145,26 @@ async function snapshotTheme(): Promise<void> {
       false,
     );
 
-    // Extract colors - getAll() returns a Map, not an object
+    // Extract colors - colors.getAll() returns a ReadonlyMap of Color.
     const extractColors = (
       api: typeof apiLight,
     ): Record<string, { hex: string; tone: number }> => {
       const colors: Record<string, { hex: string; tone: number }> = {};
-      const allColors = api.colors.getAll();
-      // Handle both Map and plain object
-      const entries =
-        allColors instanceof Map
-          ? allColors.entries()
-          : Object.entries(allColors);
-      for (const [name, color] of entries) {
+      for (const [name, color] of api.colors.getAll()) {
         colors[name] = {
-          hex: color.getHex(),
-          tone: color.getTone(),
+          hex: color.hex,
+          tone: color.tone,
         };
       }
       return colors;
     };
 
-    // Extract palettes - getAll() may return a Map or object
+    // Extract palettes - palettes.getAll() returns a record of Palette.
     const extractPalettes = (
       api: typeof apiLight,
     ): Record<string, { hue: number; chroma: number }> => {
       const palettes: Record<string, { hue: number; chroma: number }> = {};
-      const allPalettes = api.palettes.getAll();
-      const entries =
-        allPalettes instanceof Map
-          ? allPalettes.entries()
-          : Object.entries(allPalettes);
-      for (const [name, palette] of entries) {
+      for (const [name, palette] of Object.entries(api.palettes.getAll())) {
         palettes[name] = {
           hue: palette.hue,
           chroma: palette.chroma,
@@ -182,7 +175,7 @@ async function snapshotTheme(): Promise<void> {
 
     const snapshot: ThemeSnapshot = {
       config: {
-        sourceColor: config.sourceColor,
+        sourceColor: apiLight.context.sourceColor.hex,
         contrastLevel: config.contrastLevel ?? 0,
         isDark: config.isDark ?? false,
         variant: config.variant?.name ?? 'tonal-spot',
@@ -208,7 +201,10 @@ async function snapshotTheme(): Promise<void> {
     // Fallback to raw config export
     const fallback = {
       config: {
-        sourceColor: config.sourceColor,
+        sourceColor:
+          typeof config.sourceColor === 'string'
+            ? config.sourceColor
+            : 'unknown',
         contrastLevel: config.contrastLevel ?? 0,
         isDark: config.isDark ?? false,
         variant: 'unknown',
@@ -241,13 +237,26 @@ async function snapshotComponents() {
   console.log(`[snapshot] Components: ${components.length} exports found`);
 }
 
+async function snapshotMotion() {
+  // The generated manifest of @udixio/motion: the same file the package publishes.
+  const raw = await fs.readFile(MOTION_MANIFEST, 'utf8');
+  for (const dir of [DIST_BUNDLED, SRC_BUNDLED]) {
+    await ensureDir(dir);
+    await fs.writeFile(path.join(dir, 'motion-manifest.json'), raw, 'utf8');
+  }
+  console.log('[snapshot] Motion: manifest copied');
+}
+
 async function main() {
-  console.log('[snapshot] Bundling docs, theme, and components index...');
+  console.log(
+    '[snapshot] Bundling docs, theme, components index and motion manifest...',
+  );
   await ensureDir(DIST_BUNDLED);
   await ensureDir(SRC_BUNDLED);
   await snapshotDocs();
   await snapshotTheme();
   await snapshotComponents();
+  await snapshotMotion();
   console.log('[snapshot] Done.');
 }
 

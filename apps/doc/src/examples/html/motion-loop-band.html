@@ -1,0 +1,54 @@
+<!-- The track holds two strips: the loop moves
+     it from 0 % to -50 %, one strip. The copy is
+     decoration: hidden, and inert. -->
+<div class="flex w-full flex-col items-start gap-6">
+  <div class="w-full overflow-hidden rounded-2xl bg-surface-container-low py-4">
+    <div data-motion-loop="logo-band" class="flex w-max">
+      <div
+        class="flex shrink-0 items-center gap-12 pr-12 whitespace-nowrap text-title-medium text-on-surface"
+      >
+        <span>Atlas</span>
+        <span>Northwind</span>
+        <span>Kelp</span>
+        <span>Orbit</span>
+        <span>Mistral</span>
+        <span>Fjord</span>
+        <span>Lumen</span>
+        <span>Harbor</span>
+        <span>Quill</span>
+        <span>Sable</span>
+      </div>
+      <div
+        aria-hidden="true"
+        inert
+        class="flex shrink-0 items-center gap-12 pr-12 whitespace-nowrap text-title-medium text-on-surface"
+      >
+        <span>Atlas</span>
+        <span>Northwind</span>
+        <span>Kelp</span>
+        <span>Orbit</span>
+        <span>Mistral</span>
+        <span>Fjord</span>
+        <span>Lumen</span>
+        <span>Harbor</span>
+        <span>Quill</span>
+        <span>Sable</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // The loop moves the track from 0 to -50 %: one
+  // strip. One cycle lasts 20 s, on a linear curve.
+  defineMotion('logo-band', {
+    keyframes: [{ x: 0 }, { x: '-50%' }],
+    timing: {
+      duration: 20000,
+      easing: 'easing.linear',
+    },
+  });
+  connectMotion();
+</script>

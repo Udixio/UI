@@ -1,15 +1,38 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { animate } from 'motion/react';
-import { CarouselInterface, CarouselItemInterface } from '../interfaces';
+'use client';
 
-import { useCarouselStyle } from '../styles';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  carouselStyle,
+  formatMessage,
+  type CarouselInterface,
+  type CarouselItemInterface,
+} from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+import {
+  createCarouselController,
+  createCarouselKeyboardController,
+  type CarouselController,
+} from '@udixio/core/dom';
+
 import { CustomScroll } from '../effects';
-import { ReactProps } from '../utils';
-import { CarouselItem, normalize } from './CarouselItem';
+import { useLocale } from '../locale';
+import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
+import { useControllableState } from '../utils/use-controllable-state';
+import { CarouselItem } from './CarouselItem';
+import { normalize } from '@udixio/theme';
 
-function clamp(v: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, v));
-}
+export type ReactCarouselProps = ReactProps<CarouselInterface> & {
+  children?: ReactNode;
+};
+
+export const useCarouselStyle = createUseStyle(carouselStyle);
 
 /**
  * Carousels show a collection of items that can be scrolled on and off the screen
@@ -18,248 +41,163 @@ function clamp(v: number, min: number, max: number) {
  * @category Layout
  * @devx
  * - Only `CarouselItem` children are rendered; other children are ignored.
- * - Use `index` for controlled positioning; otherwise relies on internal scroll state.
+ * - Use `index`/`onIndexChange` for controlled positioning, or `defaultIndex`
+ *   to seed the initial position of an uncontrolled carousel.
+ * @a11y
+ * - The root is a `region` with `aria-roledescription="carousel"`; provide an
+ *   accessible name via `aria-label` on the component.
+ * - Each item is a `group` with `aria-roledescription="slide"` and an
+ *   `aria-label` of the form `"n / total"`.
+ * - Roving `tabIndex` keeps a single item in the tab order; Arrow/Home/End move
+ *   the selection and center the focused slide. A control inside a slide keeps
+ *   its own keys.
  * @limitations
  * - Responsive behavior on mobile is not supported.
- * - Only the default (hero) variant is supported.
- * - No keyboard navigation or focus management.
+ * - Only the `hero` variant is implemented. `center-aligned`, `multi-browse`,
+ *   `un-contained`, and `full-screen` are reserved in the type for future
+ *   Material 3 layout support and currently render as `hero`.
  */
 export const Carousel = ({
   variant = 'hero',
   className,
   children,
   ref: optionalRef,
-  marginPourcent = 0,
-  inputRange = [0.21, 0.65],
   outputRange = [42, 300],
   gap = 8,
-  onChange,
+  onIndexChange,
   onMetricsChange,
   index,
+  defaultIndex = 0,
   scrollSensitivity = 1.25,
   ...restProps
-}: ReactProps<CarouselInterface>) => {
-  const defaultRef = useRef(null);
+}: ReactCarouselProps) => {
+  const { carousel: messages } = useLocale().messages;
+  const defaultRef = useRef<HTMLDivElement>(null);
   const ref = optionalRef || defaultRef;
 
-  const [translateX, setTranslateX] = useState(0);
-
-  const styles = useCarouselStyle({
-    index,
-    className,
-    children,
-    variant,
-    inputRange,
-    outputRange,
-    marginPourcent,
-    onChange,
-    gap,
-    scrollSensitivity,
-    onMetricsChange,
-  });
-
-  const items = React.Children.toArray(children).filter(
-    (child) => React.isValidElement(child) && child.type === CarouselItem,
+  const items = React.Children.toArray(children).filter((child) =>
+    isElementOf(child, CarouselItem),
   );
 
   const trackRef = useRef<HTMLDivElement>(null);
-  const [itemsWidth, setItemsWidth] = useState<Record<number, number | null>>(
-    {},
-  );
-  const [scroll, setScroll] = useState<{
-    scrollProgress: number;
-    scrollTotal: number;
-    scrollVisible: number;
-    scroll: number;
-  } | null>(null);
-  // Smoothed scroll progress using framer-motion animate()
-  const smoothedProgressRef = useRef(0);
-  const scrollAnimationRef = useRef<ReturnType<typeof animate> | null>(null);
 
-  const calculatePercentages = () => {
-    if (
-      !trackRef.current ||
-      !ref.current ||
-      scroll?.scrollProgress === undefined
-    )
-      return [];
+  // Latest scroll metrics reported by CustomScroll. Kept in a ref so 60fps
+  // scrolling never triggers a React re-render.
+  const getScrollState = useRef({
+    scrollProgress: 0,
+    scrollTotal: 0,
+    scrollVisible: 0,
+    scroll: 0,
+  });
 
-    const scrollVisible =
-      scroll?.scrollVisible ?? (ref.current as any)?.clientWidth ?? 0;
-
-    function assignRelativeIndexes(
-      values: number[],
-      progressScroll: number,
-    ): {
-      itemScrollXCenter: number;
-      relativeIndex: number;
-      index: number;
-      width: number;
-    }[] {
-      return values.map((value, index) => {
-        const relativeIndex =
-          (value - progressScroll) / Math.abs(values[1] - values[0]);
-        return {
-          itemScrollXCenter: value,
-          relativeIndex,
-          index: index,
-          width: 0,
-        };
-      });
-    }
-
-    const itemsScrollXCenter = items.map((_, index) => {
-      const itemRef = itemRefs[index];
-
-      if (!itemRef.current || !trackRef.current) return 0;
-
-      const itemScrollXCenter = index / (items.length - 1);
-
-      return normalize(itemScrollXCenter, [0, 1], [0, 1]);
-    });
-
-    const itemValues = assignRelativeIndexes(
-      itemsScrollXCenter,
-      scroll?.scrollProgress ?? 0,
-    ).sort((a, b) => a.index - b.index);
-
-    let widthLeft =
-      (ref.current?.clientWidth ?? scrollVisible) + gap + outputRange[0] + gap;
-
-    const visibleItemValues = itemValues
-      .sort((a, b) => Math.abs(a.relativeIndex) - Math.abs(b.relativeIndex))
-      .map((item, index) => {
-        if (widthLeft <= 0) {
-          return undefined;
-        }
-        if (index == 0) {
-          setSelectedItem(item.index);
-        }
-
-        item.width = normalize(
-          widthLeft - gap,
-          [outputRange[0], outputRange[1]],
-          [outputRange[0], outputRange[1]],
-        );
-
-        widthLeft -= item.width + gap;
-
-        if (widthLeft != 0 && widthLeft < (outputRange[0] + gap) * 2) {
-          const newWidth =
-            item.width - ((outputRange[0] + gap) * 2 - widthLeft);
-
-          widthLeft += item.width;
-          item.width = newWidth;
-          widthLeft -= item.width;
-        } else if (widthLeft == 0 && item.width >= outputRange[0] * 2 + gap) {
-          const newWidth = item.width - (outputRange[0] + gap - widthLeft);
-
-          widthLeft += item.width;
-          item.width = newWidth;
-          widthLeft -= item.width;
-        }
-        return item;
-      })
-      .filter(Boolean) as unknown as {
-      itemScrollXCenter: number;
-      relativeIndex: number;
-      index: number;
-      width: number;
-    }[];
-
-    const reverseItemsVisible = visibleItemValues.reverse();
-    const itemsVisibleByIndex = [...visibleItemValues].sort(
-      (a, b) => Math.abs(a.index) - Math.abs(b.index),
-    );
-
-    //dynamic items
-
-    reverseItemsVisible.forEach((item, index) => {
-      const nextItem = reverseItemsVisible[index + 1];
-      if (!nextItem) return;
-
-      const test =
-        1 - (Math.abs(item.relativeIndex) - Math.abs(nextItem?.relativeIndex));
-
-      const newWidth = normalize(
-        test,
-        [0, 2],
-        [item.width + widthLeft, nextItem.width],
-      );
-
-      widthLeft += item.width;
-      item.width = newWidth;
-      widthLeft -= item.width;
-    });
-
-    const percentMax = visibleItemValues.length / 2;
-    const percent = normalize(
-      Math.abs(itemsVisibleByIndex[0].relativeIndex),
-      [itemsVisibleByIndex[0].index == 0 ? 0 : percentMax - 1, percentMax],
-      [0, 1],
-    );
-
-    const translate =
-      normalize(percent, [0, 1], [0, 1]) * -(outputRange[0] + gap);
-
-    setTranslateX(translate);
-
-    return Object.fromEntries(
-      visibleItemValues.map((item) => [item.index, item.width]),
-    );
-  };
   const itemRefs = useRef<React.RefObject<HTMLDivElement | null>[]>([]).current;
-  const [selectedItem, setSelectedItem] = useState(0);
+  const [selectedItem, setSelectedItem] = useControllableState({
+    value: index,
+    defaultValue: defaultIndex,
+    onChange: onIndexChange,
+    componentName: 'Carousel',
+    stateName: 'index',
+  });
 
-  useEffect(() => {
-    if (onChange) onChange(selectedItem);
-  }, [selectedItem]);
+  // The controller reads these through accessors, so it always sees the current
+  // prop values without being recreated when they change.
+  const gapRef = useRef(gap);
+  gapRef.current = gap;
+  const outputRangeRef = useRef(outputRange);
+  outputRangeRef.current = outputRange;
 
-  // Sync controlled index prop to internal state/position
-  useEffect(() => {
-    if (
-      typeof index === 'number' &&
-      items.length > 0 &&
-      index !== selectedItem
-    ) {
-      centerOnIndex(index);
-    }
-  }, [index, items.length]);
+  const controllerRef = useRef<CarouselController | null>(null);
+  // Index last reported by the DOM controller itself (i.e. the outcome of
+  // the user's own scroll/drag), as opposed to one requested externally.
+  const lastReportedIndexRef = useRef<number | undefined>(undefined);
 
-  // keep focused index aligned with selected when selection changes through scroll
-  useEffect(() => {
-    setFocusedIndex(selectedItem);
-  }, [selectedItem]);
+  const styles = useCarouselStyle({
+    variant,
+    gap,
+    scrollSensitivity,
+    outputRange,
+    index,
+    defaultIndex,
+    onIndexChange,
+    onMetricsChange,
+    selectedIndex: selectedItem,
+    className,
+  });
 
   if (itemRefs.length !== items.length) {
+    itemRefs.length = 0; // reset
     items.forEach((_, i) => {
-      if (!itemRefs[i]) {
-        itemRefs[i] = React.createRef<HTMLDivElement>(); // Crée une nouvelle ref si manquante
-      }
+      itemRefs[i] = React.createRef<HTMLDivElement>();
     });
   }
+
+  // The spring and the DOM writes live in @udixio/core/dom so every framework
+  // shares one implementation; React only owns the lifecycle wiring.
+  useEffect(() => {
+    const root = ref.current;
+    const track = trackRef.current;
+    if (!root || !track) return;
+
+    const controller = createCarouselController({
+      track,
+      items: () => itemRefs.map((itemRef) => itemRef.current),
+      viewport: () =>
+        getScrollState.current.scrollVisible || root.clientWidth || 0,
+      gap: () => gapRef.current,
+      minItemWidth: () => outputRangeRef.current[0],
+      maxItemWidth: () => outputRangeRef.current[1],
+      onSelectedIndexChange: (i) => {
+        lastReportedIndexRef.current = i;
+        setSelectedItem(i);
+      },
+    });
+
+    controllerRef.current = controller;
+    // Seed the spring at the resolved initial index (controlled `index` or
+    // uncontrolled `defaultIndex`) instead of an implicit progress of 0, so
+    // the controller's own update never overwrites it with a wrong value.
+    const initialProgress =
+      itemRefs.length > 1
+        ? normalize(
+            selectedItem / Math.max(1, itemRefs.length - 1),
+            [0, 1],
+            [0, 1],
+          )
+        : 0;
+    controller.setProgress(initialProgress, { animate: false });
+
+    return () => {
+      controller.destroy();
+      controllerRef.current = null;
+    };
+  }, [ref]);
+
+  useLayoutEffect(() => {
+    controllerRef.current?.update();
+  }, [items.length, gap, outputRange]);
+
 
   // accessibility and interaction states
   const [focusedIndex, setFocusedIndex] = useState(0);
 
-  const centerOnIndex = (index: number, opts: { animate?: boolean } = {}) => {
-    // Guard: need valid refs and at least one item
+  useEffect(() => {
+    setFocusedIndex(selectedItem);
+  }, [selectedItem]);
+
+
+  const centerOnIndex = (idx: number, opts: { animate?: boolean } = {}) => {
     if (!items.length) return 0;
-    const itemRef = itemRefs[index];
+    const itemRef = itemRefs[idx];
     if (!itemRef || !itemRef.current || !trackRef.current) return 0;
 
-    // Compute progress (0..1) for the target item center within the track
     const itemScrollXCenter = normalize(
-      index / Math.max(1, items.length - 1),
+      idx / Math.max(1, items.length - 1),
       [0, 1],
       [0, 1],
     );
 
-    // Update selection/focus hint
-    setFocusedIndex(index);
+    setFocusedIndex(idx);
 
-    // Ask CustomScroll to move to the computed progress. This will trigger onScroll,
-    // which in turn drives the smoothed animation via handleScroll().
     const track = trackRef.current as HTMLElement;
     track.dispatchEvent(
       new CustomEvent('udx:customScroll:set', {
@@ -275,32 +213,28 @@ export const Carousel = ({
     return itemScrollXCenter;
   };
 
-  const renderItems = items.map((child, index) => {
-    const existingOnClick = (child as any).props?.onClick as
-      | ((e: any) => void)
-      | undefined;
-    const handleClick = (e: any) => {
-      existingOnClick?.(e);
-      // centerOnIndex(index);
-    };
-    const handleFocus = () => setFocusedIndex(index);
-
-    return React.cloneElement(
-      child as React.ReactElement<ReactProps<CarouselItemInterface>>,
-      {
-        width: itemsWidth[index],
-        outputRange,
-        ref: itemRefs[index],
-        key: index,
-        index,
-        role: 'option',
-        'aria-selected': selectedItem === index,
-        tabIndex: selectedItem === index ? 0 : -1,
-        onClick: handleClick,
-        onFocus: handleFocus,
-      } as any,
-    );
-  });
+  // Re-center only when the controlled `index` prop changes to a value the
+  // carousel didn't itself just report (the initial position is already
+  // seeded by the controller above). In controlled usage, our own
+  // scroll-driven onSelectedIndexChange notifies the owner, which typically
+  // feeds the same value straight back through `index` -- comparing
+  // against `selectedItem` wouldn't catch that echo (it's already updated
+  // too), so a genuine external "jump to N" request was indistinguishable
+  // from our own scroll confirming it arrived at N, and every step of a
+  // free scroll re-triggered an instant centerOnIndex against the position
+  // the user was still actively dragging through.
+  const didMountRef = useRef(false);
+  useEffect(() => {
+    if (items.length === 0) return;
+    if (!didMountRef.current) {
+      didMountRef.current = true;
+      return;
+    }
+    if (typeof index === 'number' && index !== lastReportedIndexRef.current) {
+      centerOnIndex(index);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, items.length]);
 
   const handleScroll = (args: {
     scrollProgress: number;
@@ -308,32 +242,12 @@ export const Carousel = ({
     scrollVisible: number;
     scroll: number;
   }) => {
-    if (args.scrollTotal > 0) {
-      // Smooth and inertial transition of scrollProgress using framer-motion animate()
-      // Stop any previous animation to avoid stacking
-      scrollAnimationRef.current?.stop();
-      const from = smoothedProgressRef.current ?? 0;
-      const to = args.scrollProgress ?? 0;
+    getScrollState.current = args;
 
-      scrollAnimationRef.current = animate(from, to, {
-        // Spring tuning to add a bit of inertia and smoothness
-        type: 'spring',
-        stiffness: 260,
-        damping: 32,
-        mass: 0.6,
-        restDelta: 0.0005,
-        onUpdate: (v) => {
-          smoothedProgressRef.current = v;
-          setScroll({ ...args, scrollProgress: v });
-        },
-      });
+    if (args.scrollTotal > 0) {
+      controllerRef.current?.setProgress(args.scrollProgress ?? 0);
     }
   };
-
-  useEffect(() => {
-    const updatedPercentages = calculatePercentages();
-    setItemsWidth(updatedPercentages);
-  }, [scroll]);
 
   // Keep latest onMetricsChange in a ref to avoid effect dependency loops
   const onMetricsChangeRef = useRef(onMetricsChange);
@@ -341,29 +255,19 @@ export const Carousel = ({
     onMetricsChangeRef.current = onMetricsChange;
   }, [onMetricsChange]);
 
-  // Cache last emitted metrics to prevent redundant calls
   const lastMetricsRef = useRef<any>(null);
 
-  // Compute and emit live metrics for external control
   useEffect(() => {
     const cb = onMetricsChangeRef.current;
-    if (!cb) return;
-    if (!ref?.current) return;
+    if (!cb || !ref?.current || items.length <= 0) return;
     const total = items.length;
-    if (total <= 0) return;
-    const viewportWidth = (ref.current as any)?.clientWidth ?? 0;
+    const viewportWidth = (ref.current as any).clientWidth || 0;
     const itemMaxWidth = outputRange[1];
-    const sProgress =
-      smoothedProgressRef.current ?? scroll?.scrollProgress ?? 0;
+    const sProgress = controllerRef.current?.getProgress() ?? 0;
     const visibleApprox = (viewportWidth + gap) / (itemMaxWidth + gap);
     const visibleFull = Math.max(1, Math.floor(visibleApprox));
     const stepHalf = Math.max(1, Math.round(visibleFull * (2 / 3)));
-    const selectedIndexSafe = Math.min(
-      Math.max(0, selectedItem),
-      Math.max(0, total - 1),
-    );
-    const canPrev = selectedIndexSafe > 0;
-    const canNext = selectedIndexSafe < total - 1;
+    const selectedIndexSafe = Math.min(Math.max(0, selectedItem), Math.max(0, total - 1));
 
     const metrics = {
       total,
@@ -371,20 +275,19 @@ export const Carousel = ({
       visibleApprox,
       visibleFull,
       stepHalf,
-      canPrev,
-      canNext,
+      canPrev: selectedIndexSafe > 0,
+      canNext: selectedIndexSafe < total - 1,
       scrollProgress: sProgress,
       viewportWidth,
       itemMaxWidth,
       gap,
-    } as any;
+    };
 
-    // Shallow compare with last metrics to avoid spamming parent and loops
     const last = lastMetricsRef.current;
     let changed = !last;
     if (!changed) {
       for (const k in metrics) {
-        if (metrics[k] !== last[k]) {
+        if ((metrics as any)[k] !== last[k]) {
           changed = true;
           break;
         }
@@ -395,134 +298,76 @@ export const Carousel = ({
       lastMetricsRef.current = metrics;
       cb(metrics);
     }
-  }, [ref, items.length, selectedItem, scroll, gap, outputRange]);
-
-  // // Recalculate on scrollMV changes (e.g., programmatic animations)
-  // useEffect(() => {
-  //   const unsubscribe = scrollMV.on('change', (p) => {
-  //     // Keep CustomScroll container in sync by dispatching a bubbling control event
-  //     const track = trackRef.current as HTMLElement | null;
-  //     if (track) {
-  //       track.dispatchEvent(
-  //         new CustomEvent('udx:customScroll:set', {
-  //           bubbles: true,
-  //           detail: { progress: p, orientation: 'horizontal' },
-  //         }),
-  //       );
-  //     }
-  //     const updated = calculatePercentages();
-  //     if (updated.length) setItemsWidth(updated);
-  //   });
-  //   return () => unsubscribe();
-  // }, [scrollMV, trackRef]);
-
-  // Initial compute on mount and when items count changes
-  // useLayoutEffect(() => {
-  //   const updated = calculatePercentages();
-  //   if (updated.length) setItemsWidth(updated);
-  // }, [items.length]);
-
-  // Cleanup any pending animation on unmount
-  useEffect(() => {
-    return () => {
-      scrollAnimationRef.current?.stop();
-    };
-  }, []);
+  }, [ref, items.length, selectedItem, gap, outputRange]);
 
   const [scrollSize, setScrollSize] = useState(0);
   useLayoutEffect(() => {
     let maxWidth = outputRange[1];
-    if (scroll && maxWidth > scroll.scrollVisible) {
-      maxWidth = scroll.scrollVisible;
+    const scrollState = getScrollState.current;
+    if (scrollState && maxWidth > scrollState.scrollVisible && scrollState.scrollVisible > 0) {
+      maxWidth = scrollState.scrollVisible;
     }
-    const result = ((maxWidth + gap) * renderItems.length) / scrollSensitivity;
-    setScrollSize(result);
-  }, [ref, itemRefs, scroll]);
+    const result = ((maxWidth + gap) * items.length) / scrollSensitivity;
+    setScrollSize(result || 400); // Fail-safe
+  }, [ref, items.length, gap, outputRange, scrollSensitivity]);
 
-  // Recompute sizes on container/track resize
-  // useEffect(() => {
-  //   const root = ref.current as unknown as HTMLElement | null;
-  //   const track = trackRef.current as unknown as HTMLElement | null;
-  //   if (!root || !track) return;
-  //   const ro = new ResizeObserver(() => {
-  //     const updated = calculatePercentages();
-  //     if (updated.length) setItemsWidth(updated);
-  //     let maxWidth = outputRange[1];
-  //     const visible = scroll?.scrollVisible ?? root.clientWidth;
-  //     if (maxWidth > visible) maxWidth = visible;
-  //     const result =
-  //       ((maxWidth + gap) * renderItems.length) / scrollSensitivity;
-  //     setScrollSize(result);
-  //   });
-  //   ro.observe(root);
-  //   ro.observe(track);
-  //   return () => ro.disconnect();
-  // }, [
-  //   ref,
-  //   trackRef,
-  //   renderItems.length,
-  //   gap,
-  //   outputRange,
-  //   scrollSensitivity,
-  //   scroll,
-  // ]);
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!items.length) return;
-    const idx = focusedIndex ?? selectedItem;
-    switch (e.key) {
-      case 'ArrowLeft':
-        e.preventDefault();
-        centerOnIndex(Math.max(0, idx - 1));
-        break;
-      case 'ArrowRight':
-        e.preventDefault();
-        centerOnIndex(Math.min(items.length - 1, idx + 1));
-        break;
-      case 'Home':
-        e.preventDefault();
-        centerOnIndex(0);
-        break;
-      case 'End':
-        e.preventDefault();
-        centerOnIndex(items.length - 1);
-        break;
-      case 'Enter':
-      case ' ': // Space
-        e.preventDefault();
-        centerOnIndex(idx);
-        break;
-    }
-  };
+  // The keyboard controller lives as long as the region: it reads the last render through this.
+  const keyboardRef = useRef({ focusedIndex, itemRefs, centerOnIndex });
+  keyboardRef.current = { focusedIndex, itemRefs, centerOnIndex };
 
-  // External control via CustomEvent on root element
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const controller = createCarouselKeyboardController({
+      root,
+      slides: () => keyboardRef.current.itemRefs.map((item) => item.current),
+      currentIndex: () => keyboardRef.current.focusedIndex,
+      center: (next) => keyboardRef.current.centerOnIndex(next),
+    });
+    return () => controller.destroy();
+  }, [ref]);
+
   useEffect(() => {
     const root = ref.current as any;
     if (!root) return;
     const handler = (ev: Event) => {
-      const detail = (ev as CustomEvent).detail as
-        | { index?: number }
-        | undefined;
+      const detail = (ev as CustomEvent).detail;
       if (detail && typeof detail.index === 'number') {
         centerOnIndex(detail.index);
       }
     };
-    root.addEventListener('udx:carousel:centerIndex', handler as EventListener);
+    root.addEventListener('udx:carousel:centerIndex', handler);
     return () => {
-      root.removeEventListener(
-        'udx:carousel:centerIndex',
-        handler as EventListener,
-      );
+      root.removeEventListener('udx:carousel:centerIndex', handler);
     };
   }, [ref, items.length]);
+
+  const renderItems = items.map((child, idx) =>
+    React.cloneElement(
+      child as React.ReactElement<ReactProps<CarouselItemInterface>>,
+      {
+        outputRange,
+        ref: itemRefs[idx],
+        key: idx,
+        role: 'group',
+        'aria-roledescription': messages.slideRoleDescription,
+        'aria-label': formatMessage(messages.slideLabel, {
+          position: idx + 1,
+          total: items.length,
+        }),
+        tabIndex: selectedItem === idx ? 0 : -1,
+        onFocus: () => setFocusedIndex(idx),
+      } as ReactProps<CarouselItemInterface> & Record<string, unknown>,
+    ),
+  );
 
   return (
     <div
       className={styles.carousel}
       ref={ref}
-      role="listbox"
-      aria-orientation="horizontal"
-      onKeyDown={handleKeyDown}
+      role="region"
+      aria-roledescription={messages.roleDescription}
       {...restProps}
     >
       <CustomScroll
@@ -536,8 +381,7 @@ export const Carousel = ({
           ref={trackRef}
           style={{
             gap: `${gap}px`,
-            translate: translateX,
-            willChange: 'translate',
+            willChange: 'transform',
           }}
         >
           {renderItems}

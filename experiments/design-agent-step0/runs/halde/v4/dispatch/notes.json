@@ -1,0 +1,113 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "index.html",
+    "package.json",
+    "vite.config.ts",
+    "tsconfig.json",
+    "theme.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/tabs.react.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "node_modules/@udixio/core/dist/lib/interfaces/tab.interface.d.ts",
+    "node_modules/@udixio/core/dist/lib/interfaces/tabs.interface.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/components/Tab.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/components/Tabs.d.ts",
+    "src/udixio.generated.css",
+    "dist/assets/*.css (own build output, to check utility order)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v4/dispatch",
+      "category": "component",
+      "summary": "Udixio has no table, so the job board, the phone records and the rider table are native tables on the tokens.",
+      "evidence": "DESIGN.md section \"Built on the tokens, no Udixio component\"; http://localhost:4321/components.md",
+      "workaround": "Native table, thead and tbody styled with theme utilities, in src/JobTable.tsx, src/JobRecords.tsx and src/RiderTable.tsx."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "component",
+      "summary": "Udixio has no status box, so the state word in a square box is a small component of my own.",
+      "evidence": "DESIGN.md section \"Components, Built on the tokens\"; http://localhost:4321/components.md",
+      "workaround": "StatusBox in src/ui.tsx, filled error-container, filled tertiary-container, or outlined."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "component",
+      "summary": "TabGroup and TabPanels cannot show both panels side by side on desktop while keeping one panel at 390 px, so the Jobs and Riders tabs are not wired to panels by aria-controls.",
+      "evidence": "http://localhost:4321/components/tabs.react.md (\"TabPanels ... show the selected one\")",
+      "workaround": "Controlled Tabs (selectedTab, onSelectedTabChange) below lg only, with two sections hidden by max-lg:hidden."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "docs",
+      "summary": "The Tabs page does not list the className parts of Tab (tab, stateLayer, icon, label, content), so squaring a tab needed the type declarations.",
+      "evidence": "http://localhost:4321/components/tabs.react.md; node_modules/@udixio/ui-react/dist/lib/components/Tab.d.ts",
+      "workaround": "Read Tab.d.ts and passed className={{ tab: \"rounded-none\", stateLayer: \"rounded-none\" }}; Tabs gets { indicator: \"rounded-none\" }."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "docs",
+      "summary": "The Button page does not say which className parts draw a corner, so I guessed button and stateLayer and left touchTarget alone.",
+      "evidence": "http://localhost:4321/components/button.react.md (className type lists button, label, icon, stateLayer, touchTarget)",
+      "workaround": "className={{ button: \"rounded-none shadow-none\", stateLayer: \"rounded-none\" }} on every Button."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "docs",
+      "summary": "The kit names the state as \"Late\" in its voice rules but the brief gives \"Picked up, late\" as the job state; the kit does not say which to show.",
+      "evidence": "DESIGN.md \"Labels\" (A state is one or two words: ... Late ...) against the brief state column",
+      "workaround": "Showed the brief wording \"Picked up, late\" in the state box."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit asks for the reason beside a disabled Assign; the 26 rem rider column is too narrow for the sentence, so it sits on a line under the rider row instead.",
+      "evidence": "src/RiderTable.tsx (blocked row), DESIGN.md \"Assigning\"",
+      "workaround": "Disabled Assign with aria-describedby pointing to the line \"Cargo goes to a rider on a cargo bike.\" under the row."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "agent-habit",
+      "summary": "The rider table takes 26 rem (about 7 of 12 columns at 1440 px at most) instead of \"the rest of 12\"; widths of every column were estimated, not seen, because no browser was allowed.",
+      "evidence": "src/App.tsx grid-cols-[minmax(0,1fr)_26rem]; no render check",
+      "workaround": "Fixed 26 rem rider column, the board takes the rest; cell padding drops to 6 px below lg."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "agent-habit",
+      "summary": "The kit does not say for which jobs Assign is offered; I limited it to unassigned and assigned jobs, and a picked-up, late, problem or delivered job shows a line saying it stays with its rider.",
+      "evidence": "DESIGN.md \"Assigning\"; src/board.ts isAssignable",
+      "workaround": "Added the rule myself; the pinned line explains it."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "agent-habit",
+      "summary": "After an assignment the rider state of a free rider turns to \"On a job\" and open jobs are recounted from the jobs; the brief does not describe this transition.",
+      "evidence": "src/board.ts riderStateLabel, openJobs",
+      "workaround": "Derived from the jobs: open jobs are jobs not delivered; a working rider with one or more is \"On a job\"."
+    },
+    {
+      "run": "halde/v4/dispatch",
+      "category": "engine",
+      "summary": "The state-layer utility the theme emits carries a colour transition, and I use it on the job-number buttons for hover and press.",
+      "evidence": "src/udixio.generated.css (@utility state-layer)",
+      "workaround": "Kept it: it is the theme's own state layer; no other transition or animation is written."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is a black band (Halde, the board date and time in mono, filled New delivery) over a ruled strip of three counts, then the board itself.",
+    "Navigation: the band holds only New delivery, which goes nowhere; at 390 px a two-tab bar Jobs and Riders sits under the count strip.",
+    "Density: 12 jobs and 6 riders visible together at 1440 px, rows of one line at 14 px with 6 px vertical padding, tables full-bleed with no cards and no empty bands.",
+    "Signature: the ruled timetable, header on a 2px on-surface rule, job number in a boxed corner cell, times flush right in the monospaced face.",
+    "Order: late and problem first, unassigned next, in progress, delivered last, each group sorted by deliver-by; a hairline closes each group; late and problem rows are filled error-container across the line, unassigned only has its state box in tertiary-container.",
+    "Selection: the job number is a real button (aria-pressed); clicking the row selects it, marks it with a 2px primary rule and opens a line with the two street addresses.",
+    "Assigning: Assign (outlined) appears on each working rider row; cargo jobs disable it on standard bikes with the reason; assigning updates the board at once, clears the selection and writes \"H-2291 assigned to Ines.\" in the status line above the board, which takes focus.",
+    "At 390 px each job is two ruled lines; a selected job opens its addresses and an Assign button that switches to Riders, where the pinned line names the job and its deliver-by time; assigning returns to Jobs.",
+    "Counts, state labels, rider states and open jobs are all derived from the sample data, none is typed twice.",
+    "No icons, no shadows, no rounding: every Udixio part that draws a corner gets rounded-none.",
+    "Sanity check beyond vite build: one server-side render to a string from a temporary SSR build (deleted), to catch runtime errors; no browser and no dev server were used."
+  ]
+}

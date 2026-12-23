@@ -1,0 +1,135 @@
+---
+title: Typography
+description: Material Design 3 type scale — Tailwind classes, font family setup, customization via defineConfig.
+---
+
+# Typography
+
+The theme system generates the full Material Design 3 type scale as Tailwind utility classes. Font families and sizes are configurable through `defineConfig`.
+
+## Type scale
+
+5 roles × 3 sizes = 15 classes, named `text-<role>-<size>`, where the size is `large`, `medium` or `small`. Use them as Tailwind text utilities:
+
+```html
+<h1 class="text-display-large">Display Large</h1>
+<h2 class="text-headline-medium">Headline Medium</h2>
+<p class="text-body-large">Body Large</p>
+<span class="text-label-small">Label Small</span>
+```
+
+### Full reference
+
+| Class                  | Font size | Line height | Weight |
+| ---------------------- | --------- | ----------- | ------ |
+| `text-display-large`   | 57px      | 64px        | 400    |
+| `text-display-medium`  | 45px      | 52px        | 400    |
+| `text-display-small`   | 36px      | 44px        | 400    |
+| `text-headline-large`  | 32px      | 40px        | 400    |
+| `text-headline-medium` | 28px      | 36px        | 400    |
+| `text-headline-small`  | 24px      | 32px        | 400    |
+| `text-title-large`     | 22px      | 28px        | 400    |
+| `text-title-medium`    | 16px      | 24px        | 500    |
+| `text-title-small`     | 14px      | 20px        | 500    |
+| `text-label-large`     | 14px      | 20px        | 500    |
+| `text-label-medium`    | 12px      | 16px        | 500    |
+| `text-label-small`     | 11px      | 16px        | 500    |
+| `text-body-large`      | 16px      | 25px        | 400    |
+| `text-body-medium`     | 14px      | 20px        | 400    |
+| `text-body-small`      | 12px      | 16px        | 400    |
+
+These are the sizes below 1024 px. From the `lg` breakpoint on, every size and line height is 12.5 % larger; change or remove that step with [`responsiveBreakPoints`](/theme/configuration#responsivebreakpoints).
+
+## Font families
+
+Two conceptual families map to different roles:
+
+| Family       | Applied to               | Default              |
+| ------------ | ------------------------ | -------------------- |
+| `expressive` | `display`, `headline`    | `Roboto, sans-serif` |
+| `neutral`    | `title`, `label`, `body` | `Roboto, sans-serif` |
+
+Override them in `defineConfig`:
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  fontFamily: {
+    expressive: ['Playfair Display', 'Georgia', 'serif'],
+    neutral: ['Inter', 'system-ui', 'sans-serif'],
+  },
+});
+```
+
+Each name is emitted as a quoted font family name. A CSS generic family (`serif`, `sans-serif`, `monospace`, `system-ui`, `ui-monospace`…), a value that starts with `var(` and an already quoted name are emitted unchanged, so the generic fallback keeps working when a font fails to load.
+
+## Loading fonts
+
+`defineConfig` declares the font families but does not load them, Roboto included: until you load it, the text falls back to the `sans-serif` of the system. Add your fonts to the document `<head>`:
+
+```html
+<!-- Google Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Playfair+Display:wght@400;700&display=swap"
+  rel="stylesheet"
+/>
+```
+
+Or via CSS:
+
+```css
+@import url('https://fonts.googleapis.com/css2?family=Inter&display=swap');
+```
+
+## Customizing sizes and weights
+
+Use `fontStyles` in `defineConfig` to override any role/size combination. Only the properties you specify are changed — everything else stays at the Material Design defaults.
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  fontStyles: {
+    display: {
+      large: {
+        fontSize: 4, // rem
+        lineHeight: 4.5, // rem
+        fontWeight: 300,
+        letterSpacing: -0.02,
+      },
+    },
+    headline: {
+      medium: { fontWeight: 600 },
+    },
+    body: {
+      large: { lineHeight: 1.75 }, // rem
+    },
+  },
+});
+```
+
+### `FontStyle` properties
+
+| Property        | Type                | Description                                            |
+| --------------- | ------------------- | ------------------------------------------------------ |
+| `fontSize`      | `number`            | Size in `rem`                                          |
+| `lineHeight`    | `number`            | Line height in `rem`, like `fontSize` (`1.75` is 28px) |
+| `fontWeight`    | `number`            | CSS font-weight                                        |
+| `letterSpacing` | `number` (optional) | Spacing in `rem`                                       |
+
+## Using `text-*` with color tokens
+
+Combine typography classes with color tokens for complete text styling:
+
+```html
+<h1 class="text-display-large text-on-surface">Page title</h1>
+<p class="text-body-large text-on-surface-variant">Supporting text</p>
+<span class="text-label-medium text-primary">Category</span>
+```

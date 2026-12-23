@@ -75,6 +75,11 @@ vi.mock('./loaders/theme', () => ({
   getThemeConfig: vi.fn(),
 }));
 
+vi.mock('./loaders/motion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./loaders/motion')>()),
+  loadMotionManifest: vi.fn(),
+}));
+
 import { loadComponentsIndex, loadComponentDoc } from './loaders/components';
 import { searchDocs, getDocByPath } from './loaders/docs';
 import {
@@ -84,6 +89,7 @@ import {
   listPalettes,
   getThemeConfig,
 } from './loaders/theme';
+import { loadMotionManifest } from './loaders/motion';
 import { registerToolsAndResources } from './mcp';
 
 // Minimal mock implementations to capture tool/resource handlers
@@ -96,7 +102,39 @@ type ResourceHandler = (
   params: Record<string, unknown>,
 ) => Promise<{ contents: { uri: string; mimeType?: string; text: string }[] }>;
 
-class TestServer implements Partial<McpServer> {
+const mockMotionManifest = {
+  version: 2,
+  triggers: [
+    {
+      name: 'presence',
+      contract: 'event',
+      level: 9,
+      options: ['enter', 'exit'],
+      reduced: 'fade',
+    },
+    {
+      name: 'hover',
+      contract: 'state',
+      level: 5,
+      options: ['hold'],
+      reduced: 'end',
+    },
+  ],
+  presets: { fade: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+  tokens: { duration: { short1: 50 } },
+  entries: [
+    {
+      name: '@udixio/motion/presets',
+      source: 'src/presets.ts',
+      exports: ['fade'],
+    },
+  ],
+};
+
+// Narrow stand-in: it only records what the handlers register, and is cast to
+// `McpServer` at the call site. Declaring `implements Partial<McpServer>` would
+// demand the SDK's full overload set on both register methods.
+class TestServer {
   public tools = new Map<string, { config: unknown; handler: ToolHandler }>();
   public resources = new Map<
     string,
@@ -148,6 +186,7 @@ describe('MCP registered tools/resources', () => {
       content: mockDocContent,
     });
     vi.mocked(loadThemeTokens).mockResolvedValue(mockThemeSnapshot);
+    vi.mocked(loadMotionManifest).mockResolvedValue(mockMotionManifest);
     vi.mocked(getThemeConfig).mockResolvedValue(mockThemeSnapshot.config);
     vi.mocked(listColors).mockImplementation(async (mode = 'light') => {
       const colors =
@@ -315,9 +354,8 @@ describe('MCP registered tools/resources', () => {
 
       const res = await tool!.handler({});
       const text = parseFirstText(res);
-      const data = parseJSON<{ name: string; hue: number; chroma: number }[]>(
-        text,
-      );
+      const data =
+        parseJSON<{ name: string; hue: number; chroma: number }[]>(text);
 
       expect(Array.isArray(data)).toBe(true);
       expect(data.length).toBeGreaterThan(0);
@@ -356,6 +394,87 @@ describe('MCP registered tools/resources', () => {
       const data = parseJSON<{ error: string }>(text);
 
       expect(data.error).toContain('not found');
+    });
+  });
+
+  describe('Motion manifest', () => {
+    it('getMotionManifest returns the whole manifest without a section', async () => {
+      const tool = server.tools.get('getMotionManifest');
+      expect(tool).toBeTruthy();
+
+      const data = parseJSON<typeof mockMotionManifest>(
+        parseFirstText(await tool!.handler({})),
+      );
+      expect(data).toEqual(mockMotionManifest);
+    });
+
+    it('getMotionManifest returns only the requested section', async () => {
+      const tool = server.tools.get('getMotionManifest');
+
+      const data = parseJSON<Record<string, unknown>>(
+        parseFirstText(await tool!.handler({ section: 'presets' })),
+      );
+      expect(Object.keys(data)).toEqual(['presets']);
+      expect(data.presets).toEqual(mockMotionManifest.presets);
+    });
+
+    it('the motion tool answers for a trigger with its contract, level and options', async () => {
+      const tool = server.tools.get('getMotionManifest');
+
+      const data = parseJSON<{
+        triggers: {
+          name: string;
+          contract: string;
+          level: number;
+          options: string[];
+        }[];
+      }>(parseFirstText(await tool!.handler({ section: 'triggers' })));
+      const presence = data.triggers.find(
+        (trigger) => trigger.name === 'presence',
+      );
+      expect(presence).toMatchObject({
+        contract: 'event',
+        level: 9,
+        options: ['enter', 'exit'],
+      });
+    });
+
+    it('no tool, parameter or resource description says verb', () => {
+      const descriptions = [
+        ...[...server.tools.values()].map(
+          (tool) => (tool.config as { description?: string }).description,
+        ),
+        // The describe text of each parameter, such as the section of the manifest tool.
+        ...[...server.tools.values()].flatMap((tool) =>
+          Object.values(
+            (
+              tool.config as {
+                inputSchema?: Record<string, { description?: string }>;
+              }
+            ).inputSchema ?? {},
+          ).map((parameter) => parameter.description),
+        ),
+        ...[...server.resources.values()].map(
+          (resource) => (resource.meta as { description?: string }).description,
+        ),
+      ];
+
+      expect(descriptions.filter((text) => /verb/i.test(text ?? ''))).toEqual(
+        [],
+      );
+    });
+
+    it('the motion-manifest resource returns the manifest as JSON', async () => {
+      const resEntry = server.resources.get('motion-manifest');
+      expect(resEntry).toBeTruthy();
+
+      const url = new URL('motion://manifest');
+      const res = await resEntry!.handler(url, {});
+      const item = res.contents[0];
+
+      expect(item.uri).toBe(url.href);
+      expect(item.mimeType).toBe('application/json');
+      expect(parseJSON(item.text)).toEqual(mockMotionManifest);
     });
   });
 
@@ -402,6 +521,7 @@ describe('MCP registered tools/resources', () => {
         'getColor',
         'listPalettes',
         'compareColor',
+        'getMotionManifest',
       ];
 
       for (const toolName of expectedTools) {
@@ -410,7 +530,7 @@ describe('MCP registered tools/resources', () => {
     });
 
     it('should register all expected resources', () => {
-      const expectedResources = ['doc', 'theme'];
+      const expectedResources = ['doc', 'theme', 'motion-manifest'];
 
       for (const resourceName of expectedResources) {
         expect(server.resources.has(resourceName)).toBe(true);

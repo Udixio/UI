@@ -1,8 +1,154 @@
 {
-  "tags": {},
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/MenuHeadline.tsx",
-  "description": "",
+  "schemaVersion": 5,
   "displayName": "MenuHeadline",
-  "methods": [],
-  "props": {}
+  "description": "Menu headlines label a menu or one of its groups.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/MenuHeadline.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "parent": "menu",
+        "devx": "Use MenuGroup when the heading must also name a semantic group.",
+        "a11y": "Rendered as presentational text and excluded from menu keyboard navigation.",
+        "limitations": "Does not create a heading landmark or label neighboring items."
+      },
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"headline\", string>> | ClassNameComponent<MenuHeadlineInterface>"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Visible section heading.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Overrides the color treatment inherited from the parent Menu.",
+          "required": false,
+          "type": {
+            "name": "MenuVariant"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/menu/menu-headline.ts",
+      "selector": "udx-menu-headline",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "parent": "menu",
+        "devx": "Use MenuGroup when the heading must also name a semantic group.",
+        "a11y": "Rendered as presentational text and excluded from menu keyboard navigation.",
+        "limitations": "Does not create a heading landmark or label neighboring items."
+      },
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Visible section heading.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Overrides the color treatment inherited from the parent Menu.",
+          "required": false,
+          "type": {
+            "name": "MenuVariant | undefined"
+          },
+          "defaultValue": null
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"headline\", string>> | ClassNameComponent<MenuHeadlineInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {}
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/menu/MenuHeadline.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Selection",
+        "parent": "Menu",
+        "devx": "Place the headline before the commands or choices it labels.",
+        "a11y": "The headline is presentational and does not enter the menu focus order.",
+        "limitations": "It cannot receive selection or activation events."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the headline root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the headline.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"headline\", string>> | ClassNameComponent<MenuHeadlineInterface>"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Visible section heading.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Overrides the color treatment inherited from the parent Menu.",
+          "required": false,
+          "type": {
+            "name": "MenuVariant"
+          },
+          "defaultValue": null
+        }
+      }
+    }
+  }
 }

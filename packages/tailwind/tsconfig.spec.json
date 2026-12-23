@@ -9,8 +9,8 @@
       "node",
       "vitest"
     ],
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "customConditions": ["development", "node"],
     "forceConsistentCasingInFileNames": true
   },
   "include": [
@@ -26,7 +26,10 @@
     "src/**/*.spec.js",
     "src/**/*.test.jsx",
     "src/**/*.spec.jsx",
-    "src/**/*.d.ts"
+    "src/**/*.d.ts",
+    "src/test-support/compile-plugin.ts",
+    "src/test-support/bundle-controller.ts",
+    "src/test-support/motion-browsers.d.mts"
   ],
   "references": [
     {

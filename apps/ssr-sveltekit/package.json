@@ -1,0 +1,47 @@
+{
+  "name": "ssr-sveltekit",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "node prepare.mjs",
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node dist",
+    "test": "node --test ssr.test.mjs"
+  },
+  "dependencies": {
+    "@udixio/core": "workspace:*",
+    "@udixio/icons-rounded-400": "workspace:*",
+    "@udixio/motion": "workspace:*",
+    "@udixio/tailwind": "workspace:*",
+    "@udixio/theme": "workspace:*",
+    "@udixio/ui-svelte": "workspace:*"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-node": "^6.0.0",
+    "@sveltejs/kit": "^3.5.0",
+    "@sveltejs/vite-plugin-svelte": "^7.3.0",
+    "@tailwindcss/vite": "^4.1.11",
+    "@udixio/ssr-support": "workspace:*",
+    "svelte": "^5.57.1",
+    "tailwindcss": "^4.1.11",
+    "typescript": "^6.0.3",
+    "vite": "^8.1.5"
+  },
+  "nx": {
+    "targets": {
+      "build": {
+        "outputs": [
+          "{projectRoot}/dist",
+          "{projectRoot}/src/udixio.generated.css"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

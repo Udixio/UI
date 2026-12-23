@@ -1,0 +1,196 @@
+---
+title: Color tokens
+description: Reference for generated semantic tokens — surfaces, primary, secondary, tertiary, error.
+---
+
+# Color tokens
+
+The system generates semantic tokens from palettes. Each token has a tone optimized for the configured light/dark mode and contrast level.
+
+## Usage in Tailwind CSS
+
+Tokens are exposed as CSS variables and Tailwind utility classes:
+
+```html
+<!-- Surface background -->
+<div class="bg-surface text-on-surface">...</div>
+
+<!-- Primary button -->
+<button class="bg-primary text-on-primary">Action</button>
+
+<!-- Secondary container -->
+<div class="bg-secondary-container text-on-secondary-container">...</div>
+```
+
+## Token reference
+
+### Surfaces
+
+Surfaces form the layers of the interface, from `surfaceContainerLowest` to `surfaceContainerHighest`. In light mode `surfaceContainerLowest` is white (tone 100), just above `surface`, and each layer is darker. In dark mode it is black (tone 0), just below `surface`, and each layer is lighter, as in Material 3's current color spec. So in dark mode `surfaceContainerLowest` recedes rather than rises: draw a raised card or frame on `surfaceContainer` or higher.
+
+| Token                     | Tailwind class                 | Usage                                |
+| ------------------------- | ------------------------------ | ------------------------------------ |
+| `surface`                 | `bg-surface`                   | Main background                      |
+| `surfaceDim`              | `bg-surface-dim`               | Slightly dimmed surface              |
+| `surfaceBright`           | `bg-surface-bright`            | Slightly brightened surface          |
+| `surfaceContainerLowest`  | `bg-surface-container-lowest`  | Layer 0 (lowest)                     |
+| `surfaceContainerLow`     | `bg-surface-container-low`     | Layer 1                              |
+| `surfaceContainer`        | `bg-surface-container`         | Layer 2 (cards, dialogs)             |
+| `surfaceContainerHigh`    | `bg-surface-container-high`    | Layer 3                              |
+| `surfaceContainerHighest` | `bg-surface-container-highest` | Layer 4 (highest)                    |
+| `onSurface`               | `text-on-surface`              | Primary text on surface              |
+| `onSurfaceVariant`        | `text-on-surface-variant`      | Secondary text on surface            |
+| `outline`                 | `border-outline`               | Visible borders                      |
+| `outlineVariant`          | `border-outline-variant`       | Subtle dividers                      |
+| `inverseSurface`          | `bg-inverse-surface`           | Inverted surface (snackbar, tooltip) |
+| `inverseOnSurface`        | `text-inverse-on-surface`      | Text on inverted surface             |
+
+### Primary
+
+| Token                | Tailwind class              | Usage                      |
+| -------------------- | --------------------------- | -------------------------- |
+| `primary`            | `bg-primary`                | Main actions, CTAs         |
+| `onPrimary`          | `text-on-primary`           | Text on `primary`          |
+| `primaryContainer`   | `bg-primary-container`      | Soft colored areas         |
+| `onPrimaryContainer` | `text-on-primary-container` | Text on `primaryContainer` |
+| `inversePrimary`     | `text-inverse-primary`      | Link on inverted surface   |
+
+### Secondary
+
+| Token                  | Tailwind class                | Usage                        |
+| ---------------------- | ----------------------------- | ---------------------------- |
+| `secondary`            | `bg-secondary`                | Secondary accents            |
+| `onSecondary`          | `text-on-secondary`           | Text on `secondary`          |
+| `secondaryContainer`   | `bg-secondary-container`      | Chips, badges                |
+| `onSecondaryContainer` | `text-on-secondary-container` | Text on `secondaryContainer` |
+
+### Tertiary
+
+| Token                 | Tailwind class               | Usage                       |
+| --------------------- | ---------------------------- | --------------------------- |
+| `tertiary`            | `bg-tertiary`                | Additional accents          |
+| `onTertiary`          | `text-on-tertiary`           | Text on `tertiary`          |
+| `tertiaryContainer`   | `bg-tertiary-container`      | Soft tertiary areas         |
+| `onTertiaryContainer` | `text-on-tertiary-container` | Text on `tertiaryContainer` |
+
+### Error
+
+| Token              | Tailwind class            | Usage                    |
+| ------------------ | ------------------------- | ------------------------ |
+| `error`            | `bg-error`                | Error state              |
+| `onError`          | `text-on-error`           | Text on error            |
+| `errorContainer`   | `bg-error-container`      | Soft error area          |
+| `onErrorContainer` | `text-on-error-container` | Text on `errorContainer` |
+
+### Aliases
+
+These tokens are aliases for Material Design compatibility:
+
+| Alias            | Points to                 |
+| ---------------- | ------------------------- |
+| `background`     | `surface`                 |
+| `onBackground`   | `onSurface`               |
+| `surfaceVariant` | `surfaceContainerHighest` |
+| `surfaceTint`    | `primary`                 |
+
+## Raw CSS variables
+
+Variables are generated as `--color-{token}` with camelCase converted to
+kebab-case. Use them where a utility class doesn't fit:
+
+```css
+.my-card {
+  border: 1px solid var(--color-outline-variant);
+}
+```
+
+Read a color through its `--color-*` variable, which follows light and dark mode.
+Its value is a reference to `--udx-light-*` or `--udx-dark-*`, not a hexadecimal
+color: see [How dark mode works](/theme/dark-mode#how-it-works).
+
+## Custom color tokens
+
+With [custom palettes](/theme/palettes), these tokens are generated for each `{name}` palette:
+
+```css
+--color-{name}
+--color-on-{name}
+--color-{name}-container
+--color-on-{name}-container
+```
+
+```html
+<!-- Example with "brand" palette -->
+<div class="bg-brand text-on-brand">...</div>
+<div class="bg-brand-container text-on-brand-container">...</div>
+```
+
+## Adding custom tokens
+
+Add custom semantic tokens directly to `theme.config.ts`. A token can be a
+static hex value, a dynamic `Color`, or a transformation of the token already
+provided by the active variant:
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+import {
+  Color,
+  contrastAgainst,
+  onColor,
+  avoidBackgroundGap,
+} from '@udixio/theme';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  colors: {
+    highlight: Color.fromPalette('tertiary', {
+      tone: () => 40,
+      adjustTone: [contrastAgainst('surface', 3), avoidBackgroundGap()],
+    }),
+    onHighlight: Color.fromPalette('tertiary', {
+      adjustTone: onColor('highlight', 4.5),
+    }),
+    surface: (color) => color.withTone(Math.min(100, color.tone + 2)),
+  },
+});
+```
+
+See [Colors API](/theme/advanced/colors) for every adjuster and how to write
+your own.
+
+## Reading tokens from the API
+
+A token is a `Color`, read as a value — each access resolves against the
+current dark mode and contrast level. `loader()` defaults to the `TonalSpot`
+variant, where `defineConfig` defaults to `Udixio`:
+
+```ts
+import { loader, Variants } from '@udixio/theme';
+
+const api = await loader({
+  sourceColor: '#6750A4',
+  variant: Variants.Udixio,
+});
+const primary = api.colors.get('primary');
+
+primary.hex; // "#6750a4"
+primary.tone; // 40.1 in light mode, 61.3 in dark
+primary.hue; // 299
+primary.chroma; // 47.9
+primary.rgb; // { r: 103, g: 80, b: 164 }
+primary.argb; // 4284960932
+```
+
+Derivations remain dynamic. They are evaluated again when the source token is
+resolved for another context or variant:
+
+```ts
+primary.withTone(90); // the same hue and chroma, at tone 90
+primary.rotate(55); // hue shifted by 55°, normalised over 360
+primary.scaleChroma(0.5);
+
+primary.contrastWith(api.colors.get('surface')); // 6.13
+```
+
+See [Colors API](/theme/advanced/colors) for the constructors of `Color`.

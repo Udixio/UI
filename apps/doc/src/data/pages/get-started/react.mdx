@@ -1,0 +1,210 @@
+---
+title: Get started — React
+description: Install @udixio/ui-react, wire the theme build step, and render your first Material Design 3 component.
+---
+
+# React
+
+## Installation
+
+```bash
+npm install @udixio/ui-react @udixio/core @udixio/theme @udixio/tailwind
+npm install -D tailwindcss @tailwindcss/vite
+```
+
+This guide starts from a Vite app (`npm create vite@latest my-app -- --template react-ts`); for Next.js, read steps 1 and 3, then [the section below](#nextjs).
+
+- `@udixio/core` holds the styles of the components. Install it yourself even though `@udixio/ui-react` depends on it: step 3 reads it from your own `node_modules`, where pnpm only puts the packages that you declare.
+- `@udixio/theme` and `@udixio/tailwind` are the color and typography engine.
+- `tailwindcss` and its Vite integration compile the tokens into utility classes.
+
+## 1. Define your theme
+
+Create `theme.config.ts` at your project root:
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  outFile: 'src/udixio.generated.css',
+});
+```
+
+`sourceColor` is the only required option — `defineConfig` wires `TailwindPlugin` and `FontPlugin` for you. `outFile` is where the generated stylesheet is written; the generator also adds it to a sibling `.gitignore`, since it's a build artifact.
+
+Every other option (custom palettes, sub-themes, fonts, dark mode, contrast) is covered in [Theme — Configuration](/theme/configuration).
+
+## 2. Wire the build plugin
+
+The `udixio` plugin runs the generator. It loads `theme.config.ts` at the start of every build, and in dev it watches the file: change your source color, and the page follows.
+
+```ts
+// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
+import udixio from '@udixio/tailwind/vite';
+
+export default defineConfig({
+  plugins: [react(), tailwindcss(), udixio()],
+});
+```
+
+It takes two options, both optional:
+
+| Option       | Default            |                                            |
+| ------------ | ------------------ | ------------------------------------------ |
+| `configPath` | `'./theme.config'` | Path to your config, without the extension |
+| `verbose`    | `false`            | Logs each theme load and config change     |
+
+For another bundler, `@udixio/theme` exports `webpackPlugin`, `esbuildPlugin` and `rollupPlugin` with the same options. If your toolchain doesn't accept a bundler plugin, run `npx udixio-theme build` from an npm script instead, as the [Angular guide](/get-started/angular#2-wire-the-build-step) does.
+
+## 3. Import the generated CSS
+
+Replace the content of your global stylesheet, `src/index.css` in a Vite app: the styles of the template would override those of the theme.
+
+```css
+/* src/index.css */
+@import 'tailwindcss';
+@import './udixio.generated.css';
+
+/* lets Tailwind see the utility classes used inside the component library */
+@source '../node_modules/@udixio/ui-react';
+@source '../node_modules/@udixio/core';
+```
+
+Both `@source` lines are required: Tailwind only emits the classes it finds in the files it scans, and it does not scan `node_modules`. The paths are relative to the stylesheet. In a monorepo that hoists its dependencies, point them at the root `node_modules`.
+
+Check that your entry file imports the stylesheet:
+
+```tsx
+// src/main.tsx
+import './index.css';
+```
+
+## 4. Render a component
+
+```tsx
+// src/App.tsx
+import { Button } from '@udixio/ui-react';
+
+export default function App() {
+  return (
+    <main className="p-6">
+      <h1 className="text-headline-medium text-primary">Hello</h1>
+      <Button label="Filled" variant="filled" />
+    </main>
+  );
+}
+```
+
+Run `npm run dev`: the title and the button take the color of your theme. If they don't, see [Troubleshooting](/get-started/troubleshooting).
+
+The theme names the Roboto font but does not load it: see [Loading fonts](/theme/typography#loading-fonts). To give the button an icon, see [Icons](/get-started/icons).
+
+## Change the theme while the app runs
+
+The generated stylesheet is enough for a fixed theme, dark mode included: [Dark mode](/theme/dark-mode) only toggles a class. Skip this section unless the source color, the variant or the palettes change at runtime, because `ThemeProvider` brings the color engine to the browser (about 60 kB gzipped).
+
+Mount it once near the root, and add `dynamic` to the element that wraps your app:
+
+```tsx
+import { ThemeProvider, Button } from '@udixio/ui-react';
+import themeConfig from '../theme.config';
+
+export default function App() {
+  return (
+    <div className="dynamic">
+      <ThemeProvider config={themeConfig} />
+      <Button label="Filled" variant="filled" />
+    </div>
+  );
+}
+```
+
+`ThemeProvider` renders a `<style>` element and takes no children. It writes the colors on `.dynamic`, and generates them again when its `config` prop changes. Without the class, a theme change has no visible effect.
+
+## Next.js
+
+The components render on the server, and a Server Component uses them as they are: each one declares `'use client'` itself. `Tab`, `MenuItem`, `CarouselItem` and the other children that a parent looks for can be written in a Server Component too.
+
+Run the generator from the npm scripts, and let PostCSS run Tailwind:
+
+```bash
+npm install -D tailwindcss @tailwindcss/postcss
+```
+
+```json
+// package.json
+{
+  "scripts": {
+    "dev": "udixio-theme build && next dev",
+    "build": "udixio-theme build && next build"
+  }
+}
+```
+
+```js
+// postcss.config.mjs
+export default { plugins: { '@tailwindcss/postcss': {} } };
+```
+
+Set `outFile: 'app/udixio.generated.css'` in `theme.config.ts`, and put the stylesheet of step 3 in `app/globals.css`: its `@source` paths are relative to it. To follow the changes of `theme.config.ts` in dev, run `npx udixio-theme build --watch` in a second terminal.
+
+That is all a fixed theme needs. The rest of this section is for a theme that [changes at runtime](#change-the-theme-while-the-app-runs).
+
+`ThemeProvider` takes the theme config, which holds plugins: a Server Component cannot pass it as a prop, so a client module imports it. If you use the motion presets, import them there too, since the browser is where they play (`npm install @udixio/motion`):
+
+```tsx
+// app/providers.tsx
+'use client';
+
+import '@udixio/motion/presets';
+import { ThemeProvider } from '@udixio/ui-react';
+import themeConfig from '../theme.config';
+
+export function Providers({ initialCss }: { initialCss: string }) {
+  return <ThemeProvider config={themeConfig} initialCss={initialCss} />;
+}
+```
+
+The layout generates the CSS of the dynamic layer, so that the first paint already has it:
+
+```tsx
+// app/layout.tsx
+import type { ReactNode } from 'react';
+import { generateThemeCss } from '@udixio/ui-react';
+import themeConfig from '../theme.config';
+import { Providers } from './providers';
+import './globals.css';
+
+export default async function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  return (
+    <html lang="en">
+      <body className="dynamic">
+        <Providers initialCss={await generateThemeCss(themeConfig)} />
+        {children}
+      </body>
+    </html>
+  );
+}
+```
+
+As with any client component, an event handler such as `onClick` needs a file of yours that starts with `'use client'`: a Server Component cannot pass a function.
+
+## Next steps
+
+| Page                                                  | What you'll learn                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Components](/components)                             | Browse the full component catalog                                       |
+| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG                           |
+| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option                                             |
+| [Theme — Dark mode](/theme/dark-mode)                 | `darkMode`, `darkSelector`, a dark mode switch                          |
+| [Languages and right to left](/get-started/languages) | Translate the texts that the components write                           |
+| [Troubleshooting](/get-started/troubleshooting)       | Components without styles, missing colors, a theme that does not change |

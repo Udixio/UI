@@ -1,0 +1,45 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import { MINIMUM_BROWSERS, VERIFIED_ENGINES, verifiedWith } from '@/lib/motion-facts';
+
+const families = [
+  ['Triggers (new model)', 'Preview', 'attach, with every trigger (presence, change, inView, hover, focus, press, the app states, scroll, pointer, loop and layout) and the triggers you define with defineTrigger.', '/motion/api'],
+  ['Presence', 'Delivered', 'appear, an exit written as presence: { exit }, the hidden attribute, data-motion-presence, focus restoration, and the adapters.', '/motion/presence'],
+  ['A motion, complete', 'Preview', 'timingBy, iterations, alternate, offset and easing, a free spring, the two axes of translate and scale, and trace.', '/motion/how-it-works'],
+  ['Emphasis', 'Delivered', 'emphasize, replayed on each change of data-motion-state or by play().', '/motion/emphasis'],
+  ['Layout, lists and shared elements', 'Delivered', 'The layout verb, the reflow preset, cascades with stagger and exit, and shared keys.', '/motion/layout'],
+  ['Reveal', 'Delivered', 'reveal, with its repeat and its stagger.', '/motion/reveal'],
+  ['Link to the scroll', 'Delivered', 'scrub on a view timeline where the browser has one; a stylesheet state where it has none.', '/motion/scrub'],
+  ['Loop', 'Delivered', 'loop, with its paused option and the handle that pauses it.', '/motion/loop'],
+  ['Values and counters', 'Delivered', 'defineValue with pointer, scroll and state sources; counters with a format.', '/motion/values'],
+  ['Sequences', 'Delivered', 'defineSequence with named steps, at and stagger, and one handle.', '/motion/sequences'],
+  ['Gestures', 'Delivered', 'drag, swipe and reorder, each with its keyboard alternative.', '/motion/gestures'],
+  ['Text', 'Delivered', 'split by words, characters or lines.', '/motion/text'],
+  ['SVG', 'Delivered', 'draw, along, and morph.', '/motion/svg'],
+  ['Animate', 'Delivered', 'animateStyle, createSpring, cssTiming, composeHandles and the stagger helpers.', '/motion/animate'],
+  ['Scopes and breakpoints', 'Delivered', 'Motion per breakpoint, revert and inspect.', '/motion/per-breakpoint'],
+  ['Accessibility and reduced motion', 'Delivered', 'The reduced-motion policy, focus, pause and reading rules.', '/motion/accessibility'],
+  ['Tokens', 'Delivered, provisional', 'Springs, durations and easings; distance and stagger are provisional and await calibration.', '/motion/tokens'],
+];
+
+const minimum = MINIMUM_BROWSERS.map((browser) => `${browser.name} ${browser.version}${browser.note ? ` (${browser.note})` : ''}`).join(', ');
+const engines = VERIFIED_ENGINES.map(({ name, version }) => `${name} ${version}`).join(', ');
+---
+{/* Out of the side panel (motion-nav.ts), the search index and the sitemap: reached by its URL only. */}
+<MotionPage slug="roadmap" title="Motion roadmap" description="Current status of the motion families and of the browsers they run on." noindex>
+  <p>This page gives the status of each motion family. Each family has its own page, where you read what it covers. The limits of a family are on its page, and the limits of the whole package are on the <DocLink href="/motion/limits">Limits</DocLink> page. "Delivered" means that the family's API is in the package, and that its limits are stated. "Preview" means that the API is in the package, and that the family is not yet delivered.</p>
+  <p>Step 4 of 8 is done. It completes the motion of the new model, gives the two axes of <code>translate</code> and <code>scale</code> two claims that run side by side, plays <code>animateStyle</code> through the registry of claims, and takes the old exit verb out of the docs and out of the new entry points (an exit is written as <code>{'presence: { exit }'}</code>). The rows that it changed are "A motion, complete" and "Animate".</p>
+  <p>Step 5 of 8 has three sub-steps, and sub-step 5a is done. It gives the new model every trigger, in HTML and React: <code>focus</code>, the app states, <code>change</code>, <code>inView</code>, <code>pointer</code>, <code>loop</code> and <code>layout</code>, with <code>stagger</code>, <code>split</code> and <code>shared</code> on the element. The row that it changed is "Triggers (new model)". Sub-step 5b is done: it brings the new model to Angular and Svelte, in their readings of the pages. Sub-step 5c follows: it removes the old model.</p>
+  <div class="overflow-x-auto">
+    <table>
+      <thead><tr><th>Family</th><th>Status</th><th>What it covers</th><th>Page</th></tr></thead>
+      <tbody>
+        {families.map(([family, status, covers, href]) => <tr><td>{family}</td><td>{status}</td><td>{covers}</td><td><DocLink href={href}>Read</DocLink></td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <h2>Browsers</h2>
+  <p>The oldest browsers that the package supports are {minimum}: the oldest releases of the browserslist <code>defaults</code> query. The <DocLink href="/motion/">motion home page</DocLink> says which feature each of them lacks, and what the package does instead.</p>
+  <p>The browser suites ran on {engines}, through {verifiedWith}. Older releases are not run. The fallbacks suite removes one feature at a time, as an older engine lacks it, and checks what the package does instead.</p>
+</MotionPage>

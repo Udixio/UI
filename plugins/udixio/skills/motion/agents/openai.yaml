@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Motion'
+  short_description: 'Plan, build and judge the motion of a page with Udixio motion'
+  default_prompt: 'Use $motion to plan and build the motion of this page with Udixio.'

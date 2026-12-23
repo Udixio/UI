@@ -1,0 +1,128 @@
+{
+  "reads": [
+    ".superpowers/sdd/2026-12-01-design-agent-step0/subject-derive-brindille-v4.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/DESIGN.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/voice.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/assets.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/add-plant.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/landing.md",
+    "experiments/design-agent-step0/brands/brindille/kits/v3/design/surfaces/today.md",
+    "experiments/design-agent-step0/brands/brindille/theme.config.ts",
+    "http://localhost:4321/llms.txt",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/package.json",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/README.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/API.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/loader/loader.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/loader/load-from-path.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/index.node.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/color/color.api.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugin/plugin.api.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugins/font/font.plugin.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/dist/config/define-config.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/tailwind/README.md",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/fab.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/snackbar.react.md",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist/lib/interfaces/button.interface.d.ts",
+    "experiments/design-agent-step0/shared/node_modules/@udixio/core/dist/lib/interfaces/state-layer.interface.d.ts",
+    "experiments/design-agent-step0/brands/brindille/kits/v4/DESIGN.md"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v4/kit",
+      "category": "docs",
+      "summary": "The served documentation has no theme page that says how to resolve a theme config into its tokens; the package README and published type declarations had to be read instead.",
+      "evidence": "http://localhost:4321/llms.txt lists only Motion and Components; experiments/design-agent-step0/shared/node_modules/@udixio/theme/README.md",
+      "workaround": "Used loader() as shown in the @udixio/theme README and its .d.ts files."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "engine",
+      "summary": "The brand theme.config.ts cannot be loaded from its own directory: it imports @udixio/tailwind, which is not resolvable from brands/brindille (the packages sit in the sibling shared/node_modules).",
+      "evidence": "Error: Cannot find module '@udixio/tailwind' (jiti, theme.config.ts:1) when running loadFromPath from a scratch script",
+      "workaround": "Imported the config with the jiti of shared/node_modules and set NODE_PATH to shared/node_modules; the config file itself is untouched."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "engine",
+      "summary": "Resolving the theme through the ESM build of @udixio/theme fails with \"Invalid color input provided for surface\" when the config is loaded by jiti (which pulls the CJS build of @udixio/tailwind): a cross-realm mismatch.",
+      "evidence": "Error: Invalid color input provided for surface (load-from-path-BCc3jfVg.js:1655) from the ESM entry",
+      "workaround": "Used the CJS build (@udixio/theme/dist/node.cjs) so both sides share one realm; the colours then resolved."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "docs",
+      "summary": "Nothing documents how to read the resolved font styles from the theme API: the d.ts types getPlugin(FontPlugin) as FontPlugin, which has no getFonts(); the instance sits under .pluginInstance.",
+      "evidence": "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugins/font/font.plugin.d.ts; api.plugins.getPlugin(FontPlugin).getFonts is not a function",
+      "workaround": "Read api.plugins.getPlugin(FontPlugin).pluginInstance.getFonts(), found by inspecting the object at run time."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "docs",
+      "summary": "The loader returns font sizes, line heights and letter spacings as bare numbers with no unit; the rem unit is only visible in the stylesheet that generateStaticThemeCss writes.",
+      "evidence": "experiments/design-agent-step0/shared/node_modules/@udixio/theme/dist/plugins/font/font.plugin.d.ts (fontSize: number); generated utility text-body-large { font-size: 1rem }",
+      "workaround": "Wrote the values as rem after checking that every loader value equals the generated utility value; the generated stylesheet was written to a scratch directory outside the repository."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "docs",
+      "summary": "The component pages do not say which colour roles a variant or state takes (for example filled Button, filled Card, Checkbox checked, Snackbar), so the Components section states only what the pages, the theme and the source kit imply.",
+      "evidence": "http://localhost:4321/components/button.react.md, card.react.md, checkbox.react.md, snackbar.react.md",
+      "workaround": "Left the roles unstated (\"component defaults under this theme\") where nothing documented them; did not read the packages' compiled code."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "docs",
+      "summary": "The Fab page contradicts itself on the default size: the prose says medium is the default, the props table says small.",
+      "evidence": "http://localhost:4321/components/fab.react.md (Sizes section vs props table, size default 'small')",
+      "workaround": "Stated no Fab size in v4."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "component",
+      "summary": "No component groups chips into a single-choice set: Chips documents only variant=\"input\", and each Chip holds its own selected state, so \"exactly one selected among three visible options\" has no ready-made group.",
+      "evidence": "http://localhost:4321/components/chips.react.md (variant: \"input\" only); http://localhost:4321/components/chip.react.md",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "docs",
+      "summary": "The source kit names type roles with the shorthand sm, md and lg (headline-md, body-lg) while the generated utilities and the loader use small, medium and large (text-headline-medium).",
+      "evidence": "Source kit DESIGN.md Typography; generated utilities text-headline-medium, text-body-large",
+      "workaround": "The type scale table of v4 gives both the shorthand and the utility name for each role."
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "engine",
+      "summary": "The theme resolves surface-container-lowest to #ffffff in light and #000000 in dark, and on-primary to #ffffff, while the source kit says nothing is pure white or pure black and that a care label sits on a surface-container family role.",
+      "evidence": "Resolved roles: surface-container-lowest light #ffffff / dark #000000; on-primary light #ffffff",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v4/kit",
+      "category": "engine",
+      "summary": "The shadow utilities the theme emits are not named consistently: shadow, shadow-1 to shadow-4, then box-shadow-5.",
+      "evidence": "generated stylesheet: @utility box-shadow-5",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Front matter keeps name and description, records the theme inputs under inputs, and adds the resolved light and dark values of all 39 colour roles and the 15-style type scale from the loader.",
+    "The source front matter key omitted (Shapes) is dropped as a key; its sentence is kept in the Shapes section.",
+    "Source DESIGN.md Overview, Colors, Typography, Layout, Elevation & Depth, Motion, Voice & Content Strategy, Components and Do's and Don'ts keep their place; Shapes holds that sentence plus one line saying the theme resolves no shape scale.",
+    "The Index section is dropped; the references to the screen file and to @design/ files are reworded to point to Layout or removed, and the one-line voice pointer is removed since voice is folded in.",
+    "voice.md is folded whole under Voice & Content Strategy as Rules, Word list, Numbers dates and units, Message patterns and Do and don't.",
+    "assets.md is split by topic: the typeface line under Typography, the icons content under Components > Icons, the name, what does not exist and what a screen shows instead under Voice & Content Strategy > Assets.",
+    "Each surface file is folded whole under Layout in a subsection named Screen: landing, Screen: today or Screen: add-plant, keeping its composition, density, phone and desktop, signature, navigation and left-out parts.",
+    "Components lists one entry per component named by the source (Button, Fab, Card, Checkbox, Chip, TextField, Snackbar), with tokens taken from the resolved theme or documented defaults and the source rules that apply, plus a Not used entry and an Icons entry.",
+    "The shadow utilities the theme emits are listed in Elevation & Depth as a table, with the source sentence that none appears.",
+    "The type scale table shows the loader values plus the larger sizes the generated utilities take from the lg breakpoint, copied from the generated stylesheet.",
+    "No spacing scale is written because the theme defines none."
+  ]
+}

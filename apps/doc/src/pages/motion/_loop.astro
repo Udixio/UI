@@ -1,0 +1,258 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import Code from '@/components/Code.astro';
+import Choices from '@/components/motion/Choices.astro';
+import Choice from '@/components/motion/Choice.astro';
+import Steps from '@/components/motion/Steps.astro';
+import Step from '@/components/motion/Step.astro';
+import GoodToKnow from '@/components/motion/GoodToKnow.astro';
+import Fact from '@/components/motion/Fact.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionOptions from '@/components/motion/MotionOptions.astro';
+import MotionTokens from '@/components/motion/MotionTokens.astro';
+import { MotionLoopReact } from '@/examples/react/motion-loop.tsx';
+import { MotionLoopPausedReact } from '@/examples/react/motion-loop-paused.tsx';
+import { MotionLoopPausedAngular } from '@/examples/angular/motion-loop-paused.ts';
+import MotionLoopPausedSvelte from '@/examples/svelte/motion-loop-paused.svelte';
+import { MotionLoopBarReact } from '@/examples/react/motion-loop-bar.tsx';
+import { MotionLoopBarAngular } from '@/examples/angular/motion-loop-bar.ts';
+import MotionLoopBarSvelte from '@/examples/svelte/motion-loop-bar.svelte';
+import { MotionLoopAngular } from '@/examples/angular/motion-loop.ts';
+import MotionLoopSvelte from '@/examples/svelte/motion-loop.svelte';
+import { MotionLoopBandReact } from '@/examples/react/motion-loop-band.tsx';
+import { MotionLoopBandAngular } from '@/examples/angular/motion-loop-band.ts';
+import MotionLoopBandSvelte from '@/examples/svelte/motion-loop-band.svelte';
+import { glossaryHref } from '@/lib/motion-glossary';
+
+const defineTurn = `import { defineMotion } from '@udixio/motion';
+
+// A spinner that turns once a second.
+defineMotion('turn', {
+  keyframes: [{ rotate: 0 }, { rotate: 360 }],
+});`;
+
+const loopRows = [
+  { name: 'paused', values: 'true · false', default: 'false', description: 'Holds the loop while true, and plays it again at false. A live option: a change applies, and a value read again without a change does not undo a call of the handle.' },
+];
+
+const pauseFromScript = `import { getBinding } from '@udixio/motion';
+
+const beat = document.querySelector<HTMLElement>('#beat')!;
+
+// The handle of the loop: pause() holds it on its current frame, and play() runs it again.
+getBinding(beat, 'loop')?.handle?.pause();
+getBinding(beat, 'loop')?.handle?.play();`;
+---
+<MotionPage
+  slug="loop"
+  title="Motion: loop"
+  description="Loop a motion while its element is in view, and rest it out of view. In HTML, React, Angular and Svelte."
+>
+  <Fragment slot="summary">
+    An element repeats while it is in view, and rests out of view.
+  </Fragment>
+
+  <h2 id="when-to-use-it">When to use it</h2>
+  <Choices size="compact">
+    <Choice lead href="/motion/choosing-an-api#loops" link="Compare in Choosing an API">
+      <Fragment slot="title">loop: 'turn'</Fragment>
+      <Fragment slot="when">an element repeats a motion with its own fields: a beat, a spinner, or a bar that is the content.</Fragment>
+      <Fragment slot="because">
+        it pauses by itself out of view and in a hidden tab, and stays still under reduced motion.
+      </Fragment>
+    </Choice>
+    <Choice when="Prefer it when" href="/motion/animate" link="Animate now">
+      <Fragment slot="title">iterations: Infinity</Fragment>
+      <Fragment slot="when">one element loops a CSS property that a motion cannot, such as a <code>box-shadow</code>.</Fragment>
+      <Fragment slot="because">
+        <code>animateStyle()</code> takes any property, and you hold the <DocLink href={glossaryHref('handle')}>handle</DocLink>: you pause it
+        and cancel it.
+      </Fragment>
+    </Choice>
+  </Choices>
+
+  <h2 id="show-an-equalizer">Show an equalizer</h2>
+  <p>
+    Three bars of the player's equalizer, each on its own beat. Each beat is a <DocLink href={glossaryHref('loop')}>loop</DocLink> of its own,
+    since a loop has one timing: one definition makes the three, and only the duration changes. The bars play while they are in view.
+  </p>
+  <ForFramework>
+    <p slot="html">
+      Put <code>data-motion-loop</code> on each bar, with the name of its motion, and call <code>connectMotion()</code> once for the page.
+    </p>
+    <p slot="react">Give each bar a <code>&lt;Motion&gt;</code> with <code>looping</code>, the name of its motion.</p>
+    <p slot="angular">Put <code>udxLoop</code> on each bar, with the name of its motion.</p>
+    <p slot="svelte">Attach <code>motion()</code> to each bar, with <code>loop</code> set to the name of its motion.</p>
+  </ForFramework>
+  <MotionUsage name="motion-loop" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-loop" />
+    <MotionLoopReact slot="react" client:visible />
+    <MotionLoopAngular slot="angular" client:visible />
+    <MotionLoopSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="pause-the-loop">Pause the loop</h2>
+  <p>
+    <code>paused</code> is a live flag: the loop holds while it is <code>true</code>, and turns again at <code>false</code>. From script, the
+    handle of the loop pauses it too: see Pause the loop from script, under Variants.
+  </p>
+  <ForFramework>
+    <p slot="html">Put <code>data-motion-loop</code> on the element, with the name of a motion, and <code>data-motion-loop-paused</code> with <code>true</code> or <code>false</code>.</p>
+    <p slot="react">Pass <code>looping</code> to a <code>&lt;Motion&gt;</code>: the name of a motion, or <code>{'{ motion, paused }'}</code>. The prop is <code>looping</code>, since <code>loop</code> is a native attribute of media.</p>
+    <p slot="angular">Put <code>udxLoop</code> on the element: the name of a motion, or <code>{'{ motion, paused }'}</code>.</p>
+    <p slot="svelte">Give <code>motion()</code> a <code>loop</code> key: the name of a motion, or <code>{'{ motion, paused }'}</code>. Its live options take <code>loop: {'{ paused }'}</code> to change the flag.</p>
+  </ForFramework>
+  <h3 id="turn-a-spinner">Turn a spinner while the work runs</h3>
+  <p>
+    A spinner sits in a Save button. It shows and turns while the work runs. While nothing loads, it is hidden and its loop is paused
+    (<code>paused: !loading</code>), so that it does not run unseen.
+  </p>
+  <MotionUsage name="motion-loop-paused" layout="split" previewHeight={120}>
+    <HtmlExample slot="html" name="motion-loop-paused" />
+    <MotionLoopPausedReact slot="react" client:visible />
+    <MotionLoopPausedAngular slot="angular" client:visible />
+    <MotionLoopPausedSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="show-an-indeterminate-bar">Show an indeterminate bar</h2>
+  <p>
+    An indeterminate bar is the progress itself: it plays while the work runs.
+  </p>
+  <MotionUsage name="motion-loop-bar" layout="split" previewHeight={120}>
+    <HtmlExample slot="html" name="motion-loop-bar" />
+    <MotionLoopBarReact slot="react" client:visible />
+    <MotionLoopBarAngular slot="angular" client:visible />
+    <MotionLoopBarSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="scroll-a-band-of-logos">Scroll a band of logos</h2>
+  <p>
+    A band of logos is a loop that travels one strip of its own. The track holds the strip twice, side by side, and the loop moves the
+    track from <code>x: 0</code> to <code>x: '-50%'</code>. A percentage is a share of the track itself, which is two strips wide, so
+    the travel is exactly one strip, whatever the size of its logos or its font. Each strip must be at least as wide as the box that
+    clips it: repeat the logos until it is. The band is a <code>loop</code>, and its
+    <code>x</code> takes a length: a number is pixels, and a number with a unit, such as <code>%</code>, is a length in that unit.
+  </p>
+  <MotionUsage name="motion-loop-band" layout="split" previewHeight={160}>
+    <HtmlExample slot="html" name="motion-loop-band" />
+    <MotionLoopBandReact slot="react" client:visible />
+    <MotionLoopBandAngular slot="angular" client:visible />
+    <MotionLoopBandSvelte slot="svelte" client:visible />
+  </MotionUsage>
+  <p>
+    The second strip is a copy of the first, for the seam: it carries <code>aria-hidden="true"</code> and <code>inert</code>, so a screen
+    reader and the keyboard pass over it. The track sits in a box with <code>overflow: hidden</code>, which clips the strips to the band.
+    The cycle lasts 20&nbsp;000 ms, past the top duration token of 1000&nbsp;ms, so it is written in milliseconds. Under reduced motion
+    the band does not move: <code>motion-reduce:</code> follows the page's policy, <code>data-motion-policy</code>, as well as the system's
+    setting: see <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+  </p>
+
+  <h2 id="how-it-behaves">How it behaves</h2>
+  <h3 id="what-starts-it">What starts it</h3>
+  <p>
+    A loop starts as soon as it is bound, and runs forever: its <DocLink href={glossaryHref('trigger')}>trigger</DocLink> is the binding
+    itself. It pauses by itself while its element is out of view or its tab is hidden, and plays again when both hold.
+  </p>
+  <p>
+    When its element sits in a box that clips it, with <code>overflow: hidden</code> or <code>clip</code>, the loop watches that
+    box instead. A marquee that slides out of its clipping box keeps playing while the box is in view.
+  </p>
+
+  <h3 id="from-bound-to-paused">From bound to paused</h3>
+  <Steps label="The life of a loop">
+    <Step title="Bound">The loop starts at once, from its first keyframe.</Step>
+    <Step title="Running">It repeats while its element is in view and its tab is shown.</Step>
+    <Step title="Out of view">It pauses by itself, and plays again when the element is back in view.</Step>
+    <Step title="Paused">The page holds it on its frame, until it plays again.</Step>
+  </Steps>
+  <p>
+    Each round starts again from the first keyframe: a loop does not play back and forth. For a motion that goes and comes
+    back, as the bars of the equalizer do, end on the first keyframe again.
+  </p>
+
+  <h3 id="rules">Rules</h3>
+  <ul>
+    <li>A loop has a curve, not a spring: its timing is a curve, and its duration is a token or milliseconds.</li>
+    <li>
+      A call of the handle's <code>pause()</code> or <code>play()</code> holds or runs the loop until <code>paused</code> changes. A change
+      of <code>paused</code> then applies; a value read again without a change does not undo the call.
+    </li>
+  </ul>
+
+  <h2 id="variants">Variants</h2>
+  <h3 id="define-your-own-loop">Define your own loop</h3>
+  <p>
+    Define a motion with keyframes, and give its timing a curve. Then loop it by its name, with <code>loop: 'turn'</code>. A loop that moves beside other content for more than five seconds needs a way for the visitor to stop it: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.
+  </p>
+  <Code data-code={defineTurn} data-language="ts" />
+
+  <h3 id="pause-the-loop-from-script">Pause the loop from script</h3>
+  <p>
+    From script, in any framework, <code>getBinding(element, 'loop')</code>, from <code>@udixio/motion</code>, returns the binding of the loop.
+    Its <code>handle</code> has <code>pause()</code>, which holds the loop where it is, and <code>play()</code>, which runs it again. The handle and
+    <code>paused</code> set one state: a call of the handle holds or plays the loop until <code>paused</code> changes, and that change then applies.
+  </p>
+  <p>
+    Two limits. <code>getBinding(element, 'loop')</code> is <code>undefined</code> until the engine has bound the loop, and its
+    <code>handle</code> is <code>null</code> for a loop with no motion: until then, hold the loop with <code>paused</code>. A handle kept
+    across a rebind, such as after a change of the motion, is stale and does nothing: read the binding again.
+  </p>
+  <Code data-code={pauseFromScript} data-language="ts" />
+
+  <h2 id="options">Options</h2>
+  <p>A loop takes a curve as its timing.</p>
+  <MotionOptions rows={loopRows} caption="Options of the loop" />
+
+  <h2 id="good-to-know">Good to know</h2>
+  <GoodToKnow>
+    <Fact label="Reduced motion">
+      <p>
+        Under reduced motion (the <DocLink href={glossaryHref('policy')}>policy</DocLink>), or with <code>--udx-motion: none</code>, a loop does
+        not play: the element keeps its stylesheet state. When reduced motion is turned off, the loop starts again, and holds if it is paused.
+        See <DocLink href="/motion/accessibility">Accessibility</DocLink>.
+      </p>
+    </Fact>
+    <Fact label="Timing">
+      <p>
+        Without a <code>timing</code>, a loop runs for one second, linearly. Each cycle plays the keyframes forward: a loop does
+        not read the <code>iterations</code> or the <code>alternate</code> of its motion, so a back-and-forth ends its keyframes
+        where they start, as <code>[&#123; opacity: 1 &#125;, &#123; opacity: 0.6 &#125;, &#123; opacity: 1 &#125;]</code>. A duration is a
+        <DocLink href={glossaryHref('token')}>token</DocLink> or milliseconds. The beats of the equalizer take 800, 1100 and 1400&nbsp;ms on
+        the standard curve. The duration tokens end at 1000&nbsp;ms, so the two slower beats can only be written in milliseconds, and
+        the three are written alike.
+        <code>--udx-motion-scale</code> scales its duration, never a distance: <code>0</code> is its reduced form, and stops it.
+      </p>
+      <p>
+        A slow drift around a closed path, over a cycle of many seconds, is a loop of keyframes whose cycle is written in
+        milliseconds. Its timing's easing eases the whole cycle as one curve, for the properties that share its timing group. To
+        ease each segment of the path, give a keyframe its own <code>easing</code>: it applies to the segment that follows that
+        keyframe. That needs a curve timing. Give the
+        timing <code>easing.linear</code>, so that only the keyframe easings shape the path, and they compose.
+      </p>
+      <MotionTokens tokens={['easing.standard']} />
+    </Fact>
+    <Fact label="Limits">
+      <ul>
+        <li>
+          A loop that moves beside other content for more than five seconds needs a way for the visitor to stop it, which the page
+          gives: see <DocLink href="/motion/accessibility#pause-a-loop">Accessibility</DocLink>.
+        </li>
+        <li>
+          If a loop varies its opacity, keep it at three cycles a second or fewer (a duration of 333 ms or more, after the motion
+          scale): WCAG 2.3.1 forbids content that flashes more often. In development, the console reports a loop that does.
+        </li>
+        <li>
+          If something else moves by itself, such as a carousel that advances, check it with <code>watchActive</code>, from
+          <code>@udixio/motion/active</code>. It reports when the element is in view, in a shown tab, and with motion not reduced.
+        </li>
+        <li>
+          Something else? See <DocLink href="/motion/troubleshooting#loop-off-screen">Troubleshooting</DocLink> and
+          <DocLink href="/motion/limits">Limits</DocLink>.
+        </li>
+      </ul>
+    </Fact>
+  </GoodToKnow>
+</MotionPage>

@@ -1,0 +1,76 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "package.json",
+    "theme.config.ts",
+    "index.html",
+    "tsconfig.json",
+    "vite.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components.md",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/card.react.md",
+    "node_modules/@udixio/tailwind/README.md"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v2/landing",
+      "category": "docs",
+      "summary": "No documentation page lists the theme utilities (text-display-small, text-headline-small, font-expressive, bg-surface-container) or says which font family each type role uses.",
+      "evidence": "http://localhost:4321/llms.txt has only Motion and Components sections; src/udixio.generated.css:1 was the only place the role-to-font mapping showed",
+      "workaround": "Read the generated stylesheet in src/ and the @udixio/tailwind README to confirm that the display and headline roles carry the expressive font and the others the neutral one."
+    },
+    {
+      "run": "brindille/v2/landing",
+      "category": "docs",
+      "summary": "The Card page does not say which surface role the filled variant paints, so the care label being on a surface-container family role could not be confirmed without a browser.",
+      "evidence": "http://localhost:4321/components/card.react.md (Variants section)",
+      "workaround": "Used Card variant=\"filled\" without overriding its background, trusting it to be a surface-container role."
+    },
+    {
+      "run": "brindille/v2/landing",
+      "category": "component",
+      "summary": "Udixio has no placeholder or logo-slot component, and a Card cannot be told it is a non-interactive care label with a hand heading.",
+      "evidence": "http://localhost:4321/components.md lists no such component",
+      "workaround": "Built the [placeholder] logo box as a dashed-outline div on theme tokens; the care labels are Card variant=\"filled\" with my own markup inside."
+    },
+    {
+      "run": "brindille/v2/landing",
+      "category": "component",
+      "summary": "The footer Contact and Legal items must be links that lead nowhere, but a link without an href is not a link and Button text variant has no label-lg on-surface-variant look.",
+      "evidence": "src/App.tsx Footer; http://localhost:4321/components/button.react.md (Link or action)",
+      "workaround": "Rendered them as plain list items in label-lg on-surface-variant, not as anchors."
+    },
+    {
+      "run": "brindille/v2/landing",
+      "category": "agent-habit",
+      "summary": "The brief gives \"40\" and the kit says no number in the facts; I guessed that writing it as the word \"forty\" in the sentence satisfies both.",
+      "evidence": "src/App.tsx facts[1]",
+      "workaround": "Wrote \"forty\" in words in the body-lg sentence and kept the hand line number-free."
+    },
+    {
+      "run": "brindille/v2/landing",
+      "category": "agent-habit",
+      "summary": "I guessed the care-label example should not show the late note \"Due Monday 13 April\" or the clay colour, to keep the landing calm and the same surface as the three facts.",
+      "evidence": "DESIGN.md Layout, landing lines versus today lines",
+      "workaround": "The signature shows name and nickname, place and instruction only, with a short caption saying it is an example."
+    },
+    {
+      "run": "brindille/v2/landing",
+      "category": "agent-habit",
+      "summary": "I could not look at the result in a browser (not allowed), so the 390 px wrap of the hero heading and the 1440 px two-column layout are unverified visually.",
+      "evidence": "npx vite build exit 0; no screenshot taken",
+      "workaround": "Used max-w-[14ch] with text-balance on the heading and a single-column grid that becomes two columns at lg."
+    }
+  ],
+  "decisions": [
+    "Hero posture: a text-led opening with one display-small hand heading (\"Know what your plants need today\"), one body-lg sentence on beta and browser, and the single filled Button, with the care label directly under it on a phone and beside it from 1024 px.",
+    "Navigation: none; the header is the [placeholder] logo box and the name \"Brindille\" in the hand, and the Button is the only way in.",
+    "Density: wide margins (px-6, max-w-5xl), gap-8 between blocks, p-5 inside every card, one idea per block.",
+    "Signature: one non-interactive care label showing Pothos \"Gus\", Living-room shelf and \"Water, 200 ml\" in the hand, captioned as an example.",
+    "The three facts are small filled Cards of the same look, each a hand line then one body-lg sentence, the morning list first, with no icon or counter.",
+    "Footer: [placeholder] Contact and [placeholder] Legal as plain label-lg text in on-surface-variant.",
+    "No motion was written: the Button and Cards animate only as the components do by themselves.",
+    "index.html title and description were set to Brindille; theme.config.ts was not touched."
+  ]
+}

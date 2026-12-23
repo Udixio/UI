@@ -1,4 +1,5 @@
 import { API } from '../API';
+import type { ThemeBuildArtifact } from './build-artifact';
 
 export type PluginConstructor<Plugin extends PluginImplAbstract<any>> = new (
   ...args: any
@@ -18,6 +19,22 @@ export abstract class PluginAbstract<
 
   constructor(options: Options) {
     this.options = options;
+  }
+
+  public toSerializable(): Options {
+    return JSON.parse(
+      JSON.stringify(this.options, (_key, value) =>
+        typeof value === 'function' ? undefined : value,
+      ),
+    ) as Options;
+  }
+
+  /**
+   * Files that can be reused while the theme engine is refreshed in the
+   * background. Plugins that do not emit build artifacts have none.
+   */
+  public getBuildArtifacts(): readonly ThemeBuildArtifact[] {
+    return [];
   }
 
   public init(api: API) {
@@ -42,7 +59,12 @@ export abstract class PluginImplAbstract<Options extends object> {
     this.onInit?.();
   }
 
-  abstract onInit?(): void;
+  /**
+   * Lifecycle hooks, both optional: they are called with `?.()`, and an
+   * implementation often provides only one of them. Declaring them
+   * `abstract` would force every plugin to write both.
+   */
+  onInit?(): void;
 
-  abstract onLoad?(): void;
+  onLoad?(): void | Promise<void>;
 }

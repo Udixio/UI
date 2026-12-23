@@ -1,94 +1,510 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Action",
-    "devx": "- Only `Button` children are rendered as actions.\n- Controlled via `open`/`onOpenChange` or `defaultOpen`.",
-    "a11y": "- No focus trap or Escape handling when open.",
-    "limitations": "- No outside-click handling; close uses the explicit close button."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/FabMenu.tsx",
-  "description": "Floating action buttons (FABs) help people take primary actions",
+  "schemaVersion": 5,
   "displayName": "FabMenu",
-  "methods": [],
-  "props": {
-    "variant": {
-      "defaultValue": {
-        "value": "primary"
+  "description": "The floating action button menu opens from a FAB to display multiple related actions.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/FabMenu.tsx",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Uses the framework-independent `actions` model instead of framework-specific children.\n- `open` is controlled; `defaultOpen` initializes uncontrolled usage.\n- Opening contracts every trigger size to a small icon-only close control while preserving the closed footprint.\n- Action choreography is implemented once with `@udixio/motion` in `@udixio/core/dom`.",
+        "a11y": "- The trigger exposes `aria-expanded`/`aria-controls`.\n- Opening the menu from the trigger, with a pointer or the keyboard, moves focus to the first enabled action without scrolling the page; an open from code (`open`, `defaultOpen`) leaves focus where it is.\n- Escape closes and restores trigger focus.\n- Outside press and selection close the group without applying false ARIA menu semantics.\n- Reduced-motion preference keeps state changes immediate and fully perceivable.",
+        "limitations": "- Consumers own action-specific side effects through `onActionSelect`."
       },
-      "description": "",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name of the primary trigger.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
         },
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab-menu.interface.ts",
-          "name": "TypeLiteral"
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown while the menu is closed.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
         },
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+        "actions": {
+          "name": "actions",
+          "description": "Framework-independent action model.",
+          "required": true,
+          "type": {
+            "name": "readonly FabMenuAction[]"
+          },
+          "defaultValue": null
         },
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab-menu.interface.ts",
-          "name": "TypeLiteral"
+        "closeIcon": {
+          "name": "closeIcon",
+          "description": "Optional icon shown while the menu is open.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": {
+            "value": "DEFAULT_FAB_MENU_CLOSE_ICON"
+          }
+        },
+        "closeLabel": {
+          "name": "closeLabel",
+          "description": "Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "actionsLabel": {
+          "name": "actionsLabel",
+          "description": "Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Trigger and action color family.",
+          "required": false,
+          "type": {
+            "name": "FabMenuVariant"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Closed trigger size; the open close control is always medium.",
+          "required": false,
+          "type": {
+            "name": "FabSize"
+          },
+          "defaultValue": {
+            "value": "'small'"
+          }
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Shows the closed trigger text beside its icon.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables the trigger and every action.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "open": {
+          "name": "open",
+          "description": "Controlled open state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "defaultOpen": {
+          "name": "defaultOpen",
+          "description": "Initial open state when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "className": {
+          "name": "className",
+          "description": "Classes or state-aware element classes applied through the shared style contract.",
+          "required": false,
+          "type": {
+            "name": "string | ClassNameComponent<FabMenuInterface> | Partial<Record<\"actions\" | \"fab\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actionContainer\" | \"action\", string>>"
+          },
+          "defaultValue": null
+        },
+        "onOpenChange": {
+          "name": "onOpenChange",
+          "description": "Notifies an accepted open-state request.",
+          "required": false,
+          "type": {
+            "name": "(open: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "onActionSelect": {
+          "name": "onActionSelect",
+          "description": "Notifies selection before the menu closes.",
+          "required": false,
+          "type": {
+            "name": "(action: FabMenuAction, index: number) => void"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"primary\" | \"secondary\" | \"tertiary\""
       }
     },
-    "size": {
-      "defaultValue": {
-        "value": "medium"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/fab-menu/fab-menu.ts",
+      "selector": "udx-fab-menu",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "- Uses the framework-independent `actions` input.\n- `open` is controlled; `defaultOpen` initializes uncontrolled usage.\n- Opening contracts every trigger size to a small icon-only close control while preserving the closed footprint.\n- Action choreography is implemented once with `@udixio/motion` in `@udixio/core/dom`.",
+        "a11y": "- The trigger exposes `aria-expanded`/`aria-controls`.\n- Opening the menu from the trigger, with a pointer or the keyboard, moves focus to the first enabled action without scrolling the page; an open from code (`open`, `defaultOpen`) leaves focus where it is.\n- Escape closes and restores trigger focus.\n- Outside press and selection close the action group.\n- Reduced-motion preference keeps state changes immediate and fully perceivable.",
+        "limitations": "- Consumers own action-specific side effects through the `actionSelect` output.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "",
-      "name": "size",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Accessible name of the primary trigger.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown while the menu is closed.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "actions": {
+          "name": "actions",
+          "description": "Framework-independent action model.",
+          "required": true,
+          "type": {
+            "name": "readonly FabMenuAction[]"
+          },
+          "defaultValue": null
+        },
+        "closeIcon": {
+          "name": "closeIcon",
+          "description": "Optional icon shown while the menu is open.",
+          "required": false,
+          "type": {
+            "name": "Icon | undefined"
+          },
+          "defaultValue": null
+        },
+        "closeLabel": {
+          "name": "closeLabel",
+          "description": "Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "actionsLabel": {
+          "name": "actionsLabel",
+          "description": "Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Trigger and action color family.",
+          "required": false,
+          "type": {
+            "name": "FabMenuVariant | undefined"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Closed trigger size; the open close control is always medium.",
+          "required": false,
+          "type": {
+            "name": "FabSize | undefined"
+          },
+          "defaultValue": {
+            "value": "'small'"
+          }
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Shows the closed trigger text beside its icon.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables the trigger and every action.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "open": {
+          "name": "open",
+          "description": "Controlled open state.",
+          "required": false,
+          "type": {
+            "name": "boolean | undefined"
+          },
+          "defaultValue": null
+        },
+        "defaultOpen": {
+          "name": "defaultOpen",
+          "description": "Initial open state when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"actions\" | \"fab\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actionContainer\" | \"action\", string>> | ClassNameComponent<FabMenuInterface>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "\"small\" | \"medium\" | \"large\""
+      },
+      "outputs": {
+        "openChange": {
+          "name": "openChange",
+          "description": "Emits an accepted open-state request and supports `[(open)]`.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "actionSelect": {
+          "name": "actionSelect",
+          "description": "Emits the selected action and its source index before closing.",
+          "required": false,
+          "type": {
+            "name": "FabMenuActionSelectEvent"
+          },
+          "defaultValue": null
+        }
       }
     },
-    "extended": {
-      "defaultValue": {
-        "value": false
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/fab-menu/FabMenu.svelte",
+      "tags": {
+        "status": "stable",
+        "category": "Action",
+        "devx": "`open` is bindable; `defaultOpen` initializes uncontrolled use. Actions are a framework-independent model.",
+        "a11y": "- The trigger exposes `aria-expanded`/`aria-controls`.\n- Opening the menu from the trigger, with a pointer or the keyboard, moves focus to the first enabled action without scrolling the page; an open from code (`open`, `defaultOpen`) leaves focus where it is.\n- Escape closes and restores trigger focus; outside press closes the group.",
+        "limitations": "Consumers own action-specific side effects through `onActionSelect`."
       },
-      "description": "",
-      "name": "extended",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the menu root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the trigger, actions, and containers.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"actions\" | \"fab\" | \"fabMenu\" | \"triggerSizer\" | \"triggerPositioner\" | \"actionContainer\" | \"action\", string>> | ClassNameComponent<FabMenuInterface>"
+          },
+          "defaultValue": null
+        },
+        "open": {
+          "name": "open",
+          "description": "Controlled open state.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null,
+          "bindable": true
+        },
+        "onOpenChange": {
+          "name": "onOpenChange",
+          "description": "Notifies an accepted open-state request.",
+          "required": false,
+          "type": {
+            "name": "(open: boolean) => void"
+          },
+          "defaultValue": null
+        },
+        "onActionSelect": {
+          "name": "onActionSelect",
+          "description": "Notifies selection before the menu closes.",
+          "required": false,
+          "type": {
+            "name": "(action: FabMenuAction, index: number) => void"
+          },
+          "defaultValue": null
+        },
+        "label": {
+          "name": "label",
+          "description": "Accessible name of the primary trigger.",
+          "required": true,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown while the menu is closed.",
+          "required": true,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "actions": {
+          "name": "actions",
+          "description": "Framework-independent action model.",
+          "required": true,
+          "type": {
+            "name": "readonly FabMenuAction[]"
+          },
+          "defaultValue": null
+        },
+        "closeIcon": {
+          "name": "closeIcon",
+          "description": "Optional icon shown while the menu is open.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": {
+            "value": "DEFAULT_FAB_MENU_CLOSE_ICON"
+          }
+        },
+        "closeLabel": {
+          "name": "closeLabel",
+          "description": "Accessible name of the open/close trigger while open. Defaults to the `fabMenu.close` message, `Close <label>` in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "actionsLabel": {
+          "name": "actionsLabel",
+          "description": "Accessible name applied to the action group. Defaults to the `fabMenu.actions` message, `<label> actions` in English.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Trigger and action color family.",
+          "required": false,
+          "type": {
+            "name": "FabMenuVariant"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "size": {
+          "name": "size",
+          "description": "Closed trigger size; the open close control is always medium.",
+          "required": false,
+          "type": {
+            "name": "FabSize"
+          },
+          "defaultValue": {
+            "value": "'small'"
+          }
+        },
+        "extended": {
+          "name": "extended",
+          "description": "Shows the closed trigger text beside its icon.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables the trigger and every action.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "defaultOpen": {
+          "name": "defaultOpen",
+          "description": "Initial open state when uncontrolled.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
-      }
-    },
-    "defaultOpen": {
-      "defaultValue": {
-        "value": false
-      },
-      "description": "",
-      "name": "defaultOpen",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/fab-menu.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
       }
     }
   }

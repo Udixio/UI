@@ -2,6 +2,7 @@ import { ColorApi } from './color';
 import { PluginApi } from './plugin';
 import { Context } from './context';
 import { PaletteApi } from './palette/palette.api';
+import { ColorManager } from './color/color.manager';
 
 export class API {
   public colors: ColorApi;
@@ -11,18 +12,23 @@ export class API {
 
   constructor({
     colorApi,
+    colorManager,
     pluginApi,
     context,
     paletteApi,
   }: {
     colorApi: ColorApi;
+    colorManager: ColorManager;
     pluginApi: PluginApi;
     paletteApi: PaletteApi;
     context: Context;
   }) {
     colorApi.api = this;
+    // Tone adjusters receive the whole API; the manager hands it to them.
+    colorManager.api = this;
 
     this.context = context;
+    this.context.init(this);
     this.plugins = pluginApi;
     this.colors = colorApi;
     this.palettes = paletteApi;

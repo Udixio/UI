@@ -7,8 +7,20 @@ on:
     types:
       - closed
 
+permissions:
+  contents: write
+  # The packages declare publishConfig.provenance: npm signs the provenance with the job's OIDC token.
+  id-token: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   publish:
+    # Only release.yml's stable path (empty tag) opens a PR to main, so any
+    # merge reaching here is always a "latest" release — beta/next publish
+    # directly from release.yml and never touch main.
     if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'release/v')
     runs-on: ubuntu-latest
     steps:
@@ -21,21 +33,32 @@ jobs:
       - name: Install pnpm
         uses: pnpm/action-setup@v3
         with:
-          version: 8
           run_install: false
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Update npm
         run: npm install -g npm@latest
 
+      # The checkout holds no node_modules and no dist: Nx and the published files come from these two steps.
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build packages
+        run: npm run build
+
+      # Only the packages the release moved to a stable version get `latest`: a prerelease never becomes `latest`.
       - name: Publish packages
-        run: npx nx release publish --verbose
+        run: |
+          PROJECTS=$(node .github/scripts/stable-projects.mjs)
+          echo "Tagging latest: $PROJECTS"
+          npx nx release publish --tag latest --projects="$PROJECTS" --verbose
         env:
+          NPM_CONFIG_PROVENANCE: true
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Merge back to develop
@@ -44,5 +67,5 @@ jobs:
           git config --global user.email "actions@github.com"
           git fetch origin develop
           git checkout develop
-          git merge --no-ff main -m "Merge main back to develop after release v${{ env.VERSION }}"
+          git merge --no-ff main -m "Merge main back to develop after ${{ github.event.pull_request.head.ref }}"
           git push origin develop

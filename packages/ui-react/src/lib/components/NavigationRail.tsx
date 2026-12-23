@@ -1,26 +1,54 @@
+'use client';
+
 import {
   Children,
   cloneElement,
+  type Dispatch,
   Fragment,
   isValidElement,
-  ReactElement,
-  ReactNode,
-  RefObject,
+  type ReactElement,
+  type ReactNode,
+  type SetStateAction,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from 'react';
-import { ReactProps } from '../utils';
+import {
+  getNextNavigationRailExtended,
+  type NavigationRailInterface,
+  navigationRailStyle,
+} from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+import {
+  createNavigationRailWidthController,
+  getNavigationRailRestStyle,
+  type NavigationRailWidthController,
+} from '@udixio/core/dom';
 import {
   NavigationRailItem,
-  NavigationRailSection,
+  type NavigationRailItemSelectedEvent,
+  type ReactNavigationRailItemProps,
 } from './NavigationRailItem';
-import { Fab } from './Fab';
-import { useNavigationRailStyle } from '../styles/navigation-rail.style';
-import { NavigationRailInterface } from '../interfaces/navigation-rail.interface';
-import { FabInterface, NavigationRailItemInterface } from '../interfaces';
-import { faBars, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { NavigationRailSection } from './NavigationRailSection';
+import { Fab, type ReactFabProps } from './Fab';
+import { useLocale } from '../locale';
+import { createUseStyle } from '../utils/create-use-style';
+import { isElementOf } from '../utils/element-type';
+import { useControllableState } from '../utils/use-controllable-state';
+import { iClose } from '@udixio/icons-rounded-400/close';
+import { iMenu } from '@udixio/icons-rounded-400/menu';
 import { IconButton } from './IconButton';
+
+export type ReactNavigationRailProps = ReactProps<NavigationRailInterface> & {
+  children?: ReactNode;
+  /** Content pinned below the item list (e.g. an account or sign-out action). */
+  footer?: ReactNode;
+  setSelectedItem?: Dispatch<SetStateAction<number | null>>;
+  onItemSelected?: (args: NavigationRailItemSelectedEvent) => void;
+};
+
+export const useNavigationRailStyle = createUseStyle(navigationRailStyle);
 
 /**
  * Navigation rails let people switch between UI views on mid-sized devices
@@ -29,58 +57,85 @@ import { IconButton } from './IconButton';
  * @devx
  * - Treats `NavigationRailItem`, `NavigationRailSection`, and `Fab` specially.
  * - Selection is index-based; provide `selectedItem` for controlled usage.
- * @limitations
- * - `extended` is not fully controlled (prop changes after mount aren’t synced).
- * - Keyboard navigation/roving tabindex is not implemented.
+ * - `footer` pins arbitrary content (e.g. a sign-out button) below the items,
+ *   without needing to wrap the rail in a custom layout.
+ * @a11y
+ * - The menu toggle button exposes its open/closed label via `menu.opened`/
+ *   `menu.closed`, and `aria-expanded`.
+ * - Renders a `nav` landmark: name it with `aria-label` or `aria-labelledby`
+ *   when the page has several. Every destination is a tab stop.
  */
 export const NavigationRail = ({
   variant = 'standard',
   onItemSelected,
   children,
+  footer,
   className,
   selectedItem: externalSelectedItem,
   extended,
+  defaultExtended,
   alignment = 'top',
-  menu = {
-    closed: {
-      icon: faBars,
-      label: 'Open menu',
-    },
-    opened: {
-      icon: faXmark,
-      label: 'Close menu',
-    },
-  },
+  menu: menuProp,
   style,
   onExtendedChange,
-  transition,
+  motion,
   setSelectedItem: externalSetSelectedItem,
-}: ReactProps<NavigationRailInterface>) => {
+  ref: externalRef,
+  ...restProps
+}: ReactNavigationRailProps) => {
+  const { navigationRail: messages } = useLocale().messages;
+  const menu = menuProp ?? {
+    closed: { icon: iMenu, label: messages.openMenu },
+    opened: { icon: iClose, label: messages.closeMenu },
+  };
   const [internalSelectedItem, internalSetSelectedItem] = useState<
     number | null
   >(null);
 
-  const [isExtended, setIsExtended] = useState(extended);
+  const [isExtended, setIsExtended] = useControllableState({
+    value: extended,
+    defaultValue: defaultExtended ?? false,
+    onChange: onExtendedChange,
+    componentName: 'NavigationRail',
+    stateName: 'extended',
+  });
 
-  let selectedItem: number | null;
+  let selectedIndex: number | null;
   if (externalSelectedItem == 0 || externalSelectedItem != undefined) {
-    selectedItem = externalSelectedItem;
+    selectedIndex = externalSelectedItem;
   } else {
-    selectedItem = internalSelectedItem;
+    selectedIndex = internalSelectedItem;
   }
 
   const setSelectedItem = externalSetSelectedItem || internalSetSelectedItem;
 
-  const ref = useRef<HTMLDivElement | null>(null);
+  const ref = useRef<HTMLElement | null>(null);
+  useImperativeHandle(externalRef, () => ref.current as HTMLElement, []);
+  const widthController = useRef<NavigationRailWidthController | null>(null);
+  // The rest bounds are rendered once, for the first paint: the width controller owns them from then on.
+  const [restBounds] = useState(() => getNavigationRailRestStyle(isExtended));
 
-  const handleOnItemSelected = (
-    args: { index: number } & Pick<
-      ReactProps<NavigationRailItemInterface>,
-      'label' | 'icon'
-    > & {
-        ref: RefObject<any>;
-      },
-  ) => {
+  useEffect(() => {
+    if (!ref.current) return;
+    const controller = createNavigationRailWidthController({
+      rail: ref.current,
+      extended: isExtended,
+      timing: motion?.timing,
+    });
+    widthController.current = controller;
+    return () => {
+      controller.destroy();
+      widthController.current = null;
+    };
+    // Connects once; later changes of `isExtended` animate through the effect below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    widthController.current?.setExtended(isExtended);
+  }, [isExtended]);
+
+  const handleOnItemSelected = (args: NavigationRailItemSelectedEvent) => {
     onItemSelected?.(args);
   };
 
@@ -101,49 +156,42 @@ export const NavigationRail = ({
 
   const childrenArray = flattenChildren(children);
 
-  const fab = childrenArray.filter(
-    (child) => isValidElement(child) && child.type === Fab,
-  );
+  const fab = childrenArray.filter((child) => isElementOf(child, Fab));
 
   const styles = useNavigationRailStyle({
-    children,
-    onItemSelected,
-    selectedItem,
-    setSelectedItem,
-    className,
     variant,
-    extended: isExtended,
-    isExtended,
+    selectedItem: externalSelectedItem,
+    extended,
+    defaultExtended,
+    onExtendedChange,
     alignment,
     menu,
-    transition,
-    onExtendedChange,
+    motion,
+    isExtended,
+    selectedIndex,
+    className,
   });
-  transition = { duration: 0.3, ...transition };
   const extendedOnly = useRef(false);
   extendedOnly.current = false;
 
-  useEffect(() => {
-    onExtendedChange?.(isExtended ?? false);
-  }, [isExtended]);
-
   return (
-    <div
-      style={{ transition: transition.duration + 's', ...style }}
+    <nav
+      {...restProps}
+      style={{ ...restBounds, ...style }}
       ref={ref}
       className={styles.navigationRail}
     >
       <div className={styles.header}>
         <IconButton
-          onClick={() => setIsExtended(!isExtended)}
+          onClick={() => setIsExtended(getNextNavigationRailExtended(isExtended))}
           label={isExtended ? menu?.opened.label : menu?.closed.label}
           className={styles.menuIcon}
+          aria-expanded={isExtended}
           icon={!isExtended ? menu?.closed.icon : menu.opened.icon}
         />
         {fab.length > 0 &&
-          cloneElement(fab[0] as ReactElement<ReactProps<FabInterface>>, {
-            transition: transition,
-            isExtended: isExtended,
+          cloneElement(fab[0] as ReactElement<ReactFabProps>, {
+            extended: isExtended,
             className: '!shadow-none mx-5 ' + (fab[0] as any).props.className,
           })}
       </div>
@@ -151,36 +199,44 @@ export const NavigationRail = ({
       <div className={styles.segments}>
         {(() => {
           let itemIndex = 0;
-          return childrenArray.map((child) => {
-            if (isValidElement(child) && child.type === NavigationRailItem) {
+          return childrenArray.map((child, arrIndex) => {
+            if (isElementOf(child, NavigationRailItem)) {
               return cloneElement(
-                child as ReactElement<ReactProps<NavigationRailItemInterface>>,
+                child as ReactElement<ReactNavigationRailItemProps>,
                 {
-                  key: itemIndex,
-                  index: itemIndex++, // Utilise et incrémente le compteur dédié
+                  // The React key must be unique among ALL children of
+                  // segments (items + sections): arrIndex always is, whereas
+                  // itemIndex (a counter dedicated to items only) can collide
+                  // with the arrIndex of a section placed earlier, causing an
+                  // incorrect reconciliation (e.g. a NavigationRailSection's
+                  // text duplicated after a click).
+                  key: arrIndex,
+                  index: itemIndex++, // Use and increment the dedicated counter
                   variant: isExtended ? 'horizontal' : 'vertical',
-                  selectedItem,
+                  selectedItem: selectedIndex,
                   setSelectedItem: setSelectedItem,
                   onItemSelected: handleOnItemSelected,
-                  transition,
+                  motion,
                   extendedOnly: extendedOnly.current,
                   isExtended,
                 },
               );
             }
-            if (isValidElement(child) && child.type === Fab) {
+            if (isElementOf(child, Fab)) {
               return null;
             }
-            if (isValidElement(child) && child.type === NavigationRailSection) {
+            if (isElementOf(child, NavigationRailSection)) {
               extendedOnly.current = true;
-              if (!isExtended) return null;
-              return cloneElement(child as ReactElement<{ label: string }>, {});
+              return cloneElement(
+                child as ReactElement<{ label: string; isExtended: boolean }>,
+                { key: arrIndex, isExtended },
+              );
             }
             return child;
           });
         })()}
       </div>
-      <div className={'flex-1 max-h-[160px]'}></div>
-    </div>
+      <div className={styles.footer}>{footer}</div>
+    </nav>
   );
 };

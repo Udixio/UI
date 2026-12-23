@@ -1,48 +1,45 @@
-import {
-  Color,
-  ColorAlias,
-  ColorFromHex,
-  ColorFromPalette,
-  ColorOptions,
-} from './color';
-import { Context } from '../context';
+import { Color } from './color.base';
+import type { ColorInput } from './color.types';
+import type { API } from '../API';
 
 export class ColorManager {
   private colorMap = new Map<string, Color>();
-  private readonly context: Context;
+  private _version = 0;
 
-  constructor(args: { context: Context }) {
-    this.context = args.context;
+  /** Set by `API` at construction, before any color is read. */
+  api!: API;
+
+  get version(): number {
+    return this._version;
   }
 
-  createOrUpdate(key: string, args: ColorOptions): Color {
-    let colorEntity = this.colorMap.get(key);
-    if ('alias' in args) {
-      colorEntity = new ColorAlias(key, args.alias, this);
-    } else if ('hex' in args) {
-      colorEntity = new ColorFromHex(key, args.hex);
+  createOrUpdate(key: string, args: ColorInput): Color {
+    let colorEntity: Color;
+    if (args instanceof Color) {
+      colorEntity = args;
+    } else if (typeof args === 'string') {
+      colorEntity = Color.fromHex(args);
     } else {
-      try {
-        if (colorEntity instanceof ColorFromPalette) {
-          colorEntity.update(args);
-        } else {
-          colorEntity = new ColorFromPalette(key, args, this.context);
-        }
-      } catch (e) {
-        console.error(e);
-        throw new Error(`Invalid color options provided for ${key}`);
-      }
+      throw new Error(`Invalid color input provided for ${key}`);
     }
-    this.colorMap.set(key, colorEntity);
-    return colorEntity;
+
+    const initializedColor = colorEntity.init(this.api);
+    this.colorMap.set(key, initializedColor);
+    this._version += 1;
+    return initializedColor;
   }
 
   public remove(key: string) {
-    return this.colorMap.delete(key);
+    const removed = this.colorMap.delete(key);
+    if (removed) this._version += 1;
+    return removed;
   }
 
   public clear() {
-    this.colorMap.clear();
+    if (this.colorMap.size > 0) {
+      this.colorMap.clear();
+      this._version += 1;
+    }
   }
 
   public get(key: string): Color {

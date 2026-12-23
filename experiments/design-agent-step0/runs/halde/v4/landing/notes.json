@@ -1,0 +1,83 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "package.json",
+    "vite.config.ts",
+    "tsconfig.json",
+    "index.html",
+    "theme.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "node_modules/@udixio/ui-react/package.json (directory listing of node_modules/@udixio/ui-react and its dist)"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v4/landing",
+      "category": "docs",
+      "summary": "The brief gives no weight for envelopes and documents, while the kit asks each \"what we carry\" row to show its weight in the monospaced face.",
+      "evidence": "brief, \"What we carry\"; DESIGN.md landing composition item 5",
+      "workaround": "The envelope row shows an en dash with a screen-reader text \"No weight given\"; no weight is invented."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "component",
+      "summary": "Udixio has no table; the tariff, supplement, load and hours rows are native tables and lists on the tokens.",
+      "evidence": "DESIGN.md \"Built on the tokens, no Udixio component\"; src/App.tsx ZoneTable, SupplementTable",
+      "workaround": "Native <table> with 2px on-surface header rule and 1px outline-variant row rules."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "component",
+      "summary": "Udixio has no placeholder component; the [placeholder] phone and email are a dashed square box built on the tokens.",
+      "evidence": "src/App.tsx Placeholder",
+      "workaround": "Inline-block span with a dashed outline border, labelled [placeholder] first."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "component",
+      "summary": "Udixio has no plain text link; the three footer legal links are native anchors styled on the tokens, and they go nowhere.",
+      "evidence": "src/App.tsx footer",
+      "workaround": "Anchor with href=\"#\" and preventDefault, underlined, focus-visible outline in inverse-on-surface."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "component",
+      "summary": "A filled Button (primary) on the inverse-surface band has a weak boundary against the band (about 2:1 in light, and low in dark where the band is cream), so the button edge is hard to see.",
+      "evidence": "src/App.tsx header Button; DESIGN.md Colors, Button",
+      "workaround": "Added a 1px inverse-on-surface border to the button part through className; the fill stays primary."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "agent-habit",
+      "summary": "DESIGN.md asks for a text-headline-large page title; at 390 px that wraps to about four lines of 18 monospaced characters, so I set text-headline-medium below lg and headline-large from lg.",
+      "evidence": "src/App.tsx h1 (text-headline-medium lg:text-headline-large)",
+      "workaround": "Title steps down one size on the phone; same words, same face."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "docs",
+      "summary": "DESIGN.md composition items 2 (one sentence under the band: who we are and what we do) and 7 (Who we are: one sentence) overlap; I guessed the split.",
+      "evidence": "DESIGN.md Screen landing, Composition",
+      "workaround": "Item 2 says what we do and how to use the page; item 7 says who we are (cooperative of 9 bike couriers, owned by its riders)."
+    },
+    {
+      "run": "halde/v4/landing",
+      "category": "agent-habit",
+      "summary": "Layout at 390 px and 1440 px was not looked at in a browser (the task forbids a browser and a dev server); column widths and wrapping are reasoned from the type sizes only.",
+      "evidence": "task rules: \"Do not start a dev server or a browser\"",
+      "workaround": "Tables use auto layout, a nowrap price column and flexible text columns so no horizontal scroll should appear."
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is a black band with \"Halde\" and one filled Book button, then the page title as a plain monospaced line stating what we carry, then one sentence, then the tariff at once.",
+    "Navigation: the single Book button in the band jumps to the booking block with an in-page anchor; there is no other navigation, at either width.",
+    "Density: medium-high; sections are cut by 2px on-surface rules and 1px outline hairlines with no empty bands, and the prices, the way to book and the supplements are in the first screen at 1440 px.",
+    "Signature: the tariff set as a railway timetable, with the header on a 2px rule, zone and prices in the monospaced face, and the price column in text-headline-medium, flush right.",
+    "At 1440 px the tariff and supplement tables take 7 of 12 columns and the boxed booking block takes the other 5; carry, opening hours and who we are are three columns under them.",
+    "At 390 px everything is one column in the order of the brief, the booking block directly after the supplement table, and both tables keep their columns with no horizontal scroll.",
+    "The booking block has no button: the number and the email are placeholders, so a button would go nowhere, and the Book button in the band is the only filled button.",
+    "All Button parts that draw a corner get rounded-none, shapeFeedback is none and shape is squared; no shadow, icon, image, gradient or animation of my own is used.",
+    "Colour is not used at all on this screen: no row is late, problem or unassigned, so error-container and tertiary-container stay out and the page is ink on paper plus the one primary button.",
+    "Wording follows the voice: sentence case, digits and units, prices with the euro sign first, the verb first on the button, and no marketing word."
+  ]
+}

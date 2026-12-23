@@ -1,0 +1,103 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "theme.config.ts",
+    "package.json",
+    "index.html",
+    "tsconfig.json",
+    "vite.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/button.react.md",
+    "http://localhost:4321/components/text-field.react.md",
+    "http://localhost:4321/components/chip.react.md",
+    "http://localhost:4321/components/chips.react.md",
+    "http://localhost:4321/components/chip/api.md",
+    "node_modules/@udixio/ui-react/dist/lib/components/Chip.d.ts",
+    "node_modules/@udixio/ui-react/dist/lib/effects/ThemeProvider.d.ts"
+  ],
+  "gaps": [
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "component",
+      "summary": "The outlined Button takes text and border from primary, which is unreadable on the black header band the kit asks it to sit on.",
+      "evidence": "DESIGN.md Layout, new-delivery item 1, and Components, Button (outlined: text primary) on the inverse-surface band",
+      "workaround": "Passed stateColor=\"inverse-primary\" and className button/label classes text-inverse-primary and border-inverse-primary, so the button flips with the band in light and dark."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "docs",
+      "summary": "The Chip page documents no exclusive single-select row (radio semantics); a selectable chip only exposes aria-pressed.",
+      "evidence": "http://localhost:4321/components/chip.react.md (\"Filter chip (selection)\" and \"States and accessibility\")",
+      "workaround": "Each row is a role=\"group\" of controlled selectable chips whose onSelectedChange always sets its own value, so exactly one stays selected and a second press on the selected chip changes nothing."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "docs",
+      "summary": "The TextField docs do not say which className part draws the outlined border and corner, so rounded-none could not be targeted with certainty.",
+      "evidence": "http://localhost:4321/components/text-field.react.md (props table lists the parts without saying which one is the outline)",
+      "workaround": "Passed rounded-none on textField, content, stateLayer and activeIndicator; not checked in a browser."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "component",
+      "summary": "Udixio has no time field: TextField has a date mode and a free mask but no time input.",
+      "evidence": "http://localhost:4321/components/text-field.react.md (\"Date mode\", \"Custom mask\")",
+      "workaround": "TextField with a small idempotent mask (src/time.ts, maskTime) that keeps four digits and inserts the colon, set in the monospaced face; the time is validated on submit."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "component",
+      "summary": "Udixio has no waybill box (numbered, ruled group) and no read-only price box.",
+      "evidence": "http://localhost:4321/llms.txt component catalog; DESIGN.md new-delivery Composition 2 and 3",
+      "workaround": "Built Box and PriceBox on the theme tokens (border-outline, bg-surface-container-lowest, font-expressive)."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "agent-habit",
+      "summary": "The kit lists three zone chips but the eight boxes have no zone box; I guessed they belong in box 3, Drop-off, since the zone is that of the drop-off address.",
+      "evidence": "DESIGN.md new-delivery Fields (\"Zone is chosen by the dispatcher from the drop-off address\") and Composition 2",
+      "workaround": "Zone chips sit under the drop-off fields in box 3, with a caption saying what the zone is."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "agent-habit",
+      "summary": "I guessed that a rider who is off today or on break cannot be picked in the rider row, copying the dispatch rule of the kit; the new-delivery section only names the cargo rule.",
+      "evidence": "DESIGN.md Screen dispatch, Assigning; new-delivery Fields",
+      "workaround": "Tomas and Lena are disabled, with a line naming why; the cargo rule disables the riders without a cargo bike and resets the choice to Unassigned if the chosen rider can no longer take the parcel."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "agent-habit",
+      "summary": "No browser was allowed, so the 1440 px density target (eight boxes and the price box without scrolling) and the field heights were estimated, not seen.",
+      "evidence": "Task rules (no dev server, no browser); vite build exit 0",
+      "workaround": "Two columns of boxes plus a sticky 22rem price column at lg; fields use the default TextField height."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "agent-habit",
+      "summary": "The brief gives the drop-off phone as [placeholder]; I put that text as the field value of the sample entry so the sample stays complete and submittable.",
+      "evidence": "Brief, sample entry of new-delivery",
+      "workaround": "Value \"[placeholder] phone\" in the monospaced face, editable."
+    },
+    {
+      "run": "halde/v4/new-delivery",
+      "category": "engine",
+      "summary": "vite build warns that the main chunk is over 500 kB after minification.",
+      "evidence": "npx vite build: index-*.js 621.62 kB, chunk size warning",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the black band holds the name and the way back, then a ruled strip with the h1 \"New delivery\", one line on the screen and the success line.",
+    "Navigation: one outlined button, Back to the board, in the band; it goes nowhere.",
+    "Density: one field per line, two columns of boxes (1 to 4, 5 to 8) and a sticky price column at 1440 px; helper text only where it states a fact derived from the form.",
+    "Signature: the waybill, eight boxes each with its number in a boxed corner cell, and the total as the one big monospaced figure with the sum written under it.",
+    "The form opens on the sample entry of the brief and prices it live: zone price plus the Express and Cargo supplements, shown as €9.00 + €4.00 = €13.00.",
+    "Deliver by follows ready from, the zone and the service until the dispatcher types in it; a Use button puts the proposal back.",
+    "At 390 px the boxes are one column in tab order and the price box becomes a bar fixed at the bottom with the total and Create delivery, the only filled button.",
+    "Errors sit under their field in errorText, naming the field; a refused Create also writes \"Not created. ...\" in the price box and focuses the first field to fix.",
+    "Success is a line of text under the title, \"Delivery created and assigned to Ines.\", never a toast.",
+    "No colour carries meaning here: the form is ink on paper, and the only colour is the primary of the filled button and the selected chips.",
+    "No motion of my own; only the components' own state layers and field labels."
+  ]
+}

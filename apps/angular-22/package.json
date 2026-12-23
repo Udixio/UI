@@ -1,0 +1,37 @@
+{
+  "name": "angular-22",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.21.0",
+  "scripts": {
+    "ui": "pnpm install --frozen-lockfile && node copy-ui-angular.mjs",
+    "theme": "udixio-theme build",
+    "dev": "pnpm ui && pnpm theme && ng serve",
+    "build": "pnpm ui && pnpm theme && ng build",
+    "test": "node --test app.test.mjs"
+  },
+  "dependencies": {
+    "@angular/common": "~22.3.0",
+    "@angular/compiler": "~22.3.0",
+    "@angular/core": "~22.3.0",
+    "@angular/platform-browser": "~22.3.0",
+    "@udixio/core": "link:../../packages/core",
+    "@udixio/icons-rounded-400": "link:../../packages/icons/icons-rounded-400",
+    "@udixio/motion": "link:../../packages/motion",
+    "@udixio/tailwind": "link:../../packages/tailwind",
+    "@udixio/theme": "link:../../packages/theme",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "~22.3.0",
+    "@angular/cli": "~22.3.0",
+    "@angular/compiler-cli": "~22.3.0",
+    "@tailwindcss/postcss": "^4.1.11",
+    "playwright": "1.64.0",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.11",
+    "typescript": "~6.0.3"
+  }
+}

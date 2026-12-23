@@ -1,238 +1,271 @@
-import React, { useId, useRef, useState } from 'react';
-import { FabMenuInterface } from '../interfaces/fab-menu.interface';
-import { useFabMenuStyle } from '../styles/fab-menu.style';
-import { ReactProps } from '../utils/component';
+'use client';
+
+import { type HTMLAttributes, type Ref, useEffect, useId, useRef } from 'react';
+import {
+  formatMessage,
+  type ComponentClassName,
+  DEFAULT_FAB_MENU_CLOSE_ICON,
+  type FabMenuAction,
+  type FabMenuInterface,
+  type FabMenuProps,
+  fabMenuStyle,
+} from '@udixio/core';
+import {
+  createFabMenuController,
+  type FabMenuController,
+} from '@udixio/core/dom';
+import { useLocale } from '../locale';
+import { createUseStyle } from '../utils/create-use-style';
+import { useControllableState } from '../utils/use-controllable-state';
 import { Fab } from './Fab';
 import { Button } from './Button';
-import { ButtonInterface } from '../interfaces';
-import { classNames } from '../utils';
-import { IconButton } from './IconButton';
-import { faClose } from '@fortawesome/free-solid-svg-icons';
-import { AnimatePresence, motion } from 'motion/react';
+
+export type { FabMenuAction, FabMenuVariant } from '@udixio/core';
+
+type ReactFabMenuOwnProps = FabMenuProps & {
+  /** Classes or state-aware element classes applied through the shared style contract. */
+  className?: ComponentClassName<FabMenuInterface>['className'];
+  /** Notifies an accepted open-state request. */
+  onOpenChange?: (open: boolean) => void;
+  /** Notifies selection before the menu closes. */
+  onActionSelect?: (action: FabMenuAction, index: number) => void;
+  ref?: Ref<HTMLDivElement>;
+};
+
+export type ReactFabMenuProps = ReactFabMenuOwnProps &
+  Omit<
+    HTMLAttributes<HTMLDivElement>,
+    keyof ReactFabMenuOwnProps | 'children' | 'className'
+  >;
+
+export const useFabMenuStyle = createUseStyle(fabMenuStyle);
 
 /**
- * Floating action buttons (FABs) help people take primary actions
- * @status beta
+ * FabMenu exposes related primary actions from one toggleable FAB.
+ *
+ * @status stable
  * @category Action
  * @devx
- * - Only `Button` children are rendered as actions.
- * - Controlled via `open`/`onOpenChange` or `defaultOpen`.
+ * - Uses the framework-independent `actions` model instead of framework-specific children.
+ * - `open` is controlled; `defaultOpen` initializes uncontrolled usage.
+ * - Opening contracts every trigger size to a small icon-only close control while preserving the closed footprint.
+ * - Action choreography is implemented once with `@udixio/motion` in `@udixio/core/dom`.
  * @a11y
- * - No focus trap or Escape handling when open.
+ * - The trigger exposes `aria-expanded`/`aria-controls`.
+ * - Opening the menu from the trigger, with a pointer or the keyboard, moves focus to the first enabled action without scrolling the page; an open from code (`open`, `defaultOpen`) leaves focus where it is.
+ * - Escape closes and restores trigger focus.
+ * - Outside press and selection close the group without applying false ARIA menu semantics.
+ * - Reduced-motion preference keeps state changes immediate and fully perceivable.
  * @limitations
- * - No outside-click handling; close uses the explicit close button.
+ * - Consumers own action-specific side effects through `onActionSelect`.
  */
-export const FabMenu = ({
-  className,
-  label,
-  variant = 'primary',
-  size = 'medium',
-  href,
-  icon,
-  extended = false,
-  ref,
-  transition,
-  children,
-  open: openProp,
-  defaultOpen = false,
-  onOpenChange,
-  ...restProps
-}: ReactProps<FabMenuInterface>) => {
-  transition = { duration: 0.3, ease: 'easeInOut', ...transition };
-
-  const defaultRef = useRef(null);
-  const resolvedRef = ref || defaultRef;
-
-  // Controlled/uncontrolled open state
-  const isControlled = typeof openProp === 'boolean';
-  const [internalOpen, setInternalOpen] = useState<boolean>(defaultOpen);
-  const open = isControlled ? (openProp as boolean) : internalOpen;
-  const setOpen = (next: boolean) => {
-    if (!isControlled) setInternalOpen(next);
-    onOpenChange?.(next);
-  };
-
-  const buttonChildren = React.Children.toArray(children).filter(
-    (child) => React.isValidElement(child) && child.type === Button,
-  );
-
-  const styles = useFabMenuStyle({
-    href,
-    icon,
-    extended,
+export const FabMenu = (props: ReactFabMenuProps) => {
+  const {
     label,
-    size,
-    variant,
+    icon,
+    actions,
+    closeIcon = DEFAULT_FAB_MENU_CLOSE_ICON,
+    closeLabel: closeLabelProp,
+    actionsLabel: actionsLabelProp,
+    variant = 'primary',
+    size = 'small',
+    extended = false,
+    disabled = false,
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    onActionSelect,
     className,
-    transition,
-    children: label,
-    open,
+    ref,
+    ...nativeProps
+  } = props;
+  const { fabMenu: messages } = useLocale().messages;
+  const closeLabel = closeLabelProp ?? formatMessage(messages.close, { label });
+  const actionsLabel =
+    actionsLabelProp ?? formatMessage(messages.actions, { label });
+  const [open, setOpen] = useControllableState({
+    value: openProp,
+    defaultValue: defaultOpen,
+    onChange: onOpenChange,
+    componentName: 'FabMenu',
+    stateName: 'open',
+  });
+  const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const closedTriggerRef = useRef<HTMLButtonElement>(null);
+  const openTriggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const controllerRef = useRef<FabMenuController>(null);
+  const panelId = `fab-menu-${useId().replace(/:/g, '')}`;
+  const hasAccessibleLabel = label.trim() !== '';
+  const styles = useFabMenuStyle({
+    label,
+    icon,
+    actions,
+    closeIcon,
+    closeLabel,
+    actionsLabel,
+    variant,
+    size,
+    extended,
+    disabled,
+    open: openProp,
+    defaultOpen,
+    isOpen: open,
+    className,
   });
 
-  const MotionFab = motion.create(Fab);
-  const MotionIconButton = motion.create(IconButton);
-  const renderFab = (props) => (
-    <MotionFab
-      icon={icon}
-      extended={extended}
-      label={label}
-      variant={(variant + 'Container') as any}
-      size={size}
-      className={styles.fab + ' ' + (className ?? '')}
-      aria-expanded={open}
-      onClick={() => setOpen(true)}
-      style={{ transition: 'border-radius 0.3s ease-in-out' }}
-      transition={{
-        duration: transition.duration,
-        ease: 'easeInOut',
-        borderRadius: { duration: transition.duration, ease: 'easeInOut' },
-        background: { duration: transition.duration, ease: 'easeInOut' },
-        ...transition,
-      }}
-      {...props}
-    />
-  );
+  useEffect(() => {
+    if (
+      !hasAccessibleLabel ||
+      !rootRef.current ||
+      !triggerRef.current ||
+      !closedTriggerRef.current ||
+      !openTriggerRef.current ||
+      !panelRef.current
+    ) {
+      return;
+    }
 
-  const id = useId();
+    const controller = createFabMenuController({
+      root: rootRef.current,
+      trigger: triggerRef.current,
+      closedTrigger: closedTriggerRef.current,
+      openTrigger: openTriggerRef.current,
+      panel: panelRef.current,
+      onDismiss: () => setOpen(false),
+    });
+    controllerRef.current = controller;
+    return () => {
+      controller.destroy();
+      if (controllerRef.current === controller) {
+        controllerRef.current = null;
+      }
+    };
+  }, [hasAccessibleLabel, setOpen]);
+
+  useEffect(() => {
+    controllerRef.current?.setOpen(open);
+  }, [open]);
+
+  const selectAction = (action: FabMenuAction, index: number) => {
+    if (disabled || action.disabled) return;
+    onActionSelect?.(action, index);
+    controllerRef.current?.restoreFocusOnClose();
+    setOpen(false);
+  };
+  const triggerVariant = `${variant}Container` as const;
+
+  if (!hasAccessibleLabel) {
+    if (
+      typeof process !== 'undefined' &&
+      process.env?.NODE_ENV !== 'production'
+    ) {
+      console.error(
+        'Udixio UI: <FabMenu> requires a non-empty `label`. Rendering nothing.',
+      );
+    }
+    return null;
+  }
 
   return (
-    <div className={styles.fabMenu} ref={resolvedRef} {...restProps}>
-      <AnimatePresence>
-        {open && (
-          <div className={styles.actions} role="menu" aria-hidden={!open}>
-            {(() => {
-              const total = buttonChildren.length;
-              return buttonChildren.map((child, index) => {
-                const childProps = (
-                  child as React.ReactElement<ReactProps<ButtonInterface>>
-                ).props;
-                const reverseIndex = total - 1 - index; // inverser l'ordre d'animation
-                const delay = (transition?.delay ?? 0) + reverseIndex * 0.06; // délai échelonné inversé, un peu plus marqué
+    <div
+      {...nativeProps}
+      ref={(node) => {
+        rootRef.current = node;
+        if (typeof ref === 'function') ref(node);
+        else if (ref) ref.current = node;
+      }}
+      className={styles.fabMenu}
+      data-open={open}
+    >
+      <span className={styles.triggerSizer} aria-hidden="true" inert>
+        <Fab
+          ref={closedTriggerRef}
+          label={label}
+          icon={icon}
+          variant={triggerVariant}
+          size={size}
+          extended={extended}
+          disabled
+          tabIndex={-1}
+        />
+        <span className={styles.triggerPositioner}>
+          <Fab
+            ref={openTriggerRef}
+            label={closeLabel}
+            icon={closeIcon}
+            variant={variant}
+            size="small"
+            disabled
+            tabIndex={-1}
+          />
+        </span>
+      </span>
 
-                const variants = {
-                  open: {
-                    overflow: 'visible',
-                    opacity: 1,
-                    width: 'auto',
-                    transition: {
-                      ...transition,
-                      delay,
-                      opacity: {
-                        delay: transition?.duration / 2 + delay,
-                      },
-                    },
-                  },
-                  close: {
-                    overflow: 'hidden',
-                    opacity: 0,
-                    width: 0,
-                    transition: {
-                      ...transition,
-                      delay,
-                      opacity: {
-                        duration: transition?.duration / 1.5,
-                      },
-                    },
-                  },
-                };
+      <span className={styles.triggerPositioner}>
+        <Fab
+          ref={triggerRef}
+          label={open ? closeLabel : label}
+          icon={open ? closeIcon : icon}
+          variant={open ? variant : triggerVariant}
+          size={open ? 'small' : size}
+          extended={extended && !open}
+          disabled={disabled}
+          className={styles.fab}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
+        />
+      </span>
 
-                return (
-                  <motion.div
-                    initial={'close'}
-                    animate={'open'}
-                    variants={variants}
-                    transition={transition}
-                    exit={'close'}
-                  >
-                    {React.cloneElement(
-                      child as React.ReactElement<ReactProps<ButtonInterface>>,
-                      {
-                        key: index,
-                        shape: 'rounded',
-                        variant: 'filled',
-                        className: () => ({
-                          button: classNames(
-                            'max-w-full overflow-hidden text-nowrap',
-                            {
-                              'px-0': !open,
-                              'bg-primary-container text-on-primary-container ':
-                                variant === 'primary',
-                              'bg-secondary-container text-on-secondary-container':
-                                variant === 'secondary',
-                              'bg-tertiary-container text-on-tertiary-container':
-                                variant === 'tertiary',
-                            },
-                          ),
-                          stateLayer: classNames({
-                            'state-on-primary-container': variant === 'primary',
-                            'state-on-secondary-container':
-                              variant === 'secondary',
-                            'state-on-tertiary-container':
-                              variant === 'tertiary',
-                          }),
-                        }),
-                      },
-                    )}
-                  </motion.div>
-                );
-              });
-            })()}
-          </div>
-        )}
-      </AnimatePresence>
+      <div
+        ref={panelRef}
+        id={panelId}
+        className={styles.actions}
+        role="group"
+        aria-label={actionsLabel}
+        aria-hidden={!open}
+        inert={!open}
+      >
+        {actions.map((action, index) => {
+          const actionClassName = () => ({
+            button: styles.action,
+          });
+          const sharedActionProps = {
+            label: action.label,
+            icon: action.icon,
+            disabled: disabled || action.disabled,
+            variant: 'filled' as const,
+            shape: 'rounded' as const,
+            className: actionClassName,
+            // The action is repainted onto a container surface, so the state
+            // layer must contrast with that, not with the filled variant's
+            // own primary background.
+            stateColor: `on-${variant}-container`,
+          };
 
-      {renderFab({
-        className: 'invisible pointer-events-none',
-      })}
-      <div className={'absolute right-0 top-0'}>
-        {!open &&
-          renderFab({
-            className: '',
-            layout: true,
-            layoutId: 'fab-menu' + id,
-          })}
-        {open && (
-          <>
-            <MotionIconButton
-              layout
-              layoutId={'fab-menu' + id}
-              variant={'filled'}
-              className={() => ({
-                iconButton: classNames({
-                  'bg-primary text-on-primary': variant === 'primary',
-                  'bg-secondary text-on-secondary': variant === 'secondary',
-                  'bg-tertiary text-on-tertiary': variant === 'tertiary',
-                }),
-                stateLayer: classNames({
-                  '[--default-color:var(--color-on-primary)]':
-                    variant === 'primary',
-                  '[--default-color:var(--color-on-secondary)]':
-                    variant === 'secondary',
-                  '[--default-color:var(--color-on-tertiary)]':
-                    variant === 'tertiary',
-                }),
-              })}
-              style={{ transition: 'border-radius 0.3s ease-in-out' }}
-              transition={{
-                duration: transition.duration,
-                ease: 'easeInOut',
-                borderRadius: {
-                  duration: transition.duration,
-                  ease: 'easeInOut',
-                },
-                background: {
-                  duration: transition.duration,
-                  ease: 'easeInOut',
-                },
-                ...transition,
-              }}
-              icon={faClose}
-              onClick={() => setOpen(false)}
+          return (
+            <span
+              key={action.id}
+              className={styles.actionContainer}
+              data-fab-menu-action=""
             >
-              Close
-            </MotionIconButton>
-          </>
-        )}
+              {action.href ? (
+                <Button
+                  {...sharedActionProps}
+                  href={action.href}
+                  onClick={() => selectAction(action, index)}
+                />
+              ) : (
+                <Button
+                  {...sharedActionProps}
+                  onClick={() => selectAction(action, index)}
+                />
+              )}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

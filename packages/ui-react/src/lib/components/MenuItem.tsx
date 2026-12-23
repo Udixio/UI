@@ -1,215 +1,273 @@
-import React, { useEffect, useRef, useState } from 'react';
+'use client';
+
+import React, {
+  forwardRef,
+  type AnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+  type MouseEventHandler,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import {
+  classNames,
+  type ComponentClassName,
+  getMenuItemRole,
+  getMenuItemSelectionTransition,
+  menuItemStyle,
+  type MenuItemInterface,
+  type MenuItemProps,
+} from '@udixio/core';
+import { iCheck } from '@udixio/icons-rounded-400/check';
+import { StateLayer } from './StateLayer';
 import { Icon } from '../icon';
-import { classNames, ReactProps } from '../utils';
-import { MenuItemInterface } from '../interfaces/menu-item.interface';
-import { useMenuItemStyle } from '../styles/menu-item.style';
-import { faCheck, faChevronRight } from '@fortawesome/free-solid-svg-icons';
-import { AnchorPositioner } from './AnchorPositioner';
-import { State } from '../effects';
+import { createUseStyle } from '../utils/create-use-style';
+import { useControllableState } from '../utils/use-controllable-state';
+import { useMenuContext } from './menu-context';
+
+export type { MenuItemSelectionType, MenuItemVariant } from '@udixio/core';
+
+type ReactMenuItemOwnProps = MenuItemProps & {
+  /** Custom visible label content; falls back to `label`. */
+  children?: ReactNode;
+  /** Classes or state-aware element classes applied through the shared style contract. */
+  className?: ComponentClassName<MenuItemInterface>['className'];
+};
+
+type ReactMenuItemActionProps = ReactMenuItemOwnProps &
+  Omit<
+    ButtonHTMLAttributes<HTMLButtonElement>,
+    | keyof ReactMenuItemOwnProps
+    | 'children'
+    | 'className'
+    | 'onClick'
+    | 'role'
+    | 'aria-checked'
+    | 'aria-disabled'
+    | 'aria-selected'
+  > & {
+    href?: undefined;
+    form?: ButtonHTMLAttributes<HTMLButtonElement>['form'];
+    ref?: Ref<HTMLButtonElement>;
+    onClick?: MouseEventHandler<HTMLButtonElement>;
+  };
+
+type ReactMenuItemLinkProps = ReactMenuItemOwnProps &
+  Omit<
+    AnchorHTMLAttributes<HTMLAnchorElement>,
+    | keyof ReactMenuItemOwnProps
+    | 'children'
+    | 'className'
+    | 'onClick'
+    | 'href'
+    | 'role'
+    | 'aria-checked'
+    | 'aria-disabled'
+    | 'aria-selected'
+  > & {
+  /** Navigation target; disabled links omit the native href. */
+  href: string;
+  form?: never;
+  ref?: Ref<HTMLAnchorElement>;
+  onClick?: MouseEventHandler<HTMLAnchorElement>;
+};
+
+export type ReactMenuItemProps =
+  | ReactMenuItemActionProps
+  | ReactMenuItemLinkProps;
+
+export const useMenuItemStyle = createUseStyle(menuItemStyle);
 
 /**
- * Single item within a Menu.
+ * An action or selectable choice within a Menu.
  * @status beta
  * @category Selection
+ * @parent menu
+ * @devx
+ * - Use `selectionType`, `selected`, and `onSelectedChange` for controlled selection.
+ * - Use `defaultSelected` when the item owns its initial selection state.
+ * @a11y
+ * - Resolves to `menuitem`, `menuitemradio`, `menuitemcheckbox`, or `option` from the parent Menu purpose.
+ * - Disabled links are removed from navigation and expose `aria-disabled`.
+ * - Use `MenuSubmenu` when the row should open another action menu.
+ * @limitations
+ * - Positioning, dismissal, and nested-menu lifecycle are owned by the surrounding menu surface; use `MenuSubmenu` for nested menus.
  */
-export const MenuItem = ({
-  label,
-  children,
-  leadingIcon,
-  trailingIcon,
-  disabled,
-  variant = 'standard',
-  href,
-  onClick,
-  onToggle,
-  activated = false,
-  className,
-  ...restProps
-}: ReactProps<MenuItemInterface>) => {
-  /* Extract subMenu from children if present */
-  let subMenuElement: React.ReactNode = null;
-  const contentChildren: React.ReactNode[] = [];
+export const MenuItem = forwardRef<
+  HTMLButtonElement | HTMLAnchorElement,
+  ReactMenuItemProps
+>(
+  (
+    {
+      label,
+      children,
+      value,
+      leadingIcon,
+      trailingIcon,
+      disabled = false,
+      variant,
+      href,
+      form,
+      selectionType: selectionTypeProp,
+      selected,
+      defaultSelected = false,
+      onSelectedChange,
+      className,
+      onClick,
+      ...restProps
+    },
+    forwardedRef,
+  ) => {
+    const context = useMenuContext();
+    const selectionType =
+      selectionTypeProp ??
+      (context.purpose === 'selection' ? 'single' : 'none');
+    const resolvedVariant = variant ?? context.variant;
+    const [isSelected, setSelected] = useControllableState({
+      value: selected,
+      defaultValue: defaultSelected,
+      onChange: onSelectedChange,
+      componentName: 'MenuItem',
+      stateName: 'selected',
+    });
+    const role = getMenuItemRole({
+      purpose: context.purpose,
+      selectionType,
+    });
+    const usesActionIconSlot =
+      context.purpose === 'actions' && selectionType === 'none';
+    const resolvedLeadingIcon =
+      isSelected && selectionType !== 'none' ? iCheck : leadingIcon;
+    const styles = useMenuItemStyle({
+      label,
+      value,
+      leadingIcon,
+      trailingIcon,
+      disabled,
+      variant: resolvedVariant,
+      selectionType,
+      selected,
+      defaultSelected,
+      onSelectedChange,
+      isSelected,
+      purpose: context.purpose,
+      className,
+    });
 
-  React.Children.forEach(children, (child) => {
-    // Check for Menu component via name (development) or if it has displayName 'Menu'
-    // We accept a child that is valid element and looks like a Menu.
-    if (
-      React.isValidElement(child) &&
-      ((child.type as any)?.name === 'Menu' ||
-        (child.type as any)?.displayName === 'Menu')
-    ) {
-      subMenuElement = child;
-    } else {
-      contentChildren.push(child);
-    }
-  });
-
-  const labelContent = contentChildren.length > 0 ? contentChildren : label;
-
-  const [isSubMenuOpen, setIsSubMenuOpen] = useState(false);
-  const [isActive, setIsActive] = useState(activated);
-
-  if (isActive) {
-    leadingIcon = faCheck;
-  }
-
-  const itemRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
-  const closeTimerRef = useRef<any>(null);
-
-  useEffect(() => {
-    setIsActive(activated);
-  }, [activated]);
-
-  const styles = useMenuItemStyle({
-    variant,
-    disabled,
-    className,
-    activated: isActive,
-    isActive,
-  });
-
-  const handleClick = (e: React.MouseEvent) => {
-    console.log('refrefd', disabled, subMenuElement, onToggle);
-    if (disabled) {
-      e.preventDefault();
-      return;
-    }
-
-    if (subMenuElement) {
-      e.stopPropagation();
-      return;
-    }
-
-    if (onToggle) {
-      setIsActive(!isActive);
-      onToggle(!isActive);
-    } else {
-      console.log('click', onClick);
-      onClick?.(e);
-    }
-  };
-
-  const handleMouseEnter = () => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-    if (!disabled && subMenuElement) {
-      setIsSubMenuOpen(true);
-    }
-  };
-
-  const handleMouseLeave = () => {
-    if (subMenuElement) {
-      closeTimerRef.current = setTimeout(() => {
-        setIsSubMenuOpen(false);
-      }, 150); // Delay to allow diagonal movement
-    }
-  };
-
-  React.useEffect(() => {
-    return () => {
-      if (closeTimerRef.current) {
-        clearTimeout(closeTimerRef.current);
+    const activate = (
+      event: React.MouseEvent<HTMLButtonElement | HTMLAnchorElement>,
+    ) => {
+      if (disabled) {
+        event.preventDefault();
+        return;
       }
+      const transition = getMenuItemSelectionTransition({
+        disabled,
+        selectionType,
+        selected: isSelected,
+      });
+      if (transition.nextSelected !== undefined) {
+        setSelected(transition.nextSelected);
+      }
+      (
+        onClick as
+          | React.MouseEventHandler<HTMLButtonElement | HTMLAnchorElement>
+          | undefined
+      )?.(event);
     };
-  }, []);
 
-  const effectiveTrailingIcon =
-    trailingIcon ?? (subMenuElement ? faChevronRight : undefined);
-
-  const ElementType = href ? 'a' : 'button';
-
-  return (
-    <ElementType
-      ref={itemRef as any}
-      href={href}
-      className={styles.menuItem}
-      onClick={handleClick}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      role="option"
-      aria-haspopup={!!subMenuElement}
-      aria-expanded={isSubMenuOpen}
-      aria-pressed={onToggle ? isActive : undefined}
-      tabIndex={disabled ? -1 : 0}
-      disabled={!href ? disabled : undefined}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          if (subMenuElement) {
-            setIsSubMenuOpen(!isSubMenuOpen);
-          } else {
-            handleClick(e as any);
-          }
-        }
-        if (e.key === 'ArrowRight' && subMenuElement) {
-          setIsSubMenuOpen(true);
-          e.stopPropagation();
-        }
-        if (e.key === 'ArrowLeft' && isSubMenuOpen) {
-          setIsSubMenuOpen(false);
-          e.stopPropagation();
-        }
-      }}
-      {...(restProps as any)}
-    >
-      <State
-        className="absolute inset-0 pointer-events-none"
-        colorName={classNames(
-          // Match text color for state layer usually
-          variant === 'vibrant' || isActive
-            ? 'on-tertiary-container'
-            : 'on-secondary-container',
+    const sharedProps = {
+      ...restProps,
+      ref: forwardedRef,
+      className: styles.menuItem,
+      role,
+      'aria-disabled': disabled || undefined,
+      'aria-selected':
+        role === 'option' ? (isSelected ? 'true' : 'false') : undefined,
+      'aria-checked':
+        role === 'menuitemcheckbox' || role === 'menuitemradio'
+          ? isSelected
+          : undefined,
+      'data-menu-disabled': disabled ? 'true' : undefined,
+      'data-menu-leading-icon':
+        usesActionIconSlot && leadingIcon ? 'true' : undefined,
+      tabIndex: disabled ? -1 : 0,
+      onClick: activate,
+    };
+    const content = (
+      <>
+        {!disabled && (
+          <StateLayer
+            className={styles.stateLayer}
+            colorName={
+              resolvedVariant === 'vibrant' || isSelected
+                ? 'on-tertiary-container'
+                : 'on-secondary-container'
+            }
+            stateClassName="state-ripple-group-[menu-item]"
+          />
         )}
-        stateClassName={'state-ripple-group-[menu-item]'}
-      />
+        {usesActionIconSlot ? (
+          <span
+            aria-hidden="true"
+            data-menu-leading-icon-slot
+            style={resolvedLeadingIcon ? undefined : { display: 'none' }}
+            className={classNames(
+              styles.itemIcon,
+              styles.leadingIcon,
+              'z-10 relative',
+            )}
+          >
+            {resolvedLeadingIcon && <Icon icon={resolvedLeadingIcon} />}
+          </span>
+        ) : resolvedLeadingIcon ? (
+          <span
+            aria-hidden="true"
+            className={classNames(
+              styles.itemIcon,
+              styles.leadingIcon,
+              'z-10 relative',
+            )}
+          >
+            <Icon icon={resolvedLeadingIcon} />
+          </span>
+        ) : null}
+        <span className={classNames(styles.itemLabel, 'z-10 relative')}>
+          {children ?? label}
+        </span>
+        {trailingIcon && (
+          <span
+            aria-hidden="true"
+            className={classNames(
+              styles.itemIcon,
+              styles.trailingIcon,
+              'z-10 relative',
+            )}
+          >
+            <Icon icon={trailingIcon} />
+          </span>
+        )}
+      </>
+    );
 
-      {leadingIcon && (
-        <div
-          className={classNames(
-            styles.itemIcon,
-            styles.leadingIcon,
-            'z-10 relative',
-          )}
-        >
-          {React.isValidElement(leadingIcon) ? (
-            leadingIcon
-          ) : (
-            <Icon icon={leadingIcon} />
-          )}
-        </div>
-      )}
-      <span className={classNames(styles.itemLabel, 'z-10 relative')}>
-        {labelContent}
-      </span>
-      {effectiveTrailingIcon && (
-        <div
-          className={classNames(
-            styles.itemIcon,
-            styles.trailingIcon,
-            'z-10 relative',
-          )}
-        >
-          {React.isValidElement(effectiveTrailingIcon) ? (
-            effectiveTrailingIcon
-          ) : (
-            <Icon icon={effectiveTrailingIcon} />
-          )}
-        </div>
-      )}
+    return href ? (
+      <a
+        {...(sharedProps as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+        href={disabled ? undefined : href}
+      >
+        {content}
+      </a>
+    ) : (
+      <button
+        {...(sharedProps as React.ButtonHTMLAttributes<HTMLButtonElement>)}
+        type="button"
+        form={form}
+        disabled={disabled}
+        value={value}
+      >
+        {content}
+      </button>
+    );
+  },
+);
 
-      {subMenuElement && isSubMenuOpen && (
-        <AnchorPositioner
-          anchorRef={itemRef}
-          position="inline-end span-block-end"
-          hoverOpen={true}
-        >
-          <div onMouseEnter={handleMouseEnter} onMouseLeave={handleMouseLeave}>
-            {subMenuElement}
-          </div>
-        </AnchorPositioner>
-      )}
-    </ElementType>
-  );
-};
+MenuItem.displayName = 'MenuItem';

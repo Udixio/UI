@@ -1,0 +1,95 @@
+{
+  "reads": [
+    "DESIGN.md",
+    "src/App.tsx (template)",
+    "src/index.css",
+    "src/main.tsx",
+    "index.html",
+    "vite.config.ts",
+    "tsconfig.json",
+    "package.json",
+    "theme.config.ts",
+    "http://localhost:4321/llms.txt",
+    "http://localhost:4321/components/card.react.md",
+    "http://localhost:4321/components/checkbox.react.md",
+    "http://localhost:4321/components/fab.react.md",
+    "node_modules/@udixio/icons-rounded-400/package.json (exports map)",
+    "node_modules/@udixio/core/dist (grep for tailwind-merge only)"
+  ],
+  "gaps": [
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "The kit says a hand line is at most 6 words, but the brief gives the Monstera instruction as 9 words (\"Turn the pot a quarter turn towards the window\").",
+      "evidence": "DESIGN.md Typography; brief task table",
+      "workaround": "Kept the brief's exact wording in the hand at headline-sm; it wraps to two lines at 390 px."
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "The kit asks for label-md on on-surface-variant for the place, but on the clay (tertiary-container) late label that colour has weak contrast.",
+      "evidence": "DESIGN.md Layout screen today, Components Card",
+      "workaround": "Used on-tertiary-container for the place line on the late label only."
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "The kit does not say how Done today shows a newly ticked item, which has no recorded time, nor whether it can be unticked.",
+      "evidence": "DESIGN.md Layout screen today, point 4",
+      "workaround": "A newly ticked item moves to Done today without a time; the checked box there can be unticked to bring the care label back."
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "The kit wants a sentence saying how many plants need something, as words, but also forbids a count opening a sentence; the two pull apart.",
+      "evidence": "DESIGN.md Layout screen today point 1; Voice rules",
+      "workaround": "Names open the sentence and the count follows in words: \"Gus, Basil and Monstera need something today: three plants.\""
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "The Fab docs say the default size is medium in the text but the props table says small.",
+      "evidence": "http://localhost:4321/components/fab.react.md (Sizes vs Props)",
+      "workaround": "Left size unset and did not rely on either."
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "component",
+      "summary": "Card has no per-state colour prop; the clay late label and the surface-container labels are made by overriding the filled variant background through className.",
+      "evidence": "http://localhost:4321/components/card.react.md; src/CareLabel.tsx",
+      "workaround": "className with bg-tertiary-container / bg-surface-container, relying on the library merging classes (tailwind-merge seen in core dist)."
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "agent-habit",
+      "summary": "I checked that @udixio/core uses tailwind-merge by grepping its dist, which is outside the documented sources, to be sure className overrides win.",
+      "evidence": "grep in node_modules/@udixio/core/dist",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "@udixio/icons-rounded-400 is not in the project package.json but resolves through the shared node_modules; the docs import path for add worked.",
+      "evidence": "package.json; build exits 0",
+      "workaround": null
+    },
+    {
+      "run": "brindille/v4/today",
+      "category": "docs",
+      "summary": "ThemeProvider has no page in the documentation I read; I kept the template's usage as is.",
+      "evidence": "src/App.tsx template",
+      "workaround": null
+    }
+  ],
+  "decisions": [
+    "Hero posture: no hero; the top is the date in the hand (headline-md) with one body-lg sentence naming who needs something, and the first care label is the most prominent block.",
+    "Navigation: none beyond the extended primary Fab \"Add a plant\", fixed at bottom-6 end-6; it does nothing yet.",
+    "Density: medium-low, one column in max-w-2xl, gap-8 between sections and gap-4 between care labels, p-5 inside each label.",
+    "Signature: the care label is the only repeated unit: Card filled on surface-container with the hand at headline-sm for the instruction.",
+    "The late label (Gus) uses tertiary-container with on-tertiary-container and a quiet \"Due Monday 13 April\" note; no icon, no red, no bold.",
+    "Ticking a Done checkbox moves the item into Done today as a quiet body-md line with a checked Checkbox; nothing congratulates and nothing animates.",
+    "The Coming up list is plain lines with a dot between plant and instruction, the date on the right from 640 px and below on a phone, no cards.",
+    "When every care item is done the sentence switches to the empty-state voice and names the next item.",
+    "No Snackbar, no Badge, no counter, no filled Button; the screen has only the Fab as primary action."
+  ]
+}

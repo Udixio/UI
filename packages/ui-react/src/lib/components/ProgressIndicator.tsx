@@ -1,177 +1,239 @@
-import { useEffect, useState, ReactElement } from 'react';
-import { ProgressIndicatorInterface } from '../interfaces/progress-indicator.interface';
-import { motion } from 'motion/react';
-import { useProgressIndicatorStyle } from '../styles/progress-indicator.style';
-import { ReactProps } from '../utils/component';
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import {
+  clampProgressValue,
+  isDeterminateVariant,
+  type ProgressIndicatorInterface,
+  progressIndicatorStyle,
+} from '@udixio/core';
+import type { ReactProps } from '../utils/react-props';
+
+import {
+  createCircularProgressController,
+  createLinearIndeterminateController,
+  createProgressVisibilityController,
+  PROGRESS_VALUE_EASING,
+} from '@udixio/core/dom';
+import { createUseStyle } from '../utils/create-use-style';
+
+export type ReactProgressIndicatorProps =
+  ReactProps<ProgressIndicatorInterface>;
+
+export const useProgressIndicatorStyle = createUseStyle(progressIndicatorStyle);
 
 /**
- * The ProgressIndicator component is used to display the progress of a task.
- * It can be linear or circular, and determinate or indeterminate.
+ * Progress indicators express an unspecified wait time or display the length
+ * of a process.
  *
  * @status beta
  * @category Communication
  * @devx
  * - `value` is clamped to 0–100; indeterminate variants ignore it.
  * @a11y
- * - Missing `role="progressbar"` and aria-* attributes.
+ * - Renders `role="progressbar"` with `aria-valuemin`/`aria-valuemax`; determinate
+ *   variants also expose `aria-valuenow`.
+ * - Provide `aria-label` or `aria-labelledby`; this component does not infer an
+ *   accessible name.
  * @limitations
- * - Visibility auto-hides at 100% (no controlled open prop).
+ * - Determinate visibility auto-hides at 100% (no controlled open prop).
+ * - Indeterminate indicators render a static frame before hydration. Under reduced
+ *   motion they stay in place and pulse gently in opacity; animation resumes when
+ *   the shared policy permits it.
+ * - Custom styles or classes that replace the geometry or add animation can
+ *   override this behavior. The policy observes the global document.
  */
 export const ProgressIndicator = ({
   variant = 'linear-determinate',
   value = 0,
   transitionDuration = 1000,
+  minHeight,
   className,
   ...restProps
-}: ReactProps<ProgressIndicatorInterface>): ReactElement => {
+}: ReactProgressIndicatorProps): any => {
+  const completedPercentage = clampProgressValue(value);
+  const indeterminateSvgRef = useRef<SVGSVGElement>(null);
+  const indeterminateCircleRef = useRef<SVGCircleElement>(null);
+  const leadingBarRef = useRef<HTMLDivElement>(null);
+  const gapTrackRef = useRef<HTMLDivElement>(null);
+  const trailingBarRef = useRef<HTMLDivElement>(null);
 
-  // State to track the completion percentage, initialized with the prop value.
-  const [completedPercentage, setCompletedPercentage] = useState(value);
+  const [isVisible, setIsVisible] = useState(() => completedPercentage < 100);
 
-  // State for the duration of the rotation in the circular animation.
-  const [transitionRotate] = useState(1.5);
+  useEffect(
+    () =>
+      isDeterminateVariant(variant)
+        ? createProgressVisibilityController({
+            completedPercentage,
+            transitionDuration,
+            onVisibilityChange: setIsVisible,
+          })
+        : undefined,
+    [completedPercentage, transitionDuration, variant],
+  );
 
-  // Effect to ensure the progress value remains within the 0 to 100 bounds.
-  useEffect(() => {
-    let clampedValue = value;
-
-    if (clampedValue > 100) {
-      clampedValue = 100;
-    }
-
-    if (clampedValue < 0) {
-      clampedValue = 0;
-    }
-
-    setCompletedPercentage(clampedValue);
-  }, [value]);
-
-  // State to toggle the animation in indeterminate variants.
-  const [togglePercentage, setTogglePercentage] = useState(true);
-
-  // Function to get the rotation transition duration.
-  const getTransitionRotate = () => togglePercentage ? transitionRotate : transitionRotate * 0.5;
-  // Effect to handle the animation of indeterminate indicators.
   useEffect(() => {
     if (
-      (variant === 'circular-indeterminate' ||
-        variant === 'linear-indeterminate') &&
-      completedPercentage !== 100
+      variant !== 'circular-indeterminate' ||
+      !indeterminateSvgRef.current ||
+      !indeterminateCircleRef.current
     ) {
-      const interval = setInterval(() => {
-        setCompletedPercentage(togglePercentage ? 10 : 90);
-        setTogglePercentage(!togglePercentage);
-      }, getTransitionRotate() * 1000);
-
-      return () => clearInterval(interval);
+      return;
     }
-    return;
-  }, [variant, togglePercentage, completedPercentage]);
 
-  // State to control the visibility of the component.
-  const [isVisible, setIsVisible] = useState(false);
+    return createCircularProgressController({
+      svg: indeterminateSvgRef.current,
+      circle: indeterminateCircleRef.current,
+    });
+  }, [variant]);
 
-  // Effect to hide the component after it reaches 100%.
   useEffect(() => {
-    if (completedPercentage >= 100) {
-      const timeoutId = setTimeout(() => setIsVisible(false), transitionDuration);
-
-      return () => clearTimeout(timeoutId);
-    } else {
-      setIsVisible(true);
+    if (
+      variant !== 'linear-indeterminate' ||
+      !leadingBarRef.current ||
+      !gapTrackRef.current ||
+      !trailingBarRef.current
+    ) {
+      return;
     }
-    return;
-  }, [completedPercentage, transitionDuration]);
 
-  // Applying styles using a custom style hook.
+    return createLinearIndeterminateController({
+      leadingBar: leadingBarRef.current,
+      gapTrack: gapTrackRef.current,
+      trailingBar: trailingBarRef.current,
+    });
+  }, [variant]);
+
   const styles = useProgressIndicatorStyle({
     className,
-    completed,
     variant,
     value,
     transitionDuration,
-    isVisible,
+    minHeight,
+    isVisible: !isDeterminateVariant(variant) || isVisible,
   });
+
+  const circularRadius = isVisible ? 22 : 24;
+  const circumference = 2 * Math.PI * circularRadius;
+  const strokeDashoffset = circumference * (1 - completedPercentage / 100);
+
+  const progressBarProps = {
+    role: 'progressbar' as const,
+    'aria-valuemin': 0,
+    'aria-valuemax': 100,
+    'aria-valuenow': isDeterminateVariant(variant)
+      ? completedPercentage
+      : undefined,
+  };
 
   return (
     <>
-      {/* Render for linear variants (determinate and indeterminate) */}
-      {(variant === 'linear-determinate' ||
-        variant == 'linear-indeterminate') && (
-        <div className={styles.progressIndicator} {...restProps}>
-          {/* Main progress bar */}
+      {variant === 'linear-indeterminate' && (
+        <div
+          className={styles.progressIndicator}
+          {...progressBarProps}
+          {...restProps}
+          aria-valuenow={undefined}
+        >
+          <div
+            ref={leadingBarRef}
+            style={{ flexShrink: 0, width: '20%' }}
+            className={styles.activeIndicator}
+          />
+          <div
+            ref={gapTrackRef}
+            style={{ flexShrink: 0, width: '20%' }}
+            className={styles.firstTrack}
+          />
+          <div
+            ref={trailingBarRef}
+            style={{ flexShrink: 0, width: '20%', marginInlineStart: '6px' }}
+            className={styles.activeIndicator}
+          />
+          <div
+            style={{ marginInlineStart: '6px' }}
+            className={styles.lastTrack}
+          />
+        </div>
+      )}
+      {variant === 'linear-determinate' && (
+        <div
+          className={styles.progressIndicator}
+          {...progressBarProps}
+          {...restProps}
+        >
           <div
             style={{
               width: `${completedPercentage}%`,
-              transition: `width ${transitionDuration}ms ease-in-out ${completedPercentage == 100 ? ', max-height 200ms 0.5s ease-in-out' : ''}`,
-            }}
-            className={styles.track}
-          ></div>
-          {/* Active indicator (for indeterminate animation) */}
-          <div
-            style={{
-              marginLeft: completedPercentage != 100 ? '6px' : '0px',
-              transition: `width ${transitionDuration}ms ease-in-out ${completedPercentage == 100 ? `, max-height 200ms 0.5s ease-in-out, margin-left ${transitionDuration}ms ${transitionDuration / 1.5}ms` : ''}`,
+              transition: `width ${transitionDuration}ms ${PROGRESS_VALUE_EASING} ${completedPercentage == 100 ? ', max-height 200ms 0.5s ease-in-out' : ''}`,
             }}
             className={styles.activeIndicator}
           ></div>
-          {/* Stop element */}
           <div
             style={{
-              width: `4 px`,
-              transition: `width ${transitionDuration}ms ease-in-out, max-height 200ms 0.5s ease-in-out`,
+              marginInlineStart: completedPercentage != 100 ? '6px' : '0px',
+              transition: `width ${transitionDuration}ms ${PROGRESS_VALUE_EASING} ${completedPercentage == 100 ? `, max-height 200ms 0.5s ease-in-out, margin-inline-start ${transitionDuration}ms ${transitionDuration / 1.5}ms` : ''}`,
+            }}
+            className={styles.lastTrack}
+          ></div>
+          <div
+            style={{
+              width: `4px`,
+              transition: `width ${transitionDuration}ms ${PROGRESS_VALUE_EASING}, max-height 200ms 0.5s ease-in-out`,
             }}
             className={styles.stop}
           ></div>
         </div>
       )}
-      {/* Render for circular variants (determinate and indeterminate) */}
-      {(variant === 'circular-determinate' ||
-        variant == 'circular-indeterminate') && (
-        <motion.svg
-          key={togglePercentage + ''}
+      {variant === 'circular-indeterminate' && (
+        <svg
+          ref={indeterminateSvgRef}
           width="48"
           height="48"
           viewBox="0 0 48 48"
-          initial={{ rotate: -90 }}
-          animate={{ rotate: 270 }}
-          transition={{
-            repeat: Infinity,
-            duration: getTransitionRotate(),
-            ease: 'linear',
-          }}
           className={styles.progressIndicator}
+          {...progressBarProps}
           {...(restProps as any)}
+          aria-valuenow={undefined}
+          style={{
+            transform: 'rotate(-90deg)',
+            ...((restProps as any).style ?? {}),
+          }}
         >
-          {/* Animated progress circle */}
-          <motion.circle
+          <circle
+            ref={indeterminateCircleRef}
             cx="50%"
             cy="50%"
-            r={isVisible ? 'calc(50% - 2px)' : '50%'}
+            r="22"
+            pathLength={1}
+            style={{ strokeLinecap: 'round', strokeDasharray: '0.25 1' }}
+            className={styles.activeIndicator}
+          />
+        </svg>
+      )}
+      {variant === 'circular-determinate' && (
+        <svg
+          width="48"
+          height="48"
+          viewBox="0 0 48 48"
+          style={{ transform: 'rotate(-90deg)' }}
+          className={styles.progressIndicator}
+          {...progressBarProps}
+          {...(restProps as any)}
+        >
+          <circle
+            cx="50%"
+            cy="50%"
+            r={circularRadius}
             style={{
               strokeLinecap: 'round',
+              strokeDasharray: circumference,
+              strokeDashoffset,
+              transition: `stroke-dashoffset ${transitionDuration}ms ${PROGRESS_VALUE_EASING}`,
             }}
-            initial="hidden"
-            animate="visible"
             className={styles.activeIndicator}
-            variants={{
-              hidden: {
-                pathLength: togglePercentage ? 10 / 100 : 90 / 100,
-              },
-              visible: {
-                pathLength: togglePercentage ? 90 / 100 : 10 / 100,
-              },
-            }}
-            transition={{
-              pathLength: {
-                type: 'tween',
-                ease: 'linear',
-                duration: getTransitionRotate(),
-                bounce: 0,
-              },
-            }}
           />
-        </motion.svg>
+        </svg>
       )}
     </>
   );

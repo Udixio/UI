@@ -1,15 +1,29 @@
 import { Context } from '../context';
-import { Hct } from '../material-color-utilities/htc';
+import { Color } from '../color/color.base';
 
-export type PaletteCallback = (context: Context) => {
+export type PaletteCoordinates = {
   hue: number;
   chroma: number;
 };
+
+/**
+ * Resolves a palette for a context.
+ *
+ * When a callback replaces an existing palette, `base` holds the inherited
+ * recipe recomputed for the current context. A variant's callbacks and new
+ * palettes have no base and must therefore return both coordinates.
+ */
+export type PaletteCallback = (
+  context: Context,
+  base?: PaletteCoordinates,
+) => PaletteCoordinates;
 
 export class Palette {
   private readonly cache = new Map<number, number>();
   private hueCache: number | null = null;
   private chromaCache: number | null = null;
+  private readonly baseCallback: PaletteCallback;
+  private overrideCallback: PaletteCallback | null;
 
   private dependencies: (keyof Context)[] | null = null;
 
@@ -17,11 +31,14 @@ export class Palette {
     public name: string,
     public callback: PaletteCallback,
     public context: Context,
+    baseCallback?: PaletteCallback,
   ) {
+    this.baseCallback = baseCallback ?? callback;
+    this.overrideCallback = baseCallback ? callback : null;
     this.update([]);
   }
 
-  static fromVariant(name: string, color: Hct, ctx: Context): Palette {
+  static fromVariant(name: string, color: Color, ctx: Context): Palette {
     const callback: PaletteCallback = (context) => {
       return context.variant.customPalettes(context, color);
     };
@@ -29,14 +46,11 @@ export class Palette {
   }
 
   update(change: Partial<keyof Context>[]): void {
-    let result: {
-      hue: number;
-      chroma: number;
-    } | null = null;
+    let result: PaletteCoordinates | null = null;
 
     if (this.dependencies == null) {
       const trackDependencies = Context.trackDependencies(this.context, (ctx) =>
-        this.callback(ctx),
+        this.resolve(ctx),
       );
       this.dependencies = trackDependencies.dependencies;
       result = trackDependencies.result;
@@ -44,7 +58,7 @@ export class Palette {
       change.length > 0 &&
       change.some((c) => this.dependencies?.includes(c))
     ) {
-      result = this.callback(this.context);
+      result = this.resolve(this.context);
     }
 
     if (
@@ -55,6 +69,23 @@ export class Palette {
       this.hueCache = result.hue;
       this.chromaCache = result.chroma;
     }
+  }
+
+  setCallback(callback: PaletteCallback): void {
+    this.callback = callback;
+    this.overrideCallback = callback;
+    this.dependencies = null;
+    this.cache.clear();
+    this.hueCache = null;
+    this.chromaCache = null;
+    this.update([]);
+  }
+
+  private resolve(context: Context): PaletteCoordinates {
+    const override = this.overrideCallback;
+    if (!override) return this.baseCallback(context);
+
+    return override(context, this.baseCallback(context));
   }
 
   private clearCache() {
@@ -76,10 +107,10 @@ export class Palette {
 
     let argb = this.cache.get(tone);
     if (argb === undefined) {
-      if (tone == 99 && Hct.isYellow(hue)) {
+      if (tone == 99 && Color.isYellow(hue)) {
         argb = this.averageArgb(this.tone(98), this.tone(100));
       } else {
-        argb = Hct.from(hue, chroma, tone).toInt();
+        argb = Color.from({ hue, chroma, tone }).argb;
       }
       this.cache.set(tone, argb);
     }
@@ -88,10 +119,10 @@ export class Palette {
 
   /**
    * @param tone HCT tone.
-   * @return HCT representation of a color with that tone.
+   * @return The color at that tone.
    */
-  getHct(tone: number): Hct {
-    return Hct.fromInt(this.tone(tone));
+  getColor(tone: number): Color {
+    return Color.fromArgb(this.tone(tone));
   }
 
   get hue(): number {
@@ -149,7 +180,7 @@ export class Palette {
 //    *
 //    * @return Key color [Hct]
 //    */
-//   create(): Hct {
+//   create(): Color {
 //     // Pivot around T50 because T50 has the most chroma available, on
 //     // average. Thus it is most likely to have a direct answer.
 //     const pivotTone = 50;

@@ -1,0 +1,33 @@
+<script lang="ts">
+  import { defineMotion } from '@udixio/motion';
+  import { animateStyle } from '@udixio/motion/animate';
+  import { Button } from '@udixio/ui-svelte';
+
+  // Three passes, back and forth: the play ends on its last keyframe.
+  defineMotion('pulse', {
+    keyframes: [{ scale: 1 }, { scale: 1.08 }],
+    timing: { duration: 'duration.short4', easing: 'easing.standard' },
+    iterations: 3,
+    alternate: true,
+  });
+
+  const CARD = [
+  'grid h-24 w-40 place-items-center rounded-2xl',
+  'bg-primary-container text-label-large',
+  'text-on-primary-container',
+].join(' ');
+
+  let card: HTMLDivElement | undefined = $state();
+</script>
+
+<div class="flex flex-col items-center gap-6">
+  <Button
+    size="small"
+    label="Pulse"
+    onclick={() => {
+      // atEnd 'release' gives the card back to its stylesheet at the end.
+      if (card) animateStyle(card, 'pulse', { atEnd: 'release' });
+    }}
+  />
+  <div bind:this={card} class={CARD}>Card</div>
+</div>

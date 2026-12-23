@@ -1,0 +1,25 @@
+{
+  "extends": "$app/tsconfig",
+  "compilerOptions": { "strict": true },
+  "include": ["src", "vite.config.ts", "theme.config.ts"],
+  "references": [
+    {
+      "path": "../../packages/ui-svelte"
+    },
+    {
+      "path": "../../packages/theme"
+    },
+    {
+      "path": "../../packages/tailwind"
+    },
+    {
+      "path": "../../packages/motion"
+    },
+    {
+      "path": "../../packages/icons/icons-rounded-400"
+    },
+    {
+      "path": "../../packages/core"
+    }
+  ]
+}

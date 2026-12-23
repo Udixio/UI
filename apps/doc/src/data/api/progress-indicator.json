@@ -1,80 +1,242 @@
 {
-  "tags": {
-    "status": "beta",
-    "category": "Communication",
-    "devx": "- `value` is clamped to 0–100; indeterminate variants ignore it.",
-    "a11y": "- Missing `role=\"progressbar\"` and aria-* attributes.",
-    "limitations": "- Visibility auto-hides at 100% (no controlled open prop)."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/ProgressIndicator.tsx",
-  "description": "",
+  "schemaVersion": 5,
   "displayName": "ProgressIndicator",
-  "methods": [],
-  "props": {
-    "value": {
-      "defaultValue": {
-        "value": 0
+  "description": "Progress indicators show the status of a process in real time.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/ProgressIndicator.tsx",
+      "tags": {
+        "status": "beta",
+        "category": "Communication",
+        "devx": "- `value` is clamped to 0–100; indeterminate variants ignore it.",
+        "a11y": "- Renders `role=\"progressbar\"` with `aria-valuemin`/`aria-valuemax`; determinate\n  variants also expose `aria-valuenow`.\n- Provide `aria-label` or `aria-labelledby`; this component does not infer an\n  accessible name.",
+        "limitations": "- Determinate visibility auto-hides at 100% (no controlled open prop).\n- Indeterminate indicators render a static frame before hydration. Under reduced\n  motion they stay in place and pulse gently in opacity; animation resumes when\n  the shared policy permits it.\n- Custom styles or classes that replace the geometry or add animation can\n  override this behavior. The policy observes the global document."
       },
-      "description": "The percentage of the progress completed.",
-      "name": "value",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/progress-indicator.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"progressIndicator\" | \"stop\" | \"activeIndicator\" | \"lastTrack\" | \"firstTrack\", string>> | ClassNameComponent<ProgressIndicatorInterface>"
+          },
+          "defaultValue": null
+        },
+        "value": {
+          "name": "value",
+          "description": "The percentage of the progress completed.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "transitionDuration": {
+          "name": "transitionDuration",
+          "description": "The duration of the transition animation in milliseconds.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "1000"
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "The variant of the ProgressIndicator.",
+          "required": false,
+          "type": {
+            "name": "ProgressIndicatorVariant"
+          },
+          "defaultValue": {
+            "value": "'linear-determinate'"
+          }
+        },
+        "minHeight": {
+          "name": "minHeight",
+          "description": "The minimum height of the line used to draw the linear indicator.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
       }
     },
-    "transitionDuration": {
-      "defaultValue": {
-        "value": 1000
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/progress-indicator/progress-indicator.ts",
+      "selector": "udx-progress-indicator",
+      "tags": {
+        "status": "beta",
+        "category": "Communication",
+        "devx": "- `value` is clamped to 0–100; indeterminate variants ignore it.",
+        "a11y": "- Renders `role=\"progressbar\"` with `aria-valuemin`/`aria-valuemax`; determinate\n  variants also expose `aria-valuenow`.\n- Provide `aria-label`/`aria-labelledby`; this component does not infer an\n  accessible name.",
+        "limitations": "- Determinate visibility auto-hides at 100% (no controlled open prop).\n- Indeterminate indicators render a static frame before hydration. Under reduced\n  motion they stay in place and pulse gently in opacity; animation resumes when\n  the shared policy permits it.\n- Custom styles or classes that replace the geometry or add animation can\n  override this behavior. The policy observes the global document.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "The duration of the transition animation in milliseconds.",
-      "name": "transitionDuration",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/progress-indicator.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "variant": {
+          "name": "variant",
+          "description": "The variant of the ProgressIndicator.",
+          "required": false,
+          "type": {
+            "name": "ProgressIndicatorVariant"
+          },
+          "defaultValue": {
+            "value": "'linear-determinate'"
+          }
+        },
+        "value": {
+          "name": "value",
+          "description": "The percentage of the progress completed.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "transitionDuration": {
+          "name": "transitionDuration",
+          "description": "The duration of the transition animation in milliseconds.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "1000"
+          }
+        },
+        "minHeight": {
+          "name": "minHeight",
+          "description": "The minimum height of the line used to draw the linear indicator.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"progressIndicator\" | \"stop\" | \"activeIndicator\" | \"lastTrack\" | \"firstTrack\", string>> | ClassNameComponent<ProgressIndicatorInterface>"
+          },
+          "defaultValue": null
+        },
+        "ariaLabel": {
+          "name": "ariaLabel",
+          "description": "Accessible-name override; this component does not infer one.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-label"
+        },
+        "ariaLabelledBy": {
+          "name": "ariaLabelledBy",
+          "description": "Id reference for text that names the indicator.",
+          "required": false,
+          "type": {
+            "name": "string | undefined"
+          },
+          "defaultValue": null,
+          "alias": "aria-labelledby"
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
-      }
-    },
-    "variant": {
-      "defaultValue": {
-        "value": "linear-determinate"
       },
-      "description": "The variant of the ProgressIndicator.",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/progress-indicator.interface.ts",
-          "name": "TypeLiteral"
-        }
-      ],
-      "required": false,
-      "type": {
-        "name": "ProgressIndicatorVariant"
-      }
+      "outputs": {}
     },
-    "minHeight": {
-      "defaultValue": null,
-      "description": "The minimum height of the line used to draw the linear indicator.",
-      "name": "minHeight",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/progress-indicator.interface.ts",
-          "name": "TypeLiteral"
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/progress-indicator/ProgressIndicator.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Communication",
+        "devx": "- `value` is clamped to 0–100; indeterminate variants ignore it.",
+        "a11y": "- Renders `role=\"progressbar\"` with `aria-valuemin`/`aria-valuemax`; determinate\n  variants also expose `aria-valuenow`.\n- Provide `aria-label` or `aria-labelledby`; this component does not infer an\n  accessible name.",
+        "limitations": "- Visibility auto-hides at 100% (no controlled open prop).\n- Indeterminate indicators render a static frame before hydration. Under reduced\n  motion they stay in place and pulse gently in opacity; animation resumes when\n  the shared policy permits it."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes applied to the root element, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"progressIndicator\" | \"stop\" | \"activeIndicator\" | \"lastTrack\" | \"firstTrack\", string>> | ClassNameComponent<ProgressIndicatorInterface>"
+          },
+          "defaultValue": null
+        },
+        "value": {
+          "name": "value",
+          "description": "The percentage of the progress completed.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "0"
+          }
+        },
+        "transitionDuration": {
+          "name": "transitionDuration",
+          "description": "The duration of the transition animation in milliseconds.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": {
+            "value": "1000"
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "The variant of the ProgressIndicator.",
+          "required": false,
+          "type": {
+            "name": "ProgressIndicatorVariant"
+          },
+          "defaultValue": {
+            "value": "'linear-determinate'"
+          }
+        },
+        "minHeight": {
+          "name": "minHeight",
+          "description": "The minimum height of the line used to draw the linear indicator.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "number"
       }
     }
   }

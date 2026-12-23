@@ -1,0 +1,106 @@
+<div class="flex w-full max-w-80 flex-col items-start gap-4">
+  <button
+    type="button"
+    id="add"
+    class="h-10 rounded-full bg-primary px-4 text-label-large text-on-primary"
+  >
+    Add three
+  </button>
+  <p class="text-title-small text-on-surface">Up next</p>
+  <ul id="queue" class="relative flex w-full flex-col gap-2">
+    <li
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Intro
+    </li>
+    <li
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Morning
+    </li>
+    <li
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Harbour
+    </li>
+    <li
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Afterglow
+    </li>
+    <li
+      data-motion-presence="rise"
+      data-motion-layout
+      data-motion-stagger="normal"
+      class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+    >
+      Halfway
+    </li>
+  </ul>
+</div>
+
+<template id="track">
+  <li
+    data-motion-presence="rise"
+    data-motion-layout
+    data-motion-stagger="normal"
+    class="rounded-2xl bg-surface-container-high px-4 py-3 text-body-large text-on-surface"
+  ></li>
+</template>
+
+<script type="module">
+  import { attachmentsOf, connectMotion } from '@udixio/motion';
+  import '@udixio/motion/presets';
+
+  connectMotion();
+
+  const TRACKS = [
+    'Night drive',
+    'Glass city',
+    'Low tide',
+    'Harbour',
+    'Afterglow',
+    'Halfway',
+    'Paper moon',
+  ];
+  const queue = document.getElementById('queue');
+  const template = document.getElementById('track');
+  const model = template.content.firstElementChild;
+  // The tracks of the queue, oldest first.
+  const tracks = [...queue.children];
+  let count = 5;
+
+  // Removed once its exit has played: the tracks below close the gap then.
+  async function leave(track) {
+    const done = await attachmentsOf(track)[0]?.setPresent(false);
+    if (done === 'finished') track.remove();
+  }
+
+  const add = document.getElementById('add');
+  add.addEventListener('click', () => {
+    const three = [0, 1, 2].map(() => {
+      count += 1;
+      const track = model.cloneNode(true);
+      track.textContent = TRACKS[count % TRACKS.length];
+      return track;
+    });
+    // Added at once: they enter in turn.
+    queue.append(...three);
+    tracks.push(...three);
+    // Past five, the oldest tracks leave from the top.
+    const excess = Math.max(0, tracks.length - 5);
+    tracks.splice(0, excess).forEach(leave);
+  });
+</script>

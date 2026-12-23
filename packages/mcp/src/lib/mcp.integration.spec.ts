@@ -8,60 +8,6 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { ThemeSnapshot } from './loaders/theme';
 
-// ── Mock data ──────────────────────────────────────────────
-
-const mockComponentsIndex = {
-  count: 3,
-  components: [
-    { name: 'Button', file: 'components/Button.tsx' },
-    { name: 'Card', file: 'components/Card.tsx' },
-    { name: 'Dialog', file: 'components/Dialog.tsx' },
-  ],
-};
-
-const mockThemeSnapshot: ThemeSnapshot = {
-  config: {
-    sourceColor: '#6750A4',
-    contrastLevel: 0,
-    isDark: false,
-    variant: 'TONAL_SPOT',
-  },
-  palettes: {
-    primary: { hue: 271.6, chroma: 56.2 },
-    secondary: { hue: 271.6, chroma: 16.0 },
-    tertiary: { hue: 331.6, chroma: 32.0 },
-    neutral: { hue: 271.6, chroma: 4.0 },
-    error: { hue: 25.0, chroma: 84.0 },
-  },
-  colors: {
-    light: {
-      primary: { hex: '#6750A4', tone: 40 },
-      onPrimary: { hex: '#FFFFFF', tone: 100 },
-      surface: { hex: '#FFFBFE', tone: 99 },
-    },
-    dark: {
-      primary: { hex: '#D0BCFF', tone: 80 },
-      onPrimary: { hex: '#381E72', tone: 20 },
-      surface: { hex: '#1C1B1F', tone: 6 },
-    },
-  },
-  customPalettes: [],
-};
-
-const mockDocContent = `---
-title: Button Component
----
-
-# Button
-
-The Button component handles user interactions.
-
-## Props
-
-- variant: primary | secondary
-- size: sm | md | lg
-`;
-
 // ── Mock loaders (file I/O only) ───────────────────────────
 
 vi.mock('./loaders/components', () => ({
@@ -105,6 +51,17 @@ The Button component handles user interactions.`,
   }),
 }));
 
+vi.mock('./loaders/motion', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./loaders/motion')>()),
+  loadMotionManifest: vi.fn().mockResolvedValue({
+    version: 2,
+    triggers: [
+      { name: 'presence', contract: 'event', level: 9, options: ['enter'] },
+    ],
+    presets: { fade: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+  }),
+}));
+
 vi.mock('./loaders/theme', () => {
   const snapshot: ThemeSnapshot = {
     config: {
@@ -143,13 +100,15 @@ vi.mock('./loaders/theme', () => {
         mode === 'dark' ? snapshot.colors.dark : snapshot.colors.light;
       return Object.keys(colors);
     }),
-    getColor: vi.fn().mockImplementation(async (name: string, mode = 'light') => {
-      const colors =
-        mode === 'dark' ? snapshot.colors.dark : snapshot.colors.light;
-      const color = colors[name as keyof typeof colors];
-      if (!color) return null;
-      return { name, ...color };
-    }),
+    getColor: vi
+      .fn()
+      .mockImplementation(async (name: string, mode = 'light') => {
+        const colors =
+          mode === 'dark' ? snapshot.colors.dark : snapshot.colors.light;
+        const color = colors[name as keyof typeof colors];
+        if (!color) return null;
+        return { name, ...color };
+      }),
     listPalettes: vi.fn().mockResolvedValue(
       Object.entries(snapshot.palettes).map(([name, p]) => ({
         name,
@@ -229,7 +188,8 @@ describe('MCP Integration — AI client simulation', () => {
       expect(names).toContain('getColor');
       expect(names).toContain('listPalettes');
       expect(names).toContain('compareColor');
-      expect(tools.length).toBe(9);
+      expect(names).toContain('getMotionManifest');
+      expect(tools.length).toBe(10);
     });
 
     it('each tool should have a description and input schema', async () => {
@@ -247,14 +207,19 @@ describe('MCP Integration — AI client simulation', () => {
 
   describe('Component tools', () => {
     it('listComponents should return component list', async () => {
-      const result = await client.callTool({ name: 'listComponents', arguments: {} });
+      const result = await client.callTool({
+        name: 'listComponents',
+        arguments: {},
+      });
 
       expect(result.isError).toBeFalsy();
       const text = (result.content as { type: string; text: string }[])[0].text;
       const data = JSON.parse(text);
       expect(data.count).toBe(3);
       expect(data.components).toHaveLength(3);
-      expect(data.components.map((c: { name: string }) => c.name)).toContain('Button');
+      expect(data.components.map((c: { name: string }) => c.name)).toContain(
+        'Button',
+      );
     });
 
     it('getComponentDoc should return docs for a known component', async () => {
@@ -304,7 +269,10 @@ describe('MCP Integration — AI client simulation', () => {
 
   describe('Theme tools', () => {
     it('getThemeTokens should return full theme structure', async () => {
-      const result = await client.callTool({ name: 'getThemeTokens', arguments: {} });
+      const result = await client.callTool({
+        name: 'getThemeTokens',
+        arguments: {},
+      });
 
       expect(result.isError).toBeFalsy();
       const text = (result.content as { type: string; text: string }[])[0].text;
@@ -316,7 +284,10 @@ describe('MCP Integration — AI client simulation', () => {
     });
 
     it('getThemeConfig should return config with sourceColor', async () => {
-      const result = await client.callTool({ name: 'getThemeConfig', arguments: {} });
+      const result = await client.callTool({
+        name: 'getThemeConfig',
+        arguments: {},
+      });
 
       expect(result.isError).toBeFalsy();
       const text = (result.content as { type: string; text: string }[])[0].text;
@@ -391,7 +362,10 @@ describe('MCP Integration — AI client simulation', () => {
     });
 
     it('listPalettes should return palette data', async () => {
-      const result = await client.callTool({ name: 'listPalettes', arguments: {} });
+      const result = await client.callTool({
+        name: 'listPalettes',
+        arguments: {},
+      });
 
       expect(result.isError).toBeFalsy();
       const text = (result.content as { type: string; text: string }[])[0].text;
@@ -412,6 +386,34 @@ describe('MCP Integration — AI client simulation', () => {
       const uris = resourceTemplates.map((r) => r.uriTemplate);
       expect(uris).toContain('doc://{path}');
       expect(uris).toContain('theme://tokens');
+    });
+
+    it('readResource motion://manifest should return the motion manifest', async () => {
+      const result = await client.readResource({ uri: 'motion://manifest' });
+
+      const data = JSON.parse((result.contents[0] as { text: string }).text);
+      expect(data.version).toBe(2);
+      expect(
+        data.triggers.map((trigger: { name: string }) => trigger.name),
+      ).toEqual(['presence']);
+    });
+
+    it('getMotionManifest rejects a section the manifest does not have', async () => {
+      await expect(
+        client.callTool({
+          name: 'getMotionManifest',
+          arguments: { section: 'nope' },
+        }),
+      ).resolves.toMatchObject({ isError: true });
+    });
+
+    it('getMotionManifest returns only the section it is given', async () => {
+      const result = await client.callTool({
+        name: 'getMotionManifest',
+        arguments: { section: 'presets' },
+      });
+      const data = JSON.parse((result.content as { text: string }[])[0].text);
+      expect(Object.keys(data)).toEqual(['presets']);
     });
 
     it('readResource theme://tokens should return theme JSON', async () => {
@@ -452,6 +454,7 @@ describe('MCP Integration — AI client simulation', () => {
         getColor: { name: 'primary', mode: 'light' },
         listPalettes: {},
         compareColor: { name: 'primary' },
+        getMotionManifest: {},
       };
 
       for (const tool of tools) {
@@ -477,7 +480,8 @@ describe('MCP Integration — AI client simulation', () => {
 
     it('getThemeConfig should still return valid response when config data is missing', async () => {
       // Simulate a broken theme.json without config field
-      const { getThemeConfig: mockedGetConfig } = await import('./loaders/theme');
+      const { getThemeConfig: mockedGetConfig } =
+        await import('./loaders/theme');
       const original = vi.mocked(mockedGetConfig).getMockImplementation();
 
       vi.mocked(mockedGetConfig).mockResolvedValueOnce(undefined as never);
@@ -584,7 +588,9 @@ describe('MCP Integration — AI client simulation', () => {
         uri: `doc://${results[0].file}`,
       });
       expect(docResult.contents[0]).toBeDefined();
-      expect((docResult.contents[0] as { text: string }).text).toContain('Button');
+      expect((docResult.contents[0] as { text: string }).text).toContain(
+        'Button',
+      );
     });
   });
 });

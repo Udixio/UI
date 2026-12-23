@@ -1,45 +1,87 @@
+import {
+  applyToneDelta,
+  avoidBackgroundGap,
+  backgroundGapTone,
+  type ColorRef,
+  contrastAgainst,
+  type ContrastSpec,
+  contrastTone,
+  onColor,
+  type ToneAdjuster,
+} from '../../color/tone-adjusters';
 import { getPiecewiseHue, getRotatedHue, variant, Variant } from '../variant';
 import {
-  calculateToneAdjustmentPercentage,
+  capitalizeFirstLetter,
+  Color,
+  ColorApi,
+  ColorManager,
   DynamicColorKey,
   getCurve,
   tMaxC,
   tMinC,
-} from '../../color/color.utils';
-import { Hct } from '../../material-color-utilities/htc';
-import {
-  AddColorsOptions,
-  capitalizeFirstLetter,
-  Color,
-  ColorApi,
-  ColorFromPalette,
-  ColorManager,
-  getInitialToneFromBackground,
 } from '../../color';
+import type { ColorsConfig } from '../../color/color.types';
 import { Contrast } from '@material/material-color-utilities';
-import { toneDeltaPair } from '../../material-color-utilities';
 import { Context } from '../../context';
 import { API } from '../../API';
+import { normalize } from '../../utils';
 
-const surfaceContainerToneDelta = 2.5;
+const clampTone = (tone: number) => Math.max(0, Math.min(100, tone));
 
-const inverseTone = (tone: number) => {
-  return 100 - tone;
+/**
+ * Computes a continuous distance from the mode edge for any surface layer.
+ *
+ * Dark surfaces separate quickly from black, then progress by three tones per
+ * layer. Light surfaces use a four-tone first layer, two tones afterwards,
+ * and gain one additional tone of depth beyond the highest container layer.
+ */
+const surfaceLayerDepth = (layer: number, isDark: boolean) => {
+  const normalizedLayer = Math.max(0, layer);
+
+  if (isDark) {
+    return Math.min(normalizedLayer * 8, normalizedLayer * 3 + 3);
+  }
+
+  return (
+    normalizedLayer * 2 +
+    Math.min(normalizedLayer * 2, 2) +
+    Math.max(0, normalizedLayer - 4)
+  );
 };
 
-const surfaceContainerTone = (
+/** Keeps yellow surfaces perceptually lighter without changing the base scale. */
+const yellowSurfaceLift = (layer: number) => {
+  const normalizedLayer = Math.max(0, layer);
+  return Math.min(normalizedLayer * 2, 2) + Math.max(0, normalizedLayer - 4);
+};
+
+/**
+ * Maps a continuous surface layer to a tone. The base scale is independent of
+ * hue; yellow only receives a light-mode perceptual lift.
+ *
+ * The variant's surfaces sit on layers 0 (`surfaceContainerLowest`) to 5
+ * (`surfaceDim` in light mode, `surfaceBright` in dark mode), with `surface`
+ * at 0.5. Exposed so a configuration can move a surface along the same scale:
+ *
+ * ```ts
+ * colors: (api) => ({
+ *   surface: (color) => color.withTone(surfaceContainerTone(1, api)),
+ * }),
+ * ```
+ */
+export const surfaceContainerTone = (
   layer: number,
   api: Pick<API, 'palettes' | 'context'>,
 ) => {
-  const t = surfaceContainerToneDelta * layer * (1 + api.context.contrastLevel);
-  if (api.context.isDark) {
-    return t * 1.5;
-  } else {
-    if (Hct.isYellow(api.palettes.get('neutral').hue)) {
-      return 100 - t - surfaceContainerToneDelta;
-    }
-    return 100 - t;
+  const { context } = api;
+  let depth = surfaceLayerDepth(layer, context.isDark);
+
+  if (!context.isDark && Color.isYellow(api.palettes.get('neutral').hue)) {
+    depth -= yellowSurfaceLift(layer);
   }
+
+  const contrastedDepth = depth * (1 + context.contrastLevel);
+  return clampTone(context.isDark ? contrastedDepth : 100 - contrastedDepth);
 };
 
 const highestSurface = (
@@ -57,38 +99,82 @@ const highestSurface = (
   }
 };
 
-// Permet de réutiliser la logique "si contraste < minContrast, pousser le tone vers l'inverse"
-// pour n'importe quelle couleur (pas seulement `primary`), et avec une référence configurable.
-export const createMinContrastToneAdjuster = (
-  ctx: Context,
-  colors: ColorManager | ColorApi,
-  options: {
-    selfKey: DynamicColorKey;
-    referenceKey?: DynamicColorKey; // par défaut: la surface la plus "haute"
-    minContrast?: number; // par défaut: 3
-  },
-) => {
-  const { selfKey, referenceKey, minContrast = 3 } = options;
+/**
+ * Keeps a tone that is accessible against a reference color, and otherwise
+ * picks one on the far side of it.
+ *
+ * Two ratios scale with the contrast level, relaxing to 0 in the negative
+ * levels: the minimum (3:1 to 7:1) that a tone must reach to be kept as is,
+ * and the target (4.5:1 to 7:1, Material's for an accent over the highest
+ * surface). A chosen tone keeps the contrast the source has against the
+ * reference in the other mode — a mirror, so black and white swap — moved
+ * toward the target as the source gets more coloured for its hue.
+ *
+ * @param reference The color to contrast against. Defaults to the highest
+ *     surface of the current mode.
+ */
+export const minContrastTone =
+  (reference?: ColorRef): ToneAdjuster =>
+  ({ context, colors, tone }) => {
+    const { contrastLevel } = context;
+    const minContrast =
+      contrastLevel >= 0
+        ? normalize(contrastLevel, [0, 1], [3, 7])
+        : normalize(contrastLevel, [-1, 0], [0, 3]);
+    const targetContrast =
+      contrastLevel >= 0
+        ? normalize(contrastLevel, [0, 1], [4.5, 7])
+        : normalize(contrastLevel, [-1, 0], [0, 4.5]);
 
-  const referenceTone = referenceKey
-    ? colors.get(referenceKey).getTone()
-    : highestSurface(ctx, colors).getTone();
+    const referenceTone = () =>
+      reference
+        ? resolveColorRef(reference, colors).tone
+        : highestSurface(context, colors).tone;
 
-  // On part du tone "source" défini dans les options (comme ton code `primary`).
-  const baseTone = (colors.get(selfKey) as ColorFromPalette).options.tone;
+    if (Contrast.ratioOfTones(referenceTone(), tone) >= minContrast) {
+      return tone;
+    }
 
-  let selfTone = baseTone;
-  if (Contrast.ratioOfTones(referenceTone, selfTone) < minContrast) {
-    const ratio = calculateToneAdjustmentPercentage(
-      referenceTone,
-      selfTone,
-      minContrast,
+    const mirrored = context.temp({ isDark: !context.isDark }, () =>
+      Contrast.ratioOfTones(referenceTone(), tone),
     );
-    const inverseT = inverseTone(baseTone);
-    selfTone = selfTone + (inverseT - selfTone) * ratio;
-  }
+    const { sourceColor } = context;
+    const colourfulness = Math.min(
+      1,
+      sourceColor.chroma / Color.peakChroma(sourceColor.hue),
+    );
+    const contrast = Math.max(
+      targetContrast,
+      mirrored + (targetContrast - mirrored) * colourfulness,
+    );
 
-  return selfTone;
+    const chosen = context.isDark
+      ? Contrast.lighter(referenceTone(), contrast)
+      : Contrast.darker(referenceTone(), contrast);
+    if (chosen !== -1) return chosen;
+    return context.isDark ? 100 : 0;
+  };
+
+/**
+ * `onColor` started from the inverse of the background's tone rather than
+ * from the background itself, so an accent near an extreme gets the opposite
+ * one instead of the nearest tone that merely reaches the ratio.
+ */
+const onInverse =
+  (background: string, contrast: ContrastSpec): ToneAdjuster =>
+  (args) =>
+    contrastTone(
+      100 - resolveColorRef(background, args.colors).tone,
+      background,
+      contrast,
+      args,
+    );
+
+/** `minContrastTone` only needs the registry, not the whole API. */
+const resolveColorRef = (reference: ColorRef, colors: ColorApi): Color => {
+  if (typeof reference === 'string') return colors.get(reference);
+  if (typeof reference === 'function') return reference();
+  return reference;
 };
 
 export const udixioVariant: Variant = variant({
@@ -111,16 +197,14 @@ export const udixioVariant: Variant = variant({
       chroma: sourceColor.chroma,
     }),
     neutral: ({ sourceColor }) => {
+      // The maximum chroma varies with the hue, and with the tone. The source
+      // is placed between the most constrained and the freest hue *at its
+      // tone*, and the neutral goes from 5 (a guaranteed hint of hue) to 10
+      // (the limit beyond which a surface stops being neutral).
+      const range = Color.chromaRangeAt(sourceColor.tone);
       return {
         hue: sourceColor.hue,
-        chroma: 5,
-      };
-    },
-    neutralVariant: ({ sourceColor }) => {
-      const neutral = 5;
-      return {
-        hue: sourceColor.hue,
-        chroma: neutral * 1.7,
+        chroma: normalize(sourceColor.chroma, range, [5, 10]),
       };
     },
     error: ({ sourceColor }) => {
@@ -149,8 +233,6 @@ export const udixioVariant: Variant = variant({
     const onColorContainerKey = ('on' +
       ColorKey +
       'Container') as DynamicColorKey;
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-expect-error
     // const inverseColorKey = ('inverse' + ColorKey) as DynamicColorKey;
     // const colorFixedKey = (colorKey + 'Fixed') as DynamicColorKey;
     // const colorFixedDimKey = (colorKey + 'FixedDim') as DynamicColorKey;
@@ -158,28 +240,15 @@ export const udixioVariant: Variant = variant({
     // const onColorFixedVariantKey = ('on' +
     //   ColorKey +
     //   'FixedVariant') as DynamicColorKey;
-    const colors: AddColorsOptions = ({ palettes, colors, context: ctx }) => ({
-      [colorKey]: {
-        palette: () => palettes.get(colorKey),
+    const colors: ColorsConfig = ({ palettes, colors, context: ctx }) => ({
+      [colorKey]: Color.fromPalette(colorKey, {
         tone: () => {
-          return colors.get('primary').getTone();
+          return colors.get('primary').tone;
           // return ctx.isDark ? 80 : tMaxC(palettes.get(colorKey));
         },
-        isBackground: true,
-        // background: () => highestSurface(ctx, colors),
-        // contrastCurve: () => getCurve(4.5),
-        // adjustTone: () =>
-        //   toneDeltaPair(
-        //     colors.get(colorContainerKey),
-        //     colors.get(colorKey),
-        //     5,
-        //     'relative_lighter',
-        //     true,
-        //     'farther',
-        //   ),
-      },
+      }),
       // [colorDimKey]: {
-      //   palette: () => palettes.get(colorKey),
+      //   palette: colorKey,
       //   tone: () => {
       //     if (ctx.variant.name === 'neutral') {
       //       return 85;
@@ -200,43 +269,38 @@ export const udixioVariant: Variant = variant({
       //       'farther',
       //     ),
       // },
-      [onColorKey]: {
-        palette: () => palettes.get(colorKey),
-        background: () => colors.get(colorKey),
-        contrastCurve: () => getCurve(6),
-      },
-      [colorContainerKey]: {
-        palette: () => palettes.get(colorKey),
+      [onColorKey]: Color.fromPalette(colorKey, {
+        adjustTone: onInverse(colorKey, 6),
+      }),
+      [colorContainerKey]: Color.fromPalette(colorKey, {
         tone: () => {
           return ctx.isDark
             ? tMinC(palettes.get(colorKey), 35, 93)
             : tMaxC(palettes.get(colorKey), 0, 90);
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        adjustTone: () =>
-          toneDeltaPair(
-            colors.get(colorKey),
-            colors.get(colorContainerKey),
-            15,
-            'relative_darker',
-            true,
-            'farther',
+        adjustTone: [
+          applyToneDelta({
+            relativeTo: colorKey,
+            delta: 15,
+            polarity: 'relativeLighter',
+            constraint: 'farther',
+          }),
+          contrastAgainst(
+            () => highestSurface(ctx, colors),
+            () => (ctx.contrastLevel > 0 ? getCurve(1.5) : undefined),
           ),
-        contrastCurve: () =>
-          ctx.contrastLevel > 0 ? getCurve(1.5) : undefined,
-      },
-      [onColorContainerKey]: {
-        palette: () => palettes.get(colorKey),
-        background: () => colors.get(colorContainerKey),
-        contrastCurve: () => getCurve(6),
-      },
+          avoidBackgroundGap(),
+        ],
+      }),
+      [onColorContainerKey]: Color.fromPalette(colorKey, {
+        adjustTone: onInverse(colorContainerKey, 6),
+      }),
       // [colorFixedKey]: {
-      //   palette: () => palettes.get(colorKey),
+      //   palette: colorKey,
       //   tone: () => {
       //     return ctx.temp({ isDark: false, contrastLevel: 0 }, () => {
       //       const color = colors.get(colorContainerKey);
-      //       return color.getTone();
+      //       return color.tone;
       //     });
       //   },
       //   isBackground: true,
@@ -245,8 +309,8 @@ export const udixioVariant: Variant = variant({
       //     ctx.contrastLevel > 0 ? getCurve(1.5) : undefined,
       // },
       // [colorFixedDimKey]: {
-      //   palette: () => palettes.get(colorKey),
-      //   tone: () => colors.get(colorFixedKey).getTone(),
+      //   palette: colorKey,
+      //   tone: () => colors.get(colorFixedKey).tone,
       //   isBackground: true,
       //   adjustTone: () =>
       //     toneDeltaPair(
@@ -259,12 +323,12 @@ export const udixioVariant: Variant = variant({
       //     ),
       // },
       // [onColorFixedKey]: {
-      //   palette: () => palettes.get(colorKey),
+      //   palette: colorKey,
       //   background: () => this.get(colorFixedDimKey),
       //   contrastCurve: () => getCurve(7),
       // },
       // [onColorFixedVariantKey]: {
-      //   palette: () => palettes.get(colorKey),
+      //   palette: colorKey,
       //   background: () => colors.get(colorFixedDimKey),
       //   contrastCurve: () => getCurve(4.5),
       // },
@@ -273,161 +337,115 @@ export const udixioVariant: Variant = variant({
     return colors;
   },
   colors: ({ colors, context: ctx, palettes }) => {
-    const getColor = (key: DynamicColorKey) => {
-      return colors.get(key);
-    };
-
     return {
       ////////////////////////////////////////////////////////////////
       // Surfaces [S]                                               //
       ////////////////////////////////////////////////////////////////
-      surface: {
-        palette: () => palettes.get('neutral'),
-        tone: () => {
-          if (ctx.isDark) {
-            return 2;
-          } else {
-            return 99;
-          }
-        },
-        isBackground: true,
-      },
-      surfaceDim: {
-        palette: () => palettes.get('neutral'),
-        tone: () => {
-          if (ctx.isDark) {
-            return surfaceContainerTone(0.5, { palettes, context: ctx });
-          } else {
-            return surfaceContainerTone(5, { palettes, context: ctx });
-          }
-        },
-        isBackground: true,
+      surface: Color.fromPalette('neutral', {
+        tone: () => surfaceContainerTone(0.5, { palettes, context: ctx }),
+      }),
+      surfaceDim: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           if (!ctx.isDark) {
             return 1.7;
           }
           return 1;
         },
-      },
-      surfaceBright: {
-        palette: () => palettes.get('neutral'),
-        tone: () => {
-          if (ctx.isDark) {
-            return surfaceContainerTone(5, { palettes, context: ctx });
-          } else {
-            return surfaceContainerTone(0.5, { palettes, context: ctx });
-          }
-        },
-        isBackground: true,
+        tone: () =>
+          ctx.isDark
+            ? surfaceContainerTone(0.5, { palettes, context: ctx })
+            : surfaceContainerTone(5, { palettes, context: ctx }),
+      }),
+      surfaceBright: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           if (ctx.isDark) {
             return 1.7;
           }
           return 1;
         },
-      },
-      surfaceContainerLowest: {
-        palette: () => palettes.get('neutral'),
+        tone: () =>
+          ctx.isDark
+            ? surfaceContainerTone(5, { palettes, context: ctx })
+            : surfaceContainerTone(0.5, { palettes, context: ctx }),
+      }),
+      surfaceContainerLowest: Color.fromPalette('neutral', {
         tone: () => surfaceContainerTone(0, { palettes, context: ctx }),
-        isBackground: true,
-      },
-      surfaceContainerLow: {
-        palette: () => palettes.get('neutral'),
-        tone: () => surfaceContainerTone(1, { palettes, context: ctx }),
-        isBackground: true,
+      }),
+      surfaceContainerLow: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.25;
         },
-      },
-      surfaceContainer: {
-        palette: () => palettes.get('neutral'),
-        tone: () => surfaceContainerTone(2, { palettes, context: ctx }),
-        isBackground: true,
+        tone: () => surfaceContainerTone(1, { palettes, context: ctx }),
+      }),
+      surfaceContainer: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.4;
         },
-      },
-      surfaceContainerHigh: {
-        palette: () => palettes.get('neutral'),
-        tone: () => surfaceContainerTone(3, { palettes, context: ctx }),
-        isBackground: true,
+        tone: () => surfaceContainerTone(2, { palettes, context: ctx }),
+      }),
+      surfaceContainerHigh: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.5;
         },
-      },
-      surfaceContainerHighest: {
-        palette: () => palettes.get('neutral'),
+        tone: () => surfaceContainerTone(3, { palettes, context: ctx }),
+      }),
+      surfaceContainerHighest: Color.fromPalette('neutral', {
+        chromaMultiplier: () => {
+          return 1.7;
+        },
         tone: () => surfaceContainerTone(4, { palettes, context: ctx }),
-        isBackground: true,
+      }),
+      onSurface: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.7;
         },
-      },
-      onSurface: {
-        palette: () => palettes.get('neutral'),
         tone: () => {
-          return getInitialToneFromBackground(highestSurface(ctx, colors));
+          return highestSurface(ctx, colors).tone;
         },
+        adjustTone: contrastAgainst(
+          () => highestSurface(ctx, colors),
+          () => (ctx.isDark ? getCurve(11) : getCurve(9)),
+        ),
+      }),
+      onSurfaceVariant: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.7;
         },
-        background: () => highestSurface(ctx, colors),
-        contrastCurve: () => (ctx.isDark ? getCurve(11) : getCurve(9)),
-      },
-      onSurfaceVariant: {
-        palette: () => palettes.get('neutralVariant'),
+        adjustTone: onColor(
+          () => highestSurface(ctx, colors),
+          () => (ctx.isDark ? getCurve(6) : getCurve(4.5)),
+        ),
+      }),
+      outline: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.7;
         },
-        background: () => highestSurface(ctx, colors),
-        contrastCurve: () => (ctx.isDark ? getCurve(6) : getCurve(4.5)),
-      },
-      outline: {
-        palette: () => palettes.get('neutralVariant'),
+        adjustTone: onColor(() => highestSurface(ctx, colors), 3),
+      }),
+      outlineVariant: Color.fromPalette('neutral', {
         chromaMultiplier: () => {
           return 1.7;
         },
-        background: () => highestSurface(ctx, colors),
-        contrastCurve: () => getCurve(3),
-      },
-      outlineVariant: {
-        palette: () => palettes.get('neutralVariant'),
-        chromaMultiplier: () => {
-          return 1.7;
-        },
-        background: () => highestSurface(ctx, colors),
-        contrastCurve: () => getCurve(1.5),
-      },
-      inverseSurface: {
-        palette: () => palettes.get('neutral'),
-        tone: () => 100 - colors.get('surface').getTone(),
-        isBackground: true,
-      },
-      inverseOnSurface: {
-        palette: () => palettes.get('neutral'),
+        adjustTone: onColor(() => highestSurface(ctx, colors), 1.5),
+      }),
+      inverseSurface: Color.fromPalette('neutral', {
+        tone: () => 100 - colors.get('surface').tone,
+      }),
+      inverseOnSurface: Color.fromPalette('neutral', {
         tone: () => (ctx.isDark ? 20 : 95),
-        background: () => colors.get('inverseSurface'),
-        contrastCurve: () => getCurve(7),
-      },
+        adjustTone: contrastAgainst('inverseSurface', 7),
+      }),
       ////////////////////////////////////////////////////////////////
       // Primaries [P]                                              //
       ////////////////////////////////////////////////////////////////
-      primary: {
-        palette: () => palettes.get('primary'),
+      primary: Color.fromPalette('primary', {
         tone: () => {
           return ctx.sourceColor.tone;
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        contrastCurve: () => getCurve(4.5),
-        adjustTone: () => () => {
-          return createMinContrastToneAdjuster(ctx, colors, {
-            selfKey: 'primary',
-          });
-        },
-      },
+        adjustTone: minContrastTone(),
+      }),
       // primaryDim: {
-      //   palette: () => palettes.get('primary'),
+      //   palette: 'primary',
       //   tone: () => {
       //     if (c.variant.name === 'neutral') {
       //       return 85;
@@ -450,40 +468,35 @@ export const udixioVariant: Variant = variant({
       //       'farther',
       //     ),
       // },
-      onPrimary: {
-        palette: () => palettes.get('primary'),
-        background: () => colors.get('primary'),
-        contrastCurve: () => getCurve(6),
-      },
-      primaryContainer: {
-        palette: () => palettes.get('primary'),
+      onPrimary: Color.fromPalette('primary', {
+        adjustTone: onInverse('primary', 6),
+      }),
+      primaryContainer: Color.fromPalette('primary', {
         tone: () => {
           return ctx.isDark
             ? tMinC(palettes.get('primary'), 35, 93)
             : tMaxC(palettes.get('primary'), 0, 90);
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        adjustTone: () =>
-          toneDeltaPair(
-            colors.get('primary'),
-            colors.get('primaryContainer'),
-            15,
-            'relative_darker',
-            true,
-            'farther',
+        adjustTone: [
+          applyToneDelta({
+            relativeTo: 'primary',
+            delta: 15,
+            polarity: 'relativeLighter',
+            constraint: 'farther',
+          }),
+          contrastAgainst(
+            () => highestSurface(ctx, colors),
+            () => (ctx.contrastLevel > 0 ? getCurve(1.5) : undefined),
           ),
-        contrastCurve: () =>
-          ctx.contrastLevel > 0 ? getCurve(1.5) : undefined,
-      },
-      onPrimaryContainer: {
-        palette: () => palettes.get('primary'),
-        background: () => colors.get('primaryContainer'),
-        contrastCurve: () => getCurve(6),
-      },
+          avoidBackgroundGap(),
+        ],
+      }),
+      onPrimaryContainer: Color.fromPalette('primary', {
+        adjustTone: onInverse('primaryContainer', 6),
+      }),
 
       // primaryFixed: {
-      //   palette: () => palettes.get('primary'),
+      //   palette: 'primary',
       //   tone: () => {
       //     return c.temp(
       //       {
@@ -492,7 +505,7 @@ export const udixioVariant: Variant = variant({
       //       },
       //       () => {
       //         const color = getColor('primaryContainer');
-      //         return color.getTone();
+      //         return color.tone;
       //       },
       //     );
       //   },
@@ -502,8 +515,8 @@ export const udixioVariant: Variant = variant({
       // },
 
       // primaryFixedDim: {
-      //   palette: () => palettes.get('primary'),
-      //   tone: () => colors.get('primaryFixed').getTone(),
+      //   palette: 'primary',
+      //   tone: () => colors.get('primaryFixed').tone,
       //   isBackground: true,
       //   adjustTone: () =>
       //     toneDeltaPair(
@@ -517,46 +530,32 @@ export const udixioVariant: Variant = variant({
       // },
 
       // onPrimaryFixed: {
-      //   palette: () => palettes.get('primary'),
+      //   palette: 'primary',
       //   background: () => colors.get('primaryFixedDim'),
       //   contrastCurve: () => getCurve(7),
       // },
 
       // onPrimaryFixedVariant: {
-      //   palette: () => palettes.get('primary'),
+      //   palette: 'primary',
       //   background: () => colors.get('primaryFixedDim'),
       //   contrastCurve: () => getCurve(4.5),
       // },
 
-      inversePrimary: {
-        palette: () => palettes.get('primary'),
+      inversePrimary: Color.fromPalette('primary', {
         tone: () => tMaxC(palettes.get('primary')),
-        background: () => colors.get('inverseSurface'),
-        contrastCurve: () => getCurve(6),
-      },
+
+        adjustTone: contrastAgainst('inverseSurface', 6),
+      }),
       ////////////////////////////////////////////////////////////////
       // Secondaries [Q]                                            //
       ////////////////////////////////////////////////////////////////
-      secondary: {
-        palette: () => palettes.get('secondary'),
+      secondary: Color.fromPalette('secondary', {
         tone: () => {
-          return colors.get('primary').getTone();
+          return colors.get('primary').tone;
         },
-        isBackground: true,
-        // background: () => highestSurface(ctx, colors),
-        // contrastCurve: () => getCurve(4.5),
-        // adjustTone: () =>
-        //   toneDeltaPair(
-        //     getColor('secondaryContainer'),
-        //     getColor('secondary'),
-        //     5,
-        //     'relative_lighter',
-        //     true,
-        //     'farther',
-        //   ),
-      },
+      }),
       // secondaryDim: {
-      //   palette: () => palettes.get('secondary'),
+      //   palette: 'secondary',
       //   tone: () => {
       //     if (c.variant.name === 'neutral') {
       //       return 85;
@@ -577,40 +576,35 @@ export const udixioVariant: Variant = variant({
       //       'farther',
       //     ),
       // },
-      onSecondary: {
-        palette: () => palettes.get('secondary'),
-        background: () => getColor('secondary'),
-        contrastCurve: () => getCurve(6),
-      },
-      secondaryContainer: {
-        palette: () => palettes.get('secondary'),
+      onSecondary: Color.fromPalette('secondary', {
+        adjustTone: onInverse('secondary', 6),
+      }),
+      secondaryContainer: Color.fromPalette('secondary', {
         tone: () => {
           return ctx.isDark
             ? tMinC(palettes.get('secondary'), 35, 93)
             : tMaxC(palettes.get('secondary'), 0, 90);
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        adjustTone: () =>
-          toneDeltaPair(
-            colors.get('secondary'),
-            colors.get('secondaryContainer'),
-            15,
-            'relative_darker',
-            true,
-            'farther',
+        adjustTone: [
+          applyToneDelta({
+            relativeTo: 'secondary',
+            delta: 15,
+            polarity: 'relativeLighter',
+            constraint: 'farther',
+          }),
+          contrastAgainst(
+            () => highestSurface(ctx, colors),
+            () => (ctx.contrastLevel > 0 ? getCurve(1.5) : undefined),
           ),
-        contrastCurve: () =>
-          ctx.contrastLevel > 0 ? getCurve(1.5) : undefined,
-      },
-      onSecondaryContainer: {
-        palette: () => palettes.get('secondary'),
-        background: () => getColor('secondaryContainer'),
-        contrastCurve: () => getCurve(6),
-      },
+          avoidBackgroundGap(),
+        ],
+      }),
+      onSecondaryContainer: Color.fromPalette('secondary', {
+        adjustTone: onInverse('secondaryContainer', 6),
+      }),
 
       // secondaryFixed: {
-      //   palette: () => palettes.get('secondary'),
+      //   palette: 'secondary',
       //   tone: () => {
       //     return c.temp(
       //       {
@@ -619,7 +613,7 @@ export const udixioVariant: Variant = variant({
       //       },
       //       () => {
       //         const color = getColor('secondaryContainer');
-      //         return color.getTone();
+      //         return color.tone;
       //       },
       //     );
       //   },
@@ -629,8 +623,8 @@ export const udixioVariant: Variant = variant({
       // },
 
       // secondaryFixedDim: {
-      //   palette: () => palettes.get('secondary'),
-      //   tone: () => getColor('secondaryFixed').getTone(),
+      //   palette: 'secondary',
+      //   tone: () => getColor('secondaryFixed').tone,
       //   isBackground: true,
       //   adjustTone: () =>
       //     toneDeltaPair(
@@ -644,13 +638,13 @@ export const udixioVariant: Variant = variant({
       // },
 
       // onSecondaryFixed: {
-      //   palette: () => palettes.get('secondary'),
+      //   palette: 'secondary',
       //   background: () => getColor('secondaryFixedDim'),
       //   contrastCurve: () => getCurve(7),
       // },
 
       // onSecondaryFixedVariant: {
-      //   palette: () => palettes.get('secondary'),
+      //   palette: 'secondary',
       //   background: () => getColor('secondaryFixedDim'),
       //   contrastCurve: () => getCurve(4.5),
       // },
@@ -658,27 +652,14 @@ export const udixioVariant: Variant = variant({
       ////////////////////////////////////////////////////////////////
       // Tertiaries [T]                                             //
       ////////////////////////////////////////////////////////////////
-      tertiary: {
-        palette: () => palettes.get('tertiary'),
+      tertiary: Color.fromPalette('tertiary', {
         tone: () => {
-          const tone = colors.get('primary').getTone();
+          const tone = colors.get('primary').tone;
           return Math.max(20, Math.min(80, tone));
         },
-        isBackground: true,
-        // background: () => highestSurface(ctx, colors),
-        // contrastCurve: () => getCurve(4.5),
-        // adjustTone: () =>
-        //   toneDeltaPair(
-        //     getColor('tertiaryContainer'),
-        //     getColor('tertiary'),
-        //     5,
-        //     'relative_lighter',
-        //     true,
-        //     'farther',
-        //   ),
-      },
+      }),
       // tertiaryDim: {
-      //   palette: () => palettes.get('tertiary'),
+      //   palette: 'tertiary',
       //   tone: () => {
       //     if (c.variant.name === 'tonalSpot') {
       //       return tMaxC(palettes.get('tertiary'), 0, 90);
@@ -699,38 +680,33 @@ export const udixioVariant: Variant = variant({
       //       'farther',
       //     ),
       // },
-      onTertiary: {
-        palette: () => palettes.get('tertiary'),
-        background: () => getColor('tertiary'),
-        contrastCurve: () => getCurve(6),
-      },
-      tertiaryContainer: {
-        palette: () => palettes.get('tertiary'),
+      onTertiary: Color.fromPalette('tertiary', {
+        adjustTone: onInverse('tertiary', 6),
+      }),
+      tertiaryContainer: Color.fromPalette('tertiary', {
         tone: () => {
           return tMaxC(palettes.get('tertiary'), 0, ctx.isDark ? 93 : 100);
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        adjustTone: () =>
-          toneDeltaPair(
-            colors.get('tertiary'),
-            colors.get('tertiaryContainer'),
-            15,
-            'relative_darker',
-            true,
-            'farther',
+        adjustTone: [
+          applyToneDelta({
+            relativeTo: 'tertiary',
+            delta: 15,
+            polarity: 'relativeLighter',
+            constraint: 'farther',
+          }),
+          contrastAgainst(
+            () => highestSurface(ctx, colors),
+            () => (ctx.contrastLevel > 0 ? getCurve(1.5) : undefined),
           ),
-        contrastCurve: () =>
-          ctx.contrastLevel > 0 ? getCurve(1.5) : undefined,
-      },
-      onTertiaryContainer: {
-        palette: () => palettes.get('tertiary'),
-        background: () => getColor('tertiaryContainer'),
-        contrastCurve: () => getCurve(6),
-      },
+          avoidBackgroundGap(),
+        ],
+      }),
+      onTertiaryContainer: Color.fromPalette('tertiary', {
+        adjustTone: onInverse('tertiaryContainer', 6),
+      }),
 
       // tertiaryFixed: {
-      //   palette: () => palettes.get('tertiary'),
+      //   palette: 'tertiary',
       //   tone: () => {
       //     return c.temp(
       //       {
@@ -739,7 +715,7 @@ export const udixioVariant: Variant = variant({
       //       },
       //       () => {
       //         const color = getColor('tertiaryContainer');
-      //         return color.getTone();
+      //         return color.tone;
       //       },
       //     );
       //   },
@@ -749,8 +725,8 @@ export const udixioVariant: Variant = variant({
       // },
 
       // tertiaryFixedDim: {
-      //   palette: () => palettes.get('tertiary'),
-      //   tone: () => getColor('tertiaryFixed').getTone(),
+      //   palette: 'tertiary',
+      //   tone: () => getColor('tertiaryFixed').tone,
       //   isBackground: true,
       //   adjustTone: () =>
       //     toneDeltaPair(
@@ -764,13 +740,13 @@ export const udixioVariant: Variant = variant({
       // },
 
       // onTertiaryFixed: {
-      //   palette: () => palettes.get('tertiary'),
+      //   palette: 'tertiary',
       //   background: () => getColor('tertiaryFixedDim'),
       //   contrastCurve: () => getCurve(7),
       // },
 
       // onTertiaryFixedVariant: {
-      //   palette: () => palettes.get('tertiary'),
+      //   palette: 'tertiary',
       //   background: () => getColor('tertiaryFixedDim'),
       //   contrastCurve: () => getCurve(4.5),
       // },
@@ -779,28 +755,28 @@ export const udixioVariant: Variant = variant({
       // Errors [E]                                                 //
       ////////////////////////////////////////////////////////////////
 
-      error: {
-        palette: () => palettes.get('error'),
+      error: Color.fromPalette('error', {
         tone: () => {
           return ctx.isDark
             ? tMinC(palettes.get('error'), 0, 98)
             : tMaxC(palettes.get('error'));
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        contrastCurve: () => getCurve(4.5),
-        adjustTone: () =>
-          toneDeltaPair(
-            colors.get('errorContainer'),
-            colors.get('error'),
-            5,
-            'relative_lighter',
-            true,
-            'farther',
-          ),
-      },
+
+        adjustTone: [
+          applyToneDelta({
+            relativeTo: 'errorContainer',
+            delta: 5,
+            polarity: 'relativeDarker',
+            constraint: 'farther',
+          }),
+
+          contrastAgainst(() => highestSurface(ctx, colors), 4.5),
+
+          avoidBackgroundGap(),
+        ],
+      }),
       // errorDim: {
-      //   palette: () => palettes.get('error'),
+      //   palette: 'error',
       //   tone: () => tMinC(palettes.get('error')),
       //   isBackground: true,
       //   background: () => getColor('surfaceContainerHigh'),
@@ -815,45 +791,40 @@ export const udixioVariant: Variant = variant({
       //       'farther',
       //     ),
       // },
-      onError: {
-        palette: () => palettes.get('error'),
-        background: () => colors.get('error'),
-        contrastCurve: () => getCurve(6),
-      },
-      errorContainer: {
-        palette: () => palettes.get('error'),
+      onError: Color.fromPalette('error', {
+        adjustTone: onInverse('error', 6),
+      }),
+      errorContainer: Color.fromPalette('error', {
         tone: () => {
           return ctx.isDark
             ? tMinC(palettes.get('error'), 30, 93)
             : tMaxC(palettes.get('error'), 0, 90);
         },
-        isBackground: true,
-        background: () => highestSurface(ctx, colors),
-        adjustTone: () => undefined,
-        contrastCurve: () =>
-          ctx.contrastLevel > 0 ? getCurve(1.5) : undefined,
-      },
-      onErrorContainer: {
-        palette: () => palettes.get('error'),
-        background: () => colors.get('errorContainer'),
-        contrastCurve: () => getCurve(4.5),
-      },
+        adjustTone: (args) =>
+          // The curve is worthless at zero or negative contrast; without a contrast
+          // pass, a background is not pushed out of the middle band either.
+          args.context.contrastLevel > 0
+            ? backgroundGapTone(
+                contrastTone(
+                  args.tone,
+                  () => highestSurface(ctx, colors),
+                  1.5,
+                  args,
+                ),
+              )
+            : args.tone,
+      }),
+      onErrorContainer: Color.fromPalette('error', {
+        adjustTone: onInverse('errorContainer', 4.5),
+      }),
 
       /////////////////////////////////////////////////////////////////
       // Remapped Colors                                             //
       /////////////////////////////////////////////////////////////////
-      surfaceVariant: {
-        alias: 'surfaceContainerHighest',
-      },
-      surfaceTint: {
-        alias: 'primary',
-      },
-      background: {
-        alias: 'surface',
-      },
-      onBackground: {
-        alias: 'onSurface',
-      },
+      surfaceVariant: Color.alias('surfaceContainerHighest'),
+      surfaceTint: Color.alias('primary'),
+      background: Color.alias('surface'),
+      onBackground: Color.alias('onSurface'),
     };
   },
 });

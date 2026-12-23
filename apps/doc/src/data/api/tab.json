@@ -1,64 +1,357 @@
 {
-  "tags": {
-    "status": "beta",
-    "parent": "Tabs",
-    "devx": "- `label` can come from string children; selection is index-based.\n- Use `TabGroup` to sync selection with panels/animations.",
-    "a11y": "- No keyboard navigation or `aria-controls` wiring."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/Tab.tsx",
-  "description": "",
+  "schemaVersion": 5,
   "displayName": "Tab",
-  "methods": [],
-  "props": {
-    "selected": {
-      "defaultValue": {
-        "value": false
+  "description": "A tab switches to one of the views its tab list offers.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/Tab.tsx",
+      "tags": {
+        "status": "beta",
+        "parent": "Tabs",
+        "devx": "- `label` can come from string children; selection is index-based and\n  owned by the parent `Tabs` -- there is no standalone `selected` prop.",
+        "a11y": "- Exposes `id`, roving `tabIndex` (`0` on the selected or fallback tab,\n  `-1` otherwise), and `aria-controls` pointing at the matching\n  `TabPanel` when the tab list is connected to a `TabPanels`.\n- `disabled` sets the native `disabled` attribute for a button tab, or\n  `aria-disabled` and a blocked click for a link tab.",
+        "limitations": "- Horizontal layout only; there is no vertical tablist orientation.\n- A truncated label has no built-in tooltip."
       },
-      "description": "",
-      "name": "selected",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/tab.interface.ts",
-          "name": "TypeLiteral"
+      "methods": [],
+      "props": {
+        "label": {
+          "name": "label",
+          "description": "Text shown for this tab; can also come from a string child.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown alongside the label.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables pointer, keyboard, and roving-tabindex focus for this tab.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Injected by the parent Tabs.",
+          "required": false,
+          "type": {
+            "name": "TabsVariant"
+          },
+          "defaultValue": {
+            "value": "'primary'"
+          }
+        },
+        "index": {
+          "name": "index",
+          "description": "Injected by the parent Tabs: position of this tab in the list.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "selectedTab": {
+          "name": "selectedTab",
+          "description": "Injected by the parent Tabs: index of the currently selected tab.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "tabsId": {
+          "name": "tabsId",
+          "description": "Injected by the parent Tabs: identifier shared by every tab and panel of the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "isFocusable": {
+          "name": "isFocusable",
+          "description": "Injected by the parent Tabs: this tab is the roving-tabindex stop while nothing is selected.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "hasPanels": {
+          "name": "hasPanels",
+          "description": "Injected by the parent Tabs: whether a connected TabPanels exists (wires aria-controls).",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "onTabSelect": {
+          "name": "onTabSelect",
+          "description": "Injected by the parent Tabs: requests this tab becomes selected.",
+          "required": false,
+          "type": {
+            "name": "(index: number) => void"
+          },
+          "defaultValue": null
+        },
+        "contentRef": {
+          "name": "contentRef",
+          "description": "Injected by the parent Tabs: reports this tab's icon+label content element, which the sliding indicator measures for the `primary` variant.",
+          "required": false,
+          "type": {
+            "name": "(element: HTMLSpanElement) => void"
+          },
+          "defaultValue": null
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the inner element to a native link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
       }
     },
-    "variant": {
-      "defaultValue": {
-        "value": "primary"
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/tabs/tab.ts",
+      "selector": "udx-tab",
+      "tags": {
+        "status": "beta",
+        "parent": "Tabs",
+        "devx": "- `label` and `icon` are the tab's content; selection is index-based and\n  owned by the parent `udx-tabs` -- there is no standalone `selected` input.",
+        "a11y": "- Exposes `id`, roving `tabIndex` (`0` on the selected or fallback tab,\n  `-1` otherwise), and `aria-controls` pointing at the matching\n  `udx-tab-panel` when the tab list is connected to a `udx-tab-panels`.\n- `disabled` sets the native `disabled` attribute for a button tab, or\n  `aria-disabled` and a blocked click for a link tab.",
+        "limitations": "- Horizontal layout only; there is no vertical tablist orientation.\n- A truncated label has no built-in tooltip.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
-      "description": "",
-      "name": "variant",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/tab.interface.ts",
-          "name": "TypeLiteral"
+      "inputs": {
+        "label": {
+          "name": "label",
+          "description": "Text shown for this tab.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown alongside the label.",
+          "required": false,
+          "type": {
+            "name": "IconType"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables pointer, keyboard, and roving-tabindex focus for this tab.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the inner element to a native link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"label\" | \"icon\" | \"stateLayer\" | \"content\" | \"tab\", string>> | ClassNameComponent<TabInterface>"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "TabsVariant"
-      }
+      },
+      "outputs": {}
     },
-    "scrollable": {
-      "defaultValue": {
-        "value": false
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/tabs/Tab.svelte",
+      "tags": {
+        "status": "beta",
+        "parent": "Tabs",
+        "devx": "Selection is index-based and owned by the parent; there is no standalone selected prop.",
+        "a11y": "Exposes roving tabindex and `aria-controls` when connected to TabPanels.",
+        "limitations": "Horizontal layout only."
       },
-      "description": "",
-      "name": "scrollable",
-      "declarations": [
-        {
-          "fileName": "doc/node_modules/@udixio/ui-react/src/lib/interfaces/tab.interface.ts",
-          "name": "TypeLiteral"
+      "props": {
+        "label": {
+          "name": "label",
+          "description": "Text shown for this tab; can also come from a string child.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "icon": {
+          "name": "icon",
+          "description": "Icon shown alongside the label.",
+          "required": false,
+          "type": {
+            "name": "Icon"
+          },
+          "defaultValue": null
+        },
+        "disabled": {
+          "name": "disabled",
+          "description": "Disables pointer, keyboard, and roving-tabindex focus for this tab.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "variant": {
+          "name": "variant",
+          "description": "Injected by the parent Tabs.",
+          "required": false,
+          "type": {
+            "name": "TabsVariant"
+          },
+          "defaultValue": null
+        },
+        "index": {
+          "name": "index",
+          "description": "Injected by the parent Tabs: position of this tab in the list.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "selectedTab": {
+          "name": "selectedTab",
+          "description": "Injected by the parent Tabs: index of the currently selected tab.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "tabsId": {
+          "name": "tabsId",
+          "description": "Injected by the parent Tabs: identifier shared by every tab and panel of the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the tab root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the tab and its indicator content.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"label\" | \"icon\" | \"tab\" | \"stateLayer\" | \"content\", string>> | ClassNameComponent<TabInterface>"
+          },
+          "defaultValue": null
+        },
+        "onclick": {
+          "name": "onclick",
+          "description": "Native activation handler.",
+          "required": false,
+          "type": {
+            "name": "(event: MouseEvent & { currentTarget: EventTarget & (HTMLButtonElement | HTMLAnchorElement); }) => void"
+          },
+          "defaultValue": null
+        },
+        "href": {
+          "name": "href",
+          "description": "Navigation destination; switches the native element from button to link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "target": {
+          "name": "target",
+          "description": "Native link browsing-context target.",
+          "required": false,
+          "type": {
+            "name": "HTMLAttributeAnchorTarget"
+          },
+          "defaultValue": null
+        },
+        "rel": {
+          "name": "rel",
+          "description": "Native link relationship tokens.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "form": {
+          "name": "form",
+          "description": "Id of an external `<form>` associated with the native button.\nButton-only attributes are not valid on a navigation link.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
         }
-      ],
-      "required": false,
-      "type": {
-        "name": "boolean"
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
+        }
       }
     }
   }

@@ -1,0 +1,60 @@
+---
+title: AI agents — using Udixio UI with an agent
+description: How to connect Claude Code, Codex or any AI agent to Udixio UI for correct usage of the React, Angular and Svelte components.
+---
+
+# AI agents
+
+Three ways to hook an AI agent up to Udixio UI, from zero configuration to the most integrated.
+
+## 1. Without installing anything
+
+Every page of this documentation also exists as raw markdown, at the same URL suffixed with `.md`:
+
+- A component's guide: `https://ui.udixio.fr/components/<component>/overview.md` (e.g. [`.../components/switch/overview.md`](https://ui.udixio.fr/components/switch/overview.md)) — usage and complete code examples
+- A component's API: `https://ui.udixio.fr/components/<component>/api.md` (e.g. [`.../components/switch/api.md`](https://ui.udixio.fr/components/switch/api.md)) — props, inputs and outputs
+- Full catalog: [`.../components.md`](https://ui.udixio.fr/components.md) — every component with its slug, category, status and available frameworks, to find the right one before reading it
+- Any other page: append `.md` to its URL (e.g. [`.../theme/introduction.md`](https://ui.udixio.fr/theme/introduction.md))
+- A framework-dependent motion page, in one framework: `https://ui.udixio.fr/<framework>/motion/<page>.md`, with `<framework>` one of `react`, `angular`, `svelte` or `html` (e.g. [`.../react/motion/loop.md`](https://ui.udixio.fr/react/motion/loop.md)). Without a framework, `https://ui.udixio.fr/motion/<page>.md` is the React reading, and its first line names the same page in the other frameworks. A neutral motion page (the overview, the API reference, the glossary, the limits, loading and weight, the roadmap) has only `https://ui.udixio.fr/motion/<page>.md`.
+
+A whole component in a single request (guide + API): `https://ui.udixio.fr/components/<component>.md` (e.g. [`.../components/switch.md`](https://ui.udixio.fr/components/switch.md)).
+
+By default these documents cover React, Angular **and** Svelte. Insert `.react`, `.angular` or `.svelte` before the `.md` to get a single framework — useful to keep an agent from mixing the APIs:
+
+- [`.../components/switch/overview.angular.md`](https://ui.udixio.fr/components/switch/overview.angular.md)
+- [`.../components/switch.react.md`](https://ui.udixio.fr/components/switch.react.md)
+- [`.../components/switch.svelte.md`](https://ui.udixio.fr/components/switch.svelte.md)
+
+Any agent able to make an HTTP request can read this directly — no installation required.
+
+## 2. Claude Code / Codex plugin (recommended)
+
+The `udixio-ui-usage` plugin resolves the exact API of the component as installed on your side (from the TSDoc shipped with the `@udixio/ui-react`, `@udixio/ui-angular` or `@udixio/ui-svelte` package) and fetches the usage patterns from this online documentation.
+
+It contains three skills:
+
+| Skill               | Role                                                                                                                    |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `consume-component` | Write new code: resolves the installed API, then applies the React, Angular or Svelte conventions                       |
+| `review-usage`      | Check existing code: non-existent props, wrong Angular selector, controlled/uncontrolled mix-ups, missing accessibility |
+| `migrate-to-udixio` | Convert existing code (Material UI, Bootstrap, hand-rolled Tailwind…) to Udixio UI and the theme tokens                 |
+
+**Claude Code**
+
+```bash
+claude plugin marketplace add https://github.com/Udixio/UI
+claude plugin install udixio-ui-usage@udixio-ui
+```
+
+**Codex**
+
+```bash
+codex plugin marketplace add Udixio/UI
+codex plugin add udixio-ui-usage@udixio-ui
+```
+
+Check with `claude plugin list` / `codex plugin list`. The skills can then be invoked via `udixio-ui-usage:<skill-name>`.
+
+## 3. MCP server — deprecated
+
+`@udixio/mcp` existed for the same purpose, but it embeds a frozen snapshot of the documentation and theme taken at build time — it goes stale with every evolution of the library. It is deprecated in favor of the two options above, which always read up-to-date data (the actually installed API, or this online documentation). Details on [the dedicated page](/mcp).

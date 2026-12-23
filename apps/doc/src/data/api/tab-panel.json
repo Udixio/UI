@@ -1,13 +1,189 @@
 {
-  "tags": {
-    "status": "beta",
-    "parent": "Tabs",
-    "category": "Navigation",
-    "devx": "- Should be rendered inside `TabPanels` for animations and aria wiring."
-  },
-  "filePath": "node_modules/@udixio/ui-react/src/lib/components/TabPanel.tsx",
-  "description": "TabPanel contains the content for a single tab\nMust be used within TabPanels",
+  "schemaVersion": 5,
   "displayName": "TabPanel",
-  "methods": [],
-  "props": {}
+  "description": "A tab panel holds the content shown for a single tab.",
+  "defaultFramework": "react",
+  "frameworks": {
+    "react": {
+      "filePath": "packages/ui-react/src/lib/components/TabPanel.tsx",
+      "tags": {
+        "status": "beta",
+        "parent": "Tabs",
+        "category": "Navigation",
+        "devx": "- Must be rendered inside a `TabPanels`, itself inside a `TabGroup`.\n- Pass `lazy` for heavy content that should render only while the panel is selected.",
+        "a11y": "- Exposes `role=\"tabpanel\"`, an `id`/`aria-labelledby` pair matching the\n  connected `Tab`, and `tabIndex={0}` so keyboard users can move focus\n  into the panel content. An inactive panel is `hidden`; a panel that is\n  leaving the selection is `inert` until its exit ends.",
+        "limitations": "- A `lazy` panel unmounts when it stops being the selected panel; its scroll position, form input, and focus are not preserved across a switch."
+      },
+      "methods": [],
+      "props": {
+        "className": {
+          "name": "className",
+          "description": "Root classes (string), static element classes (object), or state-aware element classes (function).",
+          "required": false,
+          "type": {
+            "name": "string | Partial<Record<\"tabPanel\", string>> | ClassNameComponent<TabPanelInterface>"
+          },
+          "defaultValue": null
+        },
+        "index": {
+          "name": "index",
+          "description": "Injected by the parent TabPanels: position of this panel in the list.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "tabsId": {
+          "name": "tabsId",
+          "description": "Injected by the parent TabPanels: identifier shared by every tab and panel of the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        },
+        "lazy": {
+          "name": "lazy",
+          "description": "Renders the content only while this panel is selected. By default every panel stays in the DOM, hidden while inactive.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": null
+        },
+        "ref": {
+          "name": "ref",
+          "description": "The panel element, as for any div: a callback or a ref object. TabPanels attaches its panel through a callback.",
+          "required": false,
+          "type": {
+            "name": "Ref<HTMLDivElement>"
+          },
+          "defaultValue": null
+        }
+      }
+    },
+    "angular": {
+      "filePath": "packages/ui-angular/src/lib/tabs/tab-panel.ts",
+      "selector": "udx-tab-panel",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "parent": "Tabs",
+        "devx": "- Must be rendered inside a `udx-tab-panels`, itself inside a `udx-tab-group`.\n- Pass `lazy` for heavy content that should render only while the panel is selected.",
+        "a11y": "- Exposes `role=\"tabpanel\"`, an `id`/`aria-labelledby` pair matching the\n  connected `udx-tab`, and `tabIndex={0}` while active so keyboard users\n  can move focus into the panel content.",
+        "limitations": "- A panel that is not `lazy` keeps its state while hidden (form input,\n  scroll position), in all three adapters.\n- A `lazy` panel removes its content from the DOM while it is not selected."
+      },
+      "inputs": {
+        "lazy": {
+          "name": "lazy",
+          "description": "Renders the content only while this panel is selected. By default every panel stays in the DOM, hidden while inactive.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "hostClass": {
+          "name": "hostClass",
+          "description": "Classes applied to the root element. Angular's native `class` attribute and `[class]` binding land here, merged with the component's own classes.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          },
+          "alias": "class"
+        },
+        "classes": {
+          "name": "classes",
+          "description": "Static or state-aware classes for the component's internal elements, keyed by element name.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"tabPanel\", string>> | ClassNameComponent<TabPanelInterface>"
+          },
+          "defaultValue": null
+        }
+      },
+      "outputs": {},
+      "content": {
+        "default": {
+          "name": "default",
+          "selector": "*",
+          "description": "Default projected content."
+        }
+      }
+    },
+    "svelte": {
+      "filePath": "packages/ui-svelte/src/lib/tabs/TabPanel.svelte",
+      "tags": {
+        "status": "beta",
+        "category": "Navigation",
+        "parent": "Tabs",
+        "devx": "Place panels in `TabPanels` in the same order as their `Tab` components.\nInactive panels stay in the DOM, hidden; pass `lazy` for heavy content that should mount only while the panel is selected.",
+        "a11y": "Exposes `tabpanel` semantics and is labelled by its selected tab.",
+        "limitations": "A `lazy` panel unmounts when it stops being selected; its state is not kept."
+      },
+      "props": {
+        "class": {
+          "name": "class",
+          "description": "Classes merged onto the panel root.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": {
+            "value": "''"
+          }
+        },
+        "lazy": {
+          "name": "lazy",
+          "description": "Renders the content only while this panel is selected. By default every panel stays in the DOM, hidden while inactive.",
+          "required": false,
+          "type": {
+            "name": "boolean"
+          },
+          "defaultValue": {
+            "value": "false"
+          }
+        },
+        "classes": {
+          "name": "classes",
+          "description": "State-aware classes for the panel.",
+          "required": false,
+          "type": {
+            "name": "Partial<Record<\"tabPanel\", string>> | ClassNameComponent<TabPanelInterface>"
+          },
+          "defaultValue": null
+        },
+        "index": {
+          "name": "index",
+          "description": "Injected by the parent TabPanels: position of this panel in the list.",
+          "required": false,
+          "type": {
+            "name": "number"
+          },
+          "defaultValue": null
+        },
+        "tabsId": {
+          "name": "tabsId",
+          "description": "Injected by the parent TabPanels: identifier shared by every tab and panel of the group.",
+          "required": false,
+          "type": {
+            "name": "string"
+          },
+          "defaultValue": null
+        }
+      },
+      "snippets": {
+        "children": {
+          "name": "children",
+          "description": "Default content."
+        }
+      }
+    }
+  }
 }

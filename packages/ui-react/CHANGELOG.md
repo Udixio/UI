@@ -1,3 +1,609 @@
+# 6.0.0 (2026-12-15)
+
+### 🚀 Features
+
+- **ui-react:** the Motion gesture takes restoreFocus, as Angular's gesture does ([fd178043](https://github.com/Udixio/UI/commit/fd178043))
+- **motion:** the presence takes flow, keep or release ([d930d1f7](https://github.com/Udixio/UI/commit/d930d1f7))
+- ⚠️  **motion:** a loop plays from its motion alone, and its handle pauses it ([e0630a42](https://github.com/Udixio/UI/commit/e0630a42))
+- **core,ui-react,ui-angular,ui-svelte:** shared-axis motion for tab panels ([3cd11d6a](https://github.com/Udixio/UI/commit/3cd11d6a))
+- **core,tailwind,ui-react,ui-angular,ui-svelte:** scroll affordance for scrollable tabs ([0948b5f4](https://github.com/Udixio/UI/commit/0948b5f4))
+- **ui-react:** Motion and useMotion take every trigger and the target ([36eec88c](https://github.com/Udixio/UI/commit/36eec88c))
+- **ui-react:** Presence requests the motion engine when it mounts ([5f3c580e](https://github.com/Udixio/UI/commit/5f3c580e))
+- **motion:** the new entry points leave a disappear motion at rest and say how to write it ([1b1a2a9e](https://github.com/Udixio/UI/commit/1b1a2a9e))
+- **ui-react:** Motion takes presence, hover, press, scroll and triggers, and useMotion an object form ([38375fed](https://github.com/Udixio/UI/commit/38375fed))
+- **ui-react:** <Motion as={X}> marks its wrapper none when X has no box to give: Tooltip, modal SideSheet, AnchorPositioner, ContextMenu ([16d348c4](https://github.com/Udixio/UI/commit/16d348c4))
+- ⚠️  **ui:** getBinding() and getMotion() without a kind find what play() without a kind plays ([221770d7](https://github.com/Udixio/UI/commit/221770d7))
+- **motion:** a swipe that flies out with focus inside moves it to the next neighbour with the same gesture ([b8a769f0](https://github.com/Udixio/UI/commit/b8a769f0))
+- ⚠️  **ui-react:** a step of a sequence is <Motion step>, and useMotionSequence().play() returns the choreography's handle ([c6be758f](https://github.com/Udixio/UI/commit/c6be758f))
+- ⚠️  **ui:** play(kind?) and state play the first listed motion that is not a presence, in every framework ([36df386f](https://github.com/Udixio/UI/commit/36df386f))
+- ⚠️  **motion:** a gesture names its type, not its kind ([5752069e](https://github.com/Udixio/UI/commit/5752069e))
+- ⚠️  **motion:** one timing option and one timing grammar for every API ([f612275d](https://github.com/Udixio/UI/commit/f612275d))
+- **menu:** open and close the submenu and context menu on the M3 menu motion ([7ff3e931](https://github.com/Udixio/UI/commit/7ff3e931))
+- **ui-react:** Motion takes no name for an element that holds only a gesture ([ce0f8bad](https://github.com/Udixio/UI/commit/ce0f8bad))
+- **ui-react:** navigation and tab content stay in the DOM, hidden ([4d0cd3ee](https://github.com/Udixio/UI/commit/4d0cd3ee))
+- **ui-react:** Presence keeps a removed child until its exit has played, and Motion renders a motion as an element ([86d2ba66](https://github.com/Udixio/UI/commit/86d2ba66))
+- **ui-react:** useMotion passes restoreFocus to the presence binding ([1a90e750](https://github.com/Udixio/UI/commit/1a90e750))
+- **motion:** play motions on SVG elements, with draw and along ([409ba604](https://github.com/Udixio/UI/commit/409ba604))
+- **motion:** bind gestures from HTML and the framework adapters ([21227a40](https://github.com/Udixio/UI/commit/21227a40))
+- **motion:** bind values and sequences from the framework adapters ([c41b255d](https://github.com/Udixio/UI/commit/c41b255d))
+- **motion:** pause loops from HTML and the framework adapters ([fe00714b](https://github.com/Udixio/UI/commit/fe00714b))
+- **motion:** share an identity from HTML and the framework adapters ([f5ef55e9](https://github.com/Udixio/UI/commit/f5ef55e9))
+- **motion:** take several motions per element in the framework adapters ([ad0b931e](https://github.com/Udixio/UI/commit/ad0b931e))
+- **motion:** bind layout motions from HTML and the framework adapters ([8baf33f8](https://github.com/Udixio/UI/commit/8baf33f8))
+- **ui-react:** add useMotion ([21941b4b](https://github.com/Udixio/UI/commit/21941b4b))
+- ⚠️  **badge:** drive badge visibility with @udixio/motion ([bfb735e1](https://github.com/Udixio/UI/commit/bfb735e1))
+- **ui:** apply the shared reduced-motion policy to switch, slider, progress and search ([fcc1e0ef](https://github.com/Udixio/UI/commit/fcc1e0ef))
+- **theme:** share ThemeProvider across frameworks ([5a5b3655](https://github.com/Udixio/UI/commit/5a5b3655))
+- **menu:** add nested action menus and refine context menu ([e509afc1](https://github.com/Udixio/UI/commit/e509afc1))
+- **split-button:** add Material 3 SplitButton ([f73baa69](https://github.com/Udixio/UI/commit/f73baa69))
+- **ui:** add material toolbar ([f9232931](https://github.com/Udixio/UI/commit/f9232931))
+- **ui-svelte:** add Slider ([27a76e61](https://github.com/Udixio/UI/commit/27a76e61))
+- ⚠️  **tailwind:** switch light and dark with a toggle, nestable without limit ([721586f4](https://github.com/Udixio/UI/commit/721586f4))
+- ⚠️  **theme:** let a value Color keep the HCT it was asked for, and sync configured colors ([bdd0f7b3](https://github.com/Udixio/UI/commit/bdd0f7b3))
+- **badge:** animate showing and hiding with anime.js ([347c5973](https://github.com/Udixio/UI/commit/347c5973))
+- ⚠️  **badge:** deliver the Angular badge as a directive, and put it on rail items ([8d89131c](https://github.com/Udixio/UI/commit/8d89131c))
+- **badge:** add the Material 3 badge to both frameworks ([0e241b3b](https://github.com/Udixio/UI/commit/0e241b3b))
+- **button:** add support for `hasHref` to adjust display style based on link presence ([6a08df79](https://github.com/Udixio/UI/commit/6a08df79))
+- **search:** add cross-framework Search component ([1a8b15a4](https://github.com/Udixio/UI/commit/1a8b15a4))
+- **fab:** name the icon in a tooltip by default while compact ([18e7d702](https://github.com/Udixio/UI/commit/18e7d702))
+- ⚠️  **fab:** restore the extended label transition and realign the sizes ([2884e56e](https://github.com/Udixio/UI/commit/2884e56e))
+- **icon-button:** restore accessible default tooltips ([9bfe6917](https://github.com/Udixio/UI/commit/9bfe6917))
+- add "completed" property to ProgressIndicator styling logic ([2b34791a](https://github.com/Udixio/UI/commit/2b34791a))
+- update ProgressIndicator component with detailed comments and improved state management ([ab68f077](https://github.com/Udixio/UI/commit/ab68f077))
+
+### 🩹 Fixes
+
+- ⚠️  **core:** core no longer depends on React ([7905742f](https://github.com/Udixio/UI/commit/7905742f))
+- **ci:** run the tests of core, ui-react, theme and tailwind ([b6ffd63f](https://github.com/Udixio/UI/commit/b6ffd63f))
+- **ui-react:** the type check knows the motion build flag ([08a13047](https://github.com/Udixio/UI/commit/08a13047))
+- **badge:** hide first paint with visibility only, not inline opacity ([26a5d036](https://github.com/Udixio/UI/commit/26a5d036))
+- **ui-react:** the gesture's focus prop is gestureRestoreFocus, read only with gesture ([655ec573](https://github.com/Udixio/UI/commit/655ec573))
+- **ui-react,ui-angular,ui-svelte:** a presence given a motion field is read as a motion ([4e1906d1](https://github.com/Udixio/UI/commit/4e1906d1))
+- **motion:** honour what is asked of a name that lands later ([8635fec2](https://github.com/Udixio/UI/commit/8635fec2))
+- **ui-react:** the React motion review is applied ([da057438](https://github.com/Udixio/UI/commit/da057438))
+- **ui-angular:** keep floating content out of the flow until mounted ([e891d2ea](https://github.com/Udixio/UI/commit/e891d2ea))
+- ⚠️  **motion:** contain a failing trigger in the core ([d4028018](https://github.com/Udixio/UI/commit/d4028018))
+- **motion:** React's useMotion listens before it attaches, so the entry's events reach its callbacks ([f7fb2787](https://github.com/Udixio/UI/commit/f7fb2787))
+- **ui-react,ui-angular,ui-svelte:** create the scroll row only when scrollable ([2c211dd0](https://github.com/Udixio/UI/commit/2c211dd0))
+- **ui-react:** type the TabPanel ref as a div ref ([dc849221](https://github.com/Udixio/UI/commit/dc849221))
+- **core:** close a navigation rail item's gap with its label when the rail collapses ([ad0468fa](https://github.com/Udixio/UI/commit/ad0468fa))
+- **core:** let the side sheet and snackbar close labels be set ([d320fce6](https://github.com/Udixio/UI/commit/d320fce6))
+- **motion:** the disappear report has one colon ([dfff7dc1](https://github.com/Udixio/UI/commit/dfff7dc1))
+- **motion:** a null trigger value binds nothing and never throws ([75092aaf](https://github.com/Udixio/UI/commit/75092aaf))
+- **motion:** an invalid inline spec is unread, not thrown ([2e8107a8](https://github.com/Udixio/UI/commit/2e8107a8))
+- **react:** the attachment lives as long as the element, and a legacy name rebinds only the legacy motions ([51762454](https://github.com/Udixio/UI/commit/51762454))
+- **ui-react,ui-angular,ui-svelte:** a gesture binds the new box when the root of an element with no box is swapped ([c93cd62c](https://github.com/Udixio/UI/commit/c93cd62c))
+- **motion:** a play() asked before its motion is defined plays once the definition arrives ([5011be9b](https://github.com/Udixio/UI/commit/5011be9b))
+- **core, ui-react, ui-angular, ui-svelte:** a closed side sheet stays hidden whatever width class its panel carries ([acf80542](https://github.com/Udixio/UI/commit/acf80542))
+- **ui-react,ui-angular,ui-svelte:** bind a list of motions one per kind ([8bcec2b1](https://github.com/Udixio/UI/commit/8bcec2b1))
+- **core, ui-react, ui-angular, ui-svelte:** the checkbox draws its state from the native input ([f985e284](https://github.com/Udixio/UI/commit/f985e284))
+- **motion:** a deferred play() replays a reveal, as its binding does ([c85c7f36](https://github.com/Udixio/UI/commit/c85c7f36))
+- **motion,ui-react,ui-angular,ui-svelte:** the adapters report a misspelt motion name in development ([8b4fc740](https://github.com/Udixio/UI/commit/8b4fc740))
+- **ui-react:** <Motion present> keeps its element in the DOM, hidden while absent, as an HTML element with hidden ([f345a84e](https://github.com/Udixio/UI/commit/f345a84e))
+- **fab-menu:** move focus into the menu only when the trigger opens it ([7b32a2fa](https://github.com/Udixio/UI/commit/7b32a2fa))
+- **navigation-rail:** the rail's width animates on its spring instead of jumping to 220 px ([11c49ac9](https://github.com/Udixio/UI/commit/11c49ac9))
+- **ui-react:** apply a motion presence in a layout effect ([d18332c1](https://github.com/Udixio/UI/commit/d18332c1))
+- **snackbar:** the close icon takes the inverse tokens of the current scheme ([51fb32d9](https://github.com/Udixio/UI/commit/51fb32d9))
+- the workspace defines the motion checks flag where it resolves the motion sources ([2897f609](https://github.com/Udixio/UI/commit/2897f609))
+- **ui-react:** Tabs forwards its other attributes to the tablist ([1257b60b](https://github.com/Udixio/UI/commit/1257b60b))
+- **ui-react, ui-angular, ui-svelte:** the DatePicker's first render carries no locale- or clock-dependent text ([#418](https://github.com/Udixio/UI/issues/418))
+- **ui-react:** useMotion hands a presence and a replay to a motion not defined yet ([387d8ecf](https://github.com/Udixio/UI/commit/387d8ecf))
+- **motion:** start a deferred loop paused when it was bound paused ([44e7a742](https://github.com/Udixio/UI/commit/44e7a742))
+- **ui:** align native element parity ([67d2d99c](https://github.com/Udixio/UI/commit/67d2d99c))
+- **checkbox:** compact layout footprint ([12fc9ef0](https://github.com/Udixio/UI/commit/12fc9ef0))
+- **context-menu:** let menu shadow escape popup wrapper ([88095ab7](https://github.com/Udixio/UI/commit/88095ab7))
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+- **theme:** defer bundler theme loading ([a94ed4fc](https://github.com/Udixio/UI/commit/a94ed4fc))
+- **ui:** restore toolbar adapter build parity ([eccef39f](https://github.com/Udixio/UI/commit/eccef39f))
+- **ui:** align search with material dimensions ([aee66244](https://github.com/Udixio/UI/commit/aee66244))
+- ⚠️  **tooltip:** let a closed surface pass pointers, inherit the anchor's theme, and follow the M3 tokens ([d18d8864](https://github.com/Udixio/UI/commit/d18d8864))
+- **navigation-rail:** notify a selection once, whatever the callback identity ([e58203fc](https://github.com/Udixio/UI/commit/e58203fc))
+- **badge:** give the Angular string-form classes a target ([efc55a0c](https://github.com/Udixio/UI/commit/efc55a0c))
+- **badge:** announce the description as live-region content, not a name ([4db7e989](https://github.com/Udixio/UI/commit/4db7e989))
+- **badge:** stop clamping the label, and anchor the examples to icons ([fc758c92](https://github.com/Udixio/UI/commit/fc758c92))
+- ⚠️  **chip:** give Angular the selection transition React always had ([1c08bdb6](https://github.com/Udixio/UI/commit/1c08bdb6))
+- **state-layer:** guard the removed prop, and stop documenting a dead capability ([8ebd7e99](https://github.com/Udixio/UI/commit/8ebd7e99))
+- ⚠️  **state-layer:** let the colour prop win, and stop failing silently ([b876b659](https://github.com/Udixio/UI/commit/b876b659))
+- **tooltip:** align rich tooltip action labels with the supporting text ([656511aa](https://github.com/Udixio/UI/commit/656511aa))
+- **search:** align contained results and dismissal ([ccc7c2de](https://github.com/Udixio/UI/commit/ccc7c2de))
+- **fab-menu:** restore synchronized trigger motion ([ff2566b7](https://github.com/Udixio/UI/commit/ff2566b7))
+- **button:** keep flex display for links ([73e7f252](https://github.com/Udixio/UI/commit/73e7f252))
+- **button:** align edgeAligned tests and docs ([3b088d81](https://github.com/Udixio/UI/commit/3b088d81))
+- **theme:** synchronize dynamic palette overrides ([3072edb1](https://github.com/Udixio/UI/commit/3072edb1))
+- **button:** set `edgeAligned` default to `false` in React and Angular ([b213761a](https://github.com/Udixio/UI/commit/b213761a))
+- **fab:** update default size to "small" in Angular and React implementations ([a318d0bf](https://github.com/Udixio/UI/commit/a318d0bf))
+- **ui-react:** make RequiredNullable actually keep undefined ([7c02d63f](https://github.com/Udixio/UI/commit/7c02d63f))
+- **ui-react:** accept React 19 nullable refs on Tooltip ([e6f9a2b5](https://github.com/Udixio/UI/commit/e6f9a2b5))
+- **text-field:** resolve select label from projected MenuItem children ([72dad289](https://github.com/Udixio/UI/commit/72dad289))
+- **tooltip:** restore Material interaction and motion ([090d4eb6](https://github.com/Udixio/UI/commit/090d4eb6))
+- **text-field:** align outlined label with leading icon ([0dc1fb1d](https://github.com/Udixio/UI/commit/0dc1fb1d))
+
+### 🔥 Performance
+
+- **ui-react,ui-angular,ui-svelte:** values, sequences and gestures bind through the loaded motion module ([c64da5ee](https://github.com/Udixio/UI/commit/c64da5ee))
+
+### ⚠️  Breaking Changes
+
+- **core:** core no longer depends on React  ([7905742f](https://github.com/Udixio/UI/commit/7905742f))
+  `ReactProps` is no longer exported by @udixio/core;
+  import it from @udixio/ui-react.
+- **motion:** a loop plays from its motion alone, and its handle pauses it  ([e0630a42](https://github.com/Udixio/UI/commit/e0630a42))
+- **motion:** contain a failing trigger in the core  ([d4028018](https://github.com/Udixio/UI/commit/d4028018))
+  a failing trigger no longer makes attach, update,
+  setPresent, play or detach throw. The failure is reported in development
+  and the element keeps its other triggers.
+- **ui:** getBinding() and getMotion() without a kind find what play() without a kind plays  ([221770d7](https://github.com/Udixio/UI/commit/221770d7))
+  getMotion(el) without a kind no longer prefers the presence, and getMotions(el) is in listed order.
+- **ui-react:** a step of a sequence is <Motion step>, and useMotionSequence().play() returns the choreography's handle  ([c6be758f](https://github.com/Udixio/UI/commit/c6be758f))
+- **ui:** play(kind?) and state play the first listed motion that is not a presence, in every framework  ([36df386f](https://github.com/Udixio/UI/commit/36df386f))
+- **motion:** a gesture names its type, not its kind  ([5752069e](https://github.com/Udixio/UI/commit/5752069e))
+- **motion:** one timing option and one timing grammar for every API  ([f612275d](https://github.com/Udixio/UI/commit/f612275d))
+- **badge:** drive badge visibility with @udixio/motion  ([bfb735e1](https://github.com/Udixio/UI/commit/bfb735e1))
+  BadgeProps.transition devient motion ; udxBadgeTransition devient udxBadgeMotion
+- **tailwind:** switch light and dark with a toggle, nestable without limit  ([721586f4](https://github.com/Udixio/UI/commit/721586f4))
+  the emitted CSS no longer contains hex values on
+  `--color-*`; anything parsing them must read `--udx-light-*` /
+  `--udx-dark-*`. The goldens also absorb the pending Tailwind 4.3 drift.
+- **tooltip:** let a closed surface pass pointers, inherit the anchor's theme, and follow the M3 tokens  ([d18d8864](https://github.com/Udixio/UI/commit/d18d8864))
+- **theme:** let a value Color keep the HCT it was asked for, and sync configured colors  ([bdd0f7b3](https://github.com/Udixio/UI/commit/bdd0f7b3))
+- **badge:** deliver the Angular badge as a directive, and put it on rail items  ([8d89131c](https://github.com/Udixio/UI/commit/8d89131c))
+  `udx-badge` is removed in favour of `[udxBadge]`.
+- **chip:** give Angular the selection transition React always had  ([1c08bdb6](https://github.com/Udixio/UI/commit/1c08bdb6))
+  `StateLayer` no longer accepts `style` in
+  @udixio/ui-react; pass `transitionDuration` for the case it served.
+- **state-layer:** let the colour prop win, and stop failing silently  ([b876b659](https://github.com/Udixio/UI/commit/b876b659))
+  `StateLayer` no longer accepts `children` in
+  @udixio/ui-react. Components restyling a Button's surface must declare
+  `stateColor`; the `--default-color` CSS variable is no longer read.
+- **fab:** restore the extended label transition and realign the sizes  ([2884e56e](https://github.com/Udixio/UI/commit/2884e56e))
+  every fab size changes. `small` goes from 40 to 56, `medium`
+  from 56 to 80, `large` keeps 96 but its corner grows from 16 to 20 on
+  `medium`. Layouts that assumed the previous dimensions need to be revisited.
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 6.0.0
+- Updated @udixio/motion to 1.0.0
+- Updated @udixio/theme to 6.0.0
+- Updated @udixio/core to 1.0.0
+- Updated @udixio/icons-rounded-400 to 1.0.0
+
+### ❤️ Thank You
+
+- Alexis
+- Claude
+- Claude Fable 5.2
+- Claude Haiku 5.5
+- Claude Opus 5
+- Claude Opus 5.5
+- Joël VIGREUX
+
+## 5.1.0-next.22 (2026-10-25)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.14
+- Updated @udixio/theme to 5.0.1-next.12
+- Updated @udixio/core to 0.2.2-next.17
+- Updated @udixio/icons-rounded-400 to 0.2.2-next.8
+
+## 5.1.0-next.21 (2026-10-23)
+
+### 🩹 Fixes
+
+- **ui:** align native element parity ([67d2d99c](https://github.com/Udixio/UI/commit/67d2d99c))
+- **checkbox:** compact layout footprint ([12fc9ef0](https://github.com/Udixio/UI/commit/12fc9ef0))
+- **context-menu:** let menu shadow escape popup wrapper ([88095ab7](https://github.com/Udixio/UI/commit/88095ab7))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.13
+- Updated @udixio/core to 0.2.2-next.16
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.19 (2026-10-08)
+
+### 🚀 Features
+
+- **theme:** share ThemeProvider across frameworks ([5a5b3655](https://github.com/Udixio/UI/commit/5a5b3655))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.11
+- Updated @udixio/theme to 5.0.1-next.11
+- Updated @udixio/core to 0.2.2-next.15
+- Updated @udixio/icons-rounded-400 to 0.2.2-next.6
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.18 (2026-10-08)
+
+### 🚀 Features
+
+- **menu:** add nested action menus and refine context menu ([e509afc1](https://github.com/Udixio/UI/commit/e509afc1))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.14
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.16 (2026-09-25)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.10
+- Updated @udixio/theme to 5.0.1-next.10
+
+## 5.1.0-next.15 (2026-09-25)
+
+### 🩹 Fixes
+
+- **ci:** preserve Nx release selection for prereleases ([42a2f357](https://github.com/Udixio/UI/commit/42a2f357))
+- **theme:** defer bundler theme loading ([a94ed4fc](https://github.com/Udixio/UI/commit/a94ed4fc))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.9
+- Updated @udixio/theme to 5.0.1-next.9
+- Updated @udixio/core to 0.2.2-next.12
+- Updated @udixio/icons-rounded-400 to 0.2.2-next.5
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.14 (2026-09-23)
+
+### 🚀 Features
+
+- **ui:** add material toolbar ([f9232931](https://github.com/Udixio/UI/commit/f9232931))
+
+### 🩹 Fixes
+
+- **ui:** restore toolbar adapter build parity ([eccef39f](https://github.com/Udixio/UI/commit/eccef39f))
+- **ui:** align search with material dimensions ([aee66244](https://github.com/Udixio/UI/commit/aee66244))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.11
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.11 (2026-09-18)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.6
+- Updated @udixio/theme to 5.0.1-next.6
+
+## 5.1.0-next.10 (2026-09-18)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.5
+- Updated @udixio/theme to 5.0.1-next.5
+- Updated @udixio/core to 0.2.2-next.9
+- Updated @udixio/icons-rounded-400 to 0.2.2-next.3
+
+## 5.1.0-next.9 (2026-09-17)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.4
+- Updated @udixio/theme to 5.0.1-next.4
+
+## 5.1.0-next.8 (2026-09-17)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.8
+
+## 5.1.0-next.6 (2026-08-28)
+
+### 🩹 Fixes
+
+- **search:** align contained results and dismissal ([ccc7c2de](https://github.com/Udixio/UI/commit/ccc7c2de))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.6
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.5 (2026-08-27)
+
+### 🩹 Fixes
+
+- **fab-menu:** restore synchronized trigger motion ([ff2566b7](https://github.com/Udixio/UI/commit/ff2566b7))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.5
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.4 (2026-08-26)
+
+### 🩹 Fixes
+
+- **button:** keep flex display for links ([73e7f252](https://github.com/Udixio/UI/commit/73e7f252))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.4
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.3 (2026-08-24)
+
+### 🚀 Features
+
+- **button:** add support for `hasHref` to adjust display style based on link presence ([6a08df79](https://github.com/Udixio/UI/commit/6a08df79))
+- **search:** add cross-framework Search component ([1a8b15a4](https://github.com/Udixio/UI/commit/1a8b15a4))
+
+### 🩹 Fixes
+
+- **button:** align edgeAligned tests and docs ([3b088d81](https://github.com/Udixio/UI/commit/3b088d81))
+- **theme:** synchronize dynamic palette overrides ([3072edb1](https://github.com/Udixio/UI/commit/3072edb1))
+- **button:** set `edgeAligned` default to `false` in React and Angular ([b213761a](https://github.com/Udixio/UI/commit/b213761a))
+- **fab:** update default size to "small" in Angular and React implementations ([a318d0bf](https://github.com/Udixio/UI/commit/a318d0bf))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.2
+- Updated @udixio/theme to 5.0.1-next.2
+- Updated @udixio/core to 0.2.2-next.3
+- Updated @udixio/icons-rounded-400 to 0.2.2-next.2
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.1.0-next.1 (2026-08-16)
+
+### 🩹 Fixes
+
+- **text-field:** resolve select label from projected MenuItem children ([72dad289](https://github.com/Udixio/UI/commit/72dad289))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.1-next.0
+- Updated @udixio/theme to 5.0.1-next.0
+- Updated @udixio/core to 0.2.2-next.1
+- Updated @udixio/icons-rounded-400 to 0.2.2-next.0
+
+### ❤️ Thank You
+
+- Claude Opus 5
+- Joël VIGREUX
+
+## 5.1.0-next.0 (2026-08-13)
+
+### 🚀 Features
+
+- **icon-button:** restore accessible default tooltips ([9bfe6917](https://github.com/Udixio/UI/commit/9bfe6917))
+
+### 🩹 Fixes
+
+- **tooltip:** restore Material interaction and motion ([090d4eb6](https://github.com/Udixio/UI/commit/090d4eb6))
+- **text-field:** align outlined label with leading icon ([0dc1fb1d](https://github.com/Udixio/UI/commit/0dc1fb1d))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.2-next.0
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 5.0.1 (2026-08-11)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.2.1
+
+# 5.0.0 (2026-08-11)
+
+### 🚀 Features
+
+- ⚠️  **theme:** fold Hct into Color as the single color type ([64637405](https://github.com/Udixio/UI/commit/64637405))
+
+### ⚠️  Breaking Changes
+
+- **theme:** fold Hct into Color as the single color type  ([64637405](https://github.com/Udixio/UI/commit/64637405))
+  Hct is removed. Use Color.from({ hue, chroma, tone }) instead
+  of Hct.from(h, c, t), Color.fromHex(hex) instead of Hct.fromInt(argbFromHex(hex)),
+  and the .hue/.chroma/.tone/.hex/.argb/.rgb getters instead of getHct(),
+  getHex(), getArgb(), getRgb() and getTone(). Palette.getHct(tone) is now
+  Palette.getColor(tone).
+  Verified behaviour-identical: 8928 generated colors (5 variants x 4 source
+  colors x light/dark x 4 contrast levels, custom palette included) compared
+  against HEAD — zero differences.
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 5.0.0
+- Updated @udixio/theme to 5.0.0
+- Updated @udixio/core to 0.2.0
+- Updated @udixio/icons-rounded-400 to 0.2.1
+
+### ❤️ Thank You
+
+- Claude Opus 5
+- Joël VIGREUX
+
+# 4.0.0 (2026-08-10)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 4.0.0
+- Updated @udixio/theme to 4.0.0
+
+## 3.0.1 (2026-08-10)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/core to 0.1.1
+
+## 3.0.0 (Unreleased)
+
+### 💥 Breaking Changes
+
+- **button:** replace `disableTextMargins` with the positive `edgeAligned` contract.
+- **button:** replace `allowShapeTransformation` with `shapeFeedback: 'morph' | 'none'`.
+- **button:** require exactly one React content source (`label` or `children`) and use explicit `aria-label` for non-text content.
+- **button:** replace the legacy `activated` / `onToggle` state contract with `toggleable`, `pressed`, `defaultPressed`, and `onPressedChange`.
+- **icon-button:** replace `iconSelected`, `activated`, `onToggle`, and `allowShapeTransformation` with `pressedIcon`, the shared pressed-state contract, and `shapeFeedback`.
+- **icon-button:** require `label` and `icon`, remove text children and the implicit tooltip, and make disabled links inert.
+- **fab:** require `label` and `icon`, remove text children and implicit tooltip behavior, default actions to `type="button"`, and make disabled links inert.
+- **fab:** remove the React-only `transition` prop; FAB motion is now owned by shared component behavior and surrounding layout.
+- **fab-menu:** replace React-only `Button` children with the shared `actions` model and `onActionSelect` / `actionSelect`; transition choreography, focus, and dismissal now use the cross-framework Motion JavaScript controller.
+
+No compatibility aliases are included. See each component overview migration table for consumer changes.
+
+## 2.11.0 (2026-04-11)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 2.5.0
+- Updated @udixio/theme to 2.1.22
+
+## 2.10.19 (2026-04-11)
+
+### 🚀 Features
+
+- **tailwind:** add SSR-compatible CSS output for plugins ([b79430c](https://github.com/Udixio/UI/commit/b79430c))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 2.4.21
+- Updated @udixio/theme to 2.1.21
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.18 (2026-04-10)
+
+### 🚀 Features
+
+- **ui-react:** add `generateThemeCss` utility for SSR and dynamic themes ([47bed11](https://github.com/Udixio/UI/commit/47bed11))
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.17 (2026-04-10)
+
+### 🚀 Features
+
+- **theme:** enhance theme configuration and improve plugin serialization ([789ad63](https://github.com/Udixio/UI/commit/789ad63))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 2.4.20
+- Updated @udixio/theme to 2.1.20
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.16 (2026-04-09)
+
+### 🚀 Features
+
+- **ui-react:** add theme worker export and refine worker message cloning ([d856270](https://github.com/Udixio/UI/commit/d856270))
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.15 (2026-04-09)
+
+This was a version bump only for @udixio/ui-react to align it with other projects, there were no code changes.
+
+## 2.10.14 (2026-04-09)
+
+This was a version bump only for @udixio/ui-react to align it with other projects, there were no code changes.
+
+## 2.10.13 (2026-04-09)
+
+### 🚀 Features
+
+- **config:** enhance Vite worker and output configuration ([1945ca4](https://github.com/Udixio/UI/commit/1945ca4))
+
+### 🩹 Fixes
+
+- **theme:** use ES module URL for worker initialization in ThemeProvider ([b4a8639](https://github.com/Udixio/UI/commit/b4a8639))
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.12 (2026-04-09)
+
+### 🚀 Features
+
+- **config:** update tsconfig and worker initialization for multi-package icon support ([8beb5ba](https://github.com/Udixio/UI/commit/8beb5ba))
+- **theme:** remove throttling and enhance load handling ([a7335da](https://github.com/Udixio/UI/commit/a7335da))
+- **theme:** add worker-based CSS generation and theme serialization ([14af45b](https://github.com/Udixio/UI/commit/14af45b))
+- **theme:** sync palettes in ThemeProvider using `themeApi.palettes.sync` ([66bac8b](https://github.com/Udixio/UI/commit/66bac8b))
+- **progress-indicator:** improve linear-indeterminate animation with margin adjustments ([57d329b](https://github.com/Udixio/UI/commit/57d329b))
+- **carousel:** optimize layout and rendering performance ([bd9f8d2](https://github.com/Udixio/UI/commit/bd9f8d2))
+- **card:** rename `isInteractive` to `interactive` and enhance styles ([c223e40](https://github.com/Udixio/UI/commit/c223e40))
+- **progress-indicator:** refine linear-indeterminate animation and adjust styles ([0dbbb9f](https://github.com/Udixio/UI/commit/0dbbb9f))
+- **progress-indicator:** refine linear animation handling and enhance styles ([520384e](https://github.com/Udixio/UI/commit/520384e))
+- **progress-indicator:** enhance transition logic and add circular-determinate variant ([5e00a3a](https://github.com/Udixio/UI/commit/5e00a3a))
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 2.4.19
+- Updated @udixio/theme to 2.1.19
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.11 (2026-03-22)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 2.4.18
+- Updated @udixio/theme to 2.1.18
+
+## 2.10.10 (2026-03-21)
+
+### 🩹 Fixes
+
+- **button:** add `w-fit` class to button styles for improved size handling ([4cd77b0](https://github.com/Udixio/UI/commit/4cd77b0))
+
+### ❤️ Thank You
+
+- Joël VIGREUX
+
+## 2.10.9 (2026-03-20)
+
+### 🧱 Updated Dependencies
+
+- Updated @udixio/tailwind to 2.4.17
+- Updated @udixio/theme to 2.1.17
+
 ## 2.10.8 (2026-03-02)
 
 ### 🩹 Fixes
@@ -835,13 +1441,13 @@
 ### 🚀 Features
 
 - **ui-react:** improve progress indicator styles and visibility logic ([b5c908b](https://github.com/Udixio/UI/commit/b5c908b))
-- ⚠️  **ui-react:** enhance components with `children` support and refine accessibility ([d8626a5](https://github.com/Udixio/UI/commit/d8626a5))
+- ⚠️ **ui-react:** enhance components with `children` support and refine accessibility ([d8626a5](https://github.com/Udixio/UI/commit/d8626a5))
 
 ### 🩹 Fixes
 
-- ⚠️  **ui-react:** remove redundant variant assignment in Button component ([62a124f](https://github.com/Udixio/UI/commit/62a124f))
+- ⚠️ **ui-react:** remove redundant variant assignment in Button component ([62a124f](https://github.com/Udixio/UI/commit/62a124f))
 
-### ⚠️  Breaking Changes
+### ⚠️ Breaking Changes
 
 - **ui-react:** The `filledTonal` variant behavior has been modified in the Button component. If you were relying on the previous redundant assignment logic, update your implementation to ensure consistent styling behavior.
 - **ui-react:** The `ariaLabel` prop has been replaced with `label` across all components (`Button`, `IconButton`, `Fab`, etc.) for better accessibility compliance. Update your components to use `label` instead of `ariaLabel`. Additionally, `Snackbar` component's `supportingText` prop has been renamed to `message`.

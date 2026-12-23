@@ -1,0 +1,241 @@
+---
+title: Get started — Angular
+description: Install @udixio/ui-angular, wire the theme build step, and render your first Material Design 3 component.
+---
+
+# Angular
+
+## Installation
+
+```bash
+npm install @udixio/ui-angular @udixio/core @udixio/motion @udixio/theme @udixio/tailwind
+npm install -D tailwindcss @tailwindcss/postcss postcss concurrently
+```
+
+`@udixio/ui-angular` works with Angular 21 and 22.
+
+- `@udixio/core` and `@udixio/motion` are the peer dependencies of `@udixio/ui-angular`: the styles and the behaviour of the components, and their animations.
+- `@udixio/theme` and `@udixio/tailwind` are the shared color and typography engine.
+- `concurrently` runs the theme generator next to `ng serve`, in step 2.
+
+Angular compiles CSS through PostCSS, so enable the Tailwind plugin with a `.postcssrc.json` at your project root:
+
+```json
+{
+  "plugins": {
+    "@tailwindcss/postcss": {}
+  }
+}
+```
+
+## 1. Define your theme
+
+Create `theme.config.ts` at your project root:
+
+```ts
+// theme.config.ts
+import { defineConfig } from '@udixio/tailwind';
+
+export default defineConfig({
+  sourceColor: '#6750A4',
+  outFile: 'src/udixio.generated.css',
+});
+```
+
+`sourceColor` is the only required option — `defineConfig` wires `TailwindPlugin` and `FontPlugin` for you. `outFile` is where the generated stylesheet is written; the generator also adds it to a sibling `.gitignore`, since it's a build artifact.
+
+Every other option (custom palettes, sub-themes, fonts, dark mode, contrast) is covered in [Theme — Configuration](/theme/configuration).
+
+## 2. Wire the build step
+
+The stylesheet must be regenerated whenever `theme.config.ts` changes. Angular's application builder doesn't let you inject bundler plugins, so drive the generator from npm scripts instead — `@udixio/theme` ships the `udixio-theme` CLI for exactly this. In `package.json`:
+
+```json
+{
+  "scripts": {
+    "theme": "udixio-theme build",
+    "theme:watch": "udixio-theme build --watch",
+    "start": "concurrently \"npm:theme:watch\" \"ng serve\"",
+    "build": "npm run theme && ng build"
+  }
+}
+```
+
+From now on, start the app with `npm start` and build it with `npm run build`: `ng serve` and `ng build` alone do not generate the stylesheet. Instead of `concurrently`, you can keep `npm run theme:watch` open in a second terminal and leave `start` as plain `ng serve`.
+
+The CLI takes `-c, --config <path>` (default `./theme.config`) and `-w, --watch`. If you do use a custom builder that accepts bundler plugins, `@udixio/theme` also exports `esbuildPlugin`, `webpackPlugin`, `rollupPlugin` and `vitePlugin`.
+
+## 3. Import the generated CSS and scan the library
+
+Add to your global styles file (`src/styles.css`, referenced from `angular.json`):
+
+```css
+@import 'tailwindcss';
+@import './udixio.generated.css';
+
+/* Required: Tailwind must scan the component library to generate the classes it uses. */
+@source '../node_modules/@udixio/ui-angular';
+@source '../node_modules/@udixio/core';
+```
+
+> **Do not leave out the two `@source` lines.** Tailwind generates only the
+> classes it finds in the files it scans, and it does not scan `node_modules`.
+> Every Udixio Angular component gets `display: contents` on its host
+> (`<udx-button>`, `<udx-text-field>`…) from a class written in
+> `@udixio/ui-angular`, `[&:not([hidden])]:contents`, which still lets `hidden`
+> hide the host before any script runs. Without the first `@source` line that
+> class is never generated, and each host becomes a box of its own around the
+> component: a flex or grid parent lays out the host instead of the component,
+> and a width you give the component is measured against the host. The second
+> line generates the components' own styles, which live in the
+> framework-agnostic `@udixio/core`.
+
+The paths are relative to the stylesheet: from `src/styles.css`, `../node_modules`. In a monorepo whose `node_modules` is hoisted to the root, point them there.
+
+## 4. Render a component
+
+Components are standalone: import them in the component that uses them. No provider is needed.
+
+```ts
+// src/app/app.ts
+import { Component } from '@angular/core';
+import { Button } from '@udixio/ui-angular';
+
+@Component({
+  selector: 'app-root',
+  imports: [Button],
+  template: `
+    <main class="p-6">
+      <h1 class="text-headline-medium text-primary">Hello</h1>
+      <udx-button label="Filled" variant="filled" />
+    </main>
+  `,
+})
+export class App {}
+```
+
+Run `npm start`: the title and the button take the color of your theme. If they don't, see [Troubleshooting](/get-started/troubleshooting).
+
+The theme names the Roboto font but does not load it: see [Loading fonts](/theme/typography#loading-fonts). To give the button an icon, see [Icons](/get-started/icons).
+
+`ng build` warns that the bundle is over its budget: a new Angular project warns above 500 kB, and the library brings an app with one button to about 700 kB (150 kB transferred). Raise the `initial` budget in `angular.json` before your app reaches the 1 MB that fails the build.
+
+## Styling a component
+
+Use the native `class` attribute or `[class]` binding on any `udx-*` element: the
+string is routed to the component's root element and merged with its own classes
+through `tailwind-merge`, so your utilities win on conflicts.
+
+```html
+<udx-button class="mt-4 w-full" label="Save" />
+<udx-button [class]="dense() ? 'py-1' : 'py-3'" label="Save" />
+```
+
+To style an internal element, bind `[classes]` to an object keyed by element name:
+
+```html
+<udx-text-field
+  label="Code"
+  [classes]="{ input: 'uppercase', label: 'font-bold' }"
+/>
+```
+
+Most components render their host with `display: contents` (the class that the
+first `@source` line generates), so `[class.x]` and `[ngClass]` — which Angular
+always applies to the host — have no visible effect on them. Put conditional
+classes in `[class]` or `[classes]` instead.
+
+## Live theme changes
+
+The generated stylesheet covers a fixed light/dark theme through the `darkMode` and `darkSelector` options — see [Theme — Dark mode](/theme/dark-mode).
+
+For live changes, wrap the content that uses dynamic theme variables in
+`ThemeProvider` and update its `config` input when your theme changes:
+
+```ts
+import { Component } from '@angular/core';
+import { Button, ThemeProvider } from '@udixio/ui-angular';
+import themeConfig from '../../theme.config';
+
+@Component({
+  selector: 'app-root',
+  imports: [Button, ThemeProvider],
+  template: `
+    <udx-theme-provider [config]="themeConfig">
+      <main class="dynamic">
+        <udx-button label="Themed action" />
+      </main>
+    </udx-theme-provider>
+  `,
+})
+export class App {
+  protected readonly themeConfig = themeConfig;
+}
+```
+
+The provider regenerates the stylesheet when the config changes. It accepts
+`initialCss` for server-rendered CSS and emits `load` after each successful
+generation. The `.dynamic` selector must contain the elements that should
+receive live updates.
+
+## Server rendering
+
+The components render on the server with `@angular/ssr`, and `provideClientHydration()` keeps the elements that the server sent.
+
+`generateThemeCss` returns the CSS of the dynamic layer. Generate it on the server, and pass it to the browser with `TransferState`, so that both render the same `initialCss`:
+
+```ts
+import { isPlatformServer } from '@angular/common';
+import {
+  Component,
+  inject,
+  makeStateKey,
+  PendingTasks,
+  PLATFORM_ID,
+  signal,
+  TransferState,
+} from '@angular/core';
+import { generateThemeCss, ThemeProvider } from '@udixio/ui-angular';
+import themeConfig from '../../theme.config';
+
+@Component({
+  selector: 'app-root',
+  imports: [ThemeProvider],
+  template: `
+    <udx-theme-provider [config]="themeConfig" [initialCss]="themeCss()">
+      <main class="dynamic">…</main>
+    </udx-theme-provider>
+  `,
+})
+export class App {
+  protected readonly themeConfig = themeConfig;
+  protected readonly themeCss = signal<string | undefined>(undefined);
+
+  constructor() {
+    const key = makeStateKey<string>('theme-css');
+    const state = inject(TransferState);
+    if (isPlatformServer(inject(PLATFORM_ID))) {
+      inject(PendingTasks).run(async () => {
+        const css = await generateThemeCss(themeConfig);
+        state.set(key, css);
+        this.themeCss.set(css);
+      });
+    } else {
+      this.themeCss.set(state.get(key, undefined));
+    }
+  }
+}
+```
+
+In your own components, measure an element or create an observer in `afterNextRender`, which runs in the browser only. `ngAfterViewInit` also runs on the server, where `ResizeObserver` and `window` do not exist.
+
+## Next steps
+
+| Page                                                  | What you'll learn                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Components](/components)                             | Browse the full component catalog                                       |
+| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG                           |
+| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option                                             |
+| [Theme — Dark mode](/theme/dark-mode)                 | `darkMode`, `darkSelector`, a dark mode switch                          |
+| [Languages and right to left](/get-started/languages) | Translate the texts that the components write                           |
+| [Troubleshooting](/get-started/troubleshooting)       | Components without styles, missing colors, a theme that does not change |

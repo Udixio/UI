@@ -1,0 +1,18 @@
+<!-- Each card plays when it enters the view. A class sets the motion of that trigger, from a breakpoint up or at all. -->
+<section>
+  <article data-motion-in-view="rise">Plain</article>
+  <article data-motion-in-view="rise" class="md:motion-in-view-[fade-on-view]">
+    Fades from md
+  </article>
+  <article data-motion-in-view="rise" class="motion-in-view-none">Off</article>
+</section>
+
+<script type="module">
+  import { connectMotion, defineMotion } from '@udixio/motion';
+
+  // Any defined motion can take the place of a trigger's own, whatever it does.
+  defineMotion('fade-on-view', {
+    keyframes: [{ opacity: 0 }, { opacity: 1 }],
+  });
+  connectMotion();
+</script>
