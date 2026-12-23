@@ -6,6 +6,7 @@ import {
   computed,
   contentChildren,
   forwardRef,
+  inject,
   input,
   viewChild,
 } from '@angular/core';
@@ -19,7 +20,7 @@ import {
 } from '@udixio/core';
 import { createMenuController } from '@udixio/core/dom';
 import { createStyle } from '../utils/create-style';
-import { MENU_CONTEXT } from './menu-context';
+import { MENU_CONTENT_HOST, MENU_CONTEXT } from './menu-context';
 import { MenuGroup } from './menu-group';
 
 /**
@@ -65,7 +66,15 @@ export class Menu {
   private readonly groups = contentChildren(MenuGroup, {
     descendants: true,
   });
-  private readonly hasGroups = computed(() => this.groups().length > 0);
+  private readonly contentHost = inject(MENU_CONTENT_HOST, {
+    host: true,
+    optional: true,
+  });
+  private readonly hasGroups = computed(
+    () =>
+      this.groups().some((group) => group.belongsTo(this)) ||
+      (this.contentHost?.hasGroups() ?? false),
+  );
   protected readonly styles = createStyle(menuStyle, () => ({
     variant: this.variant(),
     purpose: this.purpose(),

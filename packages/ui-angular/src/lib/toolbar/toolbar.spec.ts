@@ -127,6 +127,10 @@ describe('Toolbar (Angular, consuming @udixio/core)', () => {
     expect(
       fixture.nativeElement.querySelector('button[aria-label="Share"]'),
     ).toBeNull();
+    // An action that asks for no variant has the look of an icon button that asks for none.
+    expect(
+      fixture.nativeElement.querySelector('button[aria-label="Add"]').classList,
+    ).toContain('text-on-surface-variant');
 
     const trigger = fixture.nativeElement.querySelector(
       'button[aria-label="More actions"]',

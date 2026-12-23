@@ -261,6 +261,7 @@ let nextTextFieldId = 0;
         <udx-anchor-positioner [anchor]="rootElement()!" position="bottom">
           <div #popup class="max-w-full" [style.width.px]="rootWidth()">
             <udx-menu
+              class="max-w-full"
               purpose="selection"
               [accessibleLabel]="label() || messages().options"
             >
