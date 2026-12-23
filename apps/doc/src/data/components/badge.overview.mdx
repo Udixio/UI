@@ -4,11 +4,13 @@
 import Code from '@/components/Code.astro';
 import { BadgeBasicReact } from '@/examples/react/badge-basic.tsx';
 import { BadgeBasicAngular } from '@/examples/angular/badge-basic.ts';
+import BadgeBasicSvelte from '@/examples/svelte/badge-basic.svelte';
 import { BadgeIconReact } from '@/examples/react/badge-icon.tsx';
 import { BadgeIconAngular } from '@/examples/angular/badge-icon.ts';
 import BadgeIconSvelte from '@/examples/svelte/badge-icon.svelte';
 import badgeBasicReactSource from '@/examples/react/badge-basic.tsx?raw';
 import badgeBasicAngularSource from '@/examples/angular/badge-basic.ts?raw';
+import badgeBasicSvelteSource from '@/examples/svelte/badge-basic.svelte?raw';
 import badgeIconReactSource from '@/examples/react/badge-icon.tsx?raw';
 import badgeIconAngularSource from '@/examples/angular/badge-icon.ts?raw';
 import badgeIconSvelteSource from '@/examples/svelte/badge-icon.svelte?raw';
@@ -30,10 +32,12 @@ in `@udixio/core/dom`, built on `@udixio/motion`, that both frameworks connect.
   codes={{
     react: badgeBasicReactSource,
     angular: badgeBasicAngularSource,
+    svelte: badgeBasicSvelteSource,
   }}
 >
   <BadgeBasicReact slot="react" client:load />
   <BadgeBasicAngular slot="angular" client:load />
+  <BadgeBasicSvelte slot="svelte" client:load />
 </Code>
 
 Material 3 describes two variants, and what separates them is only whether the

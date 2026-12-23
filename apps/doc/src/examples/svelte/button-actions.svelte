@@ -1,7 +1,7 @@
 <script lang="ts">
   import { Button } from '@udixio/ui-svelte';
 
-  let message = $state('');
+  let message = $state('No action yet');
 </script>
 
 <div class="flex flex-col items-center gap-3">

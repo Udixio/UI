@@ -4,12 +4,16 @@
 import Code from '@/components/Code.astro';
 import ProgressIndicatorDeterminateReact from '@/examples/react/progress-indicator-determinate.tsx';
 import { ProgressIndicatorDeterminateAngular } from '@/examples/angular/progress-indicator-determinate.ts';
+import ProgressIndicatorDeterminateSvelte from '@/examples/svelte/progress-indicator-determinate.svelte';
 import progressIndicatorDeterminateReactSource from '@/examples/react/progress-indicator-determinate.tsx?raw';
 import progressIndicatorDeterminateAngularSource from '@/examples/angular/progress-indicator-determinate.ts?raw';
+import progressIndicatorDeterminateSvelteSource from '@/examples/svelte/progress-indicator-determinate.svelte?raw';
 import ProgressIndicatorIndeterminateReact from '@/examples/react/progress-indicator-indeterminate.tsx';
 import { ProgressIndicatorIndeterminateAngular } from '@/examples/angular/progress-indicator-indeterminate.ts';
+import ProgressIndicatorIndeterminateSvelte from '@/examples/svelte/progress-indicator-indeterminate.svelte';
 import progressIndicatorIndeterminateReactSource from '@/examples/react/progress-indicator-indeterminate.tsx?raw';
 import progressIndicatorIndeterminateAngularSource from '@/examples/angular/progress-indicator-indeterminate.ts?raw';
+import progressIndicatorIndeterminateSvelteSource from '@/examples/svelte/progress-indicator-indeterminate.svelte?raw';
 
 Use ProgressIndicator to show the progress of an operation, either as a
 determinate value or as an unspecified wait time.
@@ -18,10 +22,12 @@ determinate value or as an unspecified wait time.
   codes={{
     react: progressIndicatorDeterminateReactSource,
     angular: progressIndicatorDeterminateAngularSource,
+    svelte: progressIndicatorDeterminateSvelteSource,
   }}
 >
   <ProgressIndicatorDeterminateReact slot="react" client:load />
   <ProgressIndicatorDeterminateAngular slot="angular" client:load />
+  <ProgressIndicatorDeterminateSvelte slot="svelte" client:load />
 </Code>
 
 ## Variants
@@ -33,10 +39,12 @@ determinate value or as an unspecified wait time.
   codes={{
     react: progressIndicatorIndeterminateReactSource,
     angular: progressIndicatorIndeterminateAngularSource,
+    svelte: progressIndicatorIndeterminateSvelteSource,
   }}
 >
   <ProgressIndicatorIndeterminateReact slot="react" client:load />
   <ProgressIndicatorIndeterminateAngular slot="angular" client:load />
+  <ProgressIndicatorIndeterminateSvelte slot="svelte" client:load />
 </Code>
 
 ## Motion
