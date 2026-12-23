@@ -18,11 +18,11 @@ const REST = { react: 7.45, angular: 8, svelte: 8.6 };
 const HEADINGS = 15;
 
 const scene = (page, name) => page.locator(`[data-journey-scene="${name}"]`);
-/** The room control of a framework's scene: the panel that holds its heading. */
+/** The top row of the room control in a framework's scene: it is drawn by the adapter, unlike the frame around the panel. */
 const panel = (page, name) =>
   scene(page, name)
-    .locator('div', { hasText: /^Living room/ })
-    .first();
+    .locator('div', { hasText: /^\s*Living room/ })
+    .last();
 
 async function scrollToScreens(page, screens) {
   await page.evaluate((count) => {
@@ -73,6 +73,49 @@ for (const name of browsers) {
         );
       return { page, errors };
     };
+
+    await t.test(
+      'the panel never covers the words on a small laptop',
+      async () => {
+        const { page, errors } = await open({
+          viewport: { width: 1024, height: 700 },
+        });
+        /** The lines of text of a scene whose end shows something else. */
+        const coveredLines = (id) =>
+          scene(page, id)
+            .first()
+            .evaluate((element) =>
+              [...element.querySelectorAll('h1, h2, p, pre')].flatMap(
+                (text) => {
+                  const range = document.createRange();
+                  range.selectNodeContents(text);
+                  return [...range.getClientRects()]
+                    .filter(({ width }) => width > 1)
+                    .filter(({ right, top, height }) => {
+                      const hit = document.elementFromPoint(
+                        right - 1,
+                        top + height / 2,
+                      );
+                      return !text.contains(hit);
+                    })
+                    .map(
+                      ({ right, top }) => `${text.textContent} ${right},${top}`,
+                    );
+                },
+              ),
+            );
+        for (const [id, screens] of Object.entries({ hero: 0, ...REST })) {
+          await scrollToScreens(page, screens);
+          await until(
+            async () => (await coveredLines(id)).join('\n'),
+            '',
+            `every line of the ${id} scene is readable`,
+          );
+        }
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
 
     await t.test('a swatch gives the whole page another color', async () => {
       const { page, errors } = await open();
@@ -201,9 +244,10 @@ for (const name of browsers) {
           1,
           'React follows a change made in Svelte',
         );
-        assert.equal(
-          await scene(page, 'angular').getByText('Heating to 17°').count(),
+        await until(
+          () => scene(page, 'angular').getByText('Heating to 17°').count(),
           1,
+          'Angular follows it too',
         );
         assert.deepEqual(errors, []);
         await page.context().close();

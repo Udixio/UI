@@ -117,7 +117,7 @@ const frameworks = [
             aria-hidden="true"
             {...scrolled('home-flood', JOURNEY.flood)}></span>
         </h1>
-        <p class="mt-5 max-w-[34ch] text-body-large text-pretty text-on-surface-variant lg:mt-8 lg:text-headline-small">
+        <p class="mt-5 max-w-[34ch] lg:max-xl:max-w-[25ch] text-body-large text-pretty text-on-surface-variant lg:mt-8 lg:text-headline-small">
           A Material&nbsp;3 theme engine, and the components that wear it in React, Angular and Svelte.
         </p>
         <div class="mt-6 flex flex-wrap gap-2 lg:mt-10 lg:gap-3">
@@ -135,10 +135,10 @@ const frameworks = [
     </div>
 
     <div class="pointer-events-none absolute inset-0 motion-reduce:bottom-auto motion-reduce:h-svh [@media(scripting:none)]:bottom-auto [@media(scripting:none)]:h-svh">
-      <div class={slot} data-journey-scene="hero">
+      <div class={slot} data-live-panel data-journey-scene="hero">
         {/* Its classes hold the first frame of its motion: the pose of the first screen, before the script runs and when it never does. */}
         <div
-          class="pointer-events-auto relative translate-y-[20svh] -rotate-5 will-change-transform lg:translate-y-[3svh] lg:scale-108 lg:-rotate-6 max-lg:motion-scroll-[home-traveller-compact]"
+          class="relative translate-y-[20svh] -rotate-5 will-change-transform lg:translate-y-[3svh] lg:scale-108 lg:-rotate-6 max-lg:motion-scroll-[home-traveller-compact]"
           {...scrolled('home-traveller', JOURNEY.traveller)}
         >
           <HomeRoomReact client:load />
@@ -182,7 +182,7 @@ const frameworks = [
 
     <ThemeStep id="subTheme" colors={colors.subTheme} ocean>
       <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>Any element can wear another theme</h2>
-      <p class="mt-4 max-w-[29ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
+      <p class="mt-4 max-w-[29ch] lg:max-xl:max-w-[24ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
         Put theme-ocean on it. Light and dark nest in each other too, at any depth.
       </p>
       <ThemeFile source={source} variant="Udixio" settings={4} />
@@ -226,7 +226,7 @@ const frameworks = [
           <Button href="/theme/introduction" variant="tonal" size="medium" label="Read the guide" className="max-lg:hidden" />
         </div>
       </div>
-      <div class={slot}>
+      <div class={slot} data-live-panel>
         <HomeRoomReact client:visible />
       </div>
     </div>
@@ -241,9 +241,9 @@ const frameworks = [
           <p class="text-title-medium lg:text-headline-small">The same panel, written in</p>
           <h2 class={`${display} mt-2 text-[clamp(4rem,20vw,8rem)] lg:mt-4 lg:text-[clamp(6rem,11.5vw,14rem)]`}>{name}</h2>
           <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(1rem,1.5vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
-          <p class="mt-8 max-w-[40ch] text-title-large max-lg:hidden">{fit} Behavior and styles come from one core, so a fix reaches all three.</p>
+          <p class="mt-8 max-w-[40ch] text-title-large lg:max-xl:max-w-[32ch] max-lg:hidden">{fit} Behavior and styles come from one core, so a fix reaches all three.</p>
         </div>
-        <div class={slot}>
+        <div class={slot} data-live-panel>
           {id === 'react' && <HomeRoomReact client:load />}
           {id === 'angular' && <HomeRoomAngular client:visible />}
           {id === 'svelte' && <HomeRoomSvelte client:visible />}
