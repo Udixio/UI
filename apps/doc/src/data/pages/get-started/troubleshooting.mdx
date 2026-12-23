@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Fix the common problems of a first setup — components without styles, missing colors, a theme that does not change, a build that fails.
+description: Fix the common problems of a first setup — components without styles, missing colors, a theme that does not change.
 ---
 
 # Troubleshooting
@@ -33,23 +33,11 @@ The generator has not run yet, or writes elsewhere.
 
 The file is ignored by git on purpose: a fresh clone creates it on its first build.
 
-## `vitePlugin` is not exported by `@udixio/theme`
-
-TypeScript reports `Module '"@udixio/theme"' has no exported member 'vitePlugin'` in the Vite templates. Import the plugin from `@udixio/tailwind/vite` instead:
-
-```ts
-import udixio from '@udixio/tailwind/vite';
-```
-
 ## The theme does not change at runtime
 
 - The elements to update must be inside an element that has the `dynamic` class.
 - `ThemeProvider` must be in the page, and its `config` prop must be a new object: changing the current one in place has no effect.
 - To switch between light and dark, you need neither: see [Dark mode](/theme/dark-mode).
-
-## Next.js: `Can't resolve 'webpack'`
-
-Add the theme packages to `serverExternalPackages`, as the [Next.js section](/get-started/react#nextjs) shows.
 
 ## Angular: a conditional class has no effect
 

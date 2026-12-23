@@ -155,19 +155,6 @@ Set `outFile: 'app/udixio.generated.css'` in `theme.config.ts`, and put the styl
 
 That is all a fixed theme needs. The rest of this section is for a theme that [changes at runtime](#change-the-theme-while-the-app-runs).
 
-Keep the theme engine out of the server bundle. Without this, the build stops on `Can't resolve 'webpack'`:
-
-```ts
-// next.config.ts
-import type { NextConfig } from 'next';
-
-const nextConfig: NextConfig = {
-  serverExternalPackages: ['@udixio/theme', '@udixio/tailwind'],
-};
-
-export default nextConfig;
-```
-
 `ThemeProvider` takes the theme config, which holds plugins: a Server Component cannot pass it as a prop, so a client module imports it. If you use the motion presets, import them there too, since the browser is where they play (`npm install @udixio/motion`):
 
 ```tsx
@@ -213,11 +200,11 @@ As with any client component, an event handler such as `onClick` needs a file of
 
 ## Next steps
 
-| Page                                                  | What you'll learn                                         |
-| ----------------------------------------------------- | --------------------------------------------------------- |
-| [Components](/components)                             | Browse the full component catalog                         |
-| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG             |
-| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option                               |
-| [Theme — Dark mode](/theme/dark-mode)                 | `darkMode`, `darkSelector`, a dark mode switch            |
-| [Languages and right to left](/get-started/languages) | Translate the texts that the components write             |
-| [Troubleshooting](/get-started/troubleshooting)       | Components without styles, missing colors, failing builds |
+| Page                                                  | What you'll learn                                                       |
+| ----------------------------------------------------- | ----------------------------------------------------------------------- |
+| [Components](/components)                             | Browse the full component catalog                                       |
+| [Icons](/get-started/icons)                           | Import a Material Symbol, or use your own SVG                           |
+| [Theme — Configuration](/theme/configuration)         | Every `defineConfig` option                                             |
+| [Theme — Dark mode](/theme/dark-mode)                 | `darkMode`, `darkSelector`, a dark mode switch                          |
+| [Languages and right to left](/get-started/languages) | Translate the texts that the components write                           |
+| [Troubleshooting](/get-started/troubleshooting)       | Components without styles, missing colors, a theme that does not change |
