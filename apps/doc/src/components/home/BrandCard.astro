@@ -1,0 +1,20 @@
+---
+/** A brand color as the engine takes it, then the roles it gives. It reads the colors of its step (`themeSteps.ts`). */
+import { Button } from '@udixio/ui-react';
+import { panelLook } from './panel/panelLook';
+import RoleTile from './RoleTile.astro';
+import { BRAND } from './themeSteps';
+---
+<div class={panelLook.root}>
+  <div class={panelLook.header}>
+    <span class={panelLook.title}>Your brand</span>
+    <span class={panelLook.mode}>{BRAND}</span>
+    {/* The one place where the raw color shows: the roles under it are what the engine makes of it. */}
+    <span class="size-8 rounded-full bg-(--brand)" style={`--brand: ${BRAND}`}></span>
+  </div>
+  <div class="grid grid-cols-2 gap-1.5 lg:gap-2">
+    <RoleTile role="brand" class="h-36 lg:h-60" />
+    <RoleTile role="brand-container" class="h-36 lg:h-60" />
+  </div>
+  <Button size="medium" className="w-full bg-(--color-brand) text-(--color-on-brand)" label="bg-brand text-on-brand" />
+</div>

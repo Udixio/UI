@@ -259,7 +259,7 @@ for (const name of browsers) {
     });
   }
 
-  test(`${name}: the token gallery opens its first group on load`, async () => {
+  test(`${name}: the text field and the tab of the home page draw a focus outline`, async () => {
     const browser = await browserType.launch();
     try {
       const page = await browser.newPage({
@@ -267,45 +267,10 @@ for (const name of browsers) {
       });
       await page.goto(base + '/', { waitUntil: 'load' });
       await settle(page);
-      await page.getByRole('tab', { name: 'Colors', exact: true }).click();
-      await page.waitForFunction(
-        () =>
-          [...document.querySelectorAll('h3')].some((h) =>
-            h.classList.contains('capitalize'),
-          ),
-        null,
-        { timeout: 30000 },
-      );
-      const first = await page.evaluate(() => {
-        const heading = [...document.querySelectorAll('h3')].find((h) =>
-          h.classList.contains('capitalize'),
-        );
-        // The header row holds the heading and the Show / Hide label.
-        return {
-          group: heading.textContent,
-          label: heading.parentElement.parentElement.textContent,
-        };
-      });
-      assert.match(
-        first.label,
-        /Hide/,
-        `the first group "${first.group}" starts collapsed`,
-      );
-    } finally {
-      await browser.close();
-    }
-  });
-
-  test(`${name}: the chat input and the tab of the hero draw a focus outline`, async () => {
-    const browser = await browserType.launch();
-    try {
-      const page = await browser.newPage({
-        viewport: { width: 1280, height: 900 },
-      });
-      await page.goto(base + '/', { waitUntil: 'load' });
+      // An outlined TextField of the component wall: its focus indicator is the field's outline, 3 px of primary.
+      const input = page.getByRole('textbox', { name: 'Name', exact: true });
+      await input.scrollIntoViewIfNeeded();
       await settle(page);
-      // The chat input is a Udixio outlined TextField: its focus indicator is the field's outline, 3 px of primary.
-      const input = page.getByRole('textbox', { name: 'Message', exact: true });
       await input.focus();
       // The outline's width and colour transition on the fast effects spring: read them once it has settled.
       await page.waitForTimeout(500);
@@ -324,16 +289,16 @@ for (const name of browsers) {
       });
       assert.ok(
         outline.width >= 2,
-        `The chat input outline is ${outline.width} px wide when focused, expected at least 2 px`,
+        `The text field outline is ${outline.width} px wide when focused, expected at least 2 px`,
       );
       assert.equal(
         outline.color,
         outline.primary,
-        'The chat input outline is not primary when focused',
+        'The text field outline is not primary when focused',
       );
-      const tab = page.getByRole('tab', { name: 'Colors', exact: true });
+      const tab = page.getByRole('tab', { name: 'Week', exact: true });
       await tab.focus();
-      await expectVisibleFocus(tab, 'The Colors tab');
+      await expectVisibleFocus(tab, 'The Week tab');
     } finally {
       await browser.close();
     }

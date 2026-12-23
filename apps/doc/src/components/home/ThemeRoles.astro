@@ -1,0 +1,23 @@
+---
+/** What the engine gives a source color: each family with its container, then the surfaces from the lowest to the highest. */
+import RoleTile from './RoleTile.astro';
+import { panelLook } from './panel/panelLook';
+
+const FAMILIES = ['primary', 'secondary', 'tertiary', 'error'];
+const SURFACES = ['lowest', 'low', undefined, 'high', 'highest'].map((layer) =>
+  ['surface-container', layer].filter(Boolean).join('-'),
+);
+---
+<div class:list={[panelLook.root, 'gap-1.5! lg:gap-2!']}>
+  <div class="grid grid-cols-2 gap-1.5 lg:gap-2">
+    {FAMILIES.map((family) => (
+      <>
+        <RoleTile role={family} class="h-14 lg:h-26" />
+        <RoleTile role={`${family}-container`} class="h-14 lg:h-26" />
+      </>
+    ))}
+  </div>
+  <div class="grid h-14 grid-cols-5 overflow-clip rounded-3xl lg:h-20 lg:rounded-4xl">
+    {SURFACES.map((role) => <div class="bg-(--role)" style={`--role: var(--color-${role})`} />)}
+  </div>
+</div>

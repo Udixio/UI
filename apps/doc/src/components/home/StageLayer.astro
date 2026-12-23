@@ -1,0 +1,38 @@
+---
+/**
+ * What stands on the stage at one step of the text. `journey.ts` shows one layer at a time, and sends the one before it away.
+ */
+import type { ThemeStepId, ThemeVariables } from './themeSteps';
+import { slot } from './stage';
+
+interface Props {
+  step: string;
+  /** For a step of the theme: its colors, which `themeAct.ts` keeps on the visitor's source color. */
+  theme?: { id: ThemeStepId; colors: ThemeVariables };
+  /** What names the layer, in the corner of a wide stage. */
+  label?: string;
+  /** Whether the visitor uses the panel. Otherwise it is a picture of what the step sets. */
+  live?: boolean;
+}
+const { step, theme, label, live = false } = Astro.props;
+const first = step === 'hero';
+---
+<div
+  class="absolute inset-0"
+  data-journey-layer={step}
+  data-motion-presence="home-from-below"
+  data-motion-presence-enter-on-attach="false"
+  hidden={!first}
+>
+  <div
+    class={slot}
+    data-theme-step={theme?.id}
+    style={theme?.colors}
+    data-live-panel={live ? '' : undefined}
+    aria-hidden={live ? undefined : 'true'}
+    inert={!live}
+  >
+    <slot />
+  </div>
+  {label && <p class="absolute top-8 left-9 font-mono text-title-medium text-on-primary-container max-lg:hidden">{label}</p>}
+</div>
