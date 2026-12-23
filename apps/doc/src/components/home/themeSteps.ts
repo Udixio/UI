@@ -27,15 +27,11 @@ const branded = {
 
 /** What each step has in its configuration so far. */
 export const THEME_STEPS = {
-  tonalSpot: { variant: Variants.TonalSpot },
   neutral: { variant: Variants.Neutral },
-  vibrant: { variant: Variants.Vibrant },
   expressive: { variant: Variants.Expressive },
   udixio,
   brand: branded,
-  subTheme: branded,
-  standard: { ...branded, contrastLevel: 0 },
-  contrast: { ...branded, contrastLevel: 1 },
+  file: { ...branded, contrastLevel: 1 },
 } as const satisfies Record<string, StepConfig>;
 
 export type ThemeStepId = keyof typeof THEME_STEPS;
@@ -45,17 +41,6 @@ export type ThemeMode = { sourceColor: Color; isDark: boolean };
 
 /** The colors of a theme, as the custom properties that the Tailwind color classes read. */
 export type ThemeVariables = Record<`--color-${string}`, string>;
-
-export type ThemeStepColors = {
-  theme: ThemeVariables;
-  /** The same configuration, worn as `.theme-ocean`. */
-  ocean: ThemeVariables;
-  /**
-   * The contrast between `tertiary` and its text, as WCAG measures it. Of the pairs that cover a surface, it is the one whose contrast
-   * grows with the level for any source color: the others already start above their target with some light colors.
-   */
-  contrast: number;
-};
 
 const kebab = (role: string) =>
   role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -68,17 +53,6 @@ const variables = (api: API): ThemeVariables =>
     ]),
   );
 
-/** The relative luminance, from 0 to 100, of a CIE L* tone. */
-const luminance = (tone: number) =>
-  tone > 8 ? ((tone + 16) / 116) ** 3 * 100 : (tone / 903.3) * 100;
-
-export function contrastRatio(a: Color, b: Color): number {
-  const [light, dark] = [luminance(a.tone), luminance(b.tone)].sort(
-    (first, second) => second - first,
-  ) as [number, number];
-  return (light + 5) / (dark + 5);
-}
-
 /** Loads one theme per step. The function it returns computes all their colors for a source color and a mode. */
 export async function loadThemeSteps(initial: ThemeMode) {
   const apis = await Promise.all(
@@ -86,28 +60,17 @@ export async function loadThemeSteps(initial: ThemeMode) {
       loader({ ...THEME_STEPS[id], ...initial }, false),
     ),
   );
-  const oceanHue = Color.fromHex(OCEAN).hue;
 
   return ({
     sourceColor,
     isDark,
-  }: ThemeMode): Record<ThemeStepId, ThemeStepColors> =>
+  }: ThemeMode): Record<ThemeStepId, ThemeVariables> =>
     Object.fromEntries(
       apis.map((api, index) => {
         api.context.update({ sourceColor, isDark });
-        const theme = variables(api);
-        const contrast = contrastRatio(
-          api.colors.get('tertiary'),
-          api.colors.get('onTertiary'),
-        );
-        // As `subThemes` does: the hue of the sub-theme on the source color.
-        api.context.update({ sourceColor: sourceColor.withHue(oceanHue) });
-        return [
-          THEME_STEP_IDS[index],
-          { theme, ocean: variables(api), contrast },
-        ];
+        return [THEME_STEP_IDS[index], variables(api)];
       }),
-    ) as Record<ThemeStepId, ThemeStepColors>;
+    ) as Record<ThemeStepId, ThemeVariables>;
 }
 
 /** The roles that a configuration with nothing but a source color gives, as the names of their Tailwind classes. */
@@ -115,5 +78,3 @@ export async function themeRoles(sourceColor: Color): Promise<string[]> {
   const api = await loader({ sourceColor, variant: Variants.Udixio }, false);
   return [...api.colors.getAll().keys()].map(kebab);
 }
-
-export const formatContrast = (ratio: number) => `${ratio.toFixed(1)}:1`;

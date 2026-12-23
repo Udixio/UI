@@ -1,0 +1,82 @@
+---
+/**
+ * What `@udixio/motion` answers to, one demonstration each: the scroll, the pointer, a change of layout, then the hand
+ * (`Playground.tsx`). Each one shows the attribute that does it.
+ */
+import { Button } from '@udixio/ui-react';
+import { iShuffle } from '@udixio/icons-rounded-400/shuffle';
+import { CLOVER, COOKIE, SUN, TRIANGLE } from './motionShapes';
+import { display } from './type';
+
+/** The places of the layout demonstration, from the large one to the small ones. Each shape takes the next one's. */
+const shapes = [
+  { path: CLOVER, color: 'text-primary' },
+  { path: SUN, color: 'text-tertiary' },
+  { path: TRIANGLE, color: 'text-secondary' },
+];
+const title = `${display} text-[clamp(2.25rem,9vw,4rem)] lg:text-[clamp(2.5rem,4vw,5rem)]`;
+const code = 'font-mono text-sm lg:text-lg';
+---
+<div class="overflow-clip bg-tertiary py-14 text-on-tertiary lg:py-24">
+  <p
+    class={`${display} w-max text-[clamp(5rem,26vw,9rem)] whitespace-nowrap motion-reduce:w-auto motion-reduce:px-6 motion-reduce:whitespace-normal lg:text-[clamp(8rem,17vw,20rem)]`}
+    data-motion-scroll="line"
+    data-motion-scroll-range="cover"
+  >
+    It follows your scroll
+  </p>
+  <p class={`${code} mt-8 px-6 lg:mt-12 lg:px-[6%]`}>data-motion-scroll="line"</p>
+</div>
+
+<div class="grid lg:grid-cols-2">
+  <div class="flex flex-col justify-between gap-8 bg-primary-container px-6 py-14 text-on-primary-container lg:min-h-[90svh] lg:px-[12%] lg:py-20">
+    <h3 class={title}>It answers<br />the pointer</h3>
+    <svg
+      viewBox="0 0 100 100"
+      class="mx-auto size-60 fill-primary lg:size-88"
+      aria-hidden="true"
+      data-motion-hover="swivel"
+      data-motion-press="squash"
+    >
+      <path d={COOKIE}></path>
+    </svg>
+    <p class={code}>data-motion-hover="swivel"<br />data-motion-press="squash"</p>
+  </div>
+
+  <div
+    class="flex flex-col justify-between gap-8 bg-surface-container-high px-6 py-14 text-on-surface lg:min-h-[90svh] lg:px-[12%] lg:py-20"
+    data-motion-scope
+    data-home-places
+  >
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <h3 class={title}>It moves things<br />to their place</h3>
+      <Button variant="filled" size="medium" icon={iShuffle} label="Rearrange" />
+    </div>
+    <div class="mx-auto grid w-full max-w-104 grid-cols-3 grid-rows-2 gap-3 lg:max-w-130">
+      {shapes.map(({ path, color }, index) => (
+        <div
+          class={`${color} data-[place='0']:col-span-2 data-[place='0']:col-start-1 data-[place='0']:row-span-2 data-[place='0']:row-start-1 data-[place='1']:col-start-3 data-[place='1']:row-start-1 data-[place='2']:col-start-3 data-[place='2']:row-start-2`}
+          aria-hidden="true"
+          data-motion-layout
+          data-place={index}
+        >
+          <svg viewBox="0 0 100 100" class="w-full fill-current"><path d={path}></path></svg>
+        </div>
+      ))}
+    </div>
+    <p class={code}>data-motion-layout</p>
+  </div>
+</div>
+
+<script>
+  // One listener for every visit of the page: the site changes pages without reloading.
+  document.addEventListener('click', ({ target }) => {
+    const scope = (target as HTMLElement)
+      .closest('button')
+      ?.closest('[data-home-places]');
+    const shapes = scope?.querySelectorAll<HTMLElement>('[data-place]') ?? [];
+    // The attribute is all that changes: `data-motion-layout` moves each shape from its old box to its new one.
+    for (const shape of shapes)
+      shape.dataset.place = String((Number(shape.dataset.place) + 1) % shapes.length);
+  });
+</script>

@@ -1,21 +1,19 @@
 ---
 /**
- * One step of the theme act: the whole stage in the colors that the engine computes for this step, with the room control where it
- * always stands. Behind it, the palette of the step stands as bars.
+ * One step of the theme act: the whole stage in the colors that the engine computes for this step, with the panel where it always
+ * stands. Behind it, the palette of the step stands as bars.
  */
 import { JOURNEY } from './journeyBeats';
 import { covered, scene, scrolled, slot, words } from './stage';
-import type { ThemeStepColors, ThemeStepId } from './themeSteps';
+import type { ThemeStepId, ThemeVariables } from './themeSteps';
 
 interface Props {
   id: ThemeStepId;
-  colors: ThemeStepColors;
+  colors: ThemeVariables;
   /** The bars behind the panel, from the words to the edge: the classes of each one. */
   bars?: { color: string; height: string; label?: string }[];
   /** The classes of the background and of the words on it. */
   field?: string;
-  /** Whether the stage wears the sub-theme. */
-  ocean?: boolean;
 }
 
 const BARS = [
@@ -26,12 +24,12 @@ const BARS = [
   { color: 'bg-surface-container-high', height: 'h-[60%] lg:h-[78%]' },
   { color: 'bg-secondary-container', height: 'h-[65%] lg:h-[92%]' },
 ];
-const { id, colors, bars = BARS, field = 'bg-primary-container text-on-primary-container', ocean = false } = Astro.props;
-const paint = ocean ? { 'data-theme-ocean': id, style: colors.ocean } : { 'data-theme-step': id, style: colors.theme };
+const { id, colors, bars = BARS, field = 'bg-primary-container text-on-primary-container' } = Astro.props;
 ---
 <div
   class:list={[scene, covered, field]}
-  {...paint}
+  data-theme-step={id}
+  style={colors}
   {...scrolled('home-uncover', JOURNEY[id])}
 >
   <div class="absolute inset-x-0 bottom-0 flex h-full items-end gap-1 px-1.5 lg:left-[54%]" aria-hidden="true">

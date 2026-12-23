@@ -1,11 +1,11 @@
 ---
 /**
- * The home page's pinned scene, one interface from the first screen to the third framework:
+ * The home page's pinned scene. One panel crosses it, and sets the theme of the site it stands on:
  *
  * 1. The headline ends on a full stop in the source color. As the page scrolls, it grows until it is the background.
  * 2. The roles that Udixio computes from this color rise, then the whole stage shows its other mode.
- * 3. A theme file is written, one setting at a time. Each setting repaints the stage and the panel with what the engine computes
- *    from it (`themeSteps.ts`), for the visitor's own source color.
+ * 3. A theme file gains its settings. Each one repaints the stage and the panel with what the engine computes from it
+ *    (`themeSteps.ts`), for the visitor's own source color, and the panel shows it on its own controls.
  * 4. React, Angular and Svelte uncover each other. Each one renders the panel with its own adapter, at the same place: only the code changes.
  *
  * The scroll plays all of it (`journey.ts`, `homeMotions.ts`). Under reduced motion, and without JavaScript, the scenes are laid out one
@@ -13,18 +13,17 @@
  */
 import { Button } from '@udixio/ui-react';
 import { iArrowForward } from '@udixio/icons-rounded-400/arrow_forward';
-import { HomeRoomReact } from './room/room-react';
-import { HomeRoomAngular } from './room/room-angular';
-import HomeRoomSvelte from './room/room-svelte.svelte';
+import { ThemePanelReact } from './panel/theme-panel-react';
+import { ThemePanelAngular } from './panel/theme-panel-angular';
+import ThemePanelSvelte from './panel/theme-panel-svelte.svelte';
 import { OppositeMode } from './OppositeMode';
-import { SourceColors } from './SourceColors';
 import { resolveSourceColor, themeConfigStore } from '@/stores/themeConfigStore';
 import { JOURNEY, JOURNEY_SCREENS } from './journeyBeats';
 import { covered, giant, scene, scrolled, sentence, slot, words } from './stage';
 import ThemeFile from './ThemeFile.astro';
 import ThemeRoles from './ThemeRoles.astro';
 import ThemeStep from './ThemeStep.astro';
-import { loadThemeSteps, themeRoles, formatContrast } from './themeSteps';
+import { loadThemeSteps, themeRoles } from './themeSteps';
 import { display } from './type';
 
 const { sourceColor } = themeConfigStore.get();
@@ -35,9 +34,7 @@ const roles = await themeRoles(mode.sourceColor);
 const colors = (await loadThemeSteps(mode))(mode);
 
 const variants = [
-  { id: 'tonalSpot', name: 'TonalSpot' },
   { id: 'neutral', name: 'Neutral' },
-  { id: 'vibrant', name: 'Vibrant' },
   { id: 'expressive', name: 'Expressive' },
   { id: 'udixio', name: 'Udixio' },
 ] as const;
@@ -49,20 +46,6 @@ const brandBars = [
   { label: 'on-brand-container', color: 'bg-(--color-on-brand-container) text-(--color-brand-container)', height: 'h-[65%] lg:h-[88%]' },
 ];
 
-const contrastBars = [
-  { color: 'bg-secondary', height: 'h-[62%] lg:h-[64%]' },
-  { color: 'bg-primary', height: 'h-[66%] lg:h-[86%]' },
-  { color: 'bg-surface-container-high', height: 'h-[61%] lg:h-[95%]' },
-  { color: 'bg-primary-container', height: 'h-[64%] lg:h-[90%]' },
-  { color: 'bg-secondary-container', height: 'h-[60%] lg:h-[78%]' },
-  { color: 'bg-tertiary-container', height: 'h-[65%] lg:h-[92%]' },
-];
-
-const contrasts = [
-  { id: 'standard', level: 0 },
-  { id: 'contrast', level: 1 },
-] as const;
-
 /** What each adapter is given to render the panel's switch, slider and button. */
 const frameworks = [
   {
@@ -71,9 +54,9 @@ const frameworks = [
     fit: 'Server Components included, tested in a Next.js app.',
     field: 'bg-secondary-container text-on-secondary-container',
     code: [
-      ['<Switch', ' checked={on} onCheckedChange={setOn} />'],
-      ['<Slider', ' value={target} onChange={setTarget} />'],
-      ['<Button', ' icon={iCheck} label="Save" />'],
+      ['<Switch', ' checked={dark} onCheckedChange={setDark} />'],
+      ['<Slider', ' value={contrast} onChange={setContrast} />'],
+      ['<Button', ' label="Next color" />'],
     ],
   },
   {
@@ -82,9 +65,9 @@ const frameworks = [
     fit: 'Two-way binding, on Angular 21 and 22, tested with server rendering.',
     field: 'bg-tertiary text-on-tertiary',
     code: [
-      ['<udx-switch', ' [(checked)]="on" />'],
-      ['<udx-slider', ' [(value)]="target" />'],
-      ['<udx-button', ' [icon]="iCheck" label="Save" />'],
+      ['<udx-switch', ' [(checked)]="dark" />'],
+      ['<udx-slider', ' [(value)]="contrast" />'],
+      ['<udx-button', ' label="Next color" />'],
     ],
   },
   {
@@ -93,9 +76,9 @@ const frameworks = [
     fit: 'Svelte 5 and its bind, tested in a SvelteKit app.',
     field: 'bg-primary-container text-on-primary-container',
     code: [
-      ['<Switch', ' bind:checked={on} />'],
-      ['<Slider', ' bind:value={target} />'],
-      ['<Button', ' icon={iCheck} label="Save" />'],
+      ['<Switch', ' bind:checked={dark} />'],
+      ['<Slider', ' bind:value={contrast} />'],
+      ['<Button', ' label="Next color" />'],
     ],
   },
 ] as const;
@@ -111,21 +94,18 @@ const frameworks = [
   >
     <div class:list={[scene, 'isolate']} data-journey-scene="hero">
       <div class={words}>
-        <h1 class={`${display} relative z-10 text-[clamp(2.5rem,12.4vw,6rem)] text-on-surface lg:text-[clamp(4.5rem,7.7vw,9rem)]`}>
-          One color in,<br />a whole<br />theme out<span
+        <h1 class={`${display} relative z-10 text-[clamp(2.5rem,12.4vw,6rem)] text-on-surface lg:text-[clamp(3.75rem,7.1vw,8.5rem)] lg:max-xl:text-[3.75rem]`}>
+          Components,<br />theme and<br />motion<span
             class="ml-[0.06em] inline-block size-[0.17em] rounded-full bg-primary will-change-transform"
             aria-hidden="true"
             {...scrolled('home-flood', JOURNEY.flood)}></span>
         </h1>
         <p class="mt-5 max-w-[34ch] lg:max-xl:max-w-[25ch] text-body-large text-pretty text-on-surface-variant lg:mt-8 lg:text-headline-small">
-          A Material&nbsp;3 theme engine, and the components that wear it in React, Angular and Svelte.
+          A Material&nbsp;3 library for React, Angular and Svelte. This panel sets the theme of the site you are on: try it.
         </p>
         <div class="mt-6 flex flex-wrap gap-2 lg:mt-10 lg:gap-3">
           <Button href="/get-started/introduction" variant="filled" size="medium" icon={iArrowForward} iconPosition="end" label="Get started" />
           <Button href="/components" variant="tonal" size="medium" label="Components" />
-        </div>
-        <div class="mt-10 text-on-surface max-lg:hidden">
-          <SourceColors client:load label="Try yours" />
         </div>
       </div>
     </div>
@@ -141,7 +121,7 @@ const frameworks = [
           class="relative translate-y-[20svh] -rotate-5 will-change-transform lg:translate-y-[3svh] lg:scale-108 lg:-rotate-6 max-lg:motion-scroll-[home-traveller-compact]"
           {...scrolled('home-traveller', JOURNEY.traveller)}
         >
-          <HomeRoomReact client:load />
+          <ThemePanelReact client:load />
         </div>
       </div>
     </div>
@@ -156,7 +136,7 @@ const frameworks = [
         <ThemeRoles roles={roles} />
         <div class={slot}>
           <div class="translate-y-[25svh] lg:-translate-x-[50vw] lg:translate-y-0">
-            <HomeRoomReact client:load />
+            <ThemePanelReact client:load oppositeMode />
           </div>
         </div>
       </div>
@@ -164,59 +144,38 @@ const frameworks = [
 
     {variants.map(({ id, name }) => (
       <ThemeStep id={id} colors={colors[id]}>
-        <p class="text-title-medium lg:text-headline-medium">Five algorithms read the same color</p>
+        <p class="text-title-medium lg:text-headline-medium">The same color, read by</p>
         <h2 class={`${display} mt-2 lg:mt-4 ${giant}`}>{name}</h2>
         <ThemeFile source={source} variant={name} settings={2} />
-        <HomeRoomReact client:visible slot="panel" />
+        <ThemePanelReact client:visible slot="panel" shown={{ variant: name, contrast: 0 }} />
       </ThemeStep>
     ))}
 
     <ThemeStep id="brand" colors={colors.brand} bars={brandBars} field="bg-secondary text-on-secondary">
       <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>Your brand color gets its own roles</h2>
-      <p class="mt-4 max-w-[38ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
+      <p class="mt-4 max-w-[38ch] lg:max-xl:max-w-[28ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
         Text and containers are computed for it, with their classes: bg-brand, text-on-brand.
       </p>
       <ThemeFile source={source} variant="Udixio" settings={3} />
-      <HomeRoomReact client:visible slot="panel" saveClass="bg-(--color-brand) text-(--color-on-brand)" />
+      <ThemePanelReact
+        client:visible
+        slot="panel"
+        shown={{ variant: 'Udixio', contrast: 0 }}
+        action={{ label: 'bg-brand', className: 'bg-(--color-brand) text-(--color-on-brand)' }}
+      />
     </ThemeStep>
-
-    <ThemeStep id="subTheme" colors={colors.subTheme} ocean>
-      <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>Any element can wear another theme</h2>
-      <p class="mt-4 max-w-[29ch] lg:max-xl:max-w-[24ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
-        Put theme-ocean on it. Light and dark nest in each other too, at any depth.
-      </p>
-      <ThemeFile source={source} variant="Udixio" settings={4} />
-      <Fragment slot="panel">
-        <div class="absolute inset-0 translate-x-[3%] -translate-y-[13%] rotate-6 lg:-translate-x-[34%] lg:translate-y-[4%] lg:-rotate-8">
-          <HomeRoomReact client:visible />
-        </div>
-        <div class="relative" data-theme-step="subTheme" style={colors.subTheme.theme}>
-          <HomeRoomReact client:visible />
-        </div>
-      </Fragment>
-    </ThemeStep>
-
-    {contrasts.map(({ id, level }) => (
-      <ThemeStep id={id} colors={colors[id]} field="bg-tertiary text-on-tertiary" bars={contrastBars}>
-        <p class="max-w-[26ch] text-title-medium lg:text-headline-medium">Contrast is one number, and every role is computed again</p>
-        <h2 class={`${display} mt-2 tabular-nums lg:mt-4 ${giant}`} data-theme-contrast={id}>{formatContrast(colors[id].contrast)}</h2>
-        <p class="mt-3 max-w-[38ch] text-body-large max-lg:hidden lg:text-title-large">Measured here, between this text and its background.</p>
-        <ThemeFile source={source} variant="Udixio" settings={5} contrast={level} />
-        <HomeRoomReact client:visible slot="panel" />
-      </ThemeStep>
-    ))}
 
     <div
       class:list={[scene, covered, 'bg-surface-container-high text-on-surface']}
       data-journey-scene="file"
-      data-theme-step="contrast"
-      style={colors.contrast.theme}
+      data-theme-step="file"
+      style={colors.file}
       {...scrolled('home-uncover', JOURNEY.file)}
     >
       <div class={words}>
-        <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>That file is the whole theme</h2>
-        <p class="mt-4 max-w-[40ch] text-body-large text-pretty text-on-surface-variant lg:mt-6 lg:text-title-large">
-          Fonts and type scale go in it too.<span class="max-lg:hidden"> Your build writes it as CSS, and the browser can compute it again with no rebuild.</span>
+        <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>One file is the whole theme</h2>
+        <p class="mt-4 max-w-[40ch] lg:max-xl:max-w-[28ch] text-body-large text-pretty text-on-surface-variant lg:mt-6 lg:text-title-large">
+          Raise the contrast, and every role is computed again.<span class="max-lg:hidden"> Your build writes it all as CSS, fonts included.</span>
         </p>
         <div class="max-lg:hidden">
           <ThemeFile source={source} variant="Udixio" settings={5} written />
@@ -226,8 +185,8 @@ const frameworks = [
           <Button href="/theme/introduction" variant="tonal" size="medium" label="Read the guide" className="max-lg:hidden" />
         </div>
       </div>
-      <div class={slot} data-live-panel>
-        <HomeRoomReact client:visible />
+      <div class={slot} aria-hidden="true" inert>
+        <ThemePanelReact client:visible shown={{ variant: 'Udixio', contrast: 1 }} />
       </div>
     </div>
 
@@ -240,13 +199,13 @@ const frameworks = [
         <div class={words}>
           <p class="text-title-medium lg:text-headline-small">The same panel, written in</p>
           <h2 class={`${display} mt-2 text-[clamp(4rem,20vw,8rem)] lg:mt-4 lg:text-[clamp(6rem,11.5vw,14rem)]`}>{name}</h2>
-          <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(1rem,1.5vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
+          <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(0.875rem,1.4vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
           <p class="mt-8 max-w-[40ch] text-title-large lg:max-xl:max-w-[32ch] max-lg:hidden">{fit} Behavior and styles come from one core, so a fix reaches all three.</p>
         </div>
         <div class={slot} data-live-panel>
-          {id === 'react' && <HomeRoomReact client:load />}
-          {id === 'angular' && <HomeRoomAngular client:visible />}
-          {id === 'svelte' && <HomeRoomSvelte client:visible />}
+          {id === 'react' && <ThemePanelReact client:load />}
+          {id === 'angular' && <ThemePanelAngular client:visible />}
+          {id === 'svelte' && <ThemePanelSvelte client:visible />}
         </div>
       </div>
     ))}

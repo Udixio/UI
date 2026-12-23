@@ -3,7 +3,6 @@ import {
   themeConfigStore,
 } from '@/stores/themeConfigStore';
 import {
-  formatContrast,
   loadThemeSteps,
   type ThemeMode,
   type ThemeStepId,
@@ -17,7 +16,7 @@ const paint = (element: HTMLElement, theme: ThemeVariables) => {
 
 /**
  * Keeps the theme act (Journey.astro) on the visitor's source color and mode: each step is painted with the colors that the engine
- * computes for it, and shows the color and the contrast it was given.
+ * computes for it, and the file shows the color it was given.
  */
 export function connectThemeAct(frame: HTMLElement): () => void {
   const current = (): ThemeMode => {
@@ -36,16 +35,8 @@ export function connectThemeAct(frame: HTMLElement): () => void {
       frame.querySelectorAll<HTMLElement>(`[${attribute}]`).forEach(write);
 
     each('data-theme-step', (element) =>
-      paint(element, colors[element.dataset.themeStep as ThemeStepId].theme),
+      paint(element, colors[element.dataset.themeStep as ThemeStepId]),
     );
-    each('data-theme-ocean', (element) =>
-      paint(element, colors[element.dataset.themeOcean as ThemeStepId].ocean),
-    );
-    each('data-theme-contrast', (element) => {
-      element.textContent = formatContrast(
-        colors[element.dataset.themeContrast as ThemeStepId].contrast,
-      );
-    });
     each('data-theme-source', (element) => {
       element.textContent = mode.sourceColor.hex.toUpperCase();
     });

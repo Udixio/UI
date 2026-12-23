@@ -13,15 +13,15 @@ const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
 const FRAMEWORKS = ['react', 'angular', 'svelte'];
 /** The scroll, in screens, where each scene of the pinned stage rests (src/components/home/journeyBeats.ts). */
-const REST = { react: 7.45, angular: 8, svelte: 8.6 };
-/** The headings of the stage: the opening, the roles, five variants, the brand, the sub-theme, two contrasts, the file, three frameworks. */
-const HEADINGS = 15;
+const REST = { react: 4.9, angular: 5.6, svelte: 6.35 };
+/** The headings of the stage: the opening, the roles, three variants, the brand, the file, three frameworks. */
+const HEADINGS = 10;
 
 const scene = (page, name) => page.locator(`[data-journey-scene="${name}"]`);
-/** The top row of the room control in a framework's scene: it is drawn by the adapter, unlike the frame around the panel. */
+/** The top row of the theme panel in a framework's scene: it is drawn by the adapter, unlike the frame around the panel. */
 const panel = (page, name) =>
   scene(page, name)
-    .locator('div', { hasText: /^\s*Living room/ })
+    .locator('div', { hasText: /^\s*Your theme/ })
     .last();
 
 async function scrollToScreens(page, screens) {
@@ -125,7 +125,7 @@ for (const name of browsers) {
           .last()
           .evaluate((link) => getComputedStyle(link).backgroundColor);
       const before = await background();
-      const coral = page.getByRole('button', { name: 'Coral' }).first();
+      const coral = page.getByRole('button', { name: 'Coral' });
       await until(async () => {
         await coral.click();
         return coral.getAttribute('aria-pressed');
@@ -135,6 +135,26 @@ for (const name of browsers) {
         true,
         'the button is repainted',
       );
+      /** The pictures of the panel take no pointer: there, the words have to end before the panel starts. */
+      const wordsUnderPanel = await page.evaluate(() =>
+        ['neutral', 'expressive', 'udixio', 'brand', 'file'].flatMap((id) => {
+          const step = document.querySelector(`[data-theme-step="${id}"]`);
+          const left = step
+            .querySelector('[inert] [role="switch"]')
+            .closest('.shadow-4')
+            .getBoundingClientRect().left;
+          return [...step.querySelectorAll('h2, p, pre')].flatMap((text) => {
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            return [...range.getClientRects()].some(
+              ({ width, right }) => width > 1 && right > left,
+            )
+              ? [`${id}: ${text.textContent}`]
+              : [];
+          });
+        }),
+      );
+      assert.deepEqual(wordsUnderPanel, []);
       assert.deepEqual(errors, []);
       await page.context().close();
     });
@@ -153,63 +173,89 @@ for (const name of browsers) {
                 ),
               ),
             ],
-            contrasts: [
-              ...document.querySelectorAll('[data-theme-contrast]'),
-            ].map((element) => parseFloat(element.textContent)),
           }));
         const field = (id) =>
           step(id).evaluate((element) => getComputedStyle(element).color);
-        const before = await field('vibrant');
-        const lagoon = page.getByRole('button', { name: 'Lagoon' }).first();
+        const before = await field('neutral');
+        const lagoon = page.getByRole('button', { name: 'Lagoon' });
         await until(async () => {
           await lagoon.click();
           return (await read()).source.join();
         }, '#00C2A8');
-        assert.notEqual(await field('vibrant'), before);
-        const [standard, high] = (await read()).contrasts;
-        assert.ok(high > standard + 1, `${standard} to ${high}`);
+        assert.notEqual(await field('neutral'), before);
         assert.deepEqual(errors, []);
         await page.context().close();
       },
     );
 
     await t.test(
-      'the settings at the end change the theme of the whole site',
+      'the panel sets the theme of the whole site, from each framework',
       async () => {
         const { page, errors } = await open();
-        const colors = () =>
+        const root = () =>
           page.evaluate(() => {
             const style = getComputedStyle(document.body);
-            return [
-              style.getPropertyValue('--color-secondary'),
-              style.getPropertyValue('--color-on-surface-variant'),
-            ].join();
+            return ['secondary', 'on-surface-variant', 'surface']
+              .map((role) => style.getPropertyValue(`--color-${role}`))
+              .join();
           });
-        const start = await colors();
-        const vibrant = page.getByRole('button', {
-          name: 'Vibrant',
-          exact: true,
-        });
-        await vibrant.scrollIntoViewIfNeeded();
-        await until(async () => {
-          await vibrant.click();
-          return vibrant.getAttribute('aria-pressed');
-        }, 'true');
-        await until(async () => (await colors()) !== start, true, 'variant');
+        /** Uses a control until the site changes: on a cold page, an island may not listen yet. */
+        const changes = async (use, message) => {
+          const before = await root();
+          await until(
+            async () => {
+              await use();
+              await page.waitForTimeout(300);
+              return (await root()) !== before;
+            },
+            true,
+            message,
+          );
+        };
+        const control = (id, role, name) =>
+          scene(page, id).getByRole(role, { name, exact: true });
 
-        const variant = await colors();
-        const contrast = page.getByRole('slider', { name: 'Contrast' });
-        await contrast.focus();
-        await page.keyboard.press('End');
-        assert.equal(await contrast.getAttribute('aria-valuenow'), '1');
-        await until(async () => (await colors()) !== variant, true, 'contrast');
+        await changes(
+          () => control('hero', 'button', 'Next color').click(),
+          'the color, from the opening',
+        );
+        await scrollToScreens(page, REST.react);
+        await changes(
+          () => control('react', 'button', 'Vibrant').click(),
+          'the variant, from React',
+        );
+        await scrollToScreens(page, REST.angular);
+        await changes(async () => {
+          await control('angular', 'slider', 'Contrast').focus();
+          await page.keyboard.press('End');
+        }, 'the contrast, from Angular');
+        await scrollToScreens(page, REST.svelte);
+        await changes(
+          () => control('svelte', 'switch', 'Dark').click(),
+          'the mode, from Svelte',
+        );
+        for (const id of FRAMEWORKS)
+          assert.equal(
+            await control(id, 'slider', 'Contrast').getAttribute(
+              'aria-valuenow',
+            ),
+            '1',
+            `${id} shows the change`,
+          );
+        await control('svelte', 'button', 'Reset the theme').click();
+        await until(
+          () =>
+            control('react', 'button', 'Udixio').getAttribute('aria-pressed'),
+          'true',
+          'the reset',
+        );
         assert.deepEqual(errors, []);
         await page.context().close();
       },
     );
 
     await t.test(
-      'each framework uncovers the panel at the same place, with the same state',
+      'each framework uncovers the panel at the same place',
       async () => {
         const { page, errors } = await open();
         const boxes = [];
@@ -233,22 +279,6 @@ for (const name of browsers) {
           'Svelte draws the panel where React does',
         );
 
-        const night = scene(page, 'svelte').getByRole('button', {
-          name: 'Night',
-        });
-        await until(
-          async () => {
-            await night.click();
-            return scene(page, 'react').getByText('Heating to 17°').count();
-          },
-          1,
-          'React follows a change made in Svelte',
-        );
-        await until(
-          () => scene(page, 'angular').getByText('Heating to 17°').count(),
-          1,
-          'Angular follows it too',
-        );
         assert.deepEqual(errors, []);
         await page.context().close();
       },
@@ -278,6 +308,30 @@ for (const name of browsers) {
             () => document.documentElement.scrollWidth - window.innerWidth,
           ),
           0,
+        );
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      },
+    );
+
+    await t.test(
+      'the shapes trade places, then rest in a box of the right size',
+      async () => {
+        const { page, errors } = await open();
+        const rearrange = page.getByRole('button', { name: 'Rearrange' });
+        await rearrange.scrollIntoViewIfNeeded();
+        const boxes = () =>
+          page.evaluate(() =>
+            [...document.querySelectorAll('[data-place]')].map((shape) => {
+              const { x, y, width } = shape.getBoundingClientRect();
+              return [x, y, width].map(Math.round).join();
+            }),
+          );
+        const [first, second, third] = await boxes();
+        await rearrange.click();
+        await until(
+          async () => (await boxes()).join(';'),
+          [second, third, first].join(';'),
         );
         assert.deepEqual(errors, []);
         await page.context().close();
@@ -322,11 +376,11 @@ for (const name of browsers) {
         // From the last control of a panel, the next one is in a scene that is still covered.
         for (const [from, to] of [
           ['hero', 'file'],
-          ['file', 'react'],
           ['react', 'angular'],
+          ['angular', 'svelte'],
         ]) {
           await scene(page, from)
-            .getByRole('button', { name: 'Schedule' })
+            .getByRole('button', { name: 'Reset the theme' })
             .first()
             .focus();
           await page.keyboard.press('Tab');

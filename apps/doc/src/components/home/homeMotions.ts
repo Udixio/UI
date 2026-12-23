@@ -27,9 +27,9 @@ defineMotion('home-flood', {
 defineMotion('home-traveller', {
   keyframes: [
     { x: 0, y: '3svh', rotate: -6, scale: 1.08, offset: 0 },
-    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(0.75) },
-    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(1.8) },
-    { x: 0, y: 0, rotate: 0, scale: 1, offset: inTraveller(2.18) },
+    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(0.6) },
+    { x: '-50vw', y: 0, rotate: 0, scale: 1, offset: inTraveller(1.45) },
+    { x: 0, y: 0, rotate: 0, scale: 1, offset: inTraveller(1.73) },
     { x: 0, y: 0, rotate: 0, scale: 1, offset: 1 },
   ],
 });
@@ -38,9 +38,9 @@ defineMotion('home-traveller', {
 defineMotion('home-traveller-compact', {
   keyframes: [
     { y: '20svh', rotate: -5, offset: 0 },
-    { y: '25svh', rotate: 0, offset: inTraveller(0.75) },
-    { y: '25svh', rotate: 0, offset: inTraveller(1.8) },
-    { y: 0, rotate: 0, offset: inTraveller(2.18) },
+    { y: '25svh', rotate: 0, offset: inTraveller(0.6) },
+    { y: '25svh', rotate: 0, offset: inTraveller(1.45) },
+    { y: 0, rotate: 0, offset: inTraveller(1.73) },
     { y: 0, rotate: 0, offset: 1 },
   ],
 });
@@ -84,3 +84,12 @@ defineMotion('home-drift-up', {
 defineMotion('home-drift-down', {
   keyframes: [{ y: '-9%' }, { y: '9%' }],
 });
+
+/** A line wider than the screen, that the scroll draws across it. */
+defineMotion('line', {
+  keyframes: [{ x: '6%' }, { x: '-62%' }],
+});
+
+/** What a shape does under the pointer, then under the finger. */
+defineMotion('swivel', { keyframes: { rotate: 40, scale: 1.08 } });
+defineMotion('squash', { keyframes: { scale: 0.82 } });

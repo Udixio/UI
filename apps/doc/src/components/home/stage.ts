@@ -20,7 +20,7 @@ export const covered =
 /**
  * Where the panel stands: on the right of the stage, or at its bottom edge on a narrow screen. Every scene shares it.
  * The frame never catches the pointer: it is wider than the panel drawn on a small laptop, and would cover the words. `data-live-panel` on
- * it lets the visitor use the panel (`roomPanel.ts`).
+ * it lets the visitor use the panel (`panel/panelLook.ts`).
  */
 export const slot =
   'pointer-events-none absolute top-[46%] left-1/2 -translate-x-1/2 lg:top-1/2 lg:right-[7%] lg:left-auto lg:translate-x-0 lg:-translate-y-1/2';

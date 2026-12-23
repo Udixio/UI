@@ -8,7 +8,8 @@ import Journey from '@/components/home/Journey.astro';
 import { ComponentWall } from '@/components/home/ComponentWall';
 import { Playground } from '@/components/home/Playground';
 import { Install, type ComponentFramework } from '@/components/home/Install';
-import { ThemeControls } from '@/components/home/ThemeControls';
+import MotionDemos from '@/components/home/MotionDemos.astro';
+import { SourceColors } from '@/components/home/SourceColors';
 import { display } from '@/components/home/type';
 
 /**
@@ -53,27 +54,34 @@ const links = [
     <ComponentWall client:visible />
   </section>
 
-  <section class="relative h-svh min-h-210 overflow-clip bg-surface lg:min-h-170">
-    <Playground client:visible />
-    <div class="pointer-events-none relative flex h-full flex-col justify-between px-6 py-16 lg:justify-center lg:gap-10 lg:px-[6%] lg:py-0">
-      <h2 class={`${heading} max-w-[9ch] text-on-surface`} data-motion-in-view="rise" data-motion-split="words">Motion is included</h2>
-      <div class="flex max-w-[42ch] flex-col items-start gap-6">
+  <section class="bg-surface" data-home-motion>
+    <div class="flex flex-col gap-8 px-6 pt-24 pb-16 lg:flex-row lg:items-end lg:justify-between lg:px-[6%] lg:pt-40 lg:pb-24">
+      <h2 class={`${heading} text-on-surface`} data-motion-in-view="rise" data-motion-split="words">Motion is included</h2>
+      <div class="flex max-w-[42ch] flex-col items-start gap-6 lg:w-[42ch] lg:shrink-0 lg:pb-3">
         <pre class="font-mono text-sm leading-6 text-on-surface lg:text-lg lg:leading-8"><code>{'<h2 data-motion-in-view="rise"\n    data-motion-split="words">'}</code></pre>
         <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          These two attributes brought the title in. Now throw a shape: the same package follows your hand, in React, Angular, Svelte and plain HTML.
+          These two attributes brought the title in. One package moves your page in React, Angular, Svelte and plain HTML.
         </p>
-        <Button href="/motion" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See what moves" className="pointer-events-auto" />
+        <Button href="/motion" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See what moves" />
+      </div>
+    </div>
+    <MotionDemos />
+    <div class="relative h-svh min-h-150 overflow-clip">
+      <Playground client:visible />
+      <div class="pointer-events-none relative flex h-full flex-col justify-between px-6 py-14 lg:justify-center lg:gap-10 lg:px-[6%] lg:py-0">
+        <h3 class={`${heading} max-w-[9ch] text-on-surface`}>Throw one</h3>
+        <p class="font-mono text-sm text-on-surface lg:text-lg">data-motion-gesture="throw"</p>
       </div>
     </div>
   </section>
 
   <section class="flex min-h-svh flex-col justify-between gap-16 bg-primary px-6 pt-20 pb-8 text-on-primary lg:px-[6%] lg:pt-28">
-    <div class="flex flex-1 flex-col justify-center gap-10 lg:gap-14">
-      <h2 class={heading}>Now recolor<br />this whole site</h2>
-      <div class="grid gap-4 lg:grid-cols-2 lg:gap-6">
-        <ThemeControls client:visible />
-        <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
+    <div class="grid flex-1 content-center items-center gap-10 lg:grid-cols-2 lg:gap-16">
+      <div class="flex flex-col gap-10">
+        <h2 class={heading}>Start with your color</h2>
+        <SourceColors client:visible label="It recolors this whole site" />
       </div>
+      <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
     </div>
     <nav class="flex flex-wrap gap-x-8 gap-y-3 text-title-small" aria-label="About the project">
       {links.map(({ label, href }) => (

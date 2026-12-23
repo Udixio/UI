@@ -470,11 +470,6 @@ export const Navigation = ({
     }
   }, []);
 
-  const toggleDarkMode = (value: boolean) => {
-    themeConfigStore.set({ ...themeConfigStore.get(), isDark: value });
-    document.body.classList.toggle('dark', value);
-  };
-
   // The rail's menu button extends the rail. NavigationRail gives no way to pass an attribute to it, so the one that says
   // which element it extends is set here.
   useEffect(() => {
@@ -586,7 +581,7 @@ export const Navigation = ({
                 />
               )}
             </div>
-            {drawerView === 'nav' && <DrawerSettings isDark={isDark} onDarkChange={toggleDarkMode} />}
+            {drawerView === 'nav' && <DrawerSettings isDark={isDark} onDarkChange={setSiteMode} />}
           </div>
         </SideSheet>
       )}
@@ -625,7 +620,7 @@ export const Navigation = ({
                   tooltip={false}
                   toggleable
                   pressed={!isDark}
-                  onPressedChange={(isLight) => toggleDarkMode(!isLight)}
+                  onPressedChange={(isLight) => setSiteMode(!isLight)}
                 />
               </RailTooltip>
             </div>

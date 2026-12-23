@@ -1,34 +1,19 @@
 import { useStore } from '@nanostores/react';
 import { iCheck } from '@udixio/icons-rounded-400/check';
 import { iColorize } from '@udixio/icons-rounded-400/colorize';
-import { Color } from '@udixio/theme';
 import { Icon, IconButton } from '@udixio/ui-react';
 import {
   resolveSourceColor,
   themeConfigStore,
 } from '@/stores/themeConfigStore';
-
-const COLORS = [
-  { name: 'Lavender', hex: '#D0BCFE' },
-  { name: 'Coral', hex: '#FF5A36' },
-  { name: 'Sun', hex: '#FFC400' },
-  { name: 'Lime', hex: '#7BD13B' },
-  { name: 'Lagoon', hex: '#00C2A8' },
-  { name: 'Cobalt', hex: '#2F6BFF' },
-] as const;
-
-const setSourceColor = (hex: string) =>
-  themeConfigStore.set({
-    ...themeConfigStore.get(),
-    sourceColor: Color.fromHex(hex),
-  });
+import { setSourceColor, SOURCE_COLORS } from './sourceColorChoices';
 
 export type SourceColorsProps = {
   /** The text beside the swatches. */
   label: string;
 };
 
-/** Gives the whole site another source color: `ThemeProvider` computes every role from it again, in the page. */
+/** The source color of the whole site: a choice of the page's, or any other. */
 export function SourceColors({ label }: SourceColorsProps) {
   const config = useStore(themeConfigStore, { ssr: 'initial' });
   const current = resolveSourceColor(config.sourceColor).hex.toLowerCase();
@@ -37,7 +22,7 @@ export function SourceColors({ label }: SourceColorsProps) {
     <div className="flex flex-col gap-3" role="group" aria-label="Source color">
       <span className="text-title-medium">{label}</span>
       <div className="flex flex-wrap items-center gap-2 max-lg:gap-1.5">
-        {COLORS.map(({ name, hex }) => {
+        {SOURCE_COLORS.map(({ name, hex }) => {
           const selected = current === hex.toLowerCase();
           return (
             <IconButton

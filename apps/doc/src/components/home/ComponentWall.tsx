@@ -34,8 +34,22 @@ import { WALL_LANGUAGES, type WallLanguage } from './wallLanguages';
 /** The values of the radio group, in the order of the vehicles of each language. */
 const VEHICLES = ['train', 'plane', 'bike'];
 
-const tile = 'flex flex-col justify-center rounded-[2.25rem] p-6 xl:p-8';
+const tile =
+  'relative flex flex-col justify-center rounded-[2.25rem] p-6 pt-14! xl:p-8';
 const plain = 'bg-surface-container-lowest text-on-surface';
+
+/** What a tile shows, by the name it is imported with. It stays in English and left to right, as code does. */
+function Name({ of }: { of: string }) {
+  return (
+    <span
+      lang="en"
+      dir="ltr"
+      className="absolute start-6 top-4 font-mono text-label-large"
+    >
+      {of}
+    </span>
+  );
+}
 
 /** One column of the wall. The scroll moves it as a whole, so what is inside stays usable. */
 function Column({
@@ -89,11 +103,13 @@ export function ComponentWall() {
       >
         <Column drift="up" className="md:min-w-90">
           <div className={`${tile} ${plain} p-3! xl:p-5!`}>
+            <Name of="DatePicker" />
             <DatePicker value={date} onChange={setDate} />
           </div>
           <div
             className={`${tile} items-center bg-tertiary py-12 text-on-tertiary`}
           >
+            <Name of="Fab" />
             <Fab
               label={words.newTrip}
               icon={iAdd}
@@ -103,6 +119,7 @@ export function ComponentWall() {
             />
           </div>
           <div className={`${tile} gap-5 ${plain}`}>
+            <Name of="TextField" />
             <TextField
               label={words.name}
               name="name"
@@ -122,6 +139,7 @@ export function ComponentWall() {
           <div
             className={`${tile} items-center bg-primary-container py-12 text-on-primary-container`}
           >
+            <Name of="IconButton" />
             <div className="flex gap-3">
               <IconButton
                 toggleable
@@ -143,6 +161,7 @@ export function ComponentWall() {
             </div>
           </div>
           <div className={`${tile} gap-6 ${plain}`}>
+            <Name of="ProgressIndicator, Slider" />
             <p className="font-[family-name:var(--font-roboto-flex)] text-7xl font-[680] tracking-[-0.05em] tabular-nums font-stretch-[118%] text-primary">
               {progress}%
             </p>
@@ -155,6 +174,7 @@ export function ComponentWall() {
             />
           </div>
           <div className={`${tile} ${plain}`}>
+            <Name of="Tabs" />
             <Tabs defaultSelectedTab={1} className="bg-transparent">
               {words.periods.map((period, index) => (
                 <Tab key={index} label={period} />
@@ -162,6 +182,7 @@ export function ComponentWall() {
             </Tabs>
           </div>
           <div className={`${tile} bg-secondary text-on-secondary`}>
+            <Name of="RadioGroup" />
             <RadioGroup
               name="travel"
               defaultValue="train"
@@ -183,6 +204,7 @@ export function ComponentWall() {
 
         <Column drift="up" className="max-xl:hidden">
           <div className={`${tile} gap-5 ${plain}`}>
+            <Name of="Switch" />
             {words.settings.map((label, index) => (
               <label
                 key={index}
@@ -196,6 +218,7 @@ export function ComponentWall() {
           <div
             className={`${tile} items-center bg-primary py-14 text-on-primary`}
           >
+            <Name of="SplitButton" />
             <SplitButton
               label={words.export}
               icon={iPictureAsPdf}
@@ -209,6 +232,7 @@ export function ComponentWall() {
             />
           </div>
           <div className={`${tile} ${plain}`}>
+            <Name of="Chip" />
             <div className="flex flex-wrap gap-2.5">
               {words.topics.map((topic, index) => (
                 <Chip
@@ -227,6 +251,7 @@ export function ComponentWall() {
             </div>
           </div>
           <div className={`${tile} ${plain}`}>
+            <Name of="Search" />
             <Search label={words.search} placeholder={words.search} />
           </div>
         </Column>
@@ -235,6 +260,7 @@ export function ComponentWall() {
           <div
             className={`${tile} items-start gap-4 bg-tertiary-container text-on-tertiary-container`}
           >
+            <Name of="Button" />
             <Button
               size="large"
               label={words.book}
@@ -244,6 +270,7 @@ export function ComponentWall() {
             <Button size="medium" variant="elevated" label={words.ask} />
           </div>
           <div className={`${tile} gap-5 ${plain}`}>
+            <Name of="Checkbox" />
             {words.luggage.map((label, index) => (
               <label
                 key={index}
@@ -255,6 +282,7 @@ export function ComponentWall() {
             ))}
           </div>
           <div className={`${tile} items-center ${plain}`}>
+            <Name of="IconButton" />
             <div className="flex gap-1.5">
               <IconButton
                 toggleable
@@ -283,6 +311,7 @@ export function ComponentWall() {
           <div
             className={`${tile} items-center bg-secondary-container py-12 text-on-secondary-container`}
           >
+            <Name of="ProgressIndicator" />
             <ProgressIndicator
               variant="circular-indeterminate"
               className="size-28"

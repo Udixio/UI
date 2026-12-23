@@ -18,6 +18,12 @@ export const themeConfigStore = atom<ConfigInterface>({
       : config.sourceColor,
 });
 
+/** Puts the site in light or in dark: the class that the colors follow, and the mode that the theme is computed for. */
+export const setSiteMode = (isDark: boolean) => {
+  themeConfigStore.set({ ...themeConfigStore.get(), isDark });
+  document.body.classList.toggle('dark', isDark);
+};
+
 export const themeServiceStore = atom<API | null>(null);
 
 /**
@@ -96,7 +102,8 @@ export const createPartialPaletteOverride = (
   edited: Partial<PaletteCoordinates>,
 ): PaletteCallback => {
   const callback: PaletteCallback = (_context, base) => {
-    if (!base) throw new Error('A partial override needs the inherited palette');
+    if (!base)
+      throw new Error('A partial override needs the inherited palette');
     return { ...base, ...edited };
   };
   partialPaletteOverrides.set(callback, edited);
