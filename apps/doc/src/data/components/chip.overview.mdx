@@ -231,6 +231,6 @@ A stable application `id` is recommended, especially when items get reordered. W
   <ChipEditingSvelte slot="svelte" client:load />
 </Code>
 
-In React and Svelte, holding focus for one second also starts editing. This deferred trigger does not exist in Angular; double-click, F2 and Enter work in all three.
+In React, holding focus for one second also starts editing. This deferred trigger does not exist in Angular; double-click, F2 and Enter remain common to both adapters.
 
-`Chips variant="input"` edits, removes and moves between its chips. Creating one is up to your application: append an item to `items`, from a [TextField](/components/text-field/overview) for example.
+With `Chips variant="input"`, React additionally lets you click an empty area of the container to create a chip. Angular does not offer this creation shortcut yet: add the item in your application logic before editing it.
