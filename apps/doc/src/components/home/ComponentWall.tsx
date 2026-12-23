@@ -197,8 +197,6 @@ export function ComponentWall() {
             className={`${tile} items-center bg-primary py-14 text-on-primary`}
           >
             <SplitButton
-              // Its controller reads the direction once, when it is created.
-              key={dir}
               label={words.export}
               icon={iPictureAsPdf}
               menuLabel={words.exportMenu}
