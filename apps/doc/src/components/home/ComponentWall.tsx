@@ -102,7 +102,7 @@ export function ComponentWall() {
         className="flex items-start gap-4 lg:gap-6"
       >
         <Column drift="up" className="md:min-w-90">
-          <div className={`${tile} ${plain} p-3! xl:p-5!`}>
+          <div className={`${tile} ${plain} p-3! pt-12! xl:p-5! xl:pt-12!`}>
             <Name of="DatePicker" />
             <DatePicker value={date} onChange={setDate} />
           </div>

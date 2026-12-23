@@ -25,7 +25,7 @@ import { iPlayCircle } from '@udixio/icons-rounded-400/play_circle';
 import { iSearch } from '@udixio/icons-rounded-400/search';
 import { iMenu } from '@udixio/icons-rounded-400/menu';
 import { iClose } from '@udixio/icons-rounded-400/close';
-import { themeConfigStore } from '@/stores/themeConfigStore.ts';
+import { setSiteMode, themeConfigStore } from '@/stores/themeConfigStore.ts';
 import {
   type FocusEvent,
   type KeyboardEvent,

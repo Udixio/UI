@@ -1,28 +1,17 @@
 ---
-/** The theme file of the home page, as far as it is written. A narrow screen shows its newest line alone. */
+/** The theme file that the home page's stage has shown one setting at a time. */
 import { BRAND, OCEAN } from './themeSteps';
 
 interface Props {
   /** The source color the page is rendered with. The browser writes the visitor's (`data-theme-source`). */
   source: string;
-  variant: string;
-  contrast?: number;
-  /** How many settings the file has so far. */
-  settings: number;
-  /** The file is finished: no line is the newest one. */
-  written?: boolean;
 }
-const { source, variant, contrast = 1, settings, written = false } = Astro.props;
-
-const lines = [
-  { name: 'sourceColor', value: source, live: true },
-  { name: 'variant', value: `Variants.${variant}` },
-  { name: 'palettes', value: `{ brand: '${BRAND}' }` },
-  { name: 'subThemes', value: `{ ocean: '${OCEAN}' }` },
-  { name: 'contrastLevel', value: String(contrast) },
-].slice(0, settings);
-const newest = written ? undefined : lines.length - 1;
+const { source } = Astro.props;
+const settings = [
+  ['variant', 'Variants.Udixio'],
+  ['palettes', `{ brand: '${BRAND}' }`],
+  ['subThemes', `{ ocean: '${OCEAN}' }`],
+  ['contrastLevel', '1'],
+];
 ---
-<pre class="mt-5 font-mono text-sm leading-7 whitespace-pre lg:mt-8 lg:text-[clamp(1rem,min(1.45vw,2.6svh),1.625rem)] lg:leading-[1.75]"><code><span class="block max-lg:hidden">{'defineConfig({'}</span>{lines.map(({ name, value, live }, index) => (
-  <span class:list={['block lg:pl-[2ch]', index === newest ? 'font-bold' : 'max-lg:hidden']}>{name}: {live ? <>'<span data-theme-source>{value}</span>'</> : value},</span>
-))}<span class="block max-lg:hidden">{'});'}</span></code></pre>
+<pre class="mt-6 font-mono text-sm leading-6 whitespace-pre lg:text-[clamp(0.875rem,1.2vw,1.375rem)] lg:leading-[1.7]"><code><span class="block">{'defineConfig({'}</span><span class="block pl-[2ch]">sourceColor: '<span data-theme-source>{source}</span>',</span>{settings.map(([name, value]) => <span class="block pl-[2ch]">{name}: {value},</span>)}<span class="block">{'});'}</span></code></pre>

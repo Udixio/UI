@@ -1,20 +1,21 @@
 ---
-/** Every role that the engine gives a source color, as a bar in its own color, and the words that go with them. */
-import { JOURNEY, roleBeat } from './journeyBeats';
-import { scrolled, sentence } from './stage';
-import { display } from './type';
+/** Every role that the engine gives a source color, as a bar in its own color. */
 
 interface Props {
   /** The roles, as the names of their Tailwind classes. */
   roles: string[];
-  /** Whether the scroll raises the bars. Otherwise they stand. */
-  rising?: boolean;
 }
-const { roles, rising = false } = Astro.props;
+const { roles } = Astro.props;
 
 /** A stride through the list, so that neighbours do not come from one palette. */
 const STRIDE = 13;
-const bars = roles.map((_, index) => roles[(index * STRIDE) % roles.length]);
+const mixed = roles.map((_, index) => roles[(index * STRIDE) % roles.length]);
+/** Half of the bars rise from the bottom and half hang from the top, so that each one is wide enough for its name. */
+const middle = Math.ceil(mixed.length / 2);
+const rows = [
+  { rises: true, bars: mixed.slice(0, middle) },
+  { rises: false, bars: mixed.slice(middle) },
+];
 
 /** The color that is readable on a role: its `on-` role, or the role it is written on. */
 const readable = (role: string) => {
@@ -27,36 +28,30 @@ const readable = (role: string) => {
   return 'on-surface';
 };
 
-/** The bars are tall on the side of the panel and short under the words: a slope, with a wave on it. */
-const height = (index: number, count: number) =>
-  Math.round(90 - (61 * index) / (count - 1) + 4 * Math.sin(index * 1.9));
-/** A narrow screen has room for this many bars. */
+/** The ends of the bars draw a wave, as a share of the stage. */
+const wave = (index: number) => Math.sin(index * 0.55);
+/** A narrow screen has room for this many bars, in one row. */
 const COMPACT = 9;
+const compactHeight = (index: number) => Math.round(80 + 14 * wave(index));
+/** The two rows follow one wave, so that the gap between them is the same all along. */
+const height = (index: number, rises: boolean) => Math.round(48 + (rises ? 8 : -8) * wave(index));
 ---
-<div class="absolute inset-0 flex items-end gap-1 overflow-clip px-1.5" aria-hidden="true">
-  {bars.map((role, index) => (
-    <div
-      class:list={[
-        'flex h-[56%] min-w-0 flex-1 items-start justify-center rounded-t-full bg-(--role) pt-6 text-(--on-role) lg:h-(--height)',
-        index >= COMPACT && 'max-lg:hidden',
-        rising && 'translate-y-full motion-reduce:translate-y-0 [@media(scripting:none)]:translate-y-0',
-      ]}
-      style={`--role: var(--color-${role}); --on-role: var(--color-${readable(role)}); --height: ${height(index, bars.length)}%`}
-      {...(rising ? scrolled('home-role', roleBeat(index, bars.length)) : {})}
-    >
-      <span class="text-label-large whitespace-nowrap [writing-mode:vertical-rl] lg:text-title-small">{role}</span>
-    </div>
-  ))}
-</div>
-<div
-  class:list={[
-    'relative px-6 pt-10 text-on-primary lg:absolute lg:top-[8%] lg:right-[5%] lg:w-[49%] lg:p-0',
-    rising && 'opacity-0 motion-reduce:opacity-100 [@media(scripting:none)]:opacity-100',
-  ]}
-  {...(rising ? scrolled('home-copy', JOURNEY.paletteCopy) : {})}
->
-  <h2 class={`${display} ${sentence}`}>One color, {roles.length} roles</h2>
-  <p class="mt-4 max-w-[42ch] text-body-large text-pretty lg:mt-6 lg:text-title-large">
-    In light and in dark. Each role is a Tailwind class that follows the mode, so you write no dark: variant.
-  </p>
-</div>
+{rows.map(({ rises, bars }) => (
+  <div
+    class:list={['absolute inset-0 flex gap-1 overflow-clip px-2', rises ? 'items-end' : 'items-start max-lg:hidden']}
+    aria-hidden="true"
+  >
+    {bars.map((role, index) => (
+      <div
+        class:list={[
+          'flex h-(--compact-height) min-w-0 flex-1 justify-center bg-(--role) py-5 text-(--on-role) lg:h-(--height)',
+          rises ? 'items-start rounded-t-full' : 'items-end rounded-b-full',
+          index >= COMPACT && 'max-lg:hidden',
+        ]}
+        style={`--role: var(--color-${role}); --on-role: var(--color-${readable(role)}); --compact-height: ${compactHeight(index)}%; --height: ${height(index, rises)}%`}
+      >
+        <span class="text-label-large whitespace-nowrap [writing-mode:vertical-rl] xl:text-title-small">{role}</span>
+      </div>
+    ))}
+  </div>
+))}

@@ -39,7 +39,7 @@ const links = [
 
   <Journey />
 
-  <section class="overflow-clip bg-surface-container px-4 pt-24 pb-28 lg:px-[3%] lg:pt-40 lg:pb-48">
+  <section class="overflow-clip bg-surface-container px-4 pt-24 pb-28 lg:px-[3%] lg:pt-40 lg:pb-32">
     <div class="relative z-10 mb-8 flex flex-col gap-6 px-2 lg:flex-row lg:items-end lg:justify-between lg:px-[3%]">
       <h2 class={`${heading} text-on-surface`}>
         <span class="text-primary">{components.length}</span> components.<br />Try a few
@@ -55,9 +55,9 @@ const links = [
   </section>
 
   <section class="bg-surface" data-home-motion>
-    <div class="flex flex-col gap-8 px-6 pt-24 pb-16 lg:flex-row lg:items-end lg:justify-between lg:px-[6%] lg:pt-40 lg:pb-24">
+    <div class="flex flex-col gap-8 px-6 pt-24 pb-16 lg:flex-row lg:items-start lg:justify-between lg:px-[6%] lg:pt-28 lg:pb-24">
       <h2 class={`${heading} text-on-surface`} data-motion-in-view="rise" data-motion-split="words">Motion is included</h2>
-      <div class="flex max-w-[42ch] flex-col items-start gap-6 lg:w-[42ch] lg:shrink-0 lg:pb-3">
+      <div class="flex max-w-[42ch] flex-col items-start gap-6 lg:w-[42ch] lg:shrink-0 lg:pt-3">
         <pre class="font-mono text-sm leading-6 text-on-surface lg:text-lg lg:leading-8"><code>{'<h2 data-motion-in-view="rise"\n    data-motion-split="words">'}</code></pre>
         <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
           These two attributes brought the title in. One package moves your page in React, Angular, Svelte and plain HTML.

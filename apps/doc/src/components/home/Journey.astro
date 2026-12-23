@@ -1,15 +1,15 @@
 ---
 /**
- * The home page's pinned scene. One panel crosses it, and sets the theme of the site it stands on:
+ * The opening act of the home page: the text scrolls, and a stage stays beside it. The panel that stands there sets the theme of the
+ * site it is on.
  *
- * 1. The headline ends on a full stop in the source color. As the page scrolls, it grows until it is the background.
- * 2. The roles that Udixio computes from this color rise, then the whole stage shows its other mode.
- * 3. A theme file gains its settings. Each one repaints the stage and the panel with what the engine computes from it
- *    (`themeSteps.ts`), for the visitor's own source color, and the panel shows it on its own controls.
- * 4. React, Angular and Svelte uncover each other. Each one renders the panel with its own adapter, at the same place: only the code changes.
+ * 1. The opening names what the library has.
+ * 2. The theme: the roles of the source color, their other mode, the variants, a brand color, and the file that holds it all. At
+ *    each step the stage and the panel wear what the engine computes for it (`themeSteps.ts`), from the visitor's own source color.
+ * 3. React, Angular and Svelte: the stage crosses to the other side, and each one renders the panel with its own adapter.
  *
- * The scroll plays all of it (`journey.ts`, `homeMotions.ts`). Under reduced motion, and without JavaScript, the scenes are laid out one
- * under the other instead.
+ * Nothing waits for the scroll to end: a layer of the stage plays whole when its step is reached (`journey.ts`). Without JavaScript,
+ * the stage keeps its first layer.
  */
 import { Button } from '@udixio/ui-react';
 import { iArrowForward } from '@udixio/icons-rounded-400/arrow_forward';
@@ -18,11 +18,10 @@ import { ThemePanelAngular } from './panel/theme-panel-angular';
 import ThemePanelSvelte from './panel/theme-panel-svelte.svelte';
 import { OppositeMode } from './OppositeMode';
 import { resolveSourceColor, themeConfigStore } from '@/stores/themeConfigStore';
-import { JOURNEY, JOURNEY_SCREENS } from './journeyBeats';
-import { covered, giant, scene, scrolled, sentence, slot, words } from './stage';
+import { block, body, giant, sentence } from './stage';
+import StageLayer from './StageLayer.astro';
 import ThemeFile from './ThemeFile.astro';
 import ThemeRoles from './ThemeRoles.astro';
-import ThemeStep from './ThemeStep.astro';
 import { loadThemeSteps, themeRoles } from './themeSteps';
 import { display } from './type';
 
@@ -34,16 +33,26 @@ const roles = await themeRoles(mode.sourceColor);
 const colors = (await loadThemeSteps(mode))(mode);
 
 const variants = [
+  { id: 'tonalSpot', name: 'TonalSpot' },
   { id: 'neutral', name: 'Neutral' },
+  { id: 'vibrant', name: 'Vibrant' },
   { id: 'expressive', name: 'Expressive' },
   { id: 'udixio', name: 'Udixio' },
 ] as const;
 
+const variantBars = [
+  'h-[74%] bg-secondary',
+  'h-[88%] bg-tertiary',
+  'h-[96%] bg-primary',
+  'h-[92%] bg-tertiary-container',
+  'h-[82%] bg-surface-container-high',
+  'h-[90%] bg-secondary-container',
+];
 const brandBars = [
-  { label: 'brand-container', color: 'bg-(--color-brand-container) text-(--color-on-brand-container)', height: 'h-[62%] lg:h-[84%]' },
-  { label: 'brand', color: 'bg-(--color-brand) text-(--color-on-brand)', height: 'h-[66%] lg:h-[97%]' },
-  { label: 'on-brand', color: 'bg-(--color-on-brand) text-(--color-brand)', height: 'h-[63%] lg:h-[93%]' },
-  { label: 'on-brand-container', color: 'bg-(--color-on-brand-container) text-(--color-brand-container)', height: 'h-[65%] lg:h-[88%]' },
+  'h-[80%] bg-(--color-brand-container)',
+  'h-[95%] bg-(--color-brand)',
+  'h-[90%] bg-(--color-on-brand)',
+  'h-[84%] bg-(--color-on-brand-container)',
 ];
 
 /** What each adapter is given to render the panel's switch, slider and button. */
@@ -52,10 +61,9 @@ const frameworks = [
     id: 'react',
     name: 'React',
     fit: 'Server Components included, tested in a Next.js app.',
-    field: 'bg-secondary-container text-on-secondary-container',
     code: [
       ['<Switch', ' checked={dark} onCheckedChange={setDark} />'],
-      ['<Slider', ' value={contrast} onChange={setContrast} />'],
+      ['<Slider', ' value={level} onChange={setLevel} />'],
       ['<Button', ' label="Next color" />'],
     ],
   },
@@ -63,10 +71,9 @@ const frameworks = [
     id: 'angular',
     name: 'Angular',
     fit: 'Two-way binding, on Angular 21 and 22, tested with server rendering.',
-    field: 'bg-tertiary text-on-tertiary',
     code: [
       ['<udx-switch', ' [(checked)]="dark" />'],
-      ['<udx-slider', ' [(value)]="contrast" />'],
+      ['<udx-slider', ' [(value)]="level" />'],
       ['<udx-button', ' label="Next color" />'],
     ],
   },
@@ -74,33 +81,54 @@ const frameworks = [
     id: 'svelte',
     name: 'Svelte',
     fit: 'Svelte 5 and its bind, tested in a SvelteKit app.',
-    field: 'bg-primary-container text-on-primary-container',
     code: [
       ['<Switch', ' bind:checked={dark} />'],
-      ['<Slider', ' bind:value={contrast} />'],
+      ['<Slider', ' bind:value={level} />'],
       ['<Button', ' label="Next color" />'],
     ],
   },
 ] as const;
 ---
-<section
-  data-journey
-  class="relative h-(--journey) motion-reduce:h-auto [@media(scripting:none)]:h-auto"
-  style={`--journey: ${(JOURNEY_SCREENS + 1) * 100}svh`}
->
+<section data-journey class="relative grid grid-cols-1 bg-surface">
   <div
     data-journey-stage
-    class="sticky top-0 h-svh overflow-clip bg-surface-container-high max-[600px]:[@media(scripting:enabled)]:top-16 max-[600px]:[@media(scripting:enabled)]:h-[calc(100svh-4rem)] motion-reduce:static! motion-reduce:h-auto! [@media(scripting:none)]:static [@media(scripting:none)]:h-auto"
+    data-motion-layout
+    class="sticky top-[57svh] z-10 col-start-1 row-start-1 h-[43svh] self-start overflow-clip rounded-t-[2.5rem] lg:top-4 lg:mx-4 lg:h-[calc(100svh-2rem)] lg:w-[calc(52%-1rem)] lg:justify-self-end lg:rounded-[3rem] lg:data-[side=start]:justify-self-start"
   >
-    <div class:list={[scene, 'isolate']} data-journey-scene="hero">
-      <div class={words}>
-        <h1 class={`${display} relative z-10 text-[clamp(2.5rem,12.4vw,6rem)] text-on-surface lg:text-[clamp(3.75rem,7.1vw,8.5rem)] lg:max-xl:text-[3.75rem]`}>
-          Components,<br />theme and<br />motion<span
-            class="ml-[0.06em] inline-block size-[0.17em] rounded-full bg-primary will-change-transform"
-            aria-hidden="true"
-            {...scrolled('home-flood', JOURNEY.flood)}></span>
+    <StageLayer step="hero" field="bg-primary" live>
+      <div class="-rotate-5"><ThemePanelReact client:load /></div>
+    </StageLayer>
+    <StageLayer step="roles" field="bg-primary" fill><ThemeRoles roles={roles} /></StageLayer>
+    <StageLayer step="dark" field="" fill>
+      <OppositeMode client:load className="absolute inset-0 bg-primary"><ThemeRoles roles={roles} /></OppositeMode>
+    </StageLayer>
+    {variants.map(({ id, name }) => (
+      <StageLayer step={id} theme={{ id, colors: colors[id] }} bars={variantBars}>
+        <ThemePanelReact client:visible shown={{ variant: name, contrast: 0 }} />
+      </StageLayer>
+    ))}
+    <StageLayer step="brand" theme={{ id: 'brand', colors: colors.brand }} field="bg-secondary" bars={brandBars}>
+      <ThemePanelReact
+        client:visible
+        shown={{ variant: 'Udixio', contrast: 0 }}
+        action={{ label: 'bg-brand', className: 'bg-(--color-brand) text-(--color-on-brand)' }}
+      />
+    </StageLayer>
+    <StageLayer step="file" theme={{ id: 'file', colors: colors.file }} field="bg-tertiary">
+      <ThemePanelReact client:visible shown={{ variant: 'Udixio', contrast: 1 }} />
+    </StageLayer>
+    <StageLayer step="react" field="bg-secondary-container" live><ThemePanelReact client:visible /></StageLayer>
+    <StageLayer step="angular" field="bg-tertiary" live><ThemePanelAngular client:visible /></StageLayer>
+    <StageLayer step="svelte" field="bg-primary-container" live><ThemePanelSvelte client:visible /></StageLayer>
+  </div>
+
+  <div class="col-start-1 row-start-1 px-6 pb-[43svh] text-on-surface lg:px-0 lg:pb-0">
+    <div class="lg:w-[48%] lg:pr-6 lg:pl-[6%]">
+      <div class="flex min-h-[calc(57svh-4rem)] flex-col justify-center py-4 lg:min-h-svh" data-journey-step="hero">
+        <h1 class={`${display} text-[clamp(2.5rem,12.4vw,6rem)] lg:text-[clamp(3.25rem,5.7vw,7.5rem)]`}>
+          Components,<br />theme and<br />motion<span class="text-primary">.</span>
         </h1>
-        <p class="mt-5 max-w-[34ch] lg:max-xl:max-w-[25ch] text-body-large text-pretty text-on-surface-variant lg:mt-8 lg:text-headline-small">
+        <p class="mt-5 max-w-[34ch] text-body-large text-pretty text-on-surface-variant lg:mt-8 lg:text-headline-small">
           A Material&nbsp;3 library for React, Angular and Svelte. This panel sets the theme of the site you are on: try it.
         </p>
         <div class="mt-6 flex flex-wrap gap-2 lg:mt-10 lg:gap-3">
@@ -108,107 +136,61 @@ const frameworks = [
           <Button href="/components" variant="tonal" size="medium" label="Components" />
         </div>
       </div>
-    </div>
 
-    <div class:list={[scene, 'pointer-events-none motion-reduce:bg-primary [@media(scripting:none)]:bg-primary']}>
-      <ThemeRoles roles={roles} rising />
-    </div>
-
-    <div class="pointer-events-none absolute inset-0 motion-reduce:bottom-auto motion-reduce:h-svh [@media(scripting:none)]:bottom-auto [@media(scripting:none)]:h-svh">
-      <div class={slot} data-live-panel data-journey-scene="hero">
-        {/* Its classes hold the first frame of its motion: the pose of the first screen, before the script runs and when it never does. */}
-        <div
-          class="relative translate-y-[20svh] -rotate-5 will-change-transform lg:translate-y-[3svh] lg:scale-108 lg:-rotate-6 max-lg:motion-scroll-[home-traveller-compact]"
-          {...scrolled('home-traveller', JOURNEY.traveller)}
-        >
-          <ThemePanelReact client:load />
-        </div>
-      </div>
-    </div>
-
-    {/* The other mode of the whole stage, with the panel where it waits. */}
-    <OppositeMode
-      client:load
-      className={`${scene} pointer-events-none overflow-clip [clip-path:inset(100%_0_0_0)] motion-reduce:hidden [@media(scripting:none)]:hidden`}
-      {...scrolled('home-mode-wipe', JOURNEY.modeWipe)}
-    >
-      <div class="absolute inset-0 bg-primary">
-        <ThemeRoles roles={roles} />
-        <div class={slot}>
-          <div class="translate-y-[25svh] lg:-translate-x-[50vw] lg:translate-y-0">
-            <ThemePanelReact client:load oppositeMode />
-          </div>
-        </div>
-      </div>
-    </OppositeMode>
-
-    {variants.map(({ id, name }) => (
-      <ThemeStep id={id} colors={colors[id]}>
-        <p class="text-title-medium lg:text-headline-medium">The same color, read by</p>
-        <h2 class={`${display} mt-2 lg:mt-4 ${giant}`}>{name}</h2>
-        <ThemeFile source={source} variant={name} settings={2} />
-        <ThemePanelReact client:visible slot="panel" shown={{ variant: name, contrast: 0 }} />
-      </ThemeStep>
-    ))}
-
-    <ThemeStep id="brand" colors={colors.brand} bars={brandBars} field="bg-secondary text-on-secondary">
-      <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>Your brand color gets its own roles</h2>
-      <p class="mt-4 max-w-[38ch] lg:max-xl:max-w-[28ch] text-body-large text-pretty max-lg:hidden lg:mt-6 lg:text-title-large">
-        Text and containers are computed for it, with their classes: bg-brand, text-on-brand.
-      </p>
-      <ThemeFile source={source} variant="Udixio" settings={3} />
-      <ThemePanelReact
-        client:visible
-        slot="panel"
-        shown={{ variant: 'Udixio', contrast: 0 }}
-        action={{ label: 'bg-brand', className: 'bg-(--color-brand) text-(--color-on-brand)' }}
-      />
-    </ThemeStep>
-
-    <div
-      class:list={[scene, covered, 'bg-surface-container-high text-on-surface']}
-      data-journey-scene="file"
-      data-theme-step="file"
-      style={colors.file}
-      {...scrolled('home-uncover', JOURNEY.file)}
-    >
-      <div class={words}>
-        <h2 class={`${display} lg:max-w-[11ch] ${sentence}`}>One file is the whole theme</h2>
-        <p class="mt-4 max-w-[40ch] lg:max-xl:max-w-[28ch] text-body-large text-pretty text-on-surface-variant lg:mt-6 lg:text-title-large">
-          Raise the contrast, and every role is computed again.<span class="max-lg:hidden"> Your build writes it all as CSS, fonts included.</span>
+      <div class={block} data-journey-step="roles">
+        <h2 class={`${display} ${sentence}`}>One color,<br />{roles.length} roles</h2>
+        <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>
+          The theme engine computes every role from your color. Each one is a Tailwind class: <span class="whitespace-nowrap">bg-primary,</span> <span class="whitespace-nowrap">text-on-surface.</span>
         </p>
-        <div class="max-lg:hidden">
-          <ThemeFile source={source} variant="Udixio" settings={5} written />
-        </div>
-        <div class="mt-6 flex flex-wrap gap-2 lg:mt-10 lg:gap-3">
-          <Button href="/theme/builder" variant="filled" size="medium" icon={iArrowForward} iconPosition="end" label="Open the theme builder" />
-          <Button href="/theme/introduction" variant="tonal" size="medium" label="Read the guide" className="max-lg:hidden" />
-        </div>
       </div>
-      <div class={slot} aria-hidden="true" inert>
-        <ThemePanelReact client:visible shown={{ variant: 'Udixio', contrast: 1 }} />
+
+      <div class={block} data-journey-step="dark">
+        <h2 class={`${display} ${sentence}`}>Light and dark at once</h2>
+        <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>
+          The same classes follow the mode. You write no dark: variant.
+        </p>
+      </div>
+
+      <div class={block}>
+        <h2 class={`${display} ${sentence}`}>Five themes from one color</h2>
+        <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>A variant sets how far the palettes go from your color.</p>
+        <ul class={`${display} mt-8 text-[clamp(2rem,9vw,3.5rem)] lg:mt-10 lg:text-[clamp(2.25rem,4vw,5rem)]`}>
+          {variants.map(({ id, name }) => (
+            <li class="py-[0.28em] text-outline transition-colors data-current:text-primary" data-journey-step={id}>{name}</li>
+          ))}
+        </ul>
+      </div>
+
+      <div class={block} data-journey-step="brand">
+        <h2 class={`${display} ${sentence}`}>Your brand color gets its own roles</h2>
+        <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>
+          Text and containers are computed for it, with their classes: <span class="whitespace-nowrap">bg-brand,</span> <span class="whitespace-nowrap">text-on-brand.</span>
+        </p>
+      </div>
+
+      <div class={block} data-journey-step="file">
+        <h2 class={`${display} ${sentence}`}>One file is the whole theme</h2>
+        <p class={`${body} mt-5 max-w-[38ch] text-on-surface-variant`}>
+          Raise the contrast, and every role is computed again. Your build writes it all as CSS, fonts included.
+        </p>
+        <ThemeFile source={source} />
+        <div class="mt-6 flex flex-wrap gap-2 lg:mt-8 lg:gap-3">
+          <Button href="/theme/builder" variant="filled" size="medium" icon={iArrowForward} iconPosition="end" label="Open the theme builder" />
+          <Button href="/theme/introduction" variant="tonal" size="medium" label="Read the guide" />
+        </div>
       </div>
     </div>
 
-    {frameworks.map(({ id, name, fit, field, code }) => (
-      <div
-        class:list={[scene, covered, field]}
-        data-journey-scene={id}
-        {...scrolled('home-uncover', JOURNEY[id])}
-      >
-        <div class={words}>
-          <p class="text-title-medium lg:text-headline-small">The same panel, written in</p>
-          <h2 class={`${display} mt-2 text-[clamp(4rem,20vw,8rem)] lg:mt-4 lg:text-[clamp(6rem,11.5vw,14rem)]`}>{name}</h2>
-          <pre class="mt-6 font-mono text-xs leading-7 whitespace-pre lg:mt-10 lg:text-[clamp(0.875rem,1.4vw,1.75rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
-          <p class="mt-8 max-w-[40ch] text-title-large lg:max-xl:max-w-[32ch] max-lg:hidden">{fit} Behavior and styles come from one core, so a fix reaches all three.</p>
+    <div class="lg:mt-[22svh] lg:ml-[52%] lg:w-[48%] lg:pr-6 lg:pl-[3%]">
+      {frameworks.map(({ id, name, fit, code }) => (
+        <div class={block} data-journey-step={id} data-journey-side="start">
+          <p class="text-title-medium text-on-surface-variant lg:text-headline-small">The same panel, written in</p>
+          <h2 class={`${display} mt-2 ${giant}`}>{name}</h2>
+          <pre class="mt-6 font-mono text-[0.6875rem] leading-7 whitespace-pre lg:mt-8 lg:text-[clamp(0.75rem,1.1vw,1.375rem)] lg:leading-[1.9]"><code>{code.map(([tag, rest]) => <span class="block"><b class="font-bold">{tag}</b>{rest}</span>)}</code></pre>
+          <p class={`${body} mt-6 max-w-[38ch] text-on-surface-variant`}>{fit} Behavior and styles come from one core, so a fix reaches all three.</p>
         </div>
-        <div class={slot} data-live-panel>
-          {id === 'react' && <ThemePanelReact client:load />}
-          {id === 'angular' && <ThemePanelAngular client:visible />}
-          {id === 'svelte' && <ThemePanelSvelte client:visible />}
-        </div>
-      </div>
-    ))}
+      ))}
+    </div>
   </div>
 </section>
 

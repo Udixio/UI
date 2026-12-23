@@ -12,23 +12,40 @@ const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 664 };
 const FRAMEWORKS = ['react', 'angular', 'svelte'];
-/** The scroll, in screens, where each scene of the pinned stage rests (src/components/home/journeyBeats.ts). */
-const REST = { react: 4.9, angular: 5.6, svelte: 6.35 };
-/** The headings of the stage: the opening, the roles, three variants, the brand, the file, three frameworks. */
-const HEADINGS = 10;
+/** The headings of the act: the opening, the roles, the modes, the variants, the brand, the file, three frameworks. */
+const HEADINGS = 9;
 
-const scene = (page, name) => page.locator(`[data-journey-scene="${name}"]`);
-/** The top row of the theme panel in a framework's scene: it is drawn by the adapter, unlike the frame around the panel. */
-const panel = (page, name) =>
-  scene(page, name)
-    .locator('div', { hasText: /^\s*Your theme/ })
-    .last();
+/** A step of the text, and what the stage shows for it (src/components/home/Journey.astro). */
+const step = (page, name) => page.locator(`[data-journey-step="${name}"]`);
+const layer = (page, name) => page.locator(`[data-journey-layer="${name}"]`);
 
-async function scrollToScreens(page, screens) {
-  await page.evaluate((count) => {
-    const stage = document.querySelector('[data-journey-stage]').offsetHeight;
-    window.scrollTo({ top: count * stage, behavior: 'instant' });
-  }, screens);
+/** Waits for the motions of the stage to end. */
+const settled = (page) =>
+  page.locator('[data-journey-stage]').evaluate(async (stage) => {
+    const nextFrame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    await nextFrame();
+    await nextFrame();
+    await Promise.allSettled(
+      stage
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getTiming().iterations === 1)
+        .map((animation) => animation.finished),
+    );
+  });
+
+/** Scrolls until the headline of a step is where a reader stops to read it, and the stage shows the step. */
+async function read(page, name) {
+  await step(page, name).evaluate((element) => {
+    const headline = element.querySelector('h1, h2') ?? element;
+    const top = headline.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo({
+      top: top - window.innerHeight * 0.25,
+      behavior: 'instant',
+    });
+  });
+  await layer(page, name).waitFor({ state: 'visible' });
+  await settled(page);
 }
 
 /** Whether a point of an element is what the visitor sees there. */
@@ -64,56 +81,52 @@ for (const name of browsers) {
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(base + '/', { waitUntil: 'load' });
-      // Under reduced motion nothing follows the scroll, so there is no range to wait for.
-      if (options?.reducedMotion !== 'reduce')
-        await page.waitForFunction(() =>
-          document
-            .querySelector('[data-journey-beat]')
-            ?.hasAttribute('data-motion-scroll-range'),
-        );
+      await page.locator('[data-journey-step][data-current]').first().waitFor();
       return { page, errors };
     };
 
     await t.test(
-      'the panel never covers the words on a small laptop',
+      'a reader who stops anywhere finds a whole layer, and words that nothing covers',
       async () => {
-        const { page, errors } = await open({
-          viewport: { width: 1024, height: 700 },
-        });
-        /** The lines of text of a scene whose end shows something else. */
-        const coveredLines = (id) =>
-          scene(page, id)
-            .first()
-            .evaluate((element) =>
-              [...element.querySelectorAll('h1, h2, p, pre')].flatMap(
-                (text) => {
-                  const range = document.createRange();
-                  range.selectNodeContents(text);
-                  return [...range.getClientRects()]
-                    .filter(({ width }) => width > 1)
-                    .filter(({ right, top, height }) => {
-                      const hit = document.elementFromPoint(
-                        right - 1,
-                        top + height / 2,
-                      );
-                      return !text.contains(hit);
-                    })
-                    .map(
-                      ({ right, top }) => `${text.textContent} ${right},${top}`,
-                    );
-                },
-              ),
+        for (const viewport of [DESKTOP, { width: 1024, height: 700 }, PHONE]) {
+          const { page, errors } = await open({ viewport });
+          const problems = [];
+          const end = await page
+            .locator('[data-journey]')
+            .evaluate((act) => act.offsetHeight - window.innerHeight);
+          for (let top = 0; top < end; top += viewport.height * 0.4) {
+            await page.evaluate(
+              (y) => window.scrollTo({ top: y, behavior: 'instant' }),
+              top,
             );
-        for (const [id, screens] of Object.entries({ hero: 0, ...REST })) {
-          await scrollToScreens(page, screens);
-          await until(
-            async () => (await coveredLines(id)).join('\n'),
-            '',
-            `every line of the ${id} scene is readable`,
-          );
+            await settled(page);
+            const problem = await page.evaluate(() => {
+              const stage = document
+                .querySelector('[data-journey-stage]')
+                .getBoundingClientRect();
+              const shown = [
+                ...document.querySelectorAll('[data-journey-layer]'),
+              ].findLast((element) => !element.hidden);
+              const current = document.querySelector('[data-current]');
+              if (getComputedStyle(shown).clipPath !== 'none')
+                return 'a layer is shown in part';
+              if (current.dataset.journeyStep !== shown.dataset.journeyLayer)
+                return 'the stage is not on the current step';
+              const headline = (
+                current.querySelector('h1, h2') ?? current
+              ).getBoundingClientRect();
+              const beside =
+                headline.right <= stage.left || headline.left >= stage.right;
+              return beside || headline.bottom <= stage.top
+                ? undefined
+                : `the stage covers ${current.dataset.journeyStep}`;
+            });
+            if (problem) problems.push(`${Math.round(top)}: ${problem}`);
+          }
+          assert.deepEqual(problems, [], `${viewport.width} px`);
+          assert.deepEqual(errors, []);
+          await page.context().close();
         }
-        assert.deepEqual(errors, []);
-        await page.context().close();
       },
     );
 
@@ -163,8 +176,7 @@ for (const name of browsers) {
       'the theme file and its steps are computed again from the color the visitor picks',
       async () => {
         const { page, errors } = await open();
-        const step = (id) => page.locator(`[data-theme-step="${id}"]`).first();
-        const read = () =>
+        const written = () =>
           page.evaluate(() => ({
             source: [
               ...new Set(
@@ -175,12 +187,14 @@ for (const name of browsers) {
             ],
           }));
         const field = (id) =>
-          step(id).evaluate((element) => getComputedStyle(element).color);
+          layer(page, id).evaluate((element) =>
+            element.style.getPropertyValue('--color-primary'),
+          );
         const before = await field('neutral');
         const lagoon = page.getByRole('button', { name: 'Lagoon' });
         await until(async () => {
           await lagoon.click();
-          return (await read()).source.join();
+          return (await written()).source.join();
         }, '#00C2A8');
         assert.notEqual(await field('neutral'), before);
         assert.deepEqual(errors, []);
@@ -213,23 +227,23 @@ for (const name of browsers) {
           );
         };
         const control = (id, role, name) =>
-          scene(page, id).getByRole(role, { name, exact: true });
+          layer(page, id).getByRole(role, { name, exact: true });
 
         await changes(
           () => control('hero', 'button', 'Next color').click(),
           'the color, from the opening',
         );
-        await scrollToScreens(page, REST.react);
+        await read(page, 'react');
         await changes(
           () => control('react', 'button', 'Vibrant').click(),
           'the variant, from React',
         );
-        await scrollToScreens(page, REST.angular);
+        await read(page, 'angular');
         await changes(async () => {
           await control('angular', 'slider', 'Contrast').focus();
           await page.keyboard.press('End');
         }, 'the contrast, from Angular');
-        await scrollToScreens(page, REST.svelte);
+        await read(page, 'svelte');
         await changes(
           () => control('svelte', 'switch', 'Dark').click(),
           'the mode, from Svelte',
@@ -242,6 +256,10 @@ for (const name of browsers) {
             '1',
             `${id} shows the change`,
           );
+        await changes(
+          () => page.getByRole('button', { name: /^Switch to/ }).click(),
+          "the mode, from the site's own button",
+        );
         await control('svelte', 'button', 'Reset the theme').click();
         await until(
           () =>
@@ -255,30 +273,35 @@ for (const name of browsers) {
     );
 
     await t.test(
-      'each framework uncovers the panel at the same place',
+      'the stage crosses for the frameworks, and each one draws the panel at the same place',
       async () => {
         const { page, errors } = await open();
+        const stageLeft = () =>
+          page
+            .locator('[data-journey-stage]')
+            .evaluate((stage) => stage.getBoundingClientRect().left);
+        await read(page, 'file');
+        const before = await stageLeft();
         const boxes = [];
         for (const framework of FRAMEWORKS) {
-          await scrollToScreens(page, REST[framework]);
-          await until(
-            () => isUncovered(scene(page, framework).getByRole('heading')),
-            true,
-            `${framework} is shown`,
+          await read(page, framework);
+          // The top row of the panel, which the adapter draws, counted from the corner of the stage.
+          boxes.push(
+            await layer(page, framework).evaluate((element) => {
+              const row = [...element.querySelectorAll('div')].findLast((div) =>
+                /^\s*Your theme/.test(div.textContent),
+              );
+              const corner = element.getBoundingClientRect();
+              const { x, y, width, height } = row.getBoundingClientRect();
+              return [x - corner.x, y - corner.y, width, height].map(
+                Math.round,
+              );
+            }),
           );
-          boxes.push(await panel(page, framework).boundingBox());
         }
-        assert.deepEqual(
-          boxes[1],
-          boxes[0],
-          'Angular draws the panel where React does',
-        );
-        assert.deepEqual(
-          boxes[2],
-          boxes[0],
-          'Svelte draws the panel where React does',
-        );
-
+        assert.ok((await stageLeft()) < before - 300, 'the stage crossed');
+        assert.deepEqual(boxes[1], boxes[0], 'Angular draws it as React does');
+        assert.deepEqual(boxes[2], boxes[0], 'Svelte draws it as React does');
         assert.deepEqual(errors, []);
         await page.context().close();
       },
@@ -370,53 +393,16 @@ for (const name of browsers) {
     );
 
     await t.test(
-      'the keyboard brings the scene it enters into view',
+      'under reduced motion the stage follows the text all the same',
       async () => {
-        const { page } = await open();
-        // From the last control of a panel, the next one is in a scene that is still covered.
-        for (const [from, to] of [
-          ['hero', 'file'],
-          ['react', 'angular'],
-          ['angular', 'svelte'],
-        ]) {
-          await scene(page, from)
-            .getByRole('button', { name: 'Reset the theme' })
-            .first()
-            .focus();
-          await page.keyboard.press('Tab');
-          await until(
-            () => isUncovered(scene(page, to).getByRole('heading')),
-            true,
-            `${to} is shown`,
-          );
-        }
-        await page.context().close();
-      },
-    );
-
-    await t.test(
-      'under reduced motion every scene is laid out, one under the other',
-      async () => {
-        const { page } = await open({ reducedMotion: 'reduce' });
-        const tops = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-journey-stage] :is(h1, h2)')]
-            .filter((heading) => heading.checkVisibility())
-            .map(
-              (heading) => heading.getBoundingClientRect().top + window.scrollY,
-            ),
+        const { page, errors } = await open({ reducedMotion: 'reduce' });
+        assert.equal(
+          await page.locator('[data-journey] :is(h1, h2)').count(),
+          HEADINGS,
         );
-        assert.equal(tops.length, HEADINGS);
-        tops.reduce((previous, top) => {
-          assert.ok(top > previous + 300, 'each heading has its own screen');
-          return top;
-        });
-        for (const heading of await page
-          .locator('[data-journey-stage] :is(h1, h2)')
-          .filter({ visible: true })
-          .all()) {
-          await heading.scrollIntoViewIfNeeded();
-          assert.equal(await isUncovered(heading), true);
-        }
+        for (const name of ['roles', 'vibrant', 'file', 'svelte'])
+          await read(page, name);
+        assert.deepEqual(errors, []);
         await page.context().close();
       },
     );
@@ -424,7 +410,21 @@ for (const name of browsers) {
     await t.test(
       'on a phone nothing overflows, and the panel leaves the first actions free',
       async () => {
-        const { page } = await open({ viewport: PHONE });
+        const { page, errors } = await open({ viewport: PHONE });
+        await page.getByRole('button', { name: 'Menu', exact: true }).waitFor();
+        /** The lines of code are not cut by the edge of the screen. */
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-journey] pre')].flatMap(
+            (code) => {
+              const range = document.createRange();
+              range.selectNodeContents(code);
+              return range.getBoundingClientRect().right > window.innerWidth
+                ? [code.textContent]
+                : [];
+            },
+          ),
+        );
+        assert.deepEqual(cut, []);
         assert.equal(
           await page.evaluate(
             () => document.documentElement.scrollWidth - window.innerWidth,
@@ -434,11 +434,12 @@ for (const name of browsers) {
         for (const label of ['Get started', 'Components'])
           assert.equal(
             await isUncovered(
-              scene(page, 'hero').getByRole('link', { name: label }),
+              step(page, 'hero').getByRole('link', { name: label }),
             ),
             true,
             label,
           );
+        assert.deepEqual(errors, []);
         await page.context().close();
       },
     );

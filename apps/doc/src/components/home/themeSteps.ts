@@ -27,7 +27,9 @@ const branded = {
 
 /** What each step has in its configuration so far. */
 export const THEME_STEPS = {
+  tonalSpot: { variant: Variants.TonalSpot },
   neutral: { variant: Variants.Neutral },
+  vibrant: { variant: Variants.Vibrant },
   expressive: { variant: Variants.Expressive },
   udixio,
   brand: branded,

@@ -3,8 +3,8 @@
  * other, so they take the same classes and the same words.
  */
 export const panelLook = {
-  /** Drawn smaller on a small laptop, where it would cover the words beside it. */
-  root: 'flex w-85 flex-col gap-5 rounded-[2.5rem] bg-surface-container-lowest p-6 text-on-surface shadow-4 lg:w-108 lg:gap-7 lg:p-9 lg:origin-right lg:max-xl:scale-75 xl:max-[90rem]:scale-85 in-data-live-panel:pointer-events-auto',
+  /** Drawn smaller on a small laptop, where the stage is narrow. */
+  root: 'flex w-85 flex-col gap-5 rounded-[2.5rem] bg-surface-container-lowest p-6 text-on-surface shadow-4 lg:w-108 lg:gap-7 lg:p-9 lg:max-xl:scale-75 xl:max-[90rem]:scale-85 in-data-live-panel:pointer-events-auto',
   header: 'flex items-center gap-3',
   title: 'flex-1 text-title-large',
   mode: 'text-body-large text-on-surface-variant',
