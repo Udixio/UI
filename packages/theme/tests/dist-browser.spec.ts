@@ -108,9 +108,25 @@ console.log(JSON.stringify({ primary: api.colors.get('primary').hex}));
 describe('dist/node.js', () => {
   it('keeps its Node dependencies external', async () => {
     const reached = await packagesReachedBy('node.js');
-    for (const dep of ['pathe', 'jiti', 'unplugin', 'awilix']) {
+    for (const dep of ['pathe', 'jiti', 'awilix']) {
       expect(reached).toContain(dep);
     }
     expect(await packagesReachedBy('bin.js')).toContain('commander');
+  });
+
+  it('loads unplugin when a plugin is made, and hides it from the bundler of an app', async () => {
+    // Next.js bundles this entry for the server: unplugin would ask it for webpack.
+    expect(await packagesReachedBy('node.js')).not.toContain('unplugin');
+    const plugin = execFileSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        `import { vitePlugin } from '${pathToFileURL(join(out, 'node.js')).href}';
+        console.log([await vitePlugin()].flat()[0].name);`,
+      ],
+      { encoding: 'utf8' },
+    );
+    expect(plugin.trim()).toBe('udixio-theme');
   });
 });
