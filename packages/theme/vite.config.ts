@@ -1,6 +1,7 @@
 /// <reference types='vitest' />
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
+import { writeImportExtensions } from '../../tools/vite/dts-extensions.mjs';
 import * as path from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
 import { copyFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ export default defineConfig(() => ({
     dts({
       entryRoot: 'src',
       tsconfigPath: path.join(__dirname, 'tsconfig.lib.json'),
+      beforeWriteFile: writeImportExtensions(__dirname),
     }),
     {
       // the tarball ships `dist/LICENSE`: copied by this build, so that a
