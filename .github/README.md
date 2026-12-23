@@ -25,16 +25,17 @@ The version continues the existing `next` or `beta` sequence, whatever branch it
    - `projects`: the Nx projects to release, separated by commas. Empty, all of them.
 3. The workflow runs the tests, pushes the release commit and its Git tags to the source branch, then opens a pull request from `release/v*` to `main`.
 4. In that pull request, replace `Unreleased` in `CHANGELOG.md` with the versions and the date.
-5. Merge it. **This publishes to npm.** **Publish Packages** (`publish.yml`) builds the packages, publishes them with provenance, and merges `main` into `develop`. The npm tag `latest` only goes to the packages that have a stable version.
+5. Merge it. **This publishes to npm.** The same workflow builds the packages, publishes them with provenance, and merges `main` into `develop`. The npm tag `latest` only goes to the packages that have a stable version. If the publication fails, fix the cause on `main` and run **Release Process** with `tag` set to `latest`: the versions already on npm are skipped.
+
+npm accepts the packages from `release.yml` only, as each package's trusted publisher, and a trusted publisher cannot create a package. Before the first release of a new package, an owner of the npm scope runs `bash scripts/create-npm-package.sh @udixio/<name>`.
 
 The versions are computed from the Git tags. If a release was versioned but never merged, its tags already exist: running the workflow again bumps **from them**, so `major` would skip a number. Fix the open `release/v*` pull request instead, or give `version` and `projects` explicitly.
 
 ## Workflows
 
-| File                    | Starts                                     | Does                                                                   |
-| ----------------------- | ------------------------------------------ | ---------------------------------------------------------------------- |
-| `pr-validation.yml`     | On a pull request to `main` or `develop`   | Lint, tests and build of the affected projects, and the motion budgets |
-| `release.yml`           | By hand                                    | Versions, changelogs, then a prerelease or a release pull request      |
-| `publish.yml`           | When a `release/v*` pull request is merged | Publishes to npm, then merges `main` into `develop`                    |
-| `motion-nightly.yml`    | Every night on `main`, or by hand          | The long motion tests                                                  |
-| `deploy-doc-vercel.yml` | On a push to `main` that touches the site  | Deploys the documentation site                                         |
+| File                    | Starts                                                 | Does                                                                                                         |
+| ----------------------- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `pr-validation.yml`     | On a pull request to `main` or `develop`               | Lint, tests and build of the affected projects, and the motion budgets                                       |
+| `release.yml`           | By hand, or when a `release/v*` pull request is merged | Versions, changelogs, then a prerelease or a release pull request; publishes the stable versions once merged |
+| `motion-nightly.yml`    | Every night on `main`, or by hand                      | The long motion tests                                                                                        |
+| `deploy-doc-vercel.yml` | On a push to `main` that touches the site              | Deploys the documentation site                                                                               |
