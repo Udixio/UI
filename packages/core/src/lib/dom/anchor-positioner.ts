@@ -152,6 +152,25 @@ export const POSITION_AREA: Record<ExplicitAnchorPosition, string> = {
   'bottom-right': 'bottom right',
 };
 
+/**
+ * The height the floating element can take, set on it for its content to read. Without a limit, the browser moves a surface
+ * that is higher than its side of the anchor over the anchor.
+ */
+const AVAILABLE_HEIGHT_PROPERTY = '--udx-anchor-available-height';
+
+/** The height between the anchor and the edge of the viewport that `position` opens toward. */
+function resolveAvailableHeight(
+  position: ExplicitAnchorPosition,
+  anchorRect: DOMRect,
+  viewportHeight: number,
+): number {
+  if (position.startsWith('top')) return Math.max(0, anchorRect.top);
+  if (position.startsWith('bottom')) {
+    return Math.max(0, viewportHeight - anchorRect.bottom);
+  }
+  return viewportHeight;
+}
+
 function resolveAutoPosition(
   anchorRect: DOMRect,
   viewportWidth: number,
@@ -196,9 +215,10 @@ function resolveAutoPosition(
  * native CSS Anchor Positioning when the browser supports it (`anchor-name`
  * + `position-anchor` + `position-area`); otherwise falls back to tracking the anchor's
  * `getBoundingClientRect()` on scroll/resize and positioning `floating` with
- * `position: fixed`. Both React and Angular adapters connect this single
- * controller and only own portaling `floating` into the DOM and its mount
- * lifecycle.
+ * `position: fixed`. Either way, `floating` carries the height it has on its
+ * side of the anchor in `--udx-anchor-available-height`. Every adapter connects
+ * this single controller and only owns portaling `floating` into the DOM and its
+ * mount lifecycle.
  */
 export function createAnchorPositionerController({
   anchor: givenAnchor,
@@ -232,6 +252,29 @@ export function createAnchorPositionerController({
     };
   };
 
+  /** Where the surface goes now, and the height it has there. */
+  const place = () => {
+    const rect = anchor.getBoundingClientRect();
+    const viewport = getViewport();
+    const requested = position();
+    const resolved: ExplicitAnchorPosition =
+      requested === 'auto'
+        ? resolveAutoPosition(
+            rect,
+            viewport.width,
+            viewport.height,
+            autoAxis(),
+            floatingWidth,
+            direction,
+          )
+        : requested;
+    floating.style.setProperty(
+      AVAILABLE_HEIGHT_PROPERTY,
+      `${resolveAvailableHeight(resolved, rect, viewport.height)}px`,
+    );
+    return { rect, viewport, resolved };
+  };
+
   if (supportsCssAnchorPositioning()) {
     const anchorName = `--udx-anchor-${nextAnchorId++}`;
     anchor.style.setProperty('anchor-name', anchorName);
@@ -243,22 +286,9 @@ export function createAnchorPositionerController({
     floating.style.setProperty('position-try-fallbacks', 'none');
 
     const update = () => {
-      const requestedPosition = position();
-      const viewport = getViewport();
-      const resolvedPosition: ExplicitAnchorPosition =
-        requestedPosition === 'auto'
-          ? resolveAutoPosition(
-              anchor.getBoundingClientRect(),
-              viewport.width,
-              viewport.height,
-              autoAxis(),
-              floatingWidth,
-              direction,
-            )
-          : requestedPosition;
       floating.style.setProperty(
         'position-area',
-        POSITION_AREA[resolvedPosition],
+        POSITION_AREA[place().resolved],
       );
     };
     update();
@@ -280,6 +310,7 @@ export function createAnchorPositionerController({
         floating.style.removeProperty('position-anchor');
         floating.style.removeProperty('position-area');
         floating.style.removeProperty('position-try-fallbacks');
+        floating.style.removeProperty(AVAILABLE_HEIGHT_PROPERTY);
         resizeObserver?.disconnect();
         ownerWindow.removeEventListener('scroll', update, true);
         ownerWindow.removeEventListener('resize', update);
@@ -288,8 +319,11 @@ export function createAnchorPositionerController({
   }
 
   const update = () => {
-    const rect = anchor.getBoundingClientRect();
-    const { width: viewportWidth, height: viewportHeight } = getViewport();
+    const {
+      rect,
+      viewport: { width: viewportWidth, height: viewportHeight },
+      resolved,
+    } = place();
     floating.style.position = 'fixed';
     floating.style.margin = '0';
     floating.style.top = '';
@@ -298,20 +332,7 @@ export function createAnchorPositionerController({
     floating.style.right = '';
     floating.style.transform = '';
 
-    const requestedPosition = position();
-    const resolvedPosition: ExplicitAnchorPosition =
-      requestedPosition === 'auto'
-        ? resolveAutoPosition(
-            rect,
-            viewportWidth,
-            viewportHeight,
-            autoAxis(),
-            floatingWidth,
-            direction,
-          )
-        : requestedPosition;
-
-    switch (resolvedPosition) {
+    switch (resolved) {
       case 'top':
         floating.style.bottom = `${viewportHeight - rect.top}px`;
         floating.style.left = `${rect.left + rect.width / 2}px`;
@@ -368,6 +389,7 @@ export function createAnchorPositionerController({
       if (destroyed) return;
       destroyed = true;
       unmirrorThemeScope();
+      floating.style.removeProperty(AVAILABLE_HEIGHT_PROPERTY);
       resizeObserver.disconnect();
       ownerWindow.removeEventListener('scroll', update, true);
       ownerWindow.removeEventListener('resize', update);
