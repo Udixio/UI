@@ -10,7 +10,10 @@ import { easingValue, type EasingToken } from './tokens.js';
  */
 export type StyleKeyframe = Record<string, string | number | null> & {
   offset?: number;
-  /** The easing from this keyframe to the next: an easing token or a CSS easing. Curve timings only. */
+  /**
+   * The easing from this keyframe to the next: an easing token or a CSS easing. No spring takes one: it needs a curve timing, except
+   * under a scroll, a pointer or a loop, which play on a curve when the motion has no timing.
+   */
   easing?: EasingToken | (string & {});
 };
 

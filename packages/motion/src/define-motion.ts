@@ -14,6 +14,7 @@ import {
 import type { ReducedForm } from './reduced-form.js';
 import { isSpringParams } from './spring.js';
 import { isRecord } from './record.js';
+import type { Contract } from './timing-plan.js';
 import type { Timing } from './tokens.js';
 import {
   canonicalOf,
@@ -252,9 +253,10 @@ export function validateMotionSpec(spec: unknown): readonly string[] {
   for (const keys of keysByChannels.values())
     if (keys.length > 1)
       for (const key of keys) add(`/spec/timingBy/${key}`, 'duplicate-key');
-  // A keyframe easing is WAAPI's own, for each keyframe: it takes a curve timing, and a curve in every timingBy entry (spec §3.1).
+  // A keyframe easing is WAAPI's own, for each keyframe: no spring takes it, in the timing or in a timingBy entry (spec §3.1). A spec with
+  // no timing takes the one of the trigger that plays it, which a definition does not know: `issuesUnder` reads it once it is known.
   const curves =
-    isCurveInput(spec.timing) &&
+    (spec.timing === undefined || isCurveInput(spec.timing)) &&
     setKeys(timingBy).every((key) => isCurveInput(timingBy[key]));
   const easingAt = (frame: unknown, path: string): void => {
     if (!isRecord(frame) || frame.easing === undefined) return;
@@ -299,6 +301,29 @@ export function validateMotionSpec(spec: unknown): readonly string[] {
   } else if (spec.reduced !== undefined)
     frameIssues(spec.reduced, '/spec/reduced', add);
   return issues;
+}
+
+/**
+ * The issues a valid motion has under the contract that plays it, as `path: code` with paths from `/spec`. Without a timing, an event and a
+ * state play on their default springs, which take no keyframe easing (spec §3.1). A driver plays on a curve: a scroll and a pointer on the
+ * line of their progress, a loop on its default timing.
+ * @param motion - The keyframes of the motion, as a list, and its timing.
+ * @param contract - The contract of the trigger that plays it.
+ * @returns The issues.
+ */
+export function issuesUnder(
+  motion: {
+    readonly frames: readonly StyleKeyframe[];
+    readonly timing?: Timing;
+  },
+  contract: Contract,
+): readonly string[] {
+  if (contract === 'driver' || motion.timing !== undefined) return [];
+  return motion.frames.flatMap(({ easing }, index) =>
+    easing === undefined
+      ? []
+      : [`/spec/keyframes/${index}/easing: spring-timing`],
+  );
 }
 
 /** The refusal of a spec: a `TypeError` that lists its issues, and names the definition when it has one. */

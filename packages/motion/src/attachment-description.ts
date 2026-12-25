@@ -7,7 +7,8 @@ import {
 } from './built-in-triggers.js';
 import type { MotionReading, MotionSource } from './define-motion.js';
 import { reportOnce } from './binders/shared.js';
-import { readMotion, type UnreadMotion } from './read-motion.js';
+import { readMotion, readUnder, type UnreadMotion } from './read-motion.js';
+import type { Contract } from './timing-plan.js';
 import { nameOf, parseOf } from './trigger-value.js';
 import type { Attached, Target, TriggerReplay } from './attach.js';
 
@@ -60,8 +61,21 @@ function valueOfTrigger(what: Attached, name: string): unknown {
 /** The readings of the motions defined by name: one reading, so one frames array, per motion. */
 const namedReadings = new Map<string, MotionReading | UnreadMotion>();
 
-/** The reading of a motion: one per name, read once; an inline spec is read at each use. */
+/**
+ * The reading of a motion under the contract that plays it (`readUnder`).
+ * @param source - The motion.
+ * @param contract - The contract of the trigger that plays it: an event for a play by hand.
+ * @returns The reading, the unread motion, or undefined for a name that is not defined yet.
+ */
 export function readingOf(
+  source: MotionSource,
+  contract: Contract,
+): MotionReading | UnreadMotion | undefined {
+  return readUnder(readOnce(source), contract);
+}
+
+/** The reading of a motion as it is written: one per name, read once; an inline spec is read at each use. */
+function readOnce(
   source: MotionSource,
 ): MotionReading | UnreadMotion | undefined {
   const name = nameOf(source);
