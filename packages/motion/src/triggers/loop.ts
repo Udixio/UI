@@ -15,6 +15,7 @@ import { resolveWaapiTiming, type TimingPlan } from '../timing-plan.js';
 import { schemeOf, type CurveTiming } from '../tokens.js';
 import { viewedBox, watchView } from '../viewport.js';
 import { reportsIn } from '../development.js';
+import { watchScene } from './loop-scene.js';
 
 /** The timing of a loop whose motion gives none: a linear turn of the extra-long duration (spec §3.8). */
 const LOOP_TIMING: CurveTiming = {
@@ -87,8 +88,8 @@ function reportFlashes(
 
 /**
  * The `loop` binder of the engine: the motion of the loop plays for ever, as a driver over its period, on the claims of the box. It
- * rests while the box that decides its view is out of view, while the tab is hidden and while the author holds it: by its `paused`
- * option (a live option, WCAG 2.2.2) or by its handle's `pause()`. Under reduced motion, under `--udx-motion: none` and at a scale of 0 it
+ * rests while the box that decides its view is out of view, while another motion holds its element out of that box, while the tab is hidden
+ * and while the author holds it: by its `paused` option (a live option, WCAG 2.2.2) or by its handle's `pause()`. Under reduced motion, under `--udx-motion: none` and at a scale of 0 it
  * shows nothing (its reduced form is `none`, spec §3.3). A loop with no motion binds nothing, and takes no kind.
  * @param first - The runtime the trigger is bound with.
  * @returns The trigger.
@@ -114,13 +115,16 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
   let pausedOption = first.option<boolean>('paused');
   let authorPaused = pausedOption === true;
   let inView = true;
+  // Whether the loop can show its element in the box that clips it, at some point of its cycle.
+  let reachable = true;
+  let stopScene: () => void = () => undefined;
   let hidden = doc.visibilityState === 'hidden';
   let driven: DrivenClaim | undefined;
 
-  /** Pauses the loop while the author, the view or a hidden tab holds it, and plays it otherwise. */
+  /** Pauses the loop while the author, the view, its scene or a hidden tab holds it, and plays it otherwise. */
   function apply(): void {
     if (driven === undefined) return;
-    if (authorPaused || !inView || hidden) driven.pause();
+    if (authorPaused || !inView || !reachable || hidden) driven.pause();
     else driven.resume();
   }
 
@@ -143,10 +147,18 @@ function bindLoop(first: TriggerRuntime, bound: MotionReading): TriggerBinding {
       undefined,
       plan,
     );
+    const { sample } = driven;
+    stopScene = watchScene(element, sample, (now) => {
+      reachable = now;
+      apply();
+    });
   }
 
-  /** Ends the claim of the loop: nothing of it is left on the element. */
+  /** Ends the claim of the loop: nothing of it is left on the element. The watch of its scene ends with it: another start measures its own. */
   function stop(): void {
+    stopScene();
+    stopScene = () => undefined;
+    reachable = true;
     driven?.stop();
     driven = undefined;
   }
