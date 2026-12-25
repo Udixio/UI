@@ -114,7 +114,9 @@ including compact visual treatments.
 ## States and shapes
 
 `disabled` and `loading` block actions and pressed-state changes. Loading also
-sets `aria-busy` while keeping the label available as the accessible name.
+sets `aria-busy` while keeping the label available as the accessible name. A
+loading button gets `aria-disabled` and not the native `disabled`, so it keeps
+the focus and its tab stop.
 `shape` selects the rounded or squared resting shape.
 
 <Code

@@ -1,3 +1,4 @@
+import type { FormEvent } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { Button } from '../lib/index.js';
 import '@testing-library/jest-dom';
@@ -525,5 +526,37 @@ describe('Button', () => {
     const button = screen.getByRole('button');
     expect(button.className).toContain('v-tonal');
     expect(button.className).toContain('p-true');
+  });
+
+  it('keeps the focus and its tab stop while it loads', () => {
+    const { rerender } = render(<Button label="Save" />);
+    const button = screen.getByRole('button', { name: 'Save' });
+    button.focus();
+
+    rerender(<Button label="Save" loading />);
+
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button.tabIndex).toBe(0);
+    expect(button).toHaveFocus();
+
+    rerender(<Button label="Save" />);
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('does not submit its form while it loads', () => {
+    const onSubmit = vi.fn((event: FormEvent) => event.preventDefault());
+    const form = (loading: boolean) => (
+      <form onSubmit={onSubmit}>
+        <Button label="Save" type="submit" loading={loading} />
+      </form>
+    );
+    const { rerender } = render(form(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+
+    rerender(form(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

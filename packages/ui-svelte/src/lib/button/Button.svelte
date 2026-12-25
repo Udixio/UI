@@ -189,7 +189,8 @@
     class={styles.current['button']}
     {type}
     {form}
-    disabled={interactionBlocked}
+    {disabled}
+    aria-disabled={loading || rest['aria-disabled']}
     aria-pressed={isToggleButton ? isPressed : undefined}
     aria-busy={loading || undefined}
     onclick={handleClick}
