@@ -85,6 +85,18 @@ export const KEYBOARD_SCENARIOS = {
     ]);
   },
 
+  // A screen reader puts the focus on the button it presses, though Tab does not reach it.
+  'Chips: the remove button of a chip gives the focus to its neighbour': async (
+    page,
+  ) => {
+    const remove = button(page, 'Remove Ada');
+    const { width, height } = await remove.boundingBox();
+    assert.ok(width >= 24 && height >= 24, `${width} by ${height} px`);
+    await remove.focus();
+    await walk(page, [['Enter', button(page, 'Grace')]]);
+    assert.equal(await button(page, 'Ada').count(), 0);
+  },
+
   'DatePicker: the days stay reachable once the month or the year changed':
     async (page) => {
       const next = button(page, 'Next month').first();
