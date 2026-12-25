@@ -51,6 +51,7 @@
 
   const countries = [
     { value: 'fr', label: 'France' },
+    { value: 'separation', type: 'divider' as const },
     { value: 'jp', label: 'Japan' },
   ];
   const languages = [

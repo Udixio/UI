@@ -79,6 +79,7 @@ export class App {
   ];
   protected readonly countries = [
     { value: 'fr', label: 'France' },
+    { value: 'separation', type: 'divider' as const },
     { value: 'jp', label: 'Japan' },
   ];
   protected readonly languages = [
