@@ -457,7 +457,7 @@ export const MOTION_NEEDS: MotionNeed[] = [
     perFramework: true,
     hints: [],
     summary:
-      'A dialog, toasts, an accordion, a tab indicator, a navigation menu and a pinned scene, each complete in HTML, React, Angular and Svelte.',
+      'A dialog, toasts, an accordion, a tab indicator, a navigation menu, a pinned scene and scroll steps, each complete in HTML, React, Angular and Svelte.',
     related: [],
     nav: false,
   },
@@ -537,7 +537,20 @@ export const MOTION_NEEDS: MotionNeed[] = [
     hints: [],
     summary:
       'A stage that stays on screen while the page scrolls past a tall frame, and its pieces move in one after another on the scroll.',
-    related: ['scrub', 'recipes/accordion'],
+    related: ['scrub', 'recipes/scroll-steps'],
+  },
+  {
+    slug: 'recipes/scroll-steps',
+    label: 'Scroll steps',
+    need: 'Build a picture step by step on the scroll',
+    section: 'Recipes',
+    href: '/motion/recipes/scroll-steps',
+    perFramework: true,
+    features: ['app-states'],
+    hints: [],
+    summary:
+      'A picture that builds up as the page scrolls: each step starts a motion that plays to its end, forwards and backwards, and the scroll snaps to it.',
+    related: ['app-states', 'recipes/pinned-scene'],
   },
   {
     slug: 'api',
