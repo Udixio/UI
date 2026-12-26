@@ -198,8 +198,12 @@ Angular and Svelte use `options`.
 
 `type="date"` opens a `DatePicker` popover and stores the selection as an
 ISO `YYYY-MM-DD` string. The field stays directly typable in that same
-format; only `select` mode is read-only. Svelte owns the equivalent calendar
-surface inside `TextField` rather than exposing a separate `DatePicker` component.
+format; only `select` mode is read-only.
+
+The calendar opens below the field, or above it in the lower half of the
+screen, and never covers it. When neither side is high enough, as on a phone
+held sideways, the calendar scrolls and its actions stay in view. The options of
+`type="select"` open in the same way.
 
 <Code
   codes={{

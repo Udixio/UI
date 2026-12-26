@@ -378,6 +378,25 @@ describe('the loop trigger, on the registry of claims', () => {
     expect(timingOf(el).duration).toBe(600);
   });
 
+  it('a loop with no timing takes the easing of a keyframe: it runs on its default curve', () => {
+    const el = element();
+    attached(el, {
+      loop: {
+        keyframes: [
+          { scale: 1, easing: 'steps(1, end)' },
+          { scale: 2, offset: 0.5 },
+          { scale: 1 },
+        ],
+      },
+    });
+    const [animation] = el.getAnimations();
+    animation.pause();
+    animation.currentTime = 250;
+    expect(getComputedStyle(el).scale).toBe('1');
+    animation.currentTime = 750;
+    expect(nearScale(Number(getComputedStyle(el).scale), 1.5)).toBe(true);
+  });
+
   it('a spring-timed loop has the settle duration of its spring: 924 ms for a stiffness of 100 and a damping ratio of 1', () => {
     // The first millisecond at which the envelope e^(-10t) (1 + 10t) of the spring is within 0.001 of rest (springSettleTime).
     const el = element();
@@ -753,6 +772,31 @@ function clippedTrack(): { track: HTMLElement; thumb: HTMLElement } {
   return { track, thumb };
 }
 
+defineMotion('loop-cloud-drift', {
+  keyframes: [{ x: 0 }, { x: 80 }],
+  timing: { duration: 4000, easing: 'linear' },
+});
+
+/** The width of a scene, in px. */
+const SCENE = 200;
+
+/** A scene that clips its content, a layer that fills it, and a cloud of 40 px in the layer, for a loop. */
+function sceneWithLayer(): {
+  scene: HTMLElement;
+  layer: HTMLElement;
+  cloud: HTMLElement;
+} {
+  const scene = document.createElement('div');
+  scene.style.cssText = `position: relative; width: ${SCENE}px; height: 100px; overflow: hidden;`;
+  const layer = document.createElement('div');
+  layer.style.cssText = 'position: absolute; inset: 0;';
+  const cloud = document.createElement('div');
+  cloud.style.cssText = 'width: 40px; height: 40px;';
+  layer.append(cloud);
+  scene.append(layer);
+  return { scene, layer, cloud };
+}
+
 /** The track between two spacers: out of view at load, and scrollable to the top of the viewport. */
 function trackBetweenSpacers(track: HTMLElement): void {
   page.append(spacer(), track, spacer());
@@ -859,6 +903,71 @@ describe('the loop trigger: the motion scale, the flashes, the clipping views an
     window.scrollTo(0, 0);
     await twoFrames();
     expect(playStateOf(thumb)).toBe('paused');
+  });
+
+  it('a loop whose own travel takes it out of its track goes on through the whole cycle', async () => {
+    const { track, thumb } = clippedTrack();
+    page.append(track);
+    attached(thumb, { loop: 'loop-clipped-thumb' });
+    await twoFrames();
+    const [animation] = thumb.getAnimations();
+    // In the track, then past each of its edges, more than once.
+    for (const time of [2000, 3990, 4010, 6000, 7990]) {
+      animation.currentTime = time;
+      await twoFrames();
+      expect(playStateOf(thumb)).toBe('running');
+    }
+  });
+
+  it('a loop rests while another motion holds the layer that carries it out of the scene, and plays again when the layer is back', async () => {
+    const { scene, layer, cloud } = sceneWithLayer();
+    page.append(scene);
+    attached(cloud, { loop: 'loop-cloud-drift' });
+    await twoFrames();
+    expect(playStateOf(cloud)).toBe('running');
+    animateStyle(layer, { x: 2 * SCENE }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'paused')).toBe(true);
+    animateStyle(layer, { x: 0 }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'running')).toBe(true);
+  });
+
+  it('a loop rests while another motion of its own element holds it out of the scene, and plays again when it is back', async () => {
+    const { scene, cloud } = sceneWithLayer();
+    page.append(scene);
+    attached(cloud, { loop: spin });
+    await twoFrames();
+    expect(playStateOf(cloud)).toBe('running');
+    animateStyle(cloud, { y: -2 * SCENE }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'paused')).toBe(true);
+    animateStyle(cloud, { y: 0 }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'running')).toBe(true);
+  });
+
+  it('a resting loop plays again as soon as any part of its travel can be seen, whatever the phase it rests at', async () => {
+    const { scene, layer, cloud } = sceneWithLayer();
+    page.append(scene);
+    attached(cloud, { loop: 'loop-cloud-drift' });
+    await twoFrames();
+    animateStyle(layer, { x: 2 * SCENE }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'paused')).toBe(true);
+    // At this phase the cloud is past the edge of the scene, and at the start of its drift it is in it.
+    cloud.getAnimations()[0].currentTime = 3990;
+    animateStyle(layer, { x: SCENE - 60 }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'running')).toBe(true);
+  });
+
+  it('a loop reduced and played again while its element is out of the scene still rests, and plays when it is back', async () => {
+    const { scene, layer, cloud } = sceneWithLayer();
+    page.append(scene);
+    attached(cloud, { loop: 'loop-cloud-drift' });
+    animateStyle(layer, { x: 2 * SCENE }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'paused')).toBe(true);
+    document.documentElement.dataset.motionPolicy = 'reduce';
+    expect(await until(() => cloud.getAnimations().length === 0)).toBe(true);
+    delete document.documentElement.dataset.motionPolicy;
+    expect(await until(() => playStateOf(cloud) === 'paused')).toBe(true);
+    animateStyle(layer, { x: 0 }, { atOnce: true });
+    expect(await until(() => playStateOf(cloud) === 'running')).toBe(true);
   });
 
   it('a loop clipped by a transformed box that is its containing block is in view while that box is', async () => {

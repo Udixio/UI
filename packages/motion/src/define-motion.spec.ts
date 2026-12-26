@@ -381,16 +381,23 @@ describe('a motion without a verb: the complete spec', () => {
     ).toThrow('/spec/keyframes/0/easing: spring-timing');
   });
 
-  it('refuses a keyframe easing without a curve timing', () => {
+  it('refuses a keyframe easing under a spring timing, and accepts one with no timing, which the trigger gives', () => {
     const keyframes = [
       { opacity: 0, easing: 'easing.standard' },
       { opacity: 1 },
     ];
-    expect(() => checkSpec({ keyframes })).toThrow(
-      '/spec/keyframes/0/easing: spring-timing',
-    );
+    expect(() => checkSpec({ keyframes })).not.toThrow();
+    expect(() =>
+      checkSpec({ keyframes, timingBy: { opacity: curve } }),
+    ).not.toThrow();
     expect(() =>
       checkSpec({ keyframes, timing: 'spring.default.effects' }),
+    ).toThrow('/spec/keyframes/0/easing: spring-timing');
+    expect(() =>
+      checkSpec({
+        keyframes,
+        timingBy: { opacity: 'spring.default.effects' },
+      }),
     ).toThrow('/spec/keyframes/0/easing: spring-timing');
   });
 

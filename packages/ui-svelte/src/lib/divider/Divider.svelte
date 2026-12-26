@@ -1,5 +1,11 @@
 <script lang="ts">
-  import { dividerStyle, mergeClassNames, type DividerInterface } from '@udixio/core';
+  import {
+    dividerStyle,
+    getDividerSemantics,
+    mergeClassNames,
+    type DividerInterface,
+  } from '@udixio/core';
+  import { getMenuContext } from '../menu/menu-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
   import type { SvelteDividerProps } from './divider.types';
 
@@ -10,6 +16,9 @@
     ...rest
   }: SvelteDividerProps = $props();
 
+  const menu = getMenuContext();
+  const semantics = $derived(getDividerSemantics({ orientation, menuPurpose: menu?.purpose() }));
+
   const styles = createStyle(dividerStyle, () => ({
     orientation,
     className: mergeClassNames<DividerInterface>('divider', classes, hostClass),
@@ -18,6 +27,7 @@
 
 <hr
   class={styles.current['divider']}
-  aria-orientation={orientation === 'vertical' ? 'vertical' : undefined}
+  role={semantics.role}
+  aria-orientation={semantics.ariaOrientation}
   {...rest}
 />

@@ -28,11 +28,10 @@ export const useChipsStyle = createUseStyle(chipsStyle);
  * @a11y
  * - The collection is a list with a configurable accessible label, and each chip is one of its items.
  * - Every chip is a tab stop; the horizontal arrows, Home and End also move the focus among the chips and the text field that adds them.
- * - Delete or Backspace removes the focused chip and gives the focus to its neighbour; F2 or Enter edits it.
+ * - A removable chip is followed by a button that removes it, out of the tab order; Delete or Backspace removes the focused chip and gives the focus to its neighbour; F2 or Enter edits it.
  * - With `onItemsChange`, a text field named by the `chips.add` message ends the row: Enter adds its text as a chip.
  * @limitations
  * - No virtualization; very large lists can be slow.
- * - The remove icon is for the pointer; a touch screen reader has no gesture for it.
  */
 export const Chips = ({
   variant = 'input',

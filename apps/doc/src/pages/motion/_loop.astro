@@ -158,7 +158,9 @@ getBinding(beat, 'loop')?.handle?.play();`;
   </p>
   <p>
     When its element sits in a box that clips it, with <code>overflow: hidden</code> or <code>clip</code>, the loop watches that
-    box instead. A marquee that slides out of its clipping box keeps playing while the box is in view.
+    box instead. A marquee that slides out of its clipping box keeps playing while the box is in view. When another motion holds the
+    element out of that box, such as a layer that a scroll carries out of its scene, the loop pauses, and plays again before the element
+    is back.
   </p>
 
   <h3 id="from-bound-to-paused">From bound to paused</h3>
@@ -229,8 +231,8 @@ getBinding(beat, 'loop')?.handle?.play();`;
         A slow drift around a closed path, over a cycle of many seconds, is a loop of keyframes whose cycle is written in
         milliseconds. Its timing's easing eases the whole cycle as one curve, for the properties that share its timing group. To
         ease each segment of the path, give a keyframe its own <code>easing</code>: it applies to the segment that follows that
-        keyframe. That needs a curve timing. Give the
-        timing <code>easing.linear</code>, so that only the keyframe easings shape the path, and they compose.
+        keyframe. No spring takes one: leave the timing out, or give it <code>easing.linear</code>, so that only the keyframe easings
+        shape the path. Another easing composes with them.
       </p>
       <MotionTokens tokens={['easing.standard']} />
     </Fact>

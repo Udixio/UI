@@ -14,6 +14,12 @@ describe('textFieldStyle', () => {
     );
   });
 
+  it('keeps the notch at the start of the border, whatever the alignment of the text around the field', () => {
+    expect(textFieldStyle(outlinedFloatingState as any).legend).toContain(
+      'text-start',
+    );
+  });
+
   it('transitions the translate of the floating label, which centres it at rest', () => {
     // The resting label is centred with `-translate-y-1/2`, the individual `translate` property: a transition that
     // leaves it out makes the label snap to its floating place while the other properties ease.

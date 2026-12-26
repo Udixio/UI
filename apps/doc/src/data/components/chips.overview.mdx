@@ -62,7 +62,9 @@ contract describes editing shortcuts and selection semantics.
 
 The collection is a list named by `label`, and each chip is one of its items.
 The text field is named after the list: "Add to Cities" for a list labelled
-"Cities". The `chips.add` message [translates it](/get-started/languages).
+"Cities". A removable chip is followed by a button named after it, "Remove Paris",
+which a screen reader reaches and Tab does not. The `chips.add` and `chips.remove`
+messages [translate them](/get-started/languages).
 
 | Keys                   | Actions                                                                 |
 | ---------------------- | ----------------------------------------------------------------------- |

@@ -10,8 +10,8 @@
         "status": "beta",
         "category": "Input",
         "devx": "- Works best as controlled: pass `items` + `onItemsChange`.\n- Prefer stable item ids; without one, ids follow object identity.",
-        "a11y": "- The collection is a list with a configurable accessible label, and each chip is one of its items.\n- Every chip is a tab stop; the horizontal arrows, Home and End also move the focus among the chips and the text field that adds them.\n- Delete or Backspace removes the focused chip and gives the focus to its neighbour; F2 or Enter edits it.\n- With `onItemsChange`, a text field named by the `chips.add` message ends the row: Enter adds its text as a chip.",
-        "limitations": "- No virtualization; very large lists can be slow.\n- The remove icon is for the pointer; a touch screen reader has no gesture for it."
+        "a11y": "- The collection is a list with a configurable accessible label, and each chip is one of its items.\n- Every chip is a tab stop; the horizontal arrows, Home and End also move the focus among the chips and the text field that adds them.\n- A removable chip is followed by a button that removes it, out of the tab order; Delete or Backspace removes the focused chip and gives the focus to its neighbour; F2 or Enter edits it.\n- With `onItemsChange`, a text field named by the `chips.add` message ends the row: Enter adds its text as a chip.",
+        "limitations": "- No virtualization; very large lists can be slow."
       },
       "methods": [],
       "props": {
@@ -93,7 +93,7 @@
         "status": "beta",
         "category": "Input",
         "devx": "Pass stable `ChipItem.id` values when the collection can be reordered and replace the list from `itemsChange`.",
-        "a11y": "Renders a labelled list; each chip retains its native button or link semantics. The horizontal arrows, Home and End move the focus among the chips and the text field that adds them; Delete or Backspace removes the focused chip and gives the focus to its neighbour.",
+        "a11y": "Renders a labelled list; each chip retains its native button or link semantics. The horizontal arrows, Home and End move the focus among the chips and the text field that adds them; a removable chip is followed by a button that removes it, out of the tab order, and Delete or Backspace removes the focused chip and gives the focus to its neighbour.",
         "limitations": "- Does not virtualize large lists.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
@@ -188,8 +188,8 @@
         "status": "beta",
         "category": "Input",
         "devx": "Pass stable `ChipItem.id` values and update `items` from `onItemsChange`.",
-        "a11y": "Renders a labelled list; each chip keeps native button or link semantics. The horizontal arrows, Home and End move the focus among the chips and the text field that adds them; Delete or Backspace removes the focused chip and gives the focus to its neighbour.",
-        "limitations": "- Large collections are not virtualized.\n- The remove icon is for the pointer; a touch screen reader has no gesture for it."
+        "a11y": "Renders a labelled list; each chip keeps native button or link semantics. The horizontal arrows, Home and End move the focus among the chips and the text field that adds them; a removable chip is followed by a button that removes it, out of the tab order, and Delete or Backspace removes the focused chip and gives the focus to its neighbour.",
+        "limitations": "Large collections are not virtualized."
       },
       "props": {
         "class": {

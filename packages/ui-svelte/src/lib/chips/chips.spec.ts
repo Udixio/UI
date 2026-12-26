@@ -10,9 +10,8 @@ describe('Chips', () => {
     const onItemsChange = vi.fn();
     render(Chips, { props: { items: [{ id: 'one', label: 'One', removable: true }], onItemsChange } });
     expect(screen.getByRole('list', { name: 'Chips' })).toBeInTheDocument();
-    const chip = screen.getByRole('button', { name: 'One' });
-    expect(chip).toBeInTheDocument();
-    await fireEvent.click(chip.querySelector('svg')?.parentElement as Element);
+    expect(screen.getByRole('button', { name: 'One' })).toBeInTheDocument();
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove One' }));
     expect(onItemsChange).toHaveBeenCalledWith([]);
   });
 

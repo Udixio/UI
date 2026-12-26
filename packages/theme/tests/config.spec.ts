@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Color } from '../src/color/color.js';
 import { defineConfig } from '../src/config/define-config.js';
 import { loader } from '../src/loader/loader.js';
+import { variant } from '../src/variant/variant.js';
 import { Variants } from '../src/variant/variants/index.js';
 
 describe('theme configuration', () => {
@@ -33,6 +34,45 @@ describe('theme configuration', () => {
       Color.fromHex('#E91E63').hue,
       0,
     );
+  });
+
+  // `Variants.Fidelity` does not exist: where nothing checks the types, it reads as undefined.
+  it.each([
+    ['undefined', undefined],
+    ['null', null],
+    ['"udixio"', 'udixio'],
+  ])(
+    'refuses a variant that is %s, and names the ones to use',
+    async (label, value) => {
+      const config = { sourceColor: '#6750A4', variant: value as never };
+      const message = new RegExp(
+        `\`variant\` is ${label}, .*Variants\\.Udixio.*leave the option out`,
+      );
+
+      expect(() => defineConfig(config)).toThrow(message);
+      await expect(loader(config, false)).rejects.toThrow(message);
+    },
+  );
+
+  it('takes the default variant of the engine when the option is left out', async () => {
+    const api = await loader(defineConfig({ sourceColor: '#6750A4' }), false);
+
+    expect(api.context.variant).toBe(Variants.TonalSpot);
+  });
+
+  it('accepts a variant made by the user', async () => {
+    const own = variant({
+      name: 'own',
+      palettes: Variants.TonalSpot.paletteCallbacks,
+      customPalettes: Variants.TonalSpot.customPalettes,
+      colors: Variants.TonalSpot.colors,
+    });
+    const api = await loader(
+      defineConfig({ sourceColor: '#6750A4', variant: own }),
+      false,
+    );
+
+    expect(api.context.variant).toBe(own);
   });
 
   it('normalizes dynamic hex source colors when the context reads them', async () => {
@@ -160,8 +200,9 @@ describe('theme configuration', () => {
       false,
     );
 
-    const inheritedBefore = api.context.variant.palettesFor(api.context)
-      .tertiary;
+    const inheritedBefore = api.context.variant.palettesFor(
+      api.context,
+    ).tertiary;
     expect(api.palettes.get('tertiary').hue).toBeCloseTo(
       inheritedBefore.hue,
       8,
@@ -173,12 +214,10 @@ describe('theme configuration', () => {
 
     api.context.update({ sourceColor: '#B3261E' });
 
-    const inheritedAfter = api.context.variant.palettesFor(api.context)
-      .tertiary;
-    expect(api.palettes.get('tertiary').hue).toBeCloseTo(
-      inheritedAfter.hue,
-      8,
-    );
+    const inheritedAfter = api.context.variant.palettesFor(
+      api.context,
+    ).tertiary;
+    expect(api.palettes.get('tertiary').hue).toBeCloseTo(inheritedAfter.hue, 8);
     expect(api.palettes.get('tertiary').chroma).toBeCloseTo(
       inheritedAfter.chroma + 10,
       8,
@@ -198,8 +237,9 @@ describe('theme configuration', () => {
 
     api.context.update({ variant: Variants.Vibrant });
 
-    const inheritedVibrant = api.context.variant.palettesFor(api.context)
-      .tertiary;
+    const inheritedVibrant = api.context.variant.palettesFor(
+      api.context,
+    ).tertiary;
     expect(api.palettes.get('tertiary').hue).toBeCloseTo(
       inheritedVibrant.hue,
       8,

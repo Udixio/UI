@@ -536,6 +536,44 @@ describe('Button (Angular, consuming @udixio/core)', () => {
     expect(button.className).toContain('bg-secondary');
     expect(button.className).not.toContain('bg-tertiary');
   });
+
+  it('keeps the focus and its tab stop while it loads', () => {
+    fixture.componentRef.setInput('label', 'Save');
+    fixture.detectChanges();
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector('button');
+    document.body.append(fixture.nativeElement);
+    button.focus();
+
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+
+    expect(button.disabled).toBe(false);
+    expect(button.getAttribute('aria-disabled')).toBe('true');
+    expect(button.tabIndex).toBe(0);
+    expect(document.activeElement).toBe(button);
+
+    fixture.componentRef.setInput('loading', false);
+    fixture.detectChanges();
+    expect(button.hasAttribute('aria-disabled')).toBe(false);
+  });
+
+  it('does not submit its form while it loads', () => {
+    fixture.componentRef.setInput('label', 'Save');
+    fixture.componentRef.setInput('type', 'submit');
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+    const form = document.createElement('form');
+    const onSubmit = jest.fn((event: Event) => event.preventDefault());
+    form.addEventListener('submit', onSubmit);
+    form.append(fixture.nativeElement);
+    document.body.append(form);
+
+    fixture.nativeElement.querySelector('button').click();
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    form.remove();
+  });
 });
 
 describe('Button class alias', () => {

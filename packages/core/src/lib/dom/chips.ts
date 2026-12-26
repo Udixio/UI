@@ -56,7 +56,10 @@ export function createChipsKeyboardController({
     }
 
     const all = stops();
-    const current = all.indexOf(target);
+    // The remove button of a chip is not a stop of its own: its keys move from its chip.
+    const item = items().find((candidate) => candidate.contains(target));
+    const from = item ? actionOf(item) : target;
+    const current = from ? all.indexOf(from) : -1;
     if (current < 0) return;
     const next =
       key === 'Home'

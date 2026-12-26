@@ -73,7 +73,8 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          url=$(pnpm dlx vercel@latest deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          # One archive: the site has more files than the 5000 uploads a day the plan allows.
+          url=$(pnpm dlx vercel@latest deploy --prebuilt --prod --archive=tgz --token "$VERCEL_TOKEN")
           echo "deployment_url=$url" >> $GITHUB_OUTPUT
 
       - name: Output Deployment URL

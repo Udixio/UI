@@ -10,7 +10,9 @@ import {
 } from './testing/animated-style.js';
 import {
   createSliderIndicatorController,
+  createSliderPointerController,
   type SliderIndicatorController,
+  type SliderPointerController,
 } from './slider.js';
 
 /** A slider root holding a value bubble that starts hidden, as the adapters render it. */
@@ -282,5 +284,135 @@ describe('createSliderIndicatorController in the browser', () => {
 
     expect(propertiesWritten(keptFramesOf(bubble))).toEqual(['scale']);
     expect(scaleOf(bubble)).toBe(1);
+  });
+});
+
+describe('createSliderPointerController under a finger', () => {
+  let controllers: SliderPointerController[] = [];
+
+  afterEach(() => {
+    controllers.forEach((controller) => controller.destroy());
+    controllers = [];
+    document.body.innerHTML = '';
+  });
+
+  /** A slider from 0 to 100 by 10, on a track of 200 px at the left edge of the page. */
+  const setup = ({ disabled = false } = {}) => {
+    const track = document.createElement('div');
+    track.style.cssText =
+      'position: absolute; left: 0; top: 0; width: 200px; height: 20px';
+    document.body.append(track);
+    const onValueChange = vi.fn();
+    const onDraggingChange = vi.fn();
+    const controller = createSliderPointerController({
+      track,
+      min: () => 0,
+      max: () => 100,
+      step: () => 10,
+      marks: () => undefined,
+      disabled: () => disabled,
+      onValueChange,
+      onDraggingChange,
+    });
+    controllers.push(controller);
+    return { track, controller, onValueChange, onDraggingChange };
+  };
+
+  const touch = (
+    target: EventTarget,
+    type: string,
+    init: PointerEventInit = {},
+  ) =>
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        pointerId: 1,
+        pointerType: 'touch',
+        ...init,
+      }),
+    );
+
+  it('changes nothing until the finger has a direction', () => {
+    const { track, onValueChange, onDraggingChange } = setup();
+    touch(track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(window, 'pointermove', { clientX: 104, clientY: 12 });
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onDraggingChange).not.toHaveBeenCalled();
+  });
+
+  it('drags once the finger moves along the slider, wherever it goes next', () => {
+    const { track, onValueChange, onDraggingChange } = setup();
+    touch(track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(window, 'pointermove', { clientX: 120, clientY: 12 });
+    expect(onDraggingChange).toHaveBeenLastCalledWith(true);
+    expect(onValueChange).toHaveBeenLastCalledWith(60);
+
+    touch(window, 'pointermove', { clientX: 160, clientY: 200 });
+    expect(onValueChange).toHaveBeenLastCalledWith(80);
+
+    touch(window, 'pointerup', { clientX: 160, clientY: 200 });
+    expect(onDraggingChange).toHaveBeenLastCalledWith(false);
+
+    onValueChange.mockClear();
+    touch(window, 'pointermove', { clientX: 0, clientY: 200 });
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it('leaves the gesture to the page once the finger moves across the slider', () => {
+    const { track, onValueChange, onDraggingChange } = setup();
+    touch(track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(window, 'pointermove', { clientX: 104, clientY: 30 });
+    touch(window, 'pointermove', { clientX: 180, clientY: 30 });
+    touch(window, 'pointerup', { clientX: 180, clientY: 30 });
+
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect(onDraggingChange).not.toHaveBeenCalled();
+  });
+
+  it('takes a finger released in place for a tap', () => {
+    const { track, onValueChange } = setup();
+    touch(track, 'pointerdown', { clientX: 140, clientY: 10 });
+    touch(window, 'pointerup', { clientX: 141, clientY: 11 });
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith(70);
+  });
+
+  it('stops when the browser takes the gesture', () => {
+    const { track, onValueChange, onDraggingChange } = setup();
+    touch(track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(window, 'pointercancel');
+    touch(window, 'pointerup', { clientX: 140, clientY: 10 });
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    touch(track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(window, 'pointermove', { clientX: 120, clientY: 10 });
+    touch(window, 'pointercancel');
+    expect(onDraggingChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('follows only the finger that came first', () => {
+    const { track, onValueChange } = setup();
+    touch(track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(track, 'pointerdown', { clientX: 20, clientY: 10, pointerId: 2 });
+    touch(window, 'pointermove', { clientX: 60, clientY: 10, pointerId: 2 });
+    touch(window, 'pointerup', { clientX: 60, clientY: 10, pointerId: 2 });
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    touch(window, 'pointermove', { clientX: 140, clientY: 10 });
+    expect(onValueChange).toHaveBeenLastCalledWith(70);
+  });
+
+  it('ignores a finger while disabled, and after destroy', () => {
+    const disabled = setup({ disabled: true });
+    touch(disabled.track, 'pointerdown', { clientX: 100, clientY: 10 });
+    touch(window, 'pointerup', { clientX: 100, clientY: 10 });
+    expect(disabled.onValueChange).not.toHaveBeenCalled();
+
+    const destroyed = setup();
+    touch(destroyed.track, 'pointerdown', { clientX: 100, clientY: 10 });
+    destroyed.controller.destroy();
+    touch(window, 'pointermove', { clientX: 140, clientY: 10 });
+    expect(destroyed.onValueChange).not.toHaveBeenCalled();
   });
 });

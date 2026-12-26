@@ -18,6 +18,10 @@ import { readKeyframes, type StyleKeyframe } from './keyframes.js';
 import { curveOracle } from './test-utils/oracle.js';
 import { planTiming } from './timing-plan.js';
 import { expectNoJump, type Sample } from './test-utils/no-jump.js';
+import {
+  readAtFrameTime,
+  readsAnimationsLive,
+} from './test-utils/sample-clock.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
 
@@ -54,7 +58,8 @@ let tickers: TickerRecord;
 let style: HTMLStyleElement;
 const made: Attachment[] = [];
 
-beforeAll(() => {
+beforeAll(async () => {
+  await readsAnimationsLive();
   style = document.createElement('style');
   style.textContent = CSS;
   document.head.append(style);
@@ -128,6 +133,17 @@ function translatePx(el: Element): [number, number] {
   const [x, y = '0px'] = value.split(' ');
   return [Number.parseFloat(x), Number.parseFloat(y)];
 }
+
+/**
+ * One component of the translate an element shows, at the time of the frame. An element and its twin are compared through it: once
+ * split, the element reads at the frame's time in WebKit, and its twin, whose translate runs whole, at the live time of the read
+ * (`sample-clock.ts`). Read as they are, the two differ by what the motion moved since the frame began, though nothing jumped.
+ * @param el - The element.
+ * @param axis - 0 for x, 1 for y.
+ * @param t - The timestamp of the frame.
+ */
+const translateAt = (el: Element, axis: 0 | 1, t: number): number =>
+  readAtFrameTime(() => translatePx(el)[axis], t);
 
 /** The two components of the scale an element shows: a single value is both, and `none` is 1 1. */
 function scalePair(el: Element): [number, number] {
@@ -213,7 +229,7 @@ interface Reading<T> {
 async function twinTrace<T>(
   el: HTMLElement,
   twin: HTMLElement,
-  read: (target: HTMLElement) => T,
+  read: (target: HTMLElement, t: number) => T,
   act: () => Promise<unknown>,
   settled: () => boolean,
   cap = 1200,
@@ -226,8 +242,8 @@ async function twinTrace<T>(
   const reference: Reading<T>[] = [];
   for (let frame = 0; frame < cap; frame++) {
     const t = await nextFrame();
-    samples.push({ t, value: read(el) });
-    reference.push({ t, value: read(twin) });
+    samples.push({ t, value: read(el, t) });
+    reference.push({ t, value: read(twin, t) });
     if (done && settled()) break;
   }
   await finished;
@@ -278,8 +294,8 @@ describe('A1 to A4: two claims on the two axes of one property (spec §7.2)', ()
       !(done && entryProgress(el) >= 1 && el.getAnimations().length === 0)
     ) {
       const t = await nextFrame();
-      x.push({ t, value: translatePx(el)[0] });
-      xReference.push({ t, value: translatePx(twin)[0] });
+      x.push({ t, value: translateAt(el, 0, t) });
+      xReference.push({ t, value: translateAt(twin, 0, t) });
       y.push({ t, value: translatePx(el)[1] });
       yReference.push({ t, value: translatePx(hovered)[1] });
     }
@@ -319,18 +335,14 @@ describe('A1 to A4: two claims on the two axes of one property (spec §7.2)', ()
       return entryProgress(el) >= 1;
     }, 60);
     expect(movedWhileEntering).toBe(true);
-    const samples: number[] = [];
-    const reference: number[] = [];
+    const samples: Sample[] = [];
+    const reference: Sample[] = [];
     for (let frame = 0; frame < 10; frame++) {
-      await nextFrame();
-      samples.push(translatePx(el)[0]);
-      reference.push(translatePx(twin)[0]);
+      const t = await nextFrame();
+      samples.push({ t, value: translateAt(el, 0, t) });
+      reference.push({ t, value: translateAt(twin, 0, t) });
     }
-    expectNoJump(
-      samples.map((value, t) => ({ t, value })),
-      'px',
-      reference.map((value, t) => ({ t, value })),
-    );
+    expectNoJump(samples, 'px', reference);
     held.release();
   });
 
@@ -1331,7 +1343,7 @@ describe('a repeating play that runs as a pair beside a hover (spec §4.1 (c), r
     const { samples, reference } = await twinTrace(
       el,
       twin,
-      (target) => translatePx(target)[0],
+      (target, t) => translateAt(target, 0, t),
       () => back.finished,
       () => true,
     );
@@ -1647,8 +1659,8 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
     const reference: Sample[] = [];
     for (let frame = 0; frame < cap && !settled; frame++) {
       const t = await nextFrame();
-      samples.push({ t, value: translatePx(el)[1] });
-      reference.push({ t, value: translatePx(twin)[1] });
+      samples.push({ t, value: translateAt(el, 1, t) });
+      reference.push({ t, value: translateAt(twin, 1, t) });
     }
     return { samples, reference };
   }
@@ -1708,8 +1720,8 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
       // The state leaves a frame after it starts, while the hover is still moving fast: the property merges in that task.
       if (frame === 1) state.handle.cancel();
       const t = await nextFrame();
-      samples.push({ t, value: translatePx(el)[1] });
-      reference.push({ t, value: translatePx(twin)[1] });
+      samples.push({ t, value: translateAt(el, 1, t) });
+      reference.push({ t, value: translateAt(twin, 1, t) });
     }
     expectNoJump(samples, 'px', reference);
     expect(await twinHeld.handle.finished).toBe('finished');

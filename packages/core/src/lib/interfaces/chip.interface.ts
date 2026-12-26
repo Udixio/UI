@@ -88,11 +88,21 @@ export type ChipStates = {
   isDragging: boolean;
   /** Resolved edition state (controlled `editing` + internal edition). */
   isEditing: boolean;
-  /** A trailing (remove) icon is rendered. */
+  /** The remove icon is shown, with the button that covers it. */
   trailingIcon: boolean;
 };
 
-type Elements = ['chip', 'stateLayer', 'leadingIcon', 'trailingIcon', 'label'];
+type Elements = [
+  'chip',
+  'stateLayer',
+  'leadingIcon',
+  'trailingIcon',
+  'label',
+  /** Around a removable chip and its remove button, which cannot be one inside the other. */
+  'removable',
+  /** The transparent button over the trailing icon, at the end of a removable chip. */
+  'removeButton',
+];
 
 export interface ChipInterface {
   type: 'button';

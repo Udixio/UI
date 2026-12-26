@@ -85,6 +85,18 @@ export const KEYBOARD_SCENARIOS = {
     ]);
   },
 
+  // A screen reader puts the focus on the button it presses, though Tab does not reach it.
+  'Chips: the remove button of a chip gives the focus to its neighbour': async (
+    page,
+  ) => {
+    const remove = button(page, 'Remove Ada');
+    const { width, height } = await remove.boundingBox();
+    assert.ok(width >= 24 && height >= 24, `${width} by ${height} px`);
+    await remove.focus();
+    await walk(page, [['Enter', button(page, 'Grace')]]);
+    assert.equal(await button(page, 'Ada').count(), 0);
+  },
+
   'DatePicker: the days stay reachable once the month or the year changed':
     async (page) => {
       const next = button(page, 'Next month').first();
@@ -236,6 +248,22 @@ export const KEYBOARD_SCENARIOS = {
     await page.getByRole('option', { name: 'Report' }).waitFor();
     await walk(page, [['Escape', field]]);
   },
+
+  'Button: it keeps the focus while it loads, and does not answer again':
+    async (page) => {
+      const publish = button(page, 'Publish');
+      await publish.focus();
+      await page.keyboard.press('Enter');
+      await publish.and(page.locator('[aria-busy="true"]')).waitFor();
+      await expectFocus(page, publish);
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+      await page.getByText('Publications: 1', { exact: true }).waitFor();
+      await walk(page, [
+        ['Shift+Tab', button(page, 'Favourite')],
+        ['Tab', publish],
+      ]);
+    },
 
   'Carousel: the controls of a slide answer their keys, and the arrows move the focus':
     async (page) => {

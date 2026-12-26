@@ -1,8 +1,10 @@
 import { bootstrap } from '../bootstrap';
 import { ConfigInterface } from '../config';
+import { assertVariantOption } from '../config/assert-variant-option';
 import { Variants } from '../variant/variants';
 
 export const loader = async (config: ConfigInterface, load = true) => {
+  assertVariantOption(config);
   const api = bootstrap();
 
   const init = () => {

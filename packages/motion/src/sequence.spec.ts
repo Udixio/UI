@@ -72,6 +72,18 @@ describe('defineSequence', () => {
     ).toThrow(/\/steps\/title\/keyframes: empty/);
   });
 
+  it('refuses a keyframe easing in a step with no timing, which plays on a spring', () => {
+    const keyframes = [{ opacity: 0, easing: 'easing.standard' as const }, { opacity: 1 }];
+    expect(() =>
+      defineSequence('seq-eased-step', { steps: { title: { keyframes } } }),
+    ).toThrow('/steps/title/keyframes/0/easing: spring-timing');
+    expect(() =>
+      defineSequence('seq-eased-curve-step', {
+        steps: { title: { keyframes, timing: { duration: 100, easing: 'linear' } } },
+      }),
+    ).not.toThrow();
+  });
+
   it('refuses a field a step does not take', () => {
     expect(() =>
       defineSequence('seq-step-repeat', {

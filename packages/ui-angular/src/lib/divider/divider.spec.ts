@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { axe, toHaveNoViolations } from 'jest-axe';
+import { Menu } from '../menu/menu';
+import { MenuItem } from '../menu/menu-item';
 import { Divider } from './divider';
 
 expect.extend(toHaveNoViolations);
@@ -17,6 +19,22 @@ expect.extend(toHaveNoViolations);
   `,
 })
 class AccessibilityDividerHost {}
+
+@Component({
+  standalone: true,
+  imports: [Divider, Menu, MenuItem],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    <udx-menu [purpose]="purpose()" accessibleLabel="Countries">
+      <udx-menu-item label="France" />
+      <udx-divider />
+      <udx-menu-item label="Japan" />
+    </udx-menu>
+  `,
+})
+class MenuDividerHost {
+  readonly purpose = signal<'actions' | 'selection'>('selection');
+}
 
 describe('Divider (Angular, consuming @udixio/core)', () => {
   let fixture: ComponentFixture<Divider>;
@@ -70,6 +88,20 @@ describe('Divider (Angular, consuming @udixio/core)', () => {
     const hostFixture = TestBed.createComponent(AccessibilityDividerHost);
     hostFixture.detectChanges();
 
+    expect(await axe(hostFixture.nativeElement)).toHaveNoViolations();
+  });
+
+  it('is presentational among the options of a selection menu, and a separator among commands', async () => {
+    const hostFixture = TestBed.createComponent(MenuDividerHost);
+    hostFixture.detectChanges();
+    const divider: HTMLHRElement =
+      hostFixture.nativeElement.querySelector('hr');
+    expect(divider.getAttribute('role')).toBe('presentation');
+    expect(await axe(hostFixture.nativeElement)).toHaveNoViolations();
+
+    hostFixture.componentInstance.purpose.set('actions');
+    hostFixture.detectChanges();
+    expect(divider.hasAttribute('role')).toBe(false);
     expect(await axe(hostFixture.nativeElement)).toHaveNoViolations();
   });
 });

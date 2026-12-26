@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen } from '@testing-library/svelte';
 import { axe } from 'jest-axe';
 import Divider from './Divider.svelte';
+import Fixture from './divider.fixture.svelte';
 
 describe('Divider', () => {
   it('renders a native hr with the horizontal treatment by default', () => {
@@ -56,6 +57,18 @@ describe('Divider', () => {
     const { container } = render(Divider, { props: { orientation: 'vertical' } });
     render(Divider);
 
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('is presentational among the options of a selection menu, and a separator among commands', async () => {
+    const props = { accessibleLabel: 'Countries', purpose: 'selection' } as const;
+    const { container, rerender } = render(Fixture, { props });
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    expect(screen.getByTestId('divider')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+
+    await rerender({ ...props, purpose: 'actions' });
+    expect(screen.getByRole('separator')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

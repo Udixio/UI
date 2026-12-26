@@ -13,6 +13,7 @@ import {
   NO_JUMP,
   sampleWithTwin,
 } from '../test-utils/no-jump.js';
+import { holdStart } from '../test-utils/hold-start.js';
 import { planTiming, resolveWaapiTiming } from '../timing-plan.js';
 import { springParams, type Timing } from '../tokens.js';
 import type { MotionHandle } from '../contract.js';
@@ -848,7 +849,12 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     expect(stateTween()).toBe(springStateTween);
   });
 
-  /** One frame of 60 Hz, in the spring's own seconds: the time a return is read at, paused there, so that the read is the same under load. */
+  /**
+   * One frame of 60 Hz, in the spring's own seconds: the time a motion is read at to see the velocity it started with. It is paused there
+   * rather than read on a frame that comes when it can: WebKit reads a running animation at the live time (`sample-clock.ts`), and the
+   * change of a hover after a leave turns back within 20 ms, so that two milliseconds between the frame and the read took a quarter off
+   * the velocity read.
+   */
   const FIRST_FRAME = 1 / 60;
 
   it.each([1, 4])(
@@ -874,29 +880,13 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       let at40 = 0;
       while (hoverAt(at40) < 1 + 0.4 * 0.12) at40 += 0.0001;
 
-      await userEvent.hover(el);
-      expect(
-        await until(
-          () =>
-            el.getAnimations().length === 1 &&
-            typeof el.getAnimations()[0].startTime === 'number',
-        ),
-      ).toBe(true);
       // About 40 percent: the transition is paused at that moment of its own time, as the spec allows, and left there.
-      const hover = el.getAnimations()[0];
-      hover.pause();
-      hover.currentTime = at40 * 1000 * speed;
+      await hoverPausedAt(el, at40, speed);
       const shown = scaleOf(el);
       expect(shown).toBeCloseTo(hoverAt(at40), 2);
       const velocity = hoverVelocityAt(at40);
 
-      await userEvent.unhover(el);
-      // The return is paused at one frame of 60 Hz of its own time, and read there: what is read does not depend on how late the
-      // browser's frame comes under load (spec §7).
-      const ret = el.getAnimations()[0];
-      expect((ret.effect as KeyframeEffect).composite).toBe('add');
-      ret.pause();
-      ret.currentTime = FIRST_FRAME * 1000 * speed;
+      const ret = await leavePausedAt(el, FIRST_FRAME, speed);
       const first = scaleOf(el);
       // Kept: the change of scale over that frame, as a share of the change the spring toward rest makes from the same state over
       // it (spec §9.2).
@@ -942,65 +932,78 @@ describe('the state tween of the states entry (spec §9.2)', () => {
   }
 
   /**
-   * Starts a hover of `el` and pauses it at `seconds` of the spring's own time: the animation's time is those seconds times 1000 and
-   * the motion scale.
-   * @param el - The element hovered.
-   * @param seconds - The spring's own time at which the hover is paused.
-   * @param speed - The motion scale the hover plays at.
-   * @param underlying - The animations of the element that are not the hover.
-   * @returns The hover's transition, paused.
+   * Makes a gesture on `el` and pauses the motion it starts at `seconds` of the spring's own time: the animation's time is those seconds
+   * times 1000 and the motion scale. The motion is held from its start (`holdStart`), however long the gesture takes to resolve.
+   * @param el - The element of the gesture.
+   * @param type - The event that starts the motion.
+   * @param gesture - Makes the gesture.
+   * @param seconds - The spring's own time at which the motion is paused.
+   * @param speed - The motion scale the motion plays at.
+   * @param underlying - The animations of the element that are not the motion: paused ones.
+   * @returns The motion, paused.
    */
-  async function hoverPausedAt(
+  async function startPausedAt(
+    el: HTMLElement,
+    type: 'pointerenter' | 'pointerleave',
+    gesture: () => Promise<void>,
+    seconds: number,
+    speed: number,
+    underlying: Animation[],
+  ): Promise<Animation> {
+    holdStart(el, type);
+    await gesture();
+    const started = el
+      .getAnimations()
+      .filter((animation) => !underlying.includes(animation));
+    expect(started.map((animation) => animation.playState)).toEqual(['paused']);
+    started[0].currentTime = seconds * 1000 * speed;
+    return started[0];
+  }
+
+  /** Starts a hover of `el` and pauses it at `seconds` of the spring's own time (`startPausedAt`). */
+  function hoverPausedAt(
     el: HTMLElement,
     seconds: number,
     speed: number,
     underlying: Animation[] = [],
   ): Promise<Animation> {
-    await userEvent.hover(el);
-    const hovers = () =>
-      el.getAnimations().filter((animation) => !underlying.includes(animation));
-    expect(
-      await until(
-        () =>
-          hovers().length === 1 && typeof hovers()[0].startTime === 'number',
-      ),
-    ).toBe(true);
-    const hover = hovers()[0];
-    hover.pause();
-    hover.currentTime = seconds * 1000 * speed;
-    return hover;
-  }
-
-  /**
-   * One hop on every axis of a state (spec §9.2, point 3), at speed 1: a hover paused at 40 percent of its way, a leave, and the first frame
-   * of the return. Each axis is read against the analytic continuation of the spring from the value and the velocity the hover was paused at.
-   * @param el - The element hovered.
-   * @param params - The spring of the state.
-   * @param axes - How each axis is read, the rest it returns to and the target of the hover.
-   * @returns Kept, one per axis: the change of the first frame over the change the spring alone makes from the same state.
-   */
-  /**
-   * The moments, in the spring's own seconds, a first frame may show. The timeline and the start of an animation are read to the
-   * millisecond where the engine reduces the precision of its clock (WebKit gives whole milliseconds), while the value shown follows
-   * the unrounded time: the elapsed time is then known to a millisecond either way, which over a frame of 16 ms moves the change a
-   * spring makes by about 6 percent. Where the clock is finer than a millisecond, the elapsed time is taken as read.
-   * @param time - The time of the frame, on the document timeline.
-   * @param origin - The start time of the animation.
-   * @param speed - The time scale of the element.
-   * @returns The bounds of the elapsed time, in seconds of the spring.
-   */
-  function elapsedBounds(
-    time: number,
-    origin: number,
-    speed: number,
-  ): number[] {
-    const precision =
-      Number.isInteger(time) && Number.isInteger(origin) ? 1 : 0;
-    return [-precision, 0, precision].map(
-      (offset) => (time - origin + offset) / 1000 / speed,
+    return startPausedAt(
+      el,
+      'pointerenter',
+      () => userEvent.hover(el),
+      seconds,
+      speed,
+      underlying,
     );
   }
 
+  /** Leaves `el` and pauses the return, which is added to what is under, at `seconds` of the spring's own time (`startPausedAt`). */
+  async function leavePausedAt(
+    el: HTMLElement,
+    seconds: number,
+    speed: number,
+    underlying: Animation[] = [],
+  ): Promise<Animation> {
+    const ret = await startPausedAt(
+      el,
+      'pointerleave',
+      () => userEvent.unhover(el),
+      seconds,
+      speed,
+      underlying,
+    );
+    expect((ret.effect as KeyframeEffect).composite).toBe('add');
+    return ret;
+  }
+
+  /**
+   * One hop on every axis of a state (spec §9.2, point 3), at speed 1: a hover paused at 40 percent of its way, a leave, and one frame of
+   * the return. Each axis is read against the analytic continuation of the spring from the value and the velocity the hover was paused at.
+   * @param el - The element hovered.
+   * @param params - The spring of the state.
+   * @param axes - How each axis is read, the rest it returns to and the target of the hover.
+   * @returns Kept, one per axis: the change over `FIRST_FRAME` over the change the spring alone makes from the same state.
+   */
   async function hopKept(
     el: HTMLElement,
     params: SpringParams,
@@ -1012,28 +1015,19 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     const velocity = axes.rest.map((rest, axis) =>
       springVelocity(params, rest - axes.target[axis], 0, at40),
     );
-    await userEvent.unhover(el);
-    await nextFrame();
-    const time = Number(document.timeline.currentTime);
+    await leavePausedAt(el, FIRST_FRAME, 1);
     const first = axes.read();
-    const origin = el.getAnimations()[0].startTime;
-    if (typeof origin !== 'number')
-      throw new Error('the return is not running');
-    return axes.rest.map((rest, axis) =>
-      Math.max(
-        ...elapsedBounds(time, origin, 1).map(
-          (seconds) =>
-            (first[axis] - shown[axis]) /
-            (rest +
-              springOffset(
-                params,
-                shown[axis] - rest,
-                velocity[axis],
-                seconds,
-              ) -
-              shown[axis]),
-        ),
-      ),
+    return axes.rest.map(
+      (rest, axis) =>
+        (first[axis] - shown[axis]) /
+        (rest +
+          springOffset(
+            params,
+            shown[axis] - rest,
+            velocity[axis],
+            FIRST_FRAME,
+          ) -
+          shown[axis]),
     );
   }
 
@@ -1066,16 +1060,11 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       const s1 = scaleOf(el);
       const v1 = springVelocity(params, 1 - 1.12, 0, at40);
 
-      await userEvent.unhover(el);
-      const ret = el.getAnimations()[0];
-      expect((ret.effect as KeyframeEffect).composite).toBe('add');
-      await nextFrame();
       // The first moment, in the spring's own seconds, at which the return is 40 percent of the way back to rest.
       const back = 1 + 0.6 * (s1 - 1);
       let t2 = 0;
       while (1 + springOffset(params, s1 - 1, v1, t2) > back) t2 += 0.0001;
-      ret.pause();
-      ret.currentTime = t2 * 1000 * speed;
+      await leavePausedAt(el, t2, speed);
       expect(scaleOf(el)).toBeCloseTo(
         1 + springOffset(params, s1 - 1, v1, t2),
         3,
@@ -1083,20 +1072,10 @@ describe('the state tween of the states entry (spec §9.2)', () => {
       const s2 = scaleOf(el);
       const v2 = springVelocity(params, s1 - 1, v1, t2);
 
-      await userEvent.hover(el);
-      await nextFrame();
-      const time = Number(document.timeline.currentTime);
-      const origin = el.getAnimations()[0].startTime;
-      if (typeof origin !== 'number')
-        throw new Error('the second hover is not running');
-      const first = scaleOf(el);
-      const kept = Math.max(
-        ...elapsedBounds(time, origin, speed).map(
-          (seconds) =>
-            (first - s2) /
-            (1.12 + springOffset(params, s2 - 1.12, v2, seconds) - s2),
-        ),
-      );
+      await hoverPausedAt(el, FIRST_FRAME, speed);
+      const kept =
+        (scaleOf(el) - s2) /
+        (1.12 + springOffset(params, s2 - 1.12, v2, FIRST_FRAME) - s2);
       expect(kept).toBeGreaterThanOrEqual(0.9);
 
       await userEvent.unhover(el);
@@ -1136,6 +1115,9 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     expect(el.style.scale).toBe('');
   });
 
+  /** A moment during a return, in the spring's own seconds, at which it is still far enough from its rest to be told from it. */
+  const DURING = 0.1;
+
   it('a return of scale follows a rest that a class changes during it, and ends at the new rest with nothing inline', async () => {
     const style = document.createElement('style');
     style.textContent = '.st-rest-high { scale: 1.2; }';
@@ -1149,18 +1131,16 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     await hoverPausedAt(el, at40, 1);
     const s1 = scaleOf(el);
     const v1 = springVelocity(params, 1 - 1.12, 0, at40);
-    await userEvent.unhover(el);
-    const ret = el.getAnimations()[0];
-    expect(await until(() => Number(ret.currentTime) >= 100)).toBe(true);
+    const ret = await leavePausedAt(el, DURING, 1);
     el.classList.add('st-rest-high');
     await frames(2);
     // The rest is 1.2 from now on; the return keeps its ratio to the rest it left, and the browser multiplies the two.
-    const t = Number(ret.currentTime) / 1000;
     const shown = scaleOf(el);
     expect(shown).toBeCloseTo(
-      1.2 * (1 + springOffset(params, s1 - 1, v1, t)),
+      1.2 * (1 + springOffset(params, s1 - 1, v1, DURING)),
       3,
     );
+    ret.play();
     expect(await until(() => el.getAnimations().length === 0, 600)).toBe(true);
     expect(scaleOf(el)).toBeCloseTo(1.2, 3);
     expect(el.style.scale).toBe('');
@@ -1189,21 +1169,17 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     await hoverPausedAt(el, at40, 1, [lower]);
     const s1 = scaleOf(el);
     const v1 = springVelocity(params, 1 - 1.12, 0, at40);
-    await userEvent.unhover(el);
-    const ret = el.getAnimations().find((animation) => animation !== lower);
-    if (ret === undefined) throw new Error('the return is not running');
-    expect((ret.effect as KeyframeEffect).composite).toBe('add');
-    expect(await until(() => Number(ret.currentTime) >= 100)).toBe(true);
+    const ret = await leavePausedAt(el, DURING, 1, [lower]);
     lower.currentTime = 500;
     underlying.currentTime = 500;
     await frames(2);
-    const t = Number(ret.currentTime) / 1000;
     const shown = scaleOf(el);
     const base = scaleOf(control);
     expect(base).toBeCloseTo(1.5, 3);
     expect(
-      Math.abs(shown - base * (1 + springOffset(params, s1 - 1, v1, t))),
+      Math.abs(shown - base * (1 + springOffset(params, s1 - 1, v1, DURING))),
     ).toBeLessThanOrEqual(NO_JUMP.referenceScale);
+    ret.play();
     expect(
       await until(
         () => el.getAnimations().every((animation) => animation === lower),
@@ -1237,21 +1213,17 @@ describe('the state tween of the states entry (spec §9.2)', () => {
     await hoverPausedAt(el, at40, 1, [lower]);
     const s1 = translateYOf(el);
     const v1 = springVelocity(params, 0 - -40, 0, at40);
-    await userEvent.unhover(el);
-    const ret = el.getAnimations().find((animation) => animation !== lower);
-    if (ret === undefined) throw new Error('the return is not running');
-    expect((ret.effect as KeyframeEffect).composite).toBe('add');
-    expect(await until(() => Number(ret.currentTime) >= 100)).toBe(true);
+    const ret = await leavePausedAt(el, DURING, 1, [lower]);
     lower.currentTime = 500;
     underlying.currentTime = 500;
     await frames(2);
-    const t = Number(ret.currentTime) / 1000;
     const shown = translateYOf(el);
     const base = translateYOf(control);
     expect(base).toBeCloseTo(50, 3);
     expect(
-      Math.abs(shown - (base + springOffset(params, s1, v1, t))),
+      Math.abs(shown - (base + springOffset(params, s1, v1, DURING))),
     ).toBeLessThanOrEqual(NO_JUMP.referencePx);
+    ret.play();
     expect(
       await until(
         () => el.getAnimations().every((animation) => animation === lower),

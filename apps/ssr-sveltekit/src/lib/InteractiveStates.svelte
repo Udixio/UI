@@ -22,6 +22,7 @@
   let sheetOpen = $state(false);
   let snackbarOpen = $state(false);
   let followed = $state(false);
+  let publications = $state(0);
   let recipients = $state.raw([
     { id: 'ada', label: 'Ada' },
     { id: 'grace', label: 'Grace' },
@@ -84,6 +85,12 @@
     }))}
   />
   <IconButton label="Favourite" icon={iHome} toggleable defaultPressed />
+  <Button
+    label="Publish"
+    loading={publications > 0}
+    onclick={() => (publications += 1)}
+  />
+  <p>Publications: {publications}</p>
   <Button label="Saving" loading />
 
   <Button label="Delete file" onclick={() => (dialogOpen = true)} />

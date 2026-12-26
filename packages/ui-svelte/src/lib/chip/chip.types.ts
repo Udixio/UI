@@ -115,9 +115,11 @@ type SvelteChipLinkProps = SvelteChipCommonProps &
  * - `editable` enables inline label editing and `onEditCommit` receives the trimmed value.
  * @a11y
  * - Uses native button or link semantics and exposes `aria-pressed` only in selection mode.
- * - Backspace and Delete request removal when `onRemove` is provided, F2 edits an editable chip, and so does Enter when it does not select it. The focus returns to the chip after the edition.
+ * - With `onRemove`, a remove button named by the `chips.remove` message follows the chip, out of the tab order; Backspace and Delete also request the removal.
+ * - F2 edits an editable chip, and so does Enter when it does not select it. The focus returns to the chip after the edition.
  * @limitations
  * - A press that focuses an editable chip starts its edition after a one-second delay, unless the chip is selectable.
+ * - `class`, `style` and the native attributes go to the chip: a class that places it in its parent (`flex-1`, `ms-auto`) goes to the `removable` element, around a chip and its remove button.
  */
 export type SvelteChipProps = EitherProps<
   SvelteChipActionProps,

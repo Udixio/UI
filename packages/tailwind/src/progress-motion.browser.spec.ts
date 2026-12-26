@@ -417,9 +417,9 @@ for (const name of motionBrowsers(process.env.MOTION_BROWSERS)) {
         await page.setContent(
           '<div id="progress" role="progressbar" aria-valuenow="100" style="width:100px;height:4px"></div>',
         );
-        const now = new Date('2026-01-01T00:00:00Z');
-        await page.clock.install({ time: now });
-        await page.clock.pauseAt(now);
+        // The clock runs from its install until it is paused, and it cannot be paused in the past: a slow machine takes some of the minute.
+        await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
+        await page.clock.pauseAt(new Date('2026-01-01T00:01:00Z'));
         await installController(page, script);
         await page.evaluate(() => {
           const api = (window as any).ProgressControllers;

@@ -189,7 +189,7 @@ contract its keyframes make sense, not a restriction.
 type StyleKeyframe = Record<string, string | number | null> & {
   /** Where the keyframe sits, from 0 to 1; evenly spaced when left out. */
   offset?: number;
-  /** The easing from this keyframe to the next: an easing token or a CSS easing. Curve timings only. */
+  /** The easing from this keyframe to the next: an easing token or a CSS easing. No spring takes one. */
   easing?: EasingToken | (string & {});
 };
 
@@ -223,7 +223,9 @@ interface MotionSpec {
   reports a key that is neither a shorthand, a custom property, nor a property the element's style knows.
 - **`offset` and `easing` per keyframe** are WAAPI's own: an easing on a keyframe "applies from the keyframe where it
   is specified until the next keyframe" [Doc: MDN, Keyframe formats]. With a spring timing, a keyframe easing is
-  refused, in every build since step 4/8 (below): the spring is the easing.
+  refused, in every build since step 4/8 (below): the spring is the easing. Amended 2026-12-25: a motion with no timing
+  is defined with its keyframe easings, since the trigger gives the timing. A scroll, a pointer and a loop play on a
+  curve and take them; an event or a state, whose defaults are springs, attaches nothing and reports it.
 - **`alternate` and `iterations`** map to `direction: 'alternate'` and `iterations` of the effect
   [Doc: MDN, `KeyframeEffect()`].
 - **Amended 2026-12-02** (the step 4/8 spec, §3.1 and §1.3, deviation 8; rulings 13 and 14). `iterations` is a whole
@@ -800,7 +802,7 @@ drop zones and no move between lists: the docs say so.
 | `inspect()` and `revert()`                                                        | They list the bindings per trigger and the claims per channel. Amended 2026-11-30 (the step spec, §3.3): `inspect` lists every attachment that is made, with `bound: false` and its trigger names for one the engine has not bound yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `--udx-motion: none`                                                              | The switch that turns every trigger of an element off (its reduced form). It no longer names a motion (§5.6).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-Dated 2026-12-07 (the pause ruling): the row is reversed. A loop has no pause to guarantee: it rests out of view and in a hidden tab by itself, and its `paused` option or its handle's `pause()` holds it.
+Dated 2026-12-07 (the pause ruling): the row is reversed. A loop has no pause to guarantee: it rests out of view and in a hidden tab by itself, and its `paused` option or its handle's `pause()` holds it. Amended 2026-12-25: a loop also rests while another motion holds its element out of the box that clips it, at every point of its cycle (`triggers/loop-scene.ts`); its own travel out of that box does not rest it.
 
 ### 3.11 Removals
 

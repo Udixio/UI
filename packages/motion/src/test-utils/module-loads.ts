@@ -1,5 +1,9 @@
 import { commands } from 'vitest/browser';
 import { LOAD_RETRY_MS } from '../loader.js';
+import {
+  INTERCEPTED_STATUS,
+  INTERCEPTION_PROBE,
+} from './interception-probe.js';
 
 declare module 'vitest/browser' {
   interface BrowserCommands {
@@ -15,11 +19,17 @@ declare module 'vitest/browser' {
  * @param pattern - The regular expression source the URL of the module matches.
  * @param failFirst - How many requests fail, or 'all'.
  */
-export function watchLoads(
+export async function watchLoads(
   pattern: string,
   failFirst: number | 'all',
 ): Promise<void> {
-  return commands.watchModuleLoads(pattern, failFirst);
+  await commands.watchModuleLoads(pattern, failFirst);
+  await requestsIntercepted();
+}
+
+/** Resolves once the requests of this frame are intercepted, which can be a moment after Chromium says that they are. */
+async function requestsIntercepted(): Promise<void> {
+  while ((await fetch(INTERCEPTION_PROBE)).status !== INTERCEPTED_STATUS);
 }
 
 /**

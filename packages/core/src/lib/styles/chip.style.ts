@@ -57,9 +57,16 @@ const chipConfig: ClassNameComponent<ChipInterface> = ({
       'text-primary': !isHighlighted,
       'opacity-[0.38]': disabled,
     }),
-    trailingIcon: cx('cursor-pointer size-[18px]', {
+    trailingIcon: cx('size-[18px]', {
       'opacity-[0.38]': disabled,
     }),
+    // The same group as the chip, so that its state layer answers over the remove button too.
+    removable: 'group/chip flex',
+    // Pulled back over the end of the chip: the chip keeps its size, and the button takes no room of its own.
+    removeButton: cx(
+      'relative shrink-0 w-8 -ms-8 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary',
+      { 'cursor-pointer': !disabled },
+    ),
   };
 };
 

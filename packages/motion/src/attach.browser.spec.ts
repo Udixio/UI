@@ -647,6 +647,49 @@ describe('attach: defined triggers', () => {
     expect(getBinding(drawn, 'attach-ping')).toBeDefined();
   });
 
+  it('a keyframe easing with no timing attaches nothing under an event or a state, which play on springs, and is reported', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    defineMotion('attach-eased-step', {
+      keyframes: [{ x: 0, easing: 'ease-in' }, { x: 40 }],
+    });
+    const el = element();
+    attached(
+      attach(
+        el,
+        {
+          triggers: {
+            'attach-state': 'attach-eased-step',
+            'attach-ping': 'attach-eased-step',
+          },
+        },
+        { development: true },
+      ),
+    );
+    expect(getBinding(el, 'attach-state')).toBeUndefined();
+    expect(getBinding(el, 'attach-ping')).toBeUndefined();
+    const reports = warn.mock.calls.map(([message]) => String(message));
+    expect(reports).toHaveLength(2);
+    for (const trigger of ['attach-state', 'attach-ping'])
+      expect(reports).toContainEqual(
+        expect.stringMatching(
+          new RegExp(
+            `"attach-eased-step" gives ${trigger} nothing to play: .*keyframes/0/easing: spring-timing`,
+          ),
+        ),
+      );
+    // A defined driver plays it, on the line of its progress.
+    const range = element('input');
+    attached(
+      attach(
+        range,
+        { triggers: { 'attach-range': 'attach-eased-step' } },
+        { development: true },
+      ),
+    );
+    expect(getBinding(range, 'attach-range')).toBeDefined();
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
   it('a bound presence whose late motion cannot be read is released and failed, reported once, and not tried again until its value changes (spec §4.1)', () => {
     const error = vi
       .spyOn(console, 'error')

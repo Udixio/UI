@@ -184,10 +184,18 @@ When `href` is provided, the component can behave as a link. Otherwise it acts a
   <ChipActionsSvelte slot="svelte" client:load />
 </Code>
 
+## Styling a removable chip
+
+A removable chip and its remove button sit side by side in a `removable` element, which other chips do not have. Your class, your
+`ref` and your native attributes still go to the chip. Give the `removable` element the classes that place the chip in its parent, such as
+`flex-1`, `ms-auto` or `self-center`, through the object or function form of `className` in React, or `classes` in Angular and Svelte. The
+transparent button is the `removeButton` element, and the icon under it is still `trailingIcon`.
+
 ## States and accessibility
 
 - `disabled` makes the chip inactive.
 - Selectable chips expose `aria-pressed` automatically.
+- A removable chip is followed by a button that removes it, over its trailing icon: "Remove Ada" for a chip labelled "Ada". The `chips.remove` message [translates it](/get-started/languages). Tab does not stop on it, since Delete and Backspace remove the focused chip.
 - Keep a touch target of at least 48 dp and sufficient contrast for the theme.
 
 <Code

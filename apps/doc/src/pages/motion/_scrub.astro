@@ -284,7 +284,8 @@ const scrollRows = [
     </Fact>
     <Fact label="Timing">
       <p>
-        A scroll motion has no timing and no spring to choose. <code>--udx-motion-scale</code> never changes its distances, and a scale of
+        A scroll motion has no timing and no spring to choose. To ease a part of the way, give the keyframe that starts it an
+        <code>easing</code>. <code>--udx-motion-scale</code> never changes its distances, and a scale of
         <code>0</code> is its reduced form: the scroll motion starts nothing, and the element stays in its stylesheet state. The scale is read when the scroll starts.
       </p>
     </Fact>

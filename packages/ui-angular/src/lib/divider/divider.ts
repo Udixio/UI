@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  inject,
   input,
 } from '@angular/core';
 import {
@@ -11,7 +12,9 @@ import {
   type DividerInterface,
   type DividerProps,
   dividerStyle,
+  getDividerSemantics,
 } from '@udixio/core';
+import { MENU_CONTEXT } from '../menu/menu-context';
 import { createStyle } from '../utils/create-style';
 
 /**
@@ -22,9 +25,10 @@ import { createStyle } from '../utils/create-style';
  * - Renders a semantic `<hr>`; use `orientation` for vertical dividers.
  * @a11y
  * - Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.
+ * - Among the options of a `Menu` with `purpose="selection"`, it is presentational: a `listbox` holds only options and groups.
  * - Sets `aria-orientation="vertical"` when `orientation="vertical"`, since the implicit default for `separator` is horizontal.
  * @limitations
- * - Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology.
+ * - Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider outside a selection menu is announced as a separator to assistive technology.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
  */
 @Component({
@@ -35,7 +39,8 @@ import { createStyle } from '../utils/create-style';
   template: `
     <hr
       [class]="styles()['divider']"
-      [attr.aria-orientation]="ariaOrientation()"
+      [attr.role]="semantics().role"
+      [attr.aria-orientation]="semantics().ariaOrientation"
     />
   `,
 })
@@ -50,8 +55,13 @@ export class Divider {
     ElementClasses<DividerInterface> | ClassNameComponent<DividerInterface>
   >();
 
-  protected readonly ariaOrientation = computed(() =>
-    this.orientation() === 'vertical' ? 'vertical' : null,
+  private readonly menu = inject(MENU_CONTEXT, { optional: true });
+
+  protected readonly semantics = computed(() =>
+    getDividerSemantics({
+      orientation: this.orientation(),
+      menuPurpose: this.menu?.purpose(),
+    }),
   );
 
   protected readonly styles = createStyle(dividerStyle, () => ({

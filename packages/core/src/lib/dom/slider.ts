@@ -9,17 +9,29 @@ import { getSliderValueFromPercent } from '../behaviors/slider.behavior.js';
 import type { SliderMark } from '../interfaces/slider.interface.js';
 import { isRtl } from './direction.js';
 
+/**
+ * How far a finger moves, in CSS pixels, before its direction tells a drag of the slider from a scroll of the page: about what
+ * browsers wait for before they scroll.
+ */
+const TOUCH_SLOP = 10;
+
 export interface SliderPointerControllerOptions {
-  /** The element whose width defines the 0..100% drag range. */
+  /**
+   * The element whose width defines the 0..100% drag range. Its `touch-action` leaves the vertical pan to the browser
+   * (`sliderStyle` sets it), so that a finger scrolls the page over the slider, and drags the slider along it.
+   */
   track: HTMLElement;
   min: () => number;
   max: () => number;
   step: () => number | undefined;
   marks: () => SliderMark[] | undefined;
   disabled: () => boolean;
-  /** Called with the snapped value at pointer-down and on every move while dragging. */
+  /**
+   * Called with the snapped value when the mouse goes down on the slider, when a finger taps it, and on every move while
+   * dragging.
+   */
   onValueChange: (value: number) => void;
-  /** Called when a drag starts/ends (mouse/touch down through up/cancel). */
+  /** Called when a drag starts/ends: from the press of a mouse, or from the first move of a finger along the slider, to its release. */
   onDraggingChange?: (dragging: boolean) => void;
 }
 
@@ -27,22 +39,26 @@ export interface SliderPointerController {
   destroy(): void;
 }
 
-function clientXFromEvent(event: MouseEvent | TouchEvent): number | null {
-  if ('touches' in event) {
-    const touch = event.touches[0] ?? event.changedTouches[0];
-    return touch ? touch.clientX : null;
-  }
-  return event.clientX;
+/** A finger on the slider: it decides nothing until it moves along the slider, or leaves it where it was put. */
+interface SliderTouch {
+  pointerId: number;
+  startX: number;
+  startY: number;
 }
 
 /**
- * Owns the slider's imperative drag concern: translating pointer/touch
- * position into a snapped value and tracking the drag gesture across the
+ * Owns the slider's imperative drag concern: translating pointer position
+ * into a snapped value and tracking the drag gesture across the
  * whole window (a drag routinely leaves the narrow track). The value math
  * itself lives in `slider.behavior.ts`; this controller only reads geometry
  * and applies the result through `onValueChange`, leaving deduplication and
  * controlled/uncontrolled handling to the adapter's controllable-state
  * primitive.
+ *
+ * A mouse drags from its press. A finger (or a pen) may be there to scroll
+ * the page, so it changes nothing until its direction is known: along the
+ * slider it drags, across it the gesture is the page's, and released in
+ * place it is a tap.
  *
  * React connects it in `useEffect`; Angular connects it in
  * `afterRenderEffect`; Svelte connects it in `$effect`.
@@ -58,10 +74,9 @@ export function createSliderPointerController({
   onDraggingChange,
 }: SliderPointerControllerOptions): SliderPointerController {
   let dragging = false;
+  let touch: SliderTouch | undefined;
 
-  const applyPosition = (event: MouseEvent | TouchEvent) => {
-    const clientX = clientXFromEvent(event);
-    if (clientX == null) return;
+  const applyPosition = ({ clientX }: MouseEvent) => {
     const rect = track.getBoundingClientRect();
     if (rect.width === 0) return;
     const distance = isRtl(track) ? rect.right - clientX : clientX - rect.left;
@@ -76,47 +91,84 @@ export function createSliderPointerController({
     );
   };
 
-  const handleMove = (event: MouseEvent | TouchEvent) => applyPosition(event);
-
-  const stopDragging = () => {
-    if (!dragging) return;
-    dragging = false;
-    onDraggingChange?.(false);
-    window.removeEventListener('mousemove', handleMove);
-    window.removeEventListener('mouseup', stopDragging);
-    window.removeEventListener('touchmove', handleMove);
-    window.removeEventListener('touchend', stopDragging);
-    window.removeEventListener('touchcancel', stopDragging);
+  const setDragging = (next: boolean) => {
+    if (dragging === next) return;
+    dragging = next;
+    onDraggingChange?.(next);
   };
 
-  const startDragging = () => {
-    if (dragging) return;
-    dragging = true;
-    onDraggingChange?.(true);
-    window.addEventListener('mousemove', handleMove);
-    window.addEventListener('mouseup', stopDragging);
-    window.addEventListener('touchmove', handleMove);
-    window.addEventListener('touchend', stopDragging);
-    window.addEventListener('touchcancel', stopDragging);
+  const stopMouse = () => {
+    window.removeEventListener('mousemove', applyPosition);
+    window.removeEventListener('mouseup', stopMouse);
+    setDragging(false);
   };
 
-  const handleStart = (event: MouseEvent | TouchEvent) => {
+  const handleMouseDown = (event: MouseEvent) => {
     if (disabled()) return;
-    startDragging();
+    window.addEventListener('mousemove', applyPosition);
+    window.addEventListener('mouseup', stopMouse);
+    setDragging(true);
     applyPosition(event);
+  };
+
+  const stopTouch = () => {
+    touch = undefined;
+    window.removeEventListener('pointermove', handleTouchMove);
+    window.removeEventListener('pointerup', handleTouchEnd);
+    window.removeEventListener('pointercancel', handleTouchCancel);
+    setDragging(false);
+  };
+
+  const handleTouchMove = (event: PointerEvent) => {
+    if (event.pointerId !== touch?.pointerId) return;
+    if (!dragging) {
+      const along = Math.abs(event.clientX - touch.startX);
+      const across = Math.abs(event.clientY - touch.startY);
+      if (Math.max(along, across) < TOUCH_SLOP) return;
+      if (across >= along) {
+        stopTouch();
+        return;
+      }
+      setDragging(true);
+    }
+    applyPosition(event);
+  };
+
+  const handleTouchEnd = (event: PointerEvent) => {
+    if (event.pointerId !== touch?.pointerId) return;
+    if (!dragging) applyPosition(event);
+    stopTouch();
+  };
+
+  /** The browser took the gesture, to scroll or to zoom the page. */
+  const handleTouchCancel = (event: PointerEvent) => {
+    if (event.pointerId === touch?.pointerId) stopTouch();
+  };
+
+  const handlePointerDown = (event: PointerEvent) => {
+    if (event.pointerType === 'mouse' || touch || disabled()) return;
+    touch = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+    };
+    window.addEventListener('pointermove', handleTouchMove);
+    window.addEventListener('pointerup', handleTouchEnd);
+    window.addEventListener('pointercancel', handleTouchCancel);
   };
 
   const preventNativeDrag = (event: Event) => event.preventDefault();
 
-  track.addEventListener('mousedown', handleStart);
-  track.addEventListener('touchstart', handleStart, { passive: true });
+  track.addEventListener('mousedown', handleMouseDown);
+  track.addEventListener('pointerdown', handlePointerDown);
   track.addEventListener('dragstart', preventNativeDrag);
 
   return {
     destroy() {
-      stopDragging();
-      track.removeEventListener('mousedown', handleStart);
-      track.removeEventListener('touchstart', handleStart);
+      stopMouse();
+      stopTouch();
+      track.removeEventListener('mousedown', handleMouseDown);
+      track.removeEventListener('pointerdown', handlePointerDown);
       track.removeEventListener('dragstart', preventNativeDrag);
     },
   };

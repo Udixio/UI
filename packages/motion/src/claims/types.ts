@@ -87,6 +87,11 @@ export interface DrivenClaim {
   pause(): void;
   /** Goes on from where `pause` left a driver that runs over a period: nothing for a driver that is sought. */
   resume(): void;
+  /**
+   * Shows a driver that runs over a period at points spread over its cycle, calls `read` at each of them, and puts it back where it was, in
+   * the call: nothing of it is painted. Nothing for a driver that is sought.
+   */
+  sample(read: () => void): void;
   stop(): void;
 }
 

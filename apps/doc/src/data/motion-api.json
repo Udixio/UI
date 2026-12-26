@@ -4684,6 +4684,14 @@
           "description": "Goes on from where `pause` left a driver that runs over a period: nothing for a driver that is sought."
         },
         {
+          "name": "sample",
+          "type": "(read: () => void) => void",
+          "optional": false,
+          "readonly": false,
+          "default": null,
+          "description": "Shows a driver that runs over a period at points spread over its cycle, calls `read` at each of them, and puts it back where it was, in\nthe call: nothing of it is painted. Nothing for a driver that is sought."
+        },
+        {
           "name": "stop",
           "type": "() => void",
           "optional": false,
@@ -13248,7 +13256,7 @@
           "optional": true,
           "readonly": false,
           "default": null,
-          "description": "The easing from this keyframe to the next: an easing token or a CSS easing. Curve timings only."
+          "description": "The easing from this keyframe to the next: an easing token or a CSS easing. No spring takes one: it needs a curve timing, except\nunder a scroll, a pointer or a loop, which play on a curve when the motion has no timing."
         }
       ],
       "description": "One keyframe: CSS values by camelCase property name (`borderRadius`) or custom property (`--x`). A number is unitless\n(`opacity`), `null` keeps the underlying value, and `offset` places the keyframe along the motion; `auto` on a width or\nheight is measured to pixels, and a motion that ends on it leaves no inline size; a custom property interpolates only once\nit is registered with `@property`.",

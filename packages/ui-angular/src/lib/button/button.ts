@@ -49,6 +49,7 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
  * - `type` defaults to `'button'` to prevent accidental form submissions.
  * @a11y
  * - Uses native button/link semantics and preserves its accessible name while loading.
+ * - A loading button blocks its action with `aria-disabled`, not `disabled`: it stays a tab stop and keeps the focus.
  * - Provides a 48px touch target and a visible `:focus-visible` outline.
  * @limitations
  * - When `href` is set with `disabled`, the link is made inert with `aria-disabled` and removed from the tab order.
@@ -116,7 +117,8 @@ const optionalBooleanAttribute = (value: unknown): boolean | undefined =>
         [hidden]="!hasVisibleLabel()"
         [class]="styles()['button']"
         [attr.type]="type()"
-        [disabled]="interactionBlocked()"
+        [disabled]="disabled() || !hasVisibleLabel()"
+        [attr.aria-disabled]="resolvedLoading() || null"
         [attr.aria-hidden]="!hasVisibleLabel() || null"
         [attr.aria-pressed]="isToggleButton() ? isPressed() : null"
         [attr.aria-busy]="resolvedLoading() || null"
