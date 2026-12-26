@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type PointerEvent, type ReactNode, useState } from 'react';
 import {
   Badge,
   Button,
@@ -48,9 +48,6 @@ export const KINDS = [
   },
 ] as const;
 export type Kind = (typeof KINDS)[number]['id'];
-export const familyOf = (id: Kind) =>
-  KINDS.find((kind) => kind.id === id) ?? KINDS[0];
-
 /** How much larger than in an app a piece is drawn, for it to fill its place on the card. */
 const ENLARGE = {
   /** A piece that measures itself: it is given the room, not a zoom. */
@@ -267,6 +264,29 @@ const PIECES: Record<Kind, () => ReactNode> = {
   tell: Tell,
 };
 
+/** The card and its dock share the place, with or without what is on them. */
+const STAND =
+  'absolute inset-y-[7cqh] end-[4cqw] flex w-[54cqw] flex-col gap-[2.5cqh] max-lg:inset-x-5 max-lg:bottom-[45cqh] max-lg:top-4 max-lg:w-auto max-lg:gap-3';
+const DOCK =
+  'flex justify-between rounded-full p-[1.2cqh] [--spot:13cqh] max-lg:p-1.5 max-lg:[--spot:14cqw]';
+const SPOT = 'grid size-(--spot) shrink-0 place-items-center rounded-full';
+
+/** The icons of the dock alone, at their places: what is seen of them on the disc (Lens.tsx). */
+export function DockIcons() {
+  return (
+    <div className={STAND}>
+      <div className="flex-1" />
+      <div className={DOCK}>
+        {KINDS.map(({ id, icon }) => (
+          <span key={id} className={SPOT}>
+            <Icon icon={icon} className="size-[42%]" />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** The components by what they are for. The disc is the chosen place of the dock, and the pieces of its family are on the card. */
 export function KindScene({
   kind,
@@ -275,8 +295,16 @@ export function KindScene({
   kind: Kind;
   onKind: (kind: Kind) => void;
 }) {
+  const glide = (event: PointerEvent<HTMLElement>) => {
+    if (!(event.buttons & 1)) return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const at = Math.floor(((event.clientX - left) / width) * KINDS.length);
+    const under = KINDS[Math.min(KINDS.length - 1, Math.max(0, at))].id;
+    if (under !== kind) onKind(under);
+  };
+
   return (
-    <div className="absolute inset-y-[7cqh] end-[4cqw] flex w-[54cqw] flex-col gap-[2.5cqh] max-lg:inset-x-5 max-lg:bottom-[45cqh] max-lg:top-4 max-lg:w-auto max-lg:gap-3">
+    <div className={STAND}>
       <div className="relative min-h-0 flex-1 rounded-[4rem] bg-(--card) text-on-surface max-lg:rounded-[2rem]">
         {KINDS.map(({ id }) => {
           const Pieces = PIECES[id];
@@ -295,7 +323,9 @@ export function KindScene({
       <div
         role="group"
         aria-label="Families of components"
-        className="flex justify-between rounded-full bg-(--card) p-[1.2cqh] text-on-surface [--spot:13cqh] max-lg:p-1.5 max-lg:[--spot:14cqw]"
+        onPointerMove={glide}
+        // A finger along the dock moves the disc. Up and down, it still scrolls the page.
+        className={`${DOCK} touch-pan-y bg-(--card) text-on-surface`}
       >
         {KINDS.map(({ id, label, icon }) => (
           <button
@@ -305,7 +335,7 @@ export function KindScene({
             aria-label={label}
             aria-pressed={id === kind}
             onClick={() => onKind(id)}
-            className="grid size-(--spot) shrink-0 cursor-pointer place-items-center rounded-full outline-offset-2 outline-on-surface hover:bg-on-surface/8 focus-visible:outline-3"
+            className={`${SPOT} cursor-pointer outline-offset-2 outline-on-surface hover:bg-on-surface/8 focus-visible:outline-3`}
           >
             <Icon icon={icon} className="size-[42%]" />
           </button>

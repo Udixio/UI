@@ -34,6 +34,9 @@ const container = (name: string): Pair => ({
 /** The strongest ground of a theme. In the dark, the main color itself is too bright to fill a screen. */
 const strong = ({ dark }: EngineTheme): Pair =>
   dark ? container('primary') : { ground: 'primary', ink: 'on-primary' };
+/** A light ground, less colorful than the main one. In the dark there is no such pale color: the secondary one is only dull. */
+const soft = ({ dark }: EngineTheme): Pair =>
+  container(dark ? 'primary' : 'secondary');
 /** The disc in the color of the words, on a strong ground. */
 const reversed = ({ ground, ink }: Pair) => ({
   ground,
@@ -86,26 +89,21 @@ export function paintOfStep(
       return on ? litPaint(world.switch) : firstPaint(world.switch);
     case STEP.date:
       return paintOf(world.date, {
-        ...container('secondary'),
+        ...soft(world.date),
         ...mark('primary'),
       });
     case STEP.kind:
       return paintOf(world.kind, {
         // The components stand on surfaces of their own: in the dark, the card goes under them.
-        ...(world.kind.dark
-          ? {
-              ground: 'surface-container-high',
-              ink: 'on-surface',
-              card: 'surface',
-            }
-          : container('primary')),
+        ...(world.kind.dark && { card: 'surface' }),
+        ...container('primary'),
         ...mark('primary'),
       });
     case STEP.wheel:
       return paintOf(theme, { ...container('primary'), ...mark('primary') });
     case STEP.tones:
       return paintOf(theme, {
-        ground: theme.dark ? 'surface-container-low' : 'surface-container-high',
+        ground: 'surface-container-high',
         ink: 'on-surface',
         ...mark('primary'),
       });
@@ -113,7 +111,7 @@ export function paintOfStep(
       return paintOf(theme, { ...container('tertiary'), ...mark('tertiary') });
     case STEP.open:
       return paintOf(theme, {
-        ...container('secondary'),
+        ...soft(theme),
         disc: open
           ? theme.dark
             ? 'surface-container-high'

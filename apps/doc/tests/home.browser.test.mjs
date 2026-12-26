@@ -105,8 +105,8 @@ for (const name of browsers) {
       return { page, errors };
     };
     /** A page for one test, closed at its end, which fails on an error of the page. */
-    const on = (title, run, options) =>
-      t.test(title, async () => {
+    const on = (title, run, options, skip = false) =>
+      t.test(title, { skip }, async () => {
         const { page, errors } = await open(options);
         await run(page);
         assert.deepEqual(errors, []);
@@ -182,14 +182,17 @@ for (const name of browsers) {
       await landsOn(page, 'date');
       await page.locator('[data-date="Thu May 20 2027"]').click();
       await landsOn(page, 'date');
-      assert.equal((await disc(page).textContent()).trim(), '20');
+      // The number is over the disc, at the place of the day.
+      const number = page
+        .locator('[data-lens]')
+        .getByText('20', { exact: true });
+      assert.ok((await gap(page, number.locator('..'))) < 2);
       await page.keyboard.press('ArrowRight');
       await page.keyboard.press('Enter');
-      await until(
-        async () => (await disc(page).textContent()).trim(),
-        (day) => day === '21',
-        'the arrow keys do not pick the next day',
-      );
+      await page
+        .locator('[data-lens]')
+        .getByText('21', { exact: true })
+        .waitFor();
       await landsOn(page, 'date');
     });
 
@@ -228,6 +231,88 @@ for (const name of browsers) {
         await city.fill('Porto');
         assert.equal(await city.inputValue(), 'Porto');
       },
+    );
+
+    await on(
+      'the disc slides under the icons of the dock, which stay where they are',
+      async (page) => {
+        await read(page, 'kind');
+        await landsOn(page, 'kind');
+        const trip = await page.evaluate(
+          () =>
+            new Promise((resolve) => {
+              const dock = document.querySelector(
+                '[aria-label="Families of components"]',
+              );
+              const lens = document.querySelector('[data-lens]');
+              const below = [...dock.querySelectorAll('svg')];
+              const above = [...lens.querySelectorAll('svg')];
+              const at = (icon) => icon.getBoundingClientRect().x;
+              const start = below.map(at);
+              const seen = { frames: 0, off: 0, apart: 0, passed: 0 };
+              dock.querySelector('button:last-of-type').click();
+              const end = performance.now() + 1000;
+              const look = () => {
+                const box = document
+                  .querySelector('[data-disc]')
+                  .getBoundingClientRect();
+                const [, x] = getComputedStyle(lens)
+                  .clipPath.match(/[\d.]+/g)
+                  .map(Number);
+                const middle = box.x + box.width / 2;
+                seen.frames++;
+                seen.off = Math.max(
+                  seen.off,
+                  Math.abs(middle - lens.getBoundingClientRect().x - x),
+                );
+                seen.apart = Math.max(
+                  seen.apart,
+                  ...below.map((icon, index) =>
+                    Math.max(
+                      Math.abs(at(icon) - start[index]),
+                      Math.abs(at(above[index]) - start[index]),
+                    ),
+                  ),
+                );
+                if (middle > start[2] && middle < start[4]) seen.passed++;
+                if (performance.now() < end) requestAnimationFrame(look);
+                else resolve(seen);
+              };
+              requestAnimationFrame(look);
+            }),
+        );
+        assert.ok(trip.passed > 2, 'the disc does not cross the dock');
+        assert.ok(trip.apart < 1, `an icon moves by ${trip.apart} px`);
+        assert.ok(trip.off < 2, `the colors are ${trip.off} px off the disc`);
+      },
+    );
+
+    await on(
+      'a finger along the dock takes the disc from family to family',
+      async (page) => {
+        await read(page, 'kind');
+        const dock = page.getByRole('group', {
+          name: 'Families of components',
+        });
+        const pressed = () =>
+          dock.locator('[aria-pressed=true]').getAttribute('aria-label');
+        const box = await dock.boundingBox();
+        const y = box.y + box.height / 2;
+        const x = (index) => box.x + (box.width * (index + 0.5)) / 5;
+        const touch = await page.context().newCDPSession(page);
+        const send = (type, touchPoints) =>
+          touch.send('Input.dispatchTouchEvent', { type, touchPoints });
+        await send('touchStart', [{ x: x(0), y }]);
+        for (let at = 0; at <= 3; at += 0.25)
+          await send('touchMove', [{ x: x(at), y }]);
+        assert.equal(await pressed(), 'Get around');
+        await send('touchEnd', []);
+        await landsOn(page, 'kind');
+        assert.equal(await pressed(), 'Get around');
+      },
+      { viewport: PHONE, isMobile: true, hasTouch: true },
+      // The touches are sent through the protocol of Chromium.
+      name !== 'chromium',
     );
 
     await on(

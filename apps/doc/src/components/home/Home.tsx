@@ -12,6 +12,7 @@ import { useTheme } from './useTheme';
 import { Code, FrameworkCode, ThemeFile } from './Code';
 import { Extras } from './Extras';
 import { display, lead, still, title } from './look';
+import { Lens } from './Lens';
 import { type Kind, KINDS, KindScene } from './KindScene';
 import { Scene } from './Scene';
 import {
@@ -191,16 +192,17 @@ export function Home({ worlds, reader, count }: HomeProps) {
             data-motion-scope
             className={`pointer-events-none absolute inset-0 ${BEHIND.includes(step) ? '' : 'z-10'}`}
           >
-            {place && (
-              <Disc
-                step={step}
-                place={place}
-                trip={trip}
-                day={day}
-                kind={kind}
-              />
-            )}
+            {place && <Disc step={step} place={place} trip={trip} />}
           </div>
+          {place && (
+            <Lens
+              step={step}
+              place={place}
+              trip={trip}
+              day={day}
+              dayPlace={places[STEP.date]}
+            />
+          )}
         </div>
       </div>
       <div className="pointer-events-none relative lg:z-10 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_input]:pointer-events-auto [&_[data-live]]:pointer-events-auto">
