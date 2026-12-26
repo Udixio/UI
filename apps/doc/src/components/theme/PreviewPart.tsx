@@ -14,24 +14,28 @@ import { roleGroupsOf, roleVariable } from '@/lib/theme-roles.ts';
 import { PART_ATTRIBUTE, usePartCard } from './usePartCard.ts';
 import type { ThemeSpot } from './useThemeSpot.ts';
 
-/** The colour of what is there, then its component, and its style when it is a text. */
+/** The colour of what is there and, for a text, its style: two keys of the theme, side by side. Then the component, smaller. */
 const SpotNames = ({ spot: { part, role, textStyle } }: { spot: ThemeSpot }) =>
   role && (
-    <div className="flex items-center gap-2.5">
+    <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 text-label-large text-on-surface">
       <span
-        className="size-6 shrink-0 rounded-full border border-outline-variant"
+        className="size-5 rounded-full border border-outline-variant"
         style={{ backgroundColor: `var(${roleVariable(role)})` }}
       />
-      <div>
-        <p className="text-label-large text-on-surface">{role}</p>
-        {part && (
-          <p className="text-body-small text-on-surface-variant">
-            {[part.getAttribute(PART_ATTRIBUTE), textStyle]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
-      </div>
+      <p>{role}</p>
+      {textStyle && (
+        <>
+          <span aria-hidden="true" className="text-center">
+            Aa
+          </span>
+          <p>{textStyle}</p>
+        </>
+      )}
+      {part && (
+        <p className="col-start-2 text-body-small text-on-surface-variant">
+          {part.getAttribute(PART_ATTRIBUTE)}
+        </p>
+      )}
     </div>
   );
 
@@ -44,7 +48,7 @@ const SpotFrame = ({ frame: { radius, ...place } }: { frame: Box }) => (
   />
 );
 
-/** A preview in one mode, and the card that names what is under the pointer: its colour and its component. */
+/** A preview in one mode, and the card that names what is under the pointer: its keys in the theme and its component. */
 export const PreviewScene = ({
   mode,
   theme: { fonts, ownPalettes },

@@ -69,7 +69,7 @@ const SETTINGS = [
 ];
 const scene = (page, mode) =>
   page.getByRole('group', { name: `Preview in ${mode} mode` });
-/** The card that is open, once it says what is expected: the color that is there, then its component, and its style for a text. */
+/** The card that is open, once it says what is expected: the color that is there, for a text its style, then its component. */
 const untilTooltip = async (page, ...lines) => {
   const tooltip = page.getByRole('tooltip').filter({ hasText: lines[0] });
   const read = async () =>
@@ -368,7 +368,7 @@ for (const name of browsers) {
           const swatches = [];
           for (const [across, ...lines] of [
             [0.05, 'primary', 'Button'],
-            [0.5, 'onPrimary', 'Button · label-large'],
+            [0.5, 'onPrimary', 'Aa', 'label-large', 'Button'],
           ]) {
             await pointAt(page, button, across, 0.5);
             const card = await untilTooltip(page, ...lines);
@@ -392,7 +392,13 @@ for (const name of browsers) {
         await pointAt(page, own, 0.5, 0.05);
         await untilTooltip(page, 'deepSeaContainer', 'Card');
         await pointAt(page, own.getByText('deepSea'), 0.1, 0.5);
-        await untilTooltip(page, 'onDeepSeaContainer', 'Card · title-medium');
+        await untilTooltip(
+          page,
+          'onDeepSeaContainer',
+          'Aa',
+          'title-medium',
+          'Card',
+        );
         assert.deepEqual(errors, []);
         await context.close();
       },
@@ -417,7 +423,13 @@ for (const name of browsers) {
         await pointAt(page, trip.locator('[data-preview-part=Icon]'), 0.5, 0.5);
         await untilTooltip(page, 'onPrimary', 'Icon');
         await pointAt(page, text('Four days, three friends'), 0.2, 0.5);
-        await untilTooltip(page, 'onPrimaryContainer', 'Card · body-large');
+        await untilTooltip(
+          page,
+          'onPrimaryContainer',
+          'Aa',
+          'body-large',
+          'Card',
+        );
 
         const title = text('Lisbon');
         const { width } = await title.evaluate((element) => {
@@ -431,7 +443,9 @@ for (const name of browsers) {
           await untilTooltip(
             page,
             'onPrimaryContainer',
-            'Card · display-medium',
+            'Aa',
+            'display-medium',
+            'Card',
           );
         }
 
