@@ -10,7 +10,8 @@ export const sliderConfig: ClassNameComponent<SliderInterface> = ({
   disabled,
 }) => ({
   slider: cx([
-    'relative w-full h-11 flex items-center rounded gap-x-1.5 cursor-pointer min-w-32',
+    // A finger drags the slider along it, and still scrolls or zooms the page (`createSliderPointerController`).
+    'relative w-full h-11 flex items-center rounded gap-x-1.5 cursor-pointer min-w-32 touch-pan-y touch-pinch-zoom',
     { 'pointer-events-none opacity-[0.38] cursor-default': disabled },
   ]),
   // Forced colours repaint every background with the canvas: the filled parts take a system colour, which they keep, and the

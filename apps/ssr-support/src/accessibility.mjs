@@ -237,6 +237,22 @@ export const KEYBOARD_SCENARIOS = {
     await walk(page, [['Escape', field]]);
   },
 
+  'Button: it keeps the focus while it loads, and does not answer again':
+    async (page) => {
+      const publish = button(page, 'Publish');
+      await publish.focus();
+      await page.keyboard.press('Enter');
+      await publish.and(page.locator('[aria-busy="true"]')).waitFor();
+      await expectFocus(page, publish);
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Space');
+      await page.getByText('Publications: 1', { exact: true }).waitFor();
+      await walk(page, [
+        ['Shift+Tab', button(page, 'Favourite')],
+        ['Tab', publish],
+      ]);
+    },
+
   'Carousel: the controls of a slide answer their keys, and the arrows move the focus':
     async (page) => {
       const slides = page

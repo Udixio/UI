@@ -10,8 +10,8 @@
         "status": "beta",
         "category": "Layout",
         "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers.",
-        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
-        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology."
+        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Among the options of a `Menu` with `purpose=\"selection\"`, it is presentational: a `listbox` holds only options and groups.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
+        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider outside a selection menu is announced as a separator to assistive technology."
       },
       "methods": [],
       "props": {
@@ -44,8 +44,8 @@
         "status": "beta",
         "category": "Layout",
         "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers.",
-        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
-        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
+        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Among the options of a `Menu` with `purpose=\"selection\"`, it is presentational: a `listbox` holds only options and groups.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
+        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider outside a selection menu is announced as a separator to assistive technology.\n- `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`."
       },
       "inputs": {
         "orientation": {
@@ -89,8 +89,8 @@
         "status": "beta",
         "category": "Layout",
         "devx": "- Renders a semantic `<hr>`; use `orientation` for vertical dividers.",
-        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
-        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider is announced as a separator to assistive technology."
+        "a11y": "- Renders a native `<hr>`, exposing the implicit `separator` role without extra ARIA.\n- Among the options of a `Menu` with `purpose=\"selection\"`, it is presentational: a `listbox` holds only options and groups.\n- Sets `aria-orientation=\"vertical\"` when `orientation=\"vertical\"`, since the implicit default for `separator` is horizontal.",
+        "limitations": "- Purely decorative; there is no `decorative`/`aria-hidden` escape hatch, so every divider outside a selection menu is announced as a separator to assistive technology."
       },
       "props": {
         "class": {

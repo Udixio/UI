@@ -62,6 +62,9 @@ without any extra ARIA. Because the default `aria-orientation` for that role
 is horizontal, the component sets `aria-orientation="vertical"` whenever
 `orientation="vertical"`, so assistive technology matches the visible layout.
 
-Divider is purely decorative in this component set: there is no
-`decorative`/`aria-hidden` escape hatch, so every instance is announced as a
-separator to assistive technology.
+Among the options of a `Menu` with `purpose="selection"`, and of a `TextField`
+with `type="select"`, it is presentational instead: a `listbox` can hold only
+options and groups of them.
+
+There is no `decorative`/`aria-hidden` escape hatch, so every other instance is
+announced as a separator to assistive technology.

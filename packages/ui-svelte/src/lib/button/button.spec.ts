@@ -414,4 +414,33 @@ describe('Button', () => {
     expect(button.className).toContain('p-true');
     expect(button.className).toContain('extra');
   });
+
+  it('keeps the focus and its tab stop while it loads', async () => {
+    const { rerender } = render(Button, { props: { label: 'Save' } });
+    const button = screen.getByRole('button', { name: 'Save' });
+    button.focus();
+
+    await rerender({ label: 'Save', loading: true });
+
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button.tabIndex).toBe(0);
+    expect(button).toHaveFocus();
+
+    await rerender({ label: 'Save', loading: false });
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
+  it('does not submit its form while it loads', () => {
+    const form = document.createElement('form');
+    const onSubmit = vi.fn((event: Event) => event.preventDefault());
+    form.addEventListener('submit', onSubmit);
+    document.body.append(form);
+    render(Button, { target: form, props: { label: 'Save', type: 'submit', loading: true } });
+
+    screen.getByRole('button', { name: 'Save' }).click();
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    form.remove();
+  });
 });

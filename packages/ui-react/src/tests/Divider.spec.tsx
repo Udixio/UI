@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import { axe, toHaveNoViolations } from 'jest-axe';
-import { Divider } from '../lib/index.js';
+import { Divider, Menu, MenuItem } from '../lib/index.js';
 
 expect.extend(toHaveNoViolations);
 
@@ -72,6 +72,24 @@ describe('Divider', () => {
       </main>,
     );
 
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('is presentational among the options of a selection menu, and a separator among commands', async () => {
+    const menu = (purpose: 'selection' | 'actions') => (
+      <Menu purpose={purpose} accessibleLabel="Countries">
+        <MenuItem label="France" />
+        <Divider data-testid="divider" />
+        <MenuItem label="Japan" />
+      </Menu>
+    );
+    const { container, rerender } = render(menu('selection'));
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
+    expect(screen.getByTestId('divider')).toBeInTheDocument();
+    expect(await axe(container)).toHaveNoViolations();
+
+    rerender(menu('actions'));
+    expect(screen.getByRole('separator')).toBeInTheDocument();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

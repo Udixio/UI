@@ -58,6 +58,12 @@
     toggleable
     [defaultPressed]="true"
   />
+  <udx-button
+    label="Publish"
+    [loading]="publications() > 0"
+    (click)="publications.set(publications() + 1)"
+  />
+  <p>Publications: {{ publications() }}</p>
   <udx-button label="Saving" loading />
 
   <udx-button label="Delete file" (click)="dialogOpen.set(true)" />

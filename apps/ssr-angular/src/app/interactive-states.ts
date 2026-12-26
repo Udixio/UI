@@ -45,6 +45,7 @@ export class InteractiveStates {
   protected readonly sheetOpen = signal(false);
   protected readonly snackbarOpen = signal(false);
   protected readonly followed = signal(false);
+  protected readonly publications = signal(0);
   protected readonly recipients = signal([
     { id: 'ada', label: 'Ada' },
     { id: 'grace', label: 'Grace' },
