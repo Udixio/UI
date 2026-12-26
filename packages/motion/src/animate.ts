@@ -24,6 +24,7 @@ import {
 } from './manual-play.js';
 import {
   readMotion,
+  readUnder,
   type TimingOverlay,
   type UnreadMotion,
 } from './read-motion.js';
@@ -133,15 +134,16 @@ function playWhenDefined(
 /**
  * Plays a reading now: the registry takes its parts, in order. A motion with nothing to play is reported, and its handle is cancelled.
  * @param element - The element the motion plays on.
- * @param read - The reading, or the unread motion.
+ * @param given - The reading, or the unread motion.
  * @param options - The options of the play.
  * @returns The handle of the play.
  */
 function playRead(
   element: MotionElement,
-  read: MotionReading | UnreadMotion,
+  given: MotionReading | UnreadMotion,
   options: AnimateStyleOptions,
 ): MotionHandle {
+  const read = readUnder(given, 'event');
   if (read.frames === null) {
     reportUnplayed(element, read, isMotionDevelopment());
     return cancelledHandle();

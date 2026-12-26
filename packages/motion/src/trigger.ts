@@ -1,5 +1,10 @@
 import type { MotionElement } from './contract.js';
-import { BUILT_IN_TRIGGERS, CLAIM_LEVELS } from './built-in-triggers.js';
+import {
+  BUILT_IN_TRIGGERS,
+  builtInFactsOf,
+  CLAIM_LEVELS,
+  type TriggerContract,
+} from './built-in-triggers.js';
 import { listenerSet, subscribe } from './listener-list.js';
 import { NAME_PATTERN } from './manifest-contract.js';
 import type { ReducedForm } from './reduced-form.js';
@@ -244,6 +249,18 @@ export function defineTrigger<N extends string>(name: N, trigger: Trigger): N {
  */
 export function resolveTrigger(name: string): Trigger | undefined {
   return definitions().get(name);
+}
+
+/**
+ * The contract of the trigger attached under a name: the one of a built-in trigger, or of a defined one. The other names that play a
+ * motion, a play by hand and the state of an app, play or hold it on a spring, as an event does.
+ * @param name - The name the trigger is attached under.
+ * @returns The contract.
+ */
+export function contractOf(name: string): TriggerContract {
+  return (
+    builtInFactsOf(name)?.contract ?? resolveTrigger(name)?.contract ?? 'event'
+  );
 }
 
 /**

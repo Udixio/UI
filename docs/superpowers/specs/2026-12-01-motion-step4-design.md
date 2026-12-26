@@ -225,7 +225,7 @@ function planTiming(
   spec has a curve `timing` and every `timingBy` entry is a curve; otherwise validation fails
   (`/keyframes/<i>/easing: spring-timing`): the spring is the easing (the model, §3.1). A token is resolved by one new
   function of `tokens.ts`, `easingValue(easing: string): string` (an `easing.*` token gives its CSS value, anything else
-  is returned as written). It is exported by its module for `keyframes.ts` and by no entry of the package (§12, ruling 27). `easing` joins `offset` among the keys that are not properties.
+  is returned as written). It is exported by its module for `keyframes.ts` and by no entry of the package (§12, ruling 27). `easing` joins `offset` among the keys that are not properties. Amended 2026-12-25: a spec with no `timing` validates, and the contract that plays it decides (the model, §3.1).
 - **`offset`** is accepted by every trigger from this step (the development refusal of step 3/8 goes). The offsets of a
   list never go down: one that is lower than an offset written before it is a validation error on that keyframe
   (`/keyframes/<i>/offset: invalid_value`); two equal offsets are a cut and are valid (§12, ruling 14).

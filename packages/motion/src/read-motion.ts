@@ -2,6 +2,7 @@
 // what `attach` plays, or into an `UnreadMotion` when it cannot play one.
 import {
   contentKeyOf,
+  issuesUnder,
   resolveMotion,
   validateMotionSpec,
   type MotionReading,
@@ -18,6 +19,7 @@ import {
   readKeyframes,
   type StyleKeyframe,
 } from './keyframes.js';
+import type { Contract } from './timing-plan.js';
 import type { Timing } from './tokens.js';
 
 /**
@@ -187,6 +189,22 @@ function readSpec(
     delay: spec.delay ?? 0,
     ...(spec.reduced !== undefined && { reduced: spec.reduced }),
   });
+}
+
+/**
+ * A motion as a contract plays it: a keyframe easing with no timing is unread under an event or a state, whose default timings are springs,
+ * and is read under a driver (`issuesUnder`).
+ * @param read - The reading, an unread motion, or undefined for a name that is not defined yet.
+ * @param contract - The contract of the trigger that plays the motion.
+ * @returns What it was given, or the unread motion.
+ */
+export function readUnder<T extends MotionReading | UnreadMotion | undefined>(
+  read: T,
+  contract: Contract,
+): T | UnreadMotion {
+  if (read === undefined || read.frames === null) return read;
+  const issues = issuesUnder(read, contract);
+  return issues.length > 0 ? invalidUnread(issues, read.name) : read;
 }
 
 /** Whether a source is a definition, as `defineMotion` returns it: an object with a name and a spec. */

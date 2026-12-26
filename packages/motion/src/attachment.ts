@@ -33,7 +33,7 @@ import {
 } from './attachment-description.js';
 import { definitionOf } from './trigger-definitions.js';
 import { channelsOf } from './keyframes.js';
-import { isReservedTriggerName } from './trigger.js';
+import { contractOf, isReservedTriggerName } from './trigger.js';
 import { builtInFactsOf } from './built-in-triggers.js';
 import { keyOf, nameOf, parseOf } from './trigger-value.js';
 import type {
@@ -326,7 +326,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
   function readSources(slot: Slot): Sources | 'waiting' | 'unread' {
     let reading: MotionReading | undefined;
     if (slot.motion !== undefined) {
-      const read = readingOf(slot.motion);
+      const read = readingOf(slot.motion, contractOf(slot.name));
       if (read === undefined) return 'waiting';
       if (read.frames === null) {
         reportUnread(element, slot.name, read, development);
@@ -342,7 +342,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     let exit: MotionReading | 'none' | undefined =
       slot.exit === 'none' ? 'none' : undefined;
     if (slot.exit !== undefined && slot.exit !== 'none') {
-      const read = readingOf(slot.exit);
+      const read = readingOf(slot.exit, contractOf(slot.name));
       if (read === undefined) return 'waiting';
       if (read.frames === null) {
         reportUnread(element, slot.name, read, development);
@@ -639,7 +639,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       owner,
       claims,
       development,
-      read: readingOf,
+      read: (source) => readingOf(source, 'state'),
       get target() {
         return target;
       },
@@ -766,7 +766,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
     if (detached || !live) return cancelledHandle();
     if (isTriggerReplay(what)) return replayTrigger(what.trigger);
     const atEnd = options.atEnd ?? 'keep';
-    const reading = readingOf(what);
+    const reading = readingOf(what, 'event');
     if (reading === undefined) return playWhenDefined(what, atEnd);
     if (reading.frames === null) {
       reportUnread(element, 'manual', reading, development);
@@ -795,7 +795,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       slot !== undefined &&
       isWaiting(slot) &&
       slot.motion !== undefined &&
-      readingOf(slot.motion) === undefined;
+      readingOf(slot.motion, contractOf(slot.name)) === undefined;
     reportOnce(
       element,
       development,
@@ -824,7 +824,7 @@ export function bindAttachment(record: AttachmentRecord): BoundAttachment {
       if (waits.get(key) === waiting) waits.delete(key);
     });
     stop = onMotionDefined(() => {
-      const reading = readingOf(what);
+      const reading = readingOf(what, 'event');
       if (reading === undefined) return;
       stop();
       if (waits.get(key) === waiting) waits.delete(key);
