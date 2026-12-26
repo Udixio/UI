@@ -31,7 +31,8 @@ export class ColorApi {
   private readonly colorManager: ColorManager;
   private readonly context: Context;
   private readonly configuredColorLayers: ColorsConfig[] = [];
-  private readonly customPaletteKeys = new Set<string>();
+  /** The custom palettes, and the colors each one brought. */
+  private readonly customPalettes = new Map<string, string[]>();
   private rebuilding = false;
   public api?: API;
 
@@ -137,8 +138,22 @@ export class ColorApi {
   }
 
   addFromCustomPalette(key: string): void {
-    this.customPaletteKeys.add(key);
+    const known = new Set(this.getAll().keys());
+    this.addCustomPaletteColors(key);
+    const added = [...this.getAll().keys()].filter((name) => !known.has(name));
+    this.customPalettes.set(key, [
+      ...(this.customPalettes.get(key) ?? []),
+      ...added,
+    ]);
+  }
 
+  /** Takes out the colors a custom palette brought, once the palette is gone. */
+  removeFromCustomPalette(key: string): void {
+    this.customPalettes.get(key)?.forEach((name) => this.remove(name));
+    this.customPalettes.delete(key);
+  }
+
+  private addCustomPaletteColors(key: string): void {
     if (this.context.variant.colorsFromCustomPalette) {
       return this.addColors(this.context.variant.colorsFromCustomPalette(key));
     }
@@ -283,7 +298,9 @@ export class ColorApi {
     try {
       this.colorManager.clear();
       this.addColors(this.context.variant.colors);
-      this.customPaletteKeys.forEach((key) => this.addFromCustomPalette(key));
+      const customPaletteKeys = [...this.customPalettes.keys()];
+      this.customPalettes.clear();
+      customPaletteKeys.forEach((key) => this.addFromCustomPalette(key));
       this.configuredColorLayers.forEach((layer) => this.addColors(layer));
     } finally {
       this.rebuilding = false;

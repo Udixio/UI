@@ -49,7 +49,14 @@ export class PaletteManager {
       this.variantCallback(key),
     );
     this.add(key, palette);
-    this.colorApi.addFromCustomPalette(key);
+    this.addColorsOf(key);
+  }
+
+  /** A palette of the variant already has its colors: replacing it only changes what they are drawn from. */
+  private addColorsOf(key: string): void {
+    if (!this.context.variant.palettesFor(this.context)[key]) {
+      this.colorApi.addFromCustomPalette(key);
+    }
   }
 
   add(key: string, palette: PaletteCallback | Palette): void {
@@ -92,6 +99,7 @@ export class PaletteManager {
   remove(key: string): void {
     if (this._palettes[key]) {
       delete this._palettes[key];
+      this.colorApi.removeFromCustomPalette(key);
       this._version += 1;
     }
   }
@@ -112,12 +120,7 @@ export class PaletteManager {
         this.variantCallback(key),
       );
       this.set(key, palette);
-      const isVariantPalette = !!this.context.variant.palettesFor(this.context)[
-        key
-      ];
-      if (!isVariantPalette) {
-        this.colorApi.addFromCustomPalette(key);
-      }
+      this.addColorsOf(key);
     }
   }
 
