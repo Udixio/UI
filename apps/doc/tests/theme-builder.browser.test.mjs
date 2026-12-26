@@ -107,6 +107,14 @@ for (const name of browsers) {
       });
       await page.goto(address);
       await action(page, 'Get the code').waitFor();
+      // The settings come with the page, and answer once their own island is live: what is typed before is lost.
+      await page.waitForFunction(
+        () =>
+          !document
+            .querySelector('input[name="color-source-hex"]')
+            ?.closest('astro-island')
+            .hasAttribute('ssr'),
+      );
       return { page, errors };
     };
 
