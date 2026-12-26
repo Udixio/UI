@@ -5,6 +5,10 @@ import * as path from 'path';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { playwright } from '@vitest/browser-playwright';
 import { configDefaults } from 'vitest/config';
+import {
+  INTERCEPTED_STATUS,
+  INTERCEPTION_PROBE,
+} from './src/test-utils/interception-probe.js';
 import type { Page, Route } from 'playwright';
 import type { BrowserCommand } from 'vitest/node';
 
@@ -74,6 +78,22 @@ interface WatchedLoads {
  * first requests that match a pattern (or all of them), as a lost network does, and lets the others through.
  */
 function moduleLoadCommands() {
+  /**
+   * The pages whose requests are intercepted. The route that answers the probe of `watchLoads` stays on each of them. With no route
+   * left, Chromium stops the interception, and when it starts again a frame may still send a request around it for a moment: a
+   * module asked right after a watch starts then loads, unseen by the watch.
+   */
+  const intercepted = new WeakMap<Page, Promise<unknown>>();
+  const intercept = (page: Page) => {
+    let started = intercepted.get(page);
+    if (started === undefined) {
+      started = page.route(new RegExp(INTERCEPTION_PROBE + '$'), (route) =>
+        route.fulfill({ status: INTERCEPTED_STATUS }),
+      );
+      intercepted.set(page, started);
+    }
+    return started;
+  };
   // By session and pattern: the files of a run share these commands, and the files that run at once each have their own page.
   const watched = new Map<string, WatchedLoads>();
   const keyOf = (sessionId: string, pattern: string) =>
@@ -88,6 +108,7 @@ function moduleLoadCommands() {
   const watchModuleLoads: BrowserCommand<
     [pattern: string, failFirst: number | 'all']
   > = async ({ page, sessionId }, pattern, failFirst) => {
+    await intercept(page);
     await stop(page, sessionId, pattern);
     const url = new RegExp(pattern);
     const watch: WatchedLoads = {
