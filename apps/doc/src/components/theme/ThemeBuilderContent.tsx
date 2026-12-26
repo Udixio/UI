@@ -1,50 +1,63 @@
-import React from 'react';
-import { ThemeBuilderNav } from './ThemeBuilderNav';
-import { ThemePreview } from './ThemePreview';
+import type { ReactNode } from 'react';
 import { ThemePalette } from './ThemePalette';
+import { ThemeShowcase } from './ThemeShowcase';
 import { ThemeTokens } from './ThemeTokens';
 
-const SectionHeader: React.FC<{ title: string; desc: string }> = ({
+const Section = ({
+  id,
   title,
-  desc,
+  description,
+  children,
+}: {
+  id: string;
+  title: string;
+  description: ReactNode;
+  children: ReactNode;
 }) => (
-  <div className="px-6 pt-8 pb-2">
-    <div className="flex items-baseline gap-3 mb-1">
-      <h2 className="text-headline-small text-on-surface">{title}</h2>
-    </div>
-    <p className="text-body-medium text-on-surface-variant">{desc}</p>
-    <div className="mt-4 h-px bg-outline-variant" />
-  </div>
+  <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
+    <h2 id={`${id}-title`} className="text-headline-small text-on-surface">
+      {title}
+    </h2>
+    <p className="mt-1 mb-5 text-body-medium text-on-surface-variant">
+      {description}
+    </p>
+    {children}
+  </section>
 );
 
-export const ThemeBuilderContent: React.FC = () => {
-  return (
-    <div className="flex flex-col w-full">
-      <ThemeBuilderNav />
-
-      <section id="section-preview" className="scroll-mt-20">
-        <SectionHeader
-          title="Preview"
-          desc="The theme applied to real interfaces. Change the color on the left to see the impact live."
-        />
-        <ThemePreview />
-      </section>
-
-      <section id="section-palette" className="scroll-mt-20">
-        <SectionHeader
-          title="Palette"
-          desc="HCT tone ramps from 0 to 100 for each color family. The machinery that generates everything."
-        />
-        <ThemePalette />
-      </section>
-
-      <section id="section-tokens" className="scroll-mt-20">
-        <SectionHeader
-          title="Tokens"
-          desc="Every token knows what it is for. Hover → copy HEX or var()."
-        />
-        <ThemeTokens />
-      </section>
-    </div>
-  );
-};
+/** What the theme gives: an application in its colours, its palettes and its tokens. */
+export const ThemeBuilderContent = () => (
+  <div className="@container/preview grid gap-14">
+    <Section
+      id="section-preview"
+      title="Preview"
+      description={
+        <>
+          Real components, in your theme. Try them.{' '}
+          <span className="pointer-coarse:hidden">Point at one</span>
+          <span className="hidden pointer-coarse:inline">
+            Press and hold one
+          </span>{' '}
+          to see its component, its colors and its font, by their names in the
+          theme.
+        </>
+      }
+    >
+      <ThemeShowcase />
+    </Section>
+    <Section
+      id="section-palette"
+      title="Palette"
+      description="Each color, from its lightest tone to its darkest. Press one to copy it."
+    >
+      <ThemePalette />
+    </Section>
+    <Section
+      id="section-tokens"
+      title="Tokens"
+      description="The colors by the job they do. Press one to copy it."
+    >
+      <ThemeTokens />
+    </Section>
+  </div>
+);

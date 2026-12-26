@@ -8,12 +8,36 @@ importers:
 
   .:
     dependencies:
+      '@fontsource/bricolage-grotesque':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource/figtree':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/inter':
+        specifier: ^5.3.2
+        version: 5.3.2
+      '@fontsource/jetbrains-mono':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/lora':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/manrope':
+        specifier: ^5.3.2
+        version: 5.3.2
       '@fontsource/montserrat':
         specifier: ^5.3.0
         version: 5.3.0
       '@fontsource/roboto':
         specifier: ^5.1.1
         version: 5.3.0
+      '@fontsource/roboto-slab':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/space-grotesk':
+        specifier: ^5.3.1
+        version: 5.3.1
       '@material/material-color-utilities':
         specifier: ^0.3.0
         version: 0.3.0
@@ -3510,6 +3534,24 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
+  '@fontsource/bricolage-grotesque@5.3.2':
+    resolution: {integrity: sha512-ia4eZsujU4HLVZ757OHCnggKmPxS2w1HBOqhen3EmSD32nzj7Wowteexg3yH4WJboK2pJhjDq8YXwVma5ao4iQ==}
+
+  '@fontsource/figtree@5.3.1':
+    resolution: {integrity: sha512-gFL+iWf8pq4tHWaeRzPyQlZZF/0hqDOUhkg1y+6pRmVFmOUGn7GqasNFTmlWoiolxzAvEVjUdHD39Qio8zcK8Q==}
+
+  '@fontsource/inter@5.3.2':
+    resolution: {integrity: sha512-I+pXQo1WKffhFiryhbijhnUhoTYAy5WXaAXrRWe7VzMFEKUyQEnSrbNB3IogsYpw1rD0RUNm5SzrV5CCuBMQ7w==}
+
+  '@fontsource/jetbrains-mono@5.3.1':
+    resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
+
+  '@fontsource/lora@5.3.1':
+    resolution: {integrity: sha512-0hXt42iaD/kCVHxBi5Txxc09vHsaAvOAaaFkVNmEYRcrccfdbYyJjBts2A6HjTuD+2MkThQM3O7UVAoIBR3nXg==}
+
+  '@fontsource/manrope@5.3.2':
+    resolution: {integrity: sha512-XoKwTV3pk08nYlKOwqAIbKeqVUvAy5pmnZU2QzV4L7Jg1V9oyhGeXK23/+OeW80BEdmssChwp+uw1Tl2FGtJDQ==}
+
   '@fontsource/montserrat@5.3.0':
     resolution: {integrity: sha512-iQPDtZOnmM5ih4JBGaMSXisRap0ixb9bAUw2hDtY7EjVfaqiiNlKtVuJl9XclxUwtwMMHNcWXfQR6zI9x05+Tg==}
 
@@ -3519,8 +3561,14 @@ packages:
   '@fontsource/noto-sans-symbols-2@5.3.1':
     resolution: {integrity: sha512-KoVuzgu5nrWo1wE/iSZF7UNABx9V9TNZnkvHc90xGnE++n65VMYQyCrW9VKjv14hMu13JnyCie9lNhT+c7vsmg==}
 
+  '@fontsource/roboto-slab@5.3.1':
+    resolution: {integrity: sha512-yEQaUR4OHZTvOcwYPKzTJpG2ddGg4sYnZ2WvoEAjj0cc5wkdbD+7RuhCRXB881hrT+Kj6zEy8aD6rz+rs1biag==}
+
   '@fontsource/roboto@5.3.0':
     resolution: {integrity: sha512-BapRJOWYP+LZ21zp+wBQjfpPYKRoxc4LspJ/RLuI+HSMBD5u/X4O+ESDrSvEqDSy0rAl7GwBJ+09mdc16cVQ1Q==}
+
+  '@fontsource/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
 
   '@fortawesome/fontawesome-common-types@7.3.1':
     resolution: {integrity: sha512-k0C0sdHmZtAo6dRDtd1Z/qcpyHbL0CKsjV8seMY/21xGhY5Wsv0XRmiI/xEEH4y2c9b1+jvgNs/3EqhV27yUEA==}
@@ -20602,13 +20650,29 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
+  '@fontsource/bricolage-grotesque@5.3.2': {}
+
+  '@fontsource/figtree@5.3.1': {}
+
+  '@fontsource/inter@5.3.2': {}
+
+  '@fontsource/jetbrains-mono@5.3.1': {}
+
+  '@fontsource/lora@5.3.1': {}
+
+  '@fontsource/manrope@5.3.2': {}
+
   '@fontsource/montserrat@5.3.0': {}
 
   '@fontsource/noto-sans-arabic@5.3.1': {}
 
   '@fontsource/noto-sans-symbols-2@5.3.1': {}
 
+  '@fontsource/roboto-slab@5.3.1': {}
+
   '@fontsource/roboto@5.3.0': {}
+
+  '@fontsource/space-grotesk@5.3.1': {}
 
   '@fortawesome/fontawesome-common-types@7.3.1': {}
 

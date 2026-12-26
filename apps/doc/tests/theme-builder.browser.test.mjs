@@ -1,0 +1,544 @@
+// Run against a built site: MOTION_BROWSERS=chromium,firefox,webkit MOTION_DOC_URL=http://localhost:4322 node --test tests/theme-builder.browser.test.mjs
+// The theme builder as a visitor uses it: compose a theme, take its code, share it, come back to it.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { chromium, firefox, webkit } from 'playwright';
+
+const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
+const url = `${base}/theme/builder/`;
+const browserTypes = { chromium, firefox, webkit };
+const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
+  .split(',')
+  .map((name) => name.trim());
+
+const phone = { width: 390, height: 844 };
+const desktop = { width: 1440, height: 900 };
+
+const hexField = (page) => page.getByLabel('Hex', { exact: true }).first();
+const action = (page, name) =>
+  page
+    .getByRole('toolbar', { name: 'Theme actions' })
+    .getByRole('button', { name });
+/** The primary colour the page is drawn with. */
+const primary = (page) =>
+  page.evaluate(() => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--color-primary)';
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+const untilPrimaryLeaves = async (page, previous) => {
+  for (let tries = 0; tries < 100; tries++) {
+    const color = await primary(page);
+    if (color !== previous) return color;
+    await page.waitForTimeout(100);
+  }
+  assert.fail(`the page keeps its primary colour, ${previous}`);
+};
+const untilHex = (page, hex) =>
+  page.waitForFunction(
+    (value) =>
+      document.querySelector('input[name="color-source-hex"]')?.value === value,
+    hex,
+  );
+
+/** Waits for the theme the page keeps to match, written as in a link. */
+const untilDraft = (page, pattern) =>
+  page.waitForFunction(
+    ({ source }) =>
+      new RegExp(source).test(
+        localStorage.getItem('udixio:docs:theme-draft') ?? '',
+      ),
+    { source: pattern.source },
+  );
+/** Types a source colour, and waits until it is a step of the history. */
+const compose = async (page, hex) => {
+  await hexField(page).fill(hex);
+  await hexField(page).blur();
+  await untilDraft(page, new RegExp(`source=${hex.slice(1)}`));
+};
+const SETTINGS = [
+  'Source color',
+  'Palettes',
+  'Backgrounds',
+  'Contrast',
+  'Roles',
+  'Fonts',
+];
+const scene = (page, mode) =>
+  page.getByRole('group', { name: `Preview in ${mode} mode` });
+/** The tooltip that is open, once it says what is expected: the components, then a line for each key. */
+const untilTooltip = async (page, ...lines) => {
+  const tooltip = page.getByRole('tooltip').filter({ hasText: lines[0] });
+  const read = async () =>
+    (await tooltip.count()) === 1
+      ? (await tooltip.innerText()).split(/\n+/).filter((line) => line !== 'Aa')
+      : [];
+  let said = [];
+  for (let tries = 0; tries < 50; tries++) {
+    said = await read();
+    if (said.join() === lines.join()) return tooltip;
+    await page.waitForTimeout(100);
+  }
+  return assert.deepEqual(said, lines);
+};
+const untilNoTooltip = (page) =>
+  page.waitForFunction(
+    () => !document.querySelector('[role="tooltip"][aria-hidden="false"]'),
+  );
+const setting = (page, name) =>
+  page.getByRole('heading', { name, level: 2 }).getByRole('button');
+
+for (const name of browsers) {
+  test(`the theme builder in ${name}`, async (t) => {
+    const browser = await browserTypes[name].launch();
+    t.after(() => browser.close());
+
+    /** Opens the builder in a fresh visit, and fails the test on any error of the page. */
+    const open = async (context, address = url) => {
+      const errors = [];
+      const page = await context.newPage();
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('console', (message) => {
+        if (message.type() === 'error' && /theme/i.test(message.text()))
+          errors.push(message.text());
+      });
+      await page.goto(address);
+      await action(page, 'Get the code').waitFor();
+      // The settings come with the page, and answer once their own island is live: what is typed before is lost.
+      await page.waitForFunction(
+        () =>
+          !document
+            .querySelector('input[name="color-source-hex"]')
+            ?.closest('astro-island')
+            .hasAttribute('ssr'),
+      );
+      return { page, errors };
+    };
+
+    await t.test(
+      'the page opens on every setting, and on no theme to pick',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page, errors } = await open(context);
+        for (const name of SETTINGS) {
+          const box = await setting(page, name).boundingBox();
+          assert.ok(
+            box.y + box.height <= desktop.height,
+            `${name} is below the first screen`,
+          );
+        }
+        assert.ok(await hexField(page).isVisible());
+        const text = await page.locator('main').innerText();
+        assert.doesNotMatch(
+          text,
+          /ready-made|tonal spot|vibrant|fidelity|monochrome/i,
+        );
+        assert.deepEqual(errors, []);
+        await context.close();
+      },
+    );
+
+    await t.test('a source color changes the page and the code', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page, errors } = await open(context);
+      const site = await primary(page);
+      await hexField(page).fill('#ff5a1f');
+      await untilPrimaryLeaves(page, site);
+
+      await action(page, 'Get the code').click();
+      const code = page.getByRole('dialog').getByLabel('theme.config.ts');
+      assert.match(await code.innerText(), /sourceColor: '#ff5a1f'/);
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Download' }).click(),
+      ]);
+      assert.equal(download.suggestedFilename(), 'theme.config.ts');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+
+    await t.test(
+      'a color of one’s own is added, named and removed',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page, errors } = await open(context);
+        await setting(page, 'Palettes').click();
+        await page.getByRole('button', { name: 'Add your own color' }).click();
+        const field = page.getByLabel('Name', { exact: true });
+        await field.fill('primary');
+        await page.getByText(/no name of the engine/).waitFor();
+        await field.fill('sunset');
+        await field.press('Enter');
+        await untilDraft(page, /own=sunset/);
+        const tile = page
+          .getByRole('group', { name: /^Preview/ })
+          .getByText('sunset', { exact: true });
+        await tile.waitFor();
+
+        await page.getByRole('button', { name: 'Remove sunset' }).click();
+        await tile.waitFor({ state: 'detached' });
+        await action(page, 'Undo').click();
+        await tile.waitFor();
+        assert.deepEqual(errors, []);
+        await context.close();
+      },
+    );
+
+    await t.test('a role takes a tone in one mode only', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page, errors } = await open(context);
+      await page
+        .getByRole('group', { name: 'Preview mode' })
+        .getByRole('button', { name: 'Both' })
+        .click();
+      const container = (mode) =>
+        page
+          .getByRole('group', { name: `Preview in ${mode} mode` })
+          .evaluate((scene) => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(--color-primary-container)';
+            scene.append(probe);
+            const { color } = getComputedStyle(probe);
+            probe.remove();
+            return color;
+          });
+      const before = {
+        light: await container('light'),
+        dark: await container('dark'),
+      };
+      await setting(page, 'Roles').click();
+      await page
+        .getByRole('button', { name: 'Primary container', exact: true })
+        .click();
+      await page.getByRole('slider', { name: 'Tone in light mode' }).focus();
+      await page.keyboard.press('ArrowLeft');
+      await untilDraft(page, /roles=primaryContainer%3Al\d+(?!\d*d)/);
+      for (
+        let tries = 0;
+        (await container('light')) === before.light;
+        tries++
+      ) {
+        assert.ok(tries < 50, 'the light preview keeps the tone of the engine');
+        await page.waitForTimeout(100);
+      }
+      assert.equal(await container('dark'), before.dark);
+
+      await page.getByRole('button', { name: 'Reset this role' }).click();
+      await untilDraft(page, /^(?!.*roles)/);
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+
+    await t.test('a font changes the preview, not the site', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page, errors } = await open(context);
+      await setting(page, 'Fonts').click();
+      await page.getByRole('combobox', { name: 'Large texts' }).click();
+      await page.getByRole('option', { name: 'Lora' }).click();
+      await untilDraft(page, /font-expressive=lora/);
+      const family = (locator) =>
+        locator.evaluate((element) => getComputedStyle(element).fontFamily);
+      assert.match(
+        await family(page.getByText('Lisbon', { exact: true })),
+        /lora/i,
+      );
+      assert.doesNotMatch(
+        await family(page.getByRole('heading', { level: 1 })),
+        /lora/i,
+      );
+      await action(page, 'Get the code').click();
+      assert.match(
+        await page.getByLabel('theme.config.ts').innerText(),
+        /expressive: \['Lora', 'serif'\]/,
+      );
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+
+    await t.test('undo, redo and start over', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page, errors } = await open(context);
+      const site = await hexField(page).inputValue();
+      assert.ok(await action(page, 'Undo').isDisabled());
+      await compose(page, '#ff5a1f');
+      await compose(page, '#0b5fff');
+      await action(page, 'Undo').click();
+      await untilHex(page, '#ff5a1f');
+      await action(page, 'Redo').click();
+      await untilHex(page, '#0b5fff');
+      await action(page, 'Start over').click();
+      await untilHex(page, site);
+      await action(page, 'Undo').click();
+      await untilHex(page, '#0b5fff');
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+
+    await t.test('a reload keeps the theme, contrast included', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page, errors } = await open(context);
+      await hexField(page).fill('#06F');
+      await setting(page, 'Contrast').click();
+      await page.getByRole('slider', { name: 'Contrast', exact: true }).focus();
+      await page.keyboard.press('ArrowRight');
+      await untilDraft(page, /source=0066ff&contrast=0\.1/);
+      await page.reload();
+      await action(page, 'Get the code').waitFor();
+      await untilHex(page, '#0066ff');
+      await action(page, 'Get the code').click();
+      assert.match(
+        await page.getByLabel('theme.config.ts').innerText(),
+        /contrastLevel: 0\.1/,
+      );
+      assert.deepEqual(errors, []);
+      await context.close();
+    });
+
+    await t.test(
+      'a link opens its theme, and undoing it brings the visitor’s back',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page, errors } = await open(context);
+        await compose(page, '#ff5a1f');
+        await page.close();
+
+        const visit = await open(
+          context,
+          `${url}#source=2e7d32&level=3&secondary=h120&own=brand:h20c60`,
+        );
+        await untilHex(visit.page, '#2e7d32');
+        assert.equal(new URL(visit.page.url()).hash, '');
+        await setting(visit.page, 'Palettes').click();
+        await visit.page
+          .getByRole('button', { name: /^brand Yours/ })
+          .waitFor();
+        await action(visit.page, 'Undo').click();
+        await untilHex(visit.page, '#ff5a1f');
+        assert.deepEqual([...errors, ...visit.errors], []);
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'the preview shows both modes, whatever the mode of the page',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page } = await open(context);
+        const modes = page.getByRole('group', { name: 'Preview mode' });
+        await modes.getByRole('button', { name: 'Both' }).click();
+        const background = (mode) =>
+          page
+            .getByRole('group', { name: `Preview in ${mode} mode` })
+            .evaluate((scene) => getComputedStyle(scene).backgroundColor);
+        assert.notEqual(await background('light'), await background('dark'));
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'pointing at the preview names its components and the keys they are drawn with',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page, errors } = await open(
+          context,
+          `${url}#source=2e7d32&own=deepSea:h250c40&font-expressive=lora`,
+        );
+        await page
+          .getByRole('group', { name: 'Preview mode' })
+          .getByRole('button', { name: 'Both' })
+          .click();
+
+        for (const mode of ['light', 'dark']) {
+          const button = scene(page, mode).getByRole('button', {
+            name: 'Book the trip',
+          });
+          await button.hover();
+          const tooltip = await untilTooltip(
+            page,
+            'Button',
+            'primary',
+            'onPrimary',
+            'neutral',
+            'Roboto',
+          );
+          const swatches = await tooltip
+            .locator('li > span:empty')
+            .evaluateAll((all) =>
+              all.map((swatch) => getComputedStyle(swatch).backgroundColor),
+            );
+          const drawn = await button.evaluate((element) => {
+            const { backgroundColor, color } = getComputedStyle(element);
+            return [backgroundColor, color];
+          });
+          assert.deepEqual(swatches, drawn, `the button in ${mode} mode`);
+          await page.mouse.move(1, 1);
+          await untilNoTooltip(page);
+        }
+
+        const light = scene(page, 'light');
+        await light.getByText('Lisbon', { exact: true }).hover({ force: true });
+        await untilTooltip(
+          page,
+          'Card + Icon',
+          'primaryContainer',
+          'onPrimaryContainer',
+          'primary',
+          'onPrimary',
+          'expressive',
+          'Lora',
+          'neutral',
+          'Roboto',
+        );
+        await light.getByText('deepSea').hover({ force: true });
+        await untilTooltip(
+          page,
+          'Card',
+          'deepSeaContainer',
+          'onDeepSeaContainer',
+          'deepSea',
+          'onDeepSea',
+          'neutral',
+          'Roboto',
+        );
+        assert.deepEqual(errors, []);
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'the keys follow the state of a component the visitor uses',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page } = await open(context);
+        const chip = page.getByRole('button', { name: 'Museums' });
+        await chip.hover();
+        await untilTooltip(
+          page,
+          'Chip',
+          'onSurfaceVariant',
+          'outlineVariant',
+          'neutral',
+          'Roboto',
+        );
+        await chip.click();
+        assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+        await untilTooltip(
+          page,
+          'Chip',
+          'secondaryContainer',
+          'onSecondaryContainer',
+          'outlineVariant',
+          'neutral',
+          'Roboto',
+        );
+        await page.mouse.move(1, 1);
+        await untilNoTooltip(page);
+        await context.close();
+      },
+    );
+
+    await t.test('the keyboard reaches every part of the preview', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page } = await open(context);
+      await page
+        .getByRole('group', { name: 'Preview mode' })
+        .getByRole('button', { name: 'Both' })
+        .focus();
+      await page.keyboard.press('Tab');
+      await untilTooltip(
+        page,
+        'Card + Icon',
+        'primaryContainer',
+        'onPrimaryContainer',
+        'primary',
+        'onPrimary',
+        'expressive',
+        'Montserrat',
+        'neutral',
+        'Roboto',
+      );
+      await page.keyboard.press('Tab');
+      await untilTooltip(
+        page,
+        'Button',
+        'primary',
+        'onPrimary',
+        'neutral',
+        'Roboto',
+      );
+      await page.keyboard.press('Escape');
+      await untilNoTooltip(page);
+      await page.keyboard.press('Tab');
+      await untilTooltip(page, 'IconButton', 'secondary', 'onSecondary');
+      await context.close();
+    });
+
+    await t.test(
+      'on a phone, holding a component names it and a tap uses it',
+      { skip: name !== 'chromium' && 'touches are sent through CDP' },
+      async () => {
+        const context = await browser.newContext({
+          viewport: phone,
+          hasTouch: true,
+          isMobile: true,
+        });
+        const { page } = await open(context);
+        const session = await context.newCDPSession(page);
+        const toggle = page.getByRole('switch', { name: 'Price alerts' });
+        const checked = () => toggle.getAttribute('aria-checked');
+
+        await toggle.tap();
+        assert.equal(await checked(), 'false');
+        await page.waitForTimeout(600);
+        await untilNoTooltip(page);
+
+        await toggle.evaluate((element) =>
+          element.scrollIntoView({ block: 'center' }),
+        );
+        const { x, y, width, height } = await toggle.boundingBox();
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
+        });
+        await untilTooltip(page, 'Switch', 'surfaceContainer', 'outline');
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        });
+        await untilNoTooltip(page);
+        assert.equal(await checked(), 'false', 'the release used the switch');
+
+        await page.getByLabel('Search in Lisbon').tap();
+        await page.waitForTimeout(600);
+        await untilNoTooltip(page);
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'a phone gets one column, with the actions in reach',
+      async () => {
+        const context = await browser.newContext({ viewport: phone });
+        const { page } = await open(context);
+        const { width, isCut } = await page.evaluate(() => {
+          const field = document.querySelector(
+            'input[name="color-source-hex"]',
+          );
+          return {
+            width: document.documentElement.scrollWidth,
+            isCut: field.scrollWidth > field.clientWidth,
+          };
+        });
+        assert.equal(width, phone.width);
+        assert.ok(!isCut, 'the hex field is too narrow for its value');
+        const box = await action(page, 'Get the code').boundingBox();
+        assert.ok(box.y + box.height <= phone.height && box.y > 0);
+        assert.ok(box.x + box.width <= phone.width);
+        await context.close();
+      },
+    );
+  });
+}

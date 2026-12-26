@@ -5,6 +5,8 @@ import {
   loader,
   serializeThemeContext,
   type API,
+  type ColorsConfig,
+  type ThemeContextSnapshot,
 } from '@udixio/theme';
 import { TailwindPlugin } from './browser/tailwind.plugin';
 import type {
@@ -27,6 +29,23 @@ export function createDynamicThemeWorkerMessage(
     tailwindOptions: api.plugins.getPlugin(TailwindPlugin).toSerializable(),
     fontOptions: api.plugins.getPlugin(FontPlugin).toSerializable(),
   };
+}
+
+/** The configured colors of a snapshot: each one takes the value of the mode it is read in. */
+function configuredColors({
+  colors = {},
+  colorsByMode = { light: colors, dark: colors },
+}: ThemeContextSnapshot): ColorsConfig | undefined {
+  const { light, dark } = colorsByMode;
+  const keys = Object.keys(light);
+  if (!keys.length) return undefined;
+  return ({ context }) =>
+    Object.fromEntries(
+      keys.map((key) => [
+        key,
+        Color.alias(() => Color.from((context.isDark ? dark : light)[key])),
+      ]),
+    );
 }
 
 /** Rebuilds dynamic theme CSS from the framework-neutral worker protocol. */
@@ -76,14 +95,7 @@ export class DynamicThemeWorkerProcessor {
       }
 
       this.api.palettes.sync(palettesCallbacks);
-      const colorKeys = Object.keys(snapshot.colors ?? {});
-      this.api.colors.syncConfiguredColors(
-        colorKeys.length
-          ? Object.fromEntries(
-              colorKeys.map((key) => [key, Color.from(snapshot.colors[key])]),
-            )
-          : undefined,
-      );
+      this.api.colors.syncConfiguredColors(configuredColors(snapshot));
       await this.api.load();
 
       return this.api.plugins.getPlugin(TailwindPlugin).getInstance().outputCss;
