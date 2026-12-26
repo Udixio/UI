@@ -1,3 +1,4 @@
+import { assertVariantOption } from './assert-variant-option';
 import { ConfigInterface } from './config.interface';
 
 export function defineConfig(configObject: ConfigInterface): ConfigInterface {
@@ -7,5 +8,6 @@ export function defineConfig(configObject: ConfigInterface): ConfigInterface {
   if (!('sourceColor' in configObject)) {
     throw new Error('Invalid configuration');
   }
+  assertVariantOption(configObject);
   return configObject as ConfigInterface;
 }
