@@ -1,7 +1,5 @@
-import { type RefObject, useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { readThemeKeys, type ThemeKeys } from '@/lib/theme-keys.ts';
-
-const NO_KEYS: ThemeKeys = { roles: [], fonts: [] };
 
 /** Waits for the running transitions of a part: until they end, its colours are none of the theme's. */
 const settled = (part: Element) =>
@@ -12,35 +10,40 @@ const settled = (part: Element) =>
       .map(({ finished }) => finished),
   );
 
-/** What a part of the preview takes from the theme, read when `open` turns on and followed until it turns off. */
-export const useThemeKeys = (
-  partRef: RefObject<HTMLElement | null>,
-  roles: readonly string[],
-) => {
-  const [open, setIsOpen] = useState(false);
-  const [keys, setKeys] = useState(NO_KEYS);
+export interface ReadPart {
+  part: HTMLElement;
+  keys: ThemeKeys;
+}
 
-  const read = useCallback(() => {
-    if (partRef.current) setKeys(readThemeKeys(partRef.current, roles));
-  }, [partRef, roles]);
+/** What one part of a preview takes from the theme: `readPart` picks the part, whose changes are followed while `isShown`. */
+export const useThemeKeys = (roles: readonly string[], isShown: boolean) => {
+  const [read, setRead] = useState<ReadPart | null>(null);
+  const part = read?.part;
 
-  const setOpen = useCallback(
-    (next: boolean) => {
-      // Read before the surface opens: it opens at the height of what it says.
-      if (next) read();
-      setIsOpen(next);
+  const readPart = useCallback(
+    (next: HTMLElement) =>
+      setRead({ part: next, keys: readThemeKeys(next, roles) }),
+    [roles],
+  );
+
+  /** Reads the same part again, unless another one was picked in the meantime. */
+  const refresh = useCallback(
+    (same: HTMLElement) => {
+      const keys = readThemeKeys(same, roles);
+      setRead((current) =>
+        current?.part === same ? { part: same, keys } : current,
+      );
     },
-    [read],
+    [roles],
   );
 
   useEffect(() => {
-    const part = partRef.current;
-    if (!open || !part) return undefined;
+    if (!part || !isShown) return undefined;
 
     let frame = 0;
     const readOnceSettled = async () => {
       await settled(part);
-      if (frame) read();
+      if (frame) refresh(part);
     };
     const follow = () => {
       cancelAnimationFrame(frame);
@@ -62,7 +65,7 @@ export const useThemeKeys = (
       cancelAnimationFrame(frame);
       frame = 0;
     };
-  }, [open, partRef, read]);
+  }, [part, isShown, refresh]);
 
-  return { keys, open, setOpen };
+  return { read, readPart };
 };

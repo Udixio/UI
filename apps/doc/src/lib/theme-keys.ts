@@ -149,10 +149,12 @@ export const readThemeKeys = (
   const fonts = new Set(
     painted.map((element) => fontRoleOfClasses(element.classList)),
   );
+  const used = new Set(
+    painted.flatMap((element) => rolesOf(element, roles, colors)),
+  );
   return {
-    roles: [
-      ...new Set(painted.flatMap((element) => rolesOf(element, roles, colors))),
-    ],
+    // In the order of the theme: a colour, then the one drawn on it.
+    roles: roles.filter((role) => used.has(role)),
     fonts: FONT_ROLES.filter((role) => fonts.has(role)),
   };
 };

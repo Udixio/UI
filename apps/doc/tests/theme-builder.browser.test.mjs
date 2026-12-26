@@ -379,31 +379,77 @@ for (const name of browsers) {
         }
 
         const light = scene(page, 'light');
-        await light.getByText('Lisbon', { exact: true }).hover({ force: true });
+        await light.getByText('Lisbon', { exact: true }).hover();
         await untilTooltip(
           page,
           'Card + Icon',
-          'primaryContainer',
-          'onPrimaryContainer',
           'primary',
           'onPrimary',
+          'primaryContainer',
+          'onPrimaryContainer',
           'expressive',
           'Lora',
           'neutral',
           'Roboto',
         );
-        await light.getByText('deepSea').hover({ force: true });
+        await light.getByText('deepSea').hover();
         await untilTooltip(
           page,
           'Card',
-          'deepSeaContainer',
-          'onDeepSeaContainer',
           'deepSea',
           'onDeepSea',
+          'deepSeaContainer',
+          'onDeepSeaContainer',
           'neutral',
           'Roboto',
         );
         assert.deepEqual(errors, []);
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'one card follows the mouse over the preview, and leaves it the components',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page } = await open(context);
+        const card = page.getByRole('tooltip');
+        const named = page.locator('[data-named]');
+        const moveOn = async (locator, across = 0.5) => {
+          const box = await locator.boundingBox();
+          const x = box.x + box.width * across;
+          const y = box.y + box.height / 2;
+          await page.mouse.move(x, y, { steps: 5 });
+          return { x, y };
+        };
+        const button = page.getByRole('button', { name: 'Book the trip' });
+
+        for (const across of [0.2, 0.8]) {
+          const { x, y } = await moveOn(button, across);
+          await card.filter({ hasText: 'Button' }).waitFor();
+          const box = await card.boundingBox();
+          assert.ok(box.x > x && box.x < x + 30, 'beside the mouse');
+          assert.ok(box.y > y && box.y < y + 30, 'under the mouse');
+        }
+
+        // By the right edge of a window, whose width the preview nearly takes.
+        const slider = page.getByRole('slider', { name: 'A day’s budget' });
+        await moveOn(slider, 0.95);
+        await card.filter({ hasText: 'Slider' }).waitFor();
+        assert.equal(await card.count(), 1);
+        assert.equal(await named.count(), 1);
+        const box = await card.boundingBox();
+        assert.ok(box.x + box.width <= desktop.width);
+
+        await page.mouse.down();
+        await moveOn(slider, 0.05);
+        await card.filter({ hasText: 'Slider' }).waitFor();
+        await page.mouse.up();
+        assert.ok(Number(await slider.getAttribute('aria-valuenow')) < 60);
+
+        await page.mouse.move(1, 1);
+        await untilNoTooltip(page);
+        assert.equal(await named.count(), 0);
         await context.close();
       },
     );
@@ -451,10 +497,10 @@ for (const name of browsers) {
       await untilTooltip(
         page,
         'Card + Icon',
-        'primaryContainer',
-        'onPrimaryContainer',
         'primary',
         'onPrimary',
+        'primaryContainer',
+        'onPrimaryContainer',
         'expressive',
         'Montserrat',
         'neutral',
@@ -468,6 +514,22 @@ for (const name of browsers) {
         'onPrimary',
         'neutral',
         'Roboto',
+      );
+      const button = page
+        .getByRole('button', { name: 'Book the trip' })
+        .first();
+      const [part, card] = await Promise.all([
+        button.boundingBox(),
+        page.getByRole('tooltip').boundingBox(),
+      ]);
+      const gap = Math.max(
+        part.y - (card.y + card.height),
+        card.y - (part.y + part.height),
+      );
+      assert.ok(gap >= 0 && gap < 20, `the card is ${gap}px from the button`);
+      assert.equal(
+        await button.getAttribute('aria-describedby'),
+        await page.getByRole('tooltip').getAttribute('id'),
       );
       await page.keyboard.press('Escape');
       await untilNoTooltip(page);
