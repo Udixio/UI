@@ -6,11 +6,11 @@ import {
   useState,
 } from 'react';
 import {
-  groundAt,
+  type Box,
   groundOfPart,
+  markAt,
   type Point,
-  rolesOfPart,
-} from '@/lib/theme-keys.ts';
+} from '@/lib/theme-marks.ts';
 
 /** Waits for the running transitions of a part: until they end, its colours are none of the theme's. */
 const settled = (part: Element) =>
@@ -25,16 +25,30 @@ const settled = (part: Element) =>
 export interface ThemeSpot {
   /** The part that is there, if any. */
   part: HTMLElement | null;
-  /** The role of the ground that is there. */
-  ground: string | null;
-  /** The other roles of the part. */
-  others: string[];
+  /** What is painted there: a ground, a line, a text or an icon. */
+  element: Element | null;
+  role: string | null;
+  textStyle?: string;
+  /** Around what is there, in the preview. */
+  frame: Box | null;
 }
 
-const isSameSpot = (one: ThemeSpot | null, other: ThemeSpot) =>
-  one?.part === other.part &&
-  one.ground === other.ground &&
-  one.others.join() === other.others.join();
+const isSameSpot = (one: ThemeSpot, other: ThemeSpot) =>
+  one.part === other.part &&
+  one.element === other.element &&
+  one.role === other.role &&
+  one.textStyle === other.textStyle &&
+  JSON.stringify(one.frame) === JSON.stringify(other.frame);
+
+/** The same box, from the corner of the preview: it stays in place when the page scrolls. */
+const inPreview = (preview: HTMLElement, box: Box): Box => {
+  const { left, top } = preview.getBoundingClientRect();
+  return {
+    ...box,
+    left: box.left - left - preview.clientLeft,
+    top: box.top - top - preview.clientTop,
+  };
+};
 
 /**
  * Reads a preview in one place: `look` goes to a point, or to the ground of a part when it gets no point. While `isShown`, the
@@ -57,19 +71,27 @@ export const useThemeSpot = (
       const preview = previewRef.current;
       if (!preview) return;
       last.current = { part: nextPart, point };
-      const ground = point
-        ? groundAt(preview, point, roles)
+      const mark = point
+        ? markAt(preview, point, roles)
         : nextPart && groundOfPart(preview, nextPart, roles);
-      const partRoles = nextPart ? rolesOfPart(preview, nextPart, roles) : [];
+      // Behind a part that paints nothing there, the part is still what is pointed at.
+      const isBehind = nextPart && !nextPart.contains(mark?.element ?? null);
+      const box = isBehind
+        ? { ...nextPart.getBoundingClientRect().toJSON(), radius: null }
+        : mark?.element === preview
+          ? null
+          : (mark?.box ?? null);
       setSpot((current) => {
         const next: ThemeSpot = {
           part: nextPart,
-          // A ground that changes colour is on its way from one role to another: the last one stays until it is there.
-          ground: ground ?? current?.ground ?? null,
-          others: [],
+          element: mark?.element ?? null,
+          // What changes colour is on its way from one role to another: the last one stays until it is there.
+          role: mark?.role ?? current?.role ?? null,
+          textStyle: mark?.textStyle,
+          // The keyboard has its own ring around what it is on.
+          frame: point && box && inPreview(preview, box),
         };
-        next.others = partRoles.filter((role) => role !== next.ground);
-        return isSameSpot(current, next) ? current : next;
+        return current && isSameSpot(current, next) ? current : next;
       });
     },
     [previewRef, roles],

@@ -72,25 +72,23 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
     <div className="grid grid-cols-1 gap-3 @xl/scene:grid-cols-2">
       <PreviewCard
         label="Trip"
-        holds={['Icon']}
         className="bg-primary-container text-on-primary-container @xl/scene:row-span-2"
       >
         <svg
           viewBox="0 0 100 100"
           aria-hidden="true"
-          className="absolute -top-10 -right-10 size-44 fill-primary"
+          className="absolute -top-10 -right-10 size-44 fill-primary data-pointed:stroke-on-surface/60 data-pointed:stroke-2"
         >
           <path d={SUNNY} />
         </svg>
-        <Icon
-          icon={iFlight}
-          className="absolute top-9 right-9 size-8 rotate-45 text-on-primary"
-        />
+        <PreviewPart component="Icon" className="absolute top-9 right-9">
+          <Icon icon={iFlight} className="size-8 rotate-45 text-on-primary" />
+        </PreviewPart>
         <p className="text-label-large">14 – 18 May</p>
         <p className="mt-20 text-display-medium">Lisbon</p>
         <p className="mt-1 mb-6 text-body-large">Four days, three friends</p>
         <div className="flex items-center gap-2">
-          <PreviewPart component="Button" className="w-fit rounded-full">
+          <PreviewPart component="Button">
             <Button size="small" label="Book the trip" />
           </PreviewPart>
           <PreviewPart component="IconButton">
@@ -114,7 +112,7 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
       >
         <p className="text-label-large">Left to spend</p>
         <p className="mt-1 mb-4 text-headline-large tabular-nums">€840</p>
-        <PreviewPart component="ProgressIndicator" className="rounded-lg">
+        <PreviewPart component="ProgressIndicator" className="w-full">
           <ProgressIndicator
             variant="linear-determinate"
             value={62}
@@ -131,7 +129,7 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
           <span>A day’s budget</span>
           <span className="tabular-nums">{euros(budget)}</span>
         </div>
-        <PreviewPart component="Slider" className="rounded-lg">
+        <PreviewPart component="Slider" className="w-full">
           <Slider
             aria-label="A day’s budget"
             name={`${id}-budget`}
@@ -181,7 +179,7 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
           label="Search"
           className="bg-surface-container-low text-on-surface"
         >
-          <PreviewPart component="TextField" className="rounded-lg">
+          <PreviewPart component="TextField" className="w-full">
             <TextField
               variant="outlined"
               label="Search in Lisbon"

@@ -9,44 +9,42 @@ import { createPortal } from 'react-dom';
 import { Card, Tooltip } from '@udixio/ui-react';
 import type { ThemeDraft } from '@/lib/theme-draft.ts';
 import { fontOverrides } from '@/lib/theme-fonts.ts';
-import { PART_ATTRIBUTE } from '@/lib/theme-keys.ts';
+import type { Box } from '@/lib/theme-marks.ts';
 import { roleGroupsOf, roleVariable } from '@/lib/theme-roles.ts';
-import { PART_OUTLINE_CLASSES, usePartCard } from './usePartCard.ts';
+import { PART_ATTRIBUTE, usePartCard } from './usePartCard.ts';
 import type { ThemeSpot } from './useThemeSpot.ts';
 
-const Swatch = ({ role, className }: { role: string; className: string }) => (
+/** The colour of what is there, then its component, and its style when it is a text. */
+const SpotNames = ({ spot: { part, role, textStyle } }: { spot: ThemeSpot }) =>
+  role && (
+    <div className="flex items-center gap-2.5">
+      <span
+        className="size-6 shrink-0 rounded-full border border-outline-variant"
+        style={{ backgroundColor: `var(${roleVariable(role)})` }}
+      />
+      <div>
+        <p className="text-label-large text-on-surface">{role}</p>
+        {part && (
+          <p className="text-body-small text-on-surface-variant">
+            {[part.getAttribute(PART_ATTRIBUTE), textStyle]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+
+/** Outlines what the card speaks of, without a change to it. */
+const SpotFrame = ({ frame: { radius, ...place } }: { frame: Box }) => (
   <span
-    className={`shrink-0 rounded-full border border-outline-variant ${className}`}
-    style={{ backgroundColor: `var(${roleVariable(role)})` }}
+    aria-hidden="true"
+    className="pointer-events-none absolute rounded-sm outline-2 outline-offset-3 outline-on-surface/60"
+    style={{ ...place, ...(radius && { borderRadius: radius }) }}
   />
 );
 
-/** The one colour that is there, then, on a part, its component with its other colours. */
-const SpotNames = ({ spot: { part, ground, others } }: { spot: ThemeSpot }) => (
-  <>
-    {ground && (
-      <p className="flex items-center gap-2.5 text-title-medium text-on-surface">
-        <Swatch role={ground} className="size-7" />
-        {ground}
-      </p>
-    )}
-    {part && (
-      <div className="mt-2 text-body-small text-on-surface-variant">
-        <p className="text-label-medium">{part.getAttribute(PART_ATTRIBUTE)}</p>
-        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
-          {others.map((role) => (
-            <li key={role} className="flex items-center gap-1.5">
-              <Swatch role={role} className="size-2.5" />
-              {role}
-            </li>
-          ))}
-        </ul>
-      </div>
-    )}
-  </>
-);
-
-/** A preview in one mode, and the card that names the colour and the component under the pointer. */
+/** A preview in one mode, and the card that names what is under the pointer: its colour and its component. */
 export const PreviewScene = ({
   mode,
   theme: { fonts, ownPalettes },
@@ -74,11 +72,12 @@ export const PreviewScene = ({
       ref={sceneRef}
       role="group"
       aria-label={`Preview in ${mode} mode`}
-      className={`@container/scene min-w-0 rounded-[36px] border border-outline-variant bg-surface p-3 text-on-surface ${mode}`}
+      className={`@container/scene relative min-w-0 rounded-[36px] border border-outline-variant bg-surface p-3 text-on-surface ${mode}`}
       style={fontOverrides(fonts)}
       {...previewHandlers}
     >
       {children}
+      {isOpen && spot?.frame && <SpotFrame frame={spot.frame} />}
       {createPortal(
         <span ref={cornerRef} className="fixed top-0 left-0" />,
         document.body,
@@ -98,8 +97,8 @@ export const PreviewScene = ({
         onOpenChange={onOpenChange}
         // In the colours of the preview, told apart from the parts it passes over, and never in the way of the mouse.
         className={() => ({
-          toolTip: `${mode} pointer-events-none m-0 max-w-72 bg-surface-container-highest`,
-          container: 'px-3 py-2.5',
+          toolTip: `${mode} pointer-events-none m-0 bg-surface-container-highest`,
+          container: 'px-3 py-2',
         })}
         content={spot && <SpotNames spot={spot} />}
       />
@@ -110,7 +109,7 @@ export const PreviewScene = ({
 /** A live component of the preview, by its name. */
 export const PreviewPart = ({
   component,
-  className = 'w-fit rounded-lg',
+  className = 'w-fit',
   children,
 }: {
   component: string;
@@ -119,7 +118,7 @@ export const PreviewPart = ({
 }) => (
   <div
     {...{ [PART_ATTRIBUTE]: component }}
-    className={`max-w-full ${PART_OUTLINE_CLASSES} ${className}`}
+    className={`max-w-full ${className}`}
   >
     {children}
   </div>
@@ -128,25 +127,22 @@ export const PreviewPart = ({
 /** A card of the preview. The keyboard reaches it before what it holds. */
 export const PreviewCard = ({
   label,
-  holds = [],
   className,
   style,
   children,
 }: {
   label: string;
-  /** The components drawn on the card that are no part of their own. */
-  holds?: readonly string[];
   className: string;
   style?: CSSProperties;
   children: ReactNode;
 }) => (
   <Card
     variant="filled"
-    {...{ [PART_ATTRIBUTE]: ['Card', ...holds].join(' + ') }}
+    {...{ [PART_ATTRIBUTE]: 'Card' }}
     role="group"
     aria-label={label}
     tabIndex={0}
-    className={`relative rounded-[28px] p-5 focus-visible:outline-2 focus-visible:outline-on-surface ${PART_OUTLINE_CLASSES} ${className}`}
+    className={`relative rounded-[28px] p-5 focus-visible:outline-2 focus-visible:outline-on-surface ${className}`}
     style={style}
   >
     {children}

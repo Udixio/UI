@@ -1,7 +1,7 @@
 // What a preview says an element takes from the theme (src/lib/theme-keys.ts): the part that needs no page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { paintedRolesOf } from '../src/lib/theme-keys.ts';
+import { paintedRolesOf, textStyleOf } from '../src/lib/theme-keys.ts';
 import { roleGroupsOf } from '../src/lib/theme-roles.ts';
 
 const roles = roleGroupsOf([{ name: 'deepSea' }]).flatMap(
@@ -17,30 +17,25 @@ test('the classes of an element name its roles as the configuration does', () =>
     [
       {
         role: 'surfaceContainerHigh',
-        when: 'always',
         property: 'background-color',
       },
-      { role: 'onSurface', when: 'always', property: 'color' },
-      { role: 'outlineVariant', when: 'always', property: 'border-top-color' },
-      { role: 'primary', when: 'always', property: 'fill' },
+      { role: 'onSurface', property: 'color' },
+      { role: 'outlineVariant', property: 'border-top-color' },
+      { role: 'primary', property: 'fill' },
       {
         role: 'deepSeaContainer',
-        when: 'always',
         property: 'background-color',
       },
     ],
   );
 });
 
-test('a class behind a variant says when it applies', () => {
+test('a class behind a variant may paint too', () => {
   assert.deepEqual(
     painted(
       'group-hover:bg-primary-container group-has-[:checked]/box:border-primary',
-    ).map(({ role, when }) => [role, when]),
-    [
-      ['primaryContainer', 'interaction'],
-      ['primary', 'state'],
-    ],
+    ).map(({ role }) => role),
+    ['primaryContainer', 'primary'],
   );
 });
 
@@ -51,4 +46,9 @@ test('a class that only looks like a role is none', () => {
     ),
     [],
   );
+});
+
+test('a text style is read as the theme names it', () => {
+  assert.equal(textStyleOf(['mt-1', 'text-display-medium']), 'display-medium');
+  assert.equal(textStyleOf(['text-primary', 'text-nowrap']), undefined);
 });

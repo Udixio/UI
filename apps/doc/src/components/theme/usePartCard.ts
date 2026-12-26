@@ -11,13 +11,12 @@ import {
 } from 'react';
 import { TOOLTIP_LONG_PRESS_DELAY } from '@udixio/core';
 import { placeByPointer } from '@/lib/pointer-card.ts';
-import { PART_ATTRIBUTE } from '@/lib/theme-keys.ts';
 import { useThemeSpot } from './useThemeSpot.ts';
 
-/** Marks the part the card speaks of: `PART_OUTLINE_CLASSES` outline it. */
-const NAMED_ATTRIBUTE = 'data-named';
-export const PART_OUTLINE_CLASSES =
-  'data-named:outline-2 data-named:outline-offset-3 data-named:outline-on-surface/60';
+/** Names a component of a preview. */
+export const PART_ATTRIBUTE = 'data-preview-part';
+/** Marks the element the card speaks of: a drawing outlines its own shape with it. */
+const POINTED_ATTRIBUTE = 'data-pointed';
 
 const partAt = (target: EventTarget | null) =>
   target instanceof Element
@@ -97,11 +96,12 @@ export const usePartCard = (
     else document.getElementById(cardId)?.style.removeProperty('translate');
   }, [cardId, isByPointer, isOpen, place, spot]);
 
+  const element = spot?.element ?? null;
   useEffect(() => {
-    if (!isOpen || !part) return undefined;
-    part.setAttribute(NAMED_ATTRIBUTE, '');
-    return () => part.removeAttribute(NAMED_ATTRIBUTE);
-  }, [isOpen, part]);
+    if (!isOpen || !element) return undefined;
+    element.setAttribute(POINTED_ATTRIBUTE, '');
+    return () => element.removeAttribute(POINTED_ATTRIBUTE);
+  }, [isOpen, element]);
 
   /** Speaks of the place under the pointer. */
   const lookUnderPointer = () => look(pointedPart.current, pointer.current);
