@@ -13,7 +13,7 @@ import {
 } from '@/lib/theme-marks.ts';
 
 /** Waits for the running transitions of a part: until they end, its colours are none of the theme's. */
-const settled = (part: Element) =>
+const transitionsEnd = (part: Element) =>
   Promise.allSettled(
     part
       .getAnimations({ subtree: true })
@@ -101,14 +101,14 @@ export const useThemeSpot = (
     if (!part || !isShown) return undefined;
 
     let frame = 0;
-    const lookOnceSettled = async () => {
-      await settled(part);
+    const lookAfterwards = async () => {
+      await transitionsEnd(part);
       // The pointer may have left for another part in the meantime.
       if (frame && last.current.part === part) look(part, last.current.point);
     };
     const follow = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => void lookOnceSettled());
+      frame = requestAnimationFrame(() => void lookAfterwards());
     };
     const observer = new MutationObserver(follow);
     observer.observe(part, {

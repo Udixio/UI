@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import { dissolve } from '@/lib/dissolve';
 import config from '../../theme.config';
 import {
   API,
@@ -33,6 +34,13 @@ export const siteThemeConfig: SiteThemeConfig = {
 };
 
 export const themeConfigStore = atom<SiteThemeConfig>(siteThemeConfig);
+
+/** Puts the site in light or in dark: the class that the colors follow, and the mode that the theme is computed for. */
+export const setSiteMode = (isDark: boolean) =>
+  dissolve(() => {
+    themeConfigStore.set({ ...themeConfigStore.get(), isDark });
+    document.body.classList.toggle('dark', isDark);
+  });
 
 export const themeServiceStore = atom<API | null>(null);
 

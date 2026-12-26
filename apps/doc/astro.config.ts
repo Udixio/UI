@@ -82,17 +82,33 @@ export default defineConfig({
   },
 
   // Every page declares the fonts of the site; the theme builder declares them all.
-  fonts: THEME_FONTS.map(({ id, family }) => ({
-    provider: fontProviders.local(),
-    name: family,
-    cssVariable: fontVariable(id),
-    options: {
-      variants: FONT_WEIGHTS.map((weight) => ({
-        src: [`@fontsource/${id}/files/${id}-latin-${weight}-normal.woff2`],
-        weight,
-      })),
+  fonts: [
+    ...THEME_FONTS.map(({ id, family }) => ({
+      provider: fontProviders.local(),
+      name: family,
+      cssVariable: fontVariable(id),
+      options: {
+        variants: FONT_WEIGHTS.map((weight) => ({
+          src: [`@fontsource/${id}/files/${id}-latin-${weight}-normal.woff2`],
+          weight,
+        })),
+      },
+    })),
+    // The headlines of the home page, which alone renders it.
+    {
+      provider: fontProviders.local(),
+      name: 'Unbounded',
+      cssVariable: '--font-unbounded',
+      options: {
+        variants: [
+          {
+            src: ['@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2'],
+            weight: '200 900',
+          },
+        ],
+      },
     },
-  })),
+  ],
 
   vite: {
     // The scripts of the HTML examples, bundled, for their live previews (src/lib/html-example.ts).
@@ -152,10 +168,11 @@ export default defineConfig({
       useAngularHydration: true,
       vite: {
         // The documentation app mixes React TSX with Angular TypeScript.
-        // Restrict Angular compilation to Angular examples and the Angular UI
-        // package so both framework integrations can safely coexist.
+        // Restrict Angular compilation to Angular examples, the home page's
+        // theme panel and the Angular UI package so both framework integrations can safely coexist.
         transformFilter: (_code, id) =>
           id.includes('/src/examples/angular/') ||
+          id.includes('/src/components/home/panel/theme-panel-angular.ts') ||
           id.includes('/packages/ui-angular/'),
       },
     }),
