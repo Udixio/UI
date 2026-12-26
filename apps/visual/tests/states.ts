@@ -73,6 +73,22 @@ export const states: SceneState[] = [
     reach: (page) => page.getByText('18', { exact: true }).hover(),
   },
   { scene: 'text-field-variants', name: 'focus', reach: focusFirst },
+  // The notch stays around the floating label, whatever the alignment of the text around the field.
+  {
+    scene: 'text-field-variants',
+    name: 'focus-in-centred-text',
+    reach: async (page) => {
+      await page.addStyleTag({ content: 'body { text-align: center }' });
+      await page.getByRole('textbox').last().focus();
+    },
+  },
+  {
+    scene: 'select-variants',
+    name: 'in-centred-text',
+    reach: async (page) => {
+      await page.addStyleTag({ content: 'body { text-align: center }' });
+    },
+  },
   {
     scene: 'text-field-variants',
     name: 'filled-in',
