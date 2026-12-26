@@ -1,94 +1,31 @@
 ---
 import { Font } from 'astro:assets';
 import { getCollection } from 'astro:content';
-import { Button } from '@udixio/ui-react';
-import { iArrowForward } from '@udixio/icons-rounded-400/arrow_forward';
 import Layout from '@/layouts/layout.astro';
-import Journey from '@/components/home/Journey.astro';
-import { ComponentWall } from '@/components/home/ComponentWall';
-import { Playground } from '@/components/home/Playground';
-import { Install, type ComponentFramework } from '@/components/home/Install';
-import MotionDemos from '@/components/home/MotionDemos.astro';
-import { SourceColors } from '@/components/home/SourceColors';
-import { display } from '@/components/home/type';
+import { type EngineSettings, runEngine } from '@/components/home/engine';
+import { Home } from '@/components/home/Home';
+import { firstStyle, type Worlds } from '@/components/home/paint';
 
-/**
- * The components documented for the three frameworks. A part of another component (a tab, a menu item) is not counted.
- */
+/** The components documented for the three frameworks. A part of another component (a tab, a menu item) is not counted. */
 const components = (await getCollection('api')).filter(({ data }) => {
   const { react, angular, svelte } = data.frameworks;
   return react.tags.parent === undefined && angular !== undefined && svelte !== undefined;
 });
 
-/** The guide of each framework, or the introduction for a framework that has none. */
-const pages = new Set((await getCollection('pages')).map(({ id }) => id));
-const guide = (framework: ComponentFramework) =>
-  pages.has(`get-started/${framework}`) ? `/get-started/${framework}` : '/get-started/introduction';
-
-const heading = `${display} text-[clamp(2.75rem,12vw,5rem)] lg:text-[clamp(4.5rem,7.4vw,9rem)]`;
-
-const links = [
-  { label: 'GitHub', href: 'https://github.com/Udixio/UI' },
-  { label: 'Apache 2.0 license', href: 'https://github.com/Udixio/UI/blob/main/LICENSE' },
-  { label: 'Versions and support', href: '/get-started/versioning' },
-  { label: 'For AI agents', href: '/agents' },
-];
+/** Where the reader starts from, and the source color of each scene before theirs. */
+const reader: EngineSettings = { hue: 25, own: {}, contrast: 0 };
+const SOURCES = { switch: '#1D4DFF', date: '#FF5470', kind: '#E8A200' };
+const worldsOf = async (dark: boolean): Promise<Worlds> => ({
+  switch: await runEngine({ ...reader, dark }, SOURCES.switch),
+  date: await runEngine({ ...reader, dark }, SOURCES.date),
+  kind: await runEngine({ ...reader, dark }, SOURCES.kind),
+  reader: await runEngine({ ...reader, dark }),
+});
+const worlds = { light: await worldsOf(false), dark: await worldsOf(true) };
 ---
 <Layout>
-  <Font cssVariable="--font-roboto-flex" preload />
-
-  <Journey />
-
-  <section class="overflow-clip bg-surface-container px-4 pt-24 pb-28 lg:px-[3%] lg:pt-40 lg:pb-32">
-    <div class="relative z-10 mb-8 flex flex-col gap-6 px-2 lg:flex-row lg:items-end lg:justify-between lg:px-[3%]">
-      <h2 class={`${heading} text-on-surface`}>
-        <span class="text-primary">{components.length}</span> components.<br />Try a few
-      </h2>
-      <div class="flex max-w-90 shrink-0 flex-col items-start gap-6 lg:w-90 lg:pb-3">
-        <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          Dates, texts and the direction of the page follow the language. Restyle any part with Tailwind classes.
-        </p>
-        <Button href="/components" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See them all" />
-      </div>
-    </div>
-    <ComponentWall client:visible />
-  </section>
-
-  <section class="bg-surface" data-home-motion>
-    <div class="flex flex-col gap-8 px-6 pt-24 pb-16 lg:flex-row lg:items-start lg:justify-between lg:px-[6%] lg:pt-28 lg:pb-24">
-      <h2 class={`${heading} text-on-surface`} data-motion-in-view="rise" data-motion-split="words">Motion is included</h2>
-      <div class="flex max-w-[42ch] flex-col items-start gap-6 lg:w-[42ch] lg:shrink-0 lg:pt-3">
-        <pre class="font-mono text-sm leading-6 text-on-surface lg:text-lg lg:leading-8"><code>{'<h2 data-motion-in-view="rise"\n    data-motion-split="words">'}</code></pre>
-        <p class="text-body-large text-pretty text-on-surface-variant lg:text-title-large">
-          These two attributes brought the title in. One package moves your page in React, Angular, Svelte and plain HTML.
-        </p>
-        <Button href="/motion" variant="tonal" size="medium" icon={iArrowForward} iconPosition="end" label="See what moves" />
-      </div>
-    </div>
-    <MotionDemos />
-    <div class="relative h-[88svh] min-h-150 lg:h-svh overflow-clip">
-      <Playground client:visible />
-      <div class="pointer-events-none relative flex h-full flex-col justify-between px-6 py-14 lg:justify-center lg:gap-10 lg:px-[6%] lg:py-0">
-        <h3 class={`${heading} max-w-[9ch] text-on-surface`}>Throw one</h3>
-        <p class="font-mono text-sm text-on-surface lg:text-lg">data-motion-gesture="throw"</p>
-      </div>
-    </div>
-  </section>
-
-  <div class="bg-surface p-3 lg:p-4">
-    <section class="flex min-h-[calc(100svh-1.5rem)] flex-col justify-between gap-16 rounded-[2.5rem] bg-primary-container/60 px-6 pt-20 pb-8 text-on-primary-container transition-colors duration-500 lg:min-h-[calc(100svh-2rem)] lg:rounded-[3rem] lg:px-[6%] lg:pt-28">
-      <div class="grid flex-1 content-center items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <div class="flex flex-col gap-10">
-          <h2 class={heading}>Start with your color</h2>
-          <SourceColors client:visible label="It recolors this whole site" />
-        </div>
-        <Install client:visible guides={{ react: guide('react'), angular: guide('angular'), svelte: guide('svelte') }} />
-      </div>
-      <nav class="flex flex-wrap gap-x-8 gap-y-3 text-title-small" aria-label="About the project">
-        {links.map(({ label, href }) => (
-          <a class="rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current" href={href}>{label}</a>
-        ))}
-      </nav>
-    </section>
-  </div>
+  <Font cssVariable="--font-unbounded" preload />
+  {/* Colors that the engine works out, not a style sheet: the page has them in both modes before its script runs. */}
+  <style is:inline set:html={firstStyle(worlds.light.switch, worlds.dark.switch)}></style>
+  <Home client:load worlds={worlds} reader={reader} count={components.length} />
 </Layout>

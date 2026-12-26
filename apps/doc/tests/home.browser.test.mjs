@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium, firefox, webkit } from 'playwright';
+import { STEP } from '../src/components/home/steps.ts';
 
 const base = process.env.MOTION_DOC_URL ?? 'http://localhost:4322';
 const browserTypes = { chromium, firefox, webkit };
@@ -10,62 +11,81 @@ const browsers = (process.env.MOTION_BROWSERS ?? 'chromium')
   .map((name) => name.trim());
 
 const DESKTOP = { width: 1440, height: 900 };
-const PHONE = { width: 390, height: 664 };
-const FRAMEWORKS = ['react', 'angular', 'svelte'];
-/** The headings of the act: the opening, the roles, the modes, the brand, the file, three frameworks. */
-const HEADINGS = 8;
+const PHONE = { width: 390, height: 760 };
+const NAMES = Object.keys(STEP);
 
-/** A step of the text, and what the stage shows for it (src/components/home/Journey.astro). */
-const step = (page, name) => page.locator(`[data-journey-step="${name}"]`);
-const layer = (page, name) => page.locator(`[data-journey-layer="${name}"]`);
+const disc = (page) => page.locator('[data-disc]');
+const scene = (page, name) => page.locator(`[data-scene="${STEP[name]}"]`);
+/** The element that the disc stands for. The day is the one that the DatePicker marks as selected. */
+const place = (page, name) =>
+  scene(page, name).locator(
+    name === 'date' ? '[aria-selected=true] button' : '[data-place]',
+  );
 
-/** Waits for the motions of the stage to end. */
-const settled = (page) =>
-  page.locator('[data-journey-stage]').evaluate(async (stage) => {
-    const nextFrame = () =>
-      new Promise((resolve) => requestAnimationFrame(resolve));
-    await nextFrame();
-    await nextFrame();
-    await Promise.allSettled(
-      stage
-        .getAnimations({ subtree: true })
-        .filter((animation) => animation.effect?.getTiming().iterations === 1)
-        .map((animation) => animation.finished),
-    );
-  });
-
-/** Scrolls until the headline of a step is where a reader stops to read it, and the stage shows the step. */
-async function read(page, name) {
-  await step(page, name).evaluate((element) => {
-    const headline = element.querySelector('h1, h2') ?? element;
-    const top = headline.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({
-      top: top - window.innerHeight * 0.25,
-      behavior: 'instant',
-    });
-  });
-  await layer(page, name).waitFor({ state: 'visible' });
-  await settled(page);
-}
-
-/** Whether a point of an element is what the visitor sees there. */
-const isUncovered = (locator) =>
-  locator.evaluate((element) => {
-    const box = element.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.x + box.width / 2, box.y + 8);
-    return hit !== null && (element.contains(hit) || hit.contains(element));
-  });
-
-const until = async (read, expected, message) => {
+const until = async (read, isDone, message) => {
   const end = Date.now() + 10_000;
   let value;
   do {
     value = await read();
-    if (value === expected) return;
+    if (isDone(value)) return value;
     await new Promise((resolve) => setTimeout(resolve, 50));
   } while (Date.now() < end);
-  assert.equal(value, expected, message);
+  assert.fail(`${message}: ${JSON.stringify(value)}`);
 };
+
+/** How far the disc is from an element, in pixels, on its worst side. */
+const gap = async (page, target) => {
+  const [a, b] = await Promise.all([
+    disc(page).boundingBox(),
+    target.boundingBox(),
+  ]);
+  if (!a || !b) return Infinity;
+  return Math.max(
+    ...['x', 'y', 'width', 'height'].map((side) => Math.abs(a[side] - b[side])),
+  );
+};
+const landsOn = (page, name) =>
+  until(
+    () => gap(page, place(page, name)),
+    (distance) => distance < 2,
+    `the disc does not land on its place in "${name}"`,
+  );
+
+/** Puts a step under the eyes of the reader at once, and does nothing more: the page plays the step by itself. */
+const jump = (page, name) =>
+  page
+    .locator('[data-step]')
+    .nth(STEP[name])
+    .evaluate((step) => {
+      const top = step.getBoundingClientRect().top + window.scrollY;
+      const bar = window.innerWidth < 600 ? 64 : 0;
+      window.scrollTo({ top: top - bar, behavior: 'instant' });
+    });
+/** The share of a scene that its circle shows. */
+const isWhole = (page, name) =>
+  scene(page, name).evaluate(
+    (element) =>
+      getComputedStyle(element).visibility === 'visible' &&
+      element.getAnimations().length === 0,
+  );
+async function read(page, name) {
+  await jump(page, name);
+  await until(
+    () => isWhole(page, name),
+    Boolean,
+    `the scene of "${name}" does not open`,
+  );
+}
+
+const ground = (page) =>
+  page
+    .locator('[data-home]')
+    .evaluate((home) => getComputedStyle(home).backgroundColor);
+const brightness = (color) =>
+  color
+    .match(/[\d.]+/g)
+    .slice(0, 3)
+    .reduce((sum, channel) => sum + Number(channel), 0) / 3;
 
 for (const name of browsers) {
   test(`${name}: the home page`, async (t) => {
@@ -81,419 +101,275 @@ for (const name of browsers) {
       const errors = [];
       page.on('pageerror', (error) => errors.push(error.message));
       await page.goto(base + '/', { waitUntil: 'load' });
-      await page.locator('[data-journey-step][data-current]').first().waitFor();
+      await disc(page).waitFor();
       return { page, errors };
     };
+    /** A page for one test, closed at its end, which fails on an error of the page. */
+    const on = (title, run, options) =>
+      t.test(title, async () => {
+        const { page, errors } = await open(options);
+        await run(page);
+        assert.deepEqual(errors, []);
+        await page.context().close();
+      });
 
-    await t.test(
-      'a reader who stops anywhere finds a whole layer, and words that nothing covers',
-      async () => {
-        for (const viewport of [DESKTOP, { width: 1024, height: 700 }, PHONE]) {
-          const { page, errors } = await open({ viewport });
-          const problems = [];
-          const end = await page
-            .locator('[data-journey]')
-            .evaluate((act) => act.offsetHeight - window.innerHeight);
-          for (let top = 0; top < end; top += viewport.height * 0.4) {
-            await page.evaluate(
-              (y) => window.scrollTo({ top: y, behavior: 'instant' }),
-              top,
-            );
-            await settled(page);
-            const problem = await page.evaluate(() => {
-              const stage = document
-                .querySelector('[data-journey-stage]')
-                .getBoundingClientRect();
-              const field = getComputedStyle(
-                document.querySelector('[data-journey-stage]'),
-              ).backgroundColor;
-              if (/^rgba|\/|transparent/.test(field))
-                return 'the text shows through the stage';
-              const shown = [
-                ...document.querySelectorAll('[data-journey-layer]'),
-              ].findLast((element) => !element.hidden);
-              const current = document.querySelector('[data-current]');
-              if (shown.getBoundingClientRect().top !== stage.top)
-                return 'a layer is shown in part';
-              if (current.dataset.journeyStep !== shown.dataset.journeyLayer)
-                return 'the stage is not on the current step';
-              const headline = (
-                current.querySelector('h1, h2') ?? current
-              ).getBoundingClientRect();
-              const beside =
-                headline.right <= stage.left || headline.left >= stage.right;
-              return beside || headline.bottom <= stage.top
-                ? undefined
-                : `the stage covers ${current.dataset.journeyStep}`;
-            });
-            if (problem) problems.push(`${Math.round(top)}: ${problem}`);
+    for (const viewport of [DESKTOP, PHONE])
+      await on(
+        `at ${viewport.width} px, the disc is a part of every scene, down the page and back up`,
+        async (page) => {
+          for (const step of [...NAMES, ...NAMES.toReversed()]) {
+            await read(page, step);
+            await landsOn(page, step);
+            const others = NAMES.filter((other) => other !== step);
+            for (const other of others)
+              assert.ok(
+                await scene(page, other).evaluate((element) => element.inert),
+                `"${other}" can be used under "${step}"`,
+              );
           }
-          assert.deepEqual(problems, [], `${viewport.width} px`);
-          assert.deepEqual(errors, []);
-          await page.context().close();
+          const overflow = await page.evaluate(
+            () => document.documentElement.scrollWidth - window.innerWidth,
+          );
+          assert.ok(overflow <= 0, `the page is ${overflow} px too wide`);
+        },
+        { viewport },
+      );
+
+    await on(
+      'the words of a step are beside its scene, or under it on a phone',
+      async (page) => {
+        for (const viewport of [DESKTOP, { width: 1100, height: 700 }, PHONE]) {
+          await page.setViewportSize(viewport);
+          for (const step of NAMES.slice(1, -1)) {
+            await read(page, step);
+            const covered = await page.evaluate((index) => {
+              const heading = document
+                .querySelectorAll('[data-step]')
+                [index].querySelector('h2');
+              const range = document.createRange();
+              range.selectNodeContents(heading);
+              const words = range.getBoundingClientRect();
+              return [
+                ...document.querySelector(`[data-scene="${index}"]`).children,
+              ].some((part) => {
+                const box = part.getBoundingClientRect();
+                return (
+                  box.left < words.right &&
+                  box.right > words.left &&
+                  box.top < words.bottom &&
+                  box.bottom > words.top
+                );
+              });
+            }, STEP[step]);
+            assert.ok(!covered, `"${step}" at ${viewport.width} px`);
+          }
         }
       },
     );
 
-    await t.test(
-      'the stage stays in its place while the scroll changes what it shows',
-      async () => {
-        const { page, errors } = await open();
-        await read(page, 'roles');
-        const tops = await page
-          .locator('[data-journey-stage]')
-          .evaluate(async (stage) => {
-            const seen = new Set();
-            for (let frame = 0; frame < 60; frame++) {
-              window.scrollBy({ top: 25, behavior: 'instant' });
-              await new Promise((resolve) => requestAnimationFrame(resolve));
-              seen.add(Math.round(stage.getBoundingClientRect().top));
-            }
-            return [...seen];
-          });
-        assert.equal(await layer(page, 'dark').isVisible(), true);
-        assert.equal(tops.length, 1, `tops: ${tops}`);
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
-
-    await t.test('a swatch gives the whole page another color', async () => {
-      const { page, errors } = await open();
-      const background = () =>
-        page
-          .getByRole('link', { name: 'Get started' })
-          .last()
-          .evaluate((link) => getComputedStyle(link).backgroundColor);
-      const before = await background();
-      const coral = page.getByRole('button', { name: 'Coral' });
-      await until(async () => {
-        await coral.click();
-        return coral.getAttribute('aria-pressed');
-      }, 'true');
-      await until(
-        async () => (await background()) !== before,
-        true,
-        'the button is repainted',
-      );
-      assert.deepEqual(errors, []);
-      await page.context().close();
+    await on('the switch turns on by itself, then obeys', async (page) => {
+      const control = page.getByRole('switch', { name: 'Light the page' });
+      const checked = () => control.getAttribute('aria-checked');
+      await until(checked, (value) => value === 'true', 'the switch is off');
+      await landsOn(page, 'switch');
+      await control.click();
+      await until(checked, (value) => value === 'false', 'the switch is on');
+      await landsOn(page, 'switch');
     });
 
-    await t.test(
-      'the theme file and its steps are computed again from the color the visitor picks',
-      async () => {
-        const { page, errors } = await open();
-        const written = () =>
-          page.evaluate(() => ({
-            source: [
-              ...new Set(
-                [...document.querySelectorAll('[data-theme-source]')].map(
-                  (element) => element.textContent,
-                ),
-              ),
-            ],
-          }));
-        const field = (id) =>
-          page
-            .locator(`[data-theme-step="${id}"]`)
-            .evaluate((element) =>
-              element.style.getPropertyValue('--color-primary'),
-            );
-        const before = await field('brand');
-        const lagoon = page.getByRole('button', { name: 'Lagoon' });
-        await until(async () => {
-          await lagoon.click();
-          return (await written()).source.join();
-        }, '#00C2A8');
-        assert.notEqual(await field('brand'), before);
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
+    await on('the disc is the day that is picked', async (page) => {
+      await read(page, 'date');
+      await landsOn(page, 'date');
+      await page.locator('[data-date="Thu May 20 2027"]').click();
+      await landsOn(page, 'date');
+      assert.equal((await disc(page).textContent()).trim(), '20');
+      await page.keyboard.press('ArrowRight');
+      await page.keyboard.press('Enter');
+      await until(
+        async () => (await disc(page).textContent()).trim(),
+        (day) => day === '21',
+        'the arrow keys do not pick the next day',
+      );
+      await landsOn(page, 'date');
+    });
 
-    await t.test(
-      'the panel sets the theme of the whole site, from each framework',
-      async () => {
-        const { page, errors } = await open();
-        const root = () =>
-          page.evaluate(() => {
-            const style = getComputedStyle(document.body);
-            return ['secondary', 'on-surface-variant', 'surface']
-              .map((role) => style.getPropertyValue(`--color-${role}`))
-              .join();
-          });
-        /** Uses a control until the site changes: on a cold page, an island may not listen yet. */
-        const changes = async (use, message) => {
-          const before = await root();
-          await until(
-            async () => {
-              await use();
-              await page.waitForTimeout(300);
-              return (await root()) !== before;
-            },
-            true,
-            message,
-          );
+    await on(
+      'the dock gives each family of components, ready to use',
+      async (page) => {
+        await read(page, 'kind');
+        const dock = page.getByRole('group', {
+          name: 'Families of components',
+        });
+        const families = {
+          Act: ['Button', 'SplitButton', 'IconButton', 'Fab'],
+          Choose: ['Switch', 'Chips', 'Slider', 'RadioGroup'],
+          Write: ['Search', 'TextField', 'Select'],
+          'Get around': ['Tabs', 'Toolbar'],
+          'Keep informed': ['ProgressIndicator', 'Badge', 'Tooltip'],
         };
-        const control = (id, role, name) =>
-          layer(page, id).getByRole(role, { name, exact: true });
-
-        await changes(
-          () => control('hero', 'button', 'Next color').click(),
-          'the color, from the opening',
-        );
-        await read(page, 'react');
-        await changes(
-          () => control('react', 'button', 'Next color').click(),
-          'the color, from React',
-        );
-        await read(page, 'angular');
-        await changes(async () => {
-          await control('angular', 'slider', 'Contrast').focus();
-          await page.keyboard.press('End');
-        }, 'the contrast, from Angular');
-        await read(page, 'svelte');
-        await changes(
-          () => control('svelte', 'switch', 'Dark').click(),
-          'the mode, from Svelte',
-        );
-        for (const id of FRAMEWORKS) {
-          await read(page, id);
-          assert.equal(
-            await control(id, 'slider', 'Contrast').getAttribute(
-              'aria-valuenow',
-            ),
-            '1',
-            `${id} shows the change`,
+        const links = scene(page, 'kind').getByRole('link');
+        for (const [family, components] of Object.entries(families)) {
+          await dock.getByRole('button', { name: family }).click();
+          await landsOn(page, 'kind');
+          // Only the components of the family can be seen and reached.
+          await until(
+            () => links.allTextContents(),
+            (names) => names.join() === components.join(),
+            family,
           );
+          for (const link of await links.all()) {
+            const href = await link.getAttribute('href');
+            const response = await page.request.get(base + href);
+            assert.equal(response.status(), 200, href);
+          }
         }
-        await changes(
-          () => page.getByRole('button', { name: /^Switch to/ }).click(),
-          "the mode, from the site's own button",
-        );
-        await control('svelte', 'button', 'Reset the theme').click();
-        await until(
-          () =>
-            control('svelte', 'slider', 'Contrast').getAttribute(
-              'aria-valuenow',
-            ),
-          '0',
-          'the reset',
-        );
-        assert.deepEqual(errors, []);
-        await page.context().close();
+        await dock.getByRole('button', { name: 'Write' }).click();
+        const city = page.getByRole('textbox', { name: 'City' });
+        await city.fill('Porto');
+        assert.equal(await city.inputValue(), 'Porto');
       },
     );
 
-    await t.test(
-      'the page dissolves from one mode to the other, and offers one variant only',
-      async () => {
-        const { page, errors } = await open();
-        /** The longest crossing of two pictures of the page seen while `use` runs, in milliseconds. */
-        const longestDissolve = async (use) => {
-          await page.evaluate(() => {
-            window.dissolve = 0;
-            const watch = () => {
-              for (const { effect } of document.getAnimations())
-                if (effect?.pseudoElement === '::view-transition-new(root)')
-                  window.dissolve = Math.max(
-                    window.dissolve,
-                    effect.getTiming().duration,
-                  );
-              requestAnimationFrame(watch);
+    await on(
+      'the wheel sets the theme of the page and of the file',
+      async (page) => {
+        await read(page, 'wheel');
+        const wheel = page.getByRole('slider', {
+          name: 'Hue of the source color',
+        });
+        await wheel.focus();
+        await page.keyboard.press('PageUp');
+        const hue = Number(await wheel.getAttribute('aria-valuenow'));
+        const before = await ground(page);
+        for (let press = 0; press < 4; press++)
+          await page.keyboard.press('PageUp');
+        assert.equal(
+          Number(await wheel.getAttribute('aria-valuenow')),
+          (hue + 120) % 360,
+        );
+        await landsOn(page, 'wheel');
+        await until(
+          () => ground(page),
+          (color) => color !== before,
+          'the page keeps its color',
+        );
+        const source = await wheel.getAttribute('aria-valuetext');
+        await page.getByText(`sourceColor: '${source}'`).waitFor();
+      },
+    );
+
+    await on(
+      'the contrast and the mode move the roles, and leave the site alone',
+      async (page) => {
+        await read(page, 'tones');
+        await page.getByRole('switch', { name: 'Dark', exact: true }).click();
+        await until(
+          async () => brightness(await ground(page)),
+          (value) => value > 200,
+          'the page stays dark',
+        );
+        await landsOn(page, 'tones');
+        const before = (await disc(page).boundingBox()).x;
+        await page.getByRole('slider', { name: 'Contrast' }).focus();
+        await page.keyboard.press('End');
+        await until(
+          async () => (await disc(page).boundingBox()).x,
+          (x) => x > before + 20,
+          'the role keeps its tone',
+        );
+        await page.getByText('contrastLevel: 1').waitFor();
+        assert.ok(
+          await page.evaluate(() => document.body.classList.contains('dark')),
+        );
+      },
+    );
+
+    await on('the springs go and come back', async (page) => {
+      await read(page, 'springs');
+      const side = async () => (await disc(page).boundingBox()).x;
+      const start = await side();
+      await until(side, (x) => x > start + 300, 'the springs do not start');
+      await landsOn(page, 'springs');
+      // The disc never leaves the lane by more than the bounce of its spring.
+      const lane = await scene(page, 'springs')
+        .getByRole('button')
+        .boundingBox();
+      const xs = await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            const seen = [];
+            [...document.querySelectorAll('button')]
+              .find((button) => button.textContent.includes('Send them back'))
+              .click();
+            const end = performance.now() + 900;
+            const look = () => {
+              seen.push(
+                document.querySelector('[data-disc]').getBoundingClientRect().x,
+              );
+              if (performance.now() < end) requestAnimationFrame(look);
+              else resolve(seen);
             };
-            watch();
-          });
-          await use();
-          await page.waitForTimeout(2500);
-          return page.evaluate(() => window.dissolve);
-        };
-        const mode = layer(page, 'hero').getByRole('switch', { name: 'Dark' });
-        const surface = () =>
-          page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-        const dark = await surface();
-        assert.ok((await longestDissolve(() => mode.click())) >= 1200);
-        assert.notEqual(await surface(), dark);
-        assert.doesNotMatch(
-          await page.locator('main').innerText(),
-          /TonalSpot|Neutral|Vibrant|Expressive/,
-        );
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
+            look();
+          }),
+      );
+      assert.ok(Math.min(...xs) > lane.x - 40, `${Math.min(...xs)}`);
+      await landsOn(page, 'springs');
+    });
 
-    await t.test(
-      'the stage crosses for the frameworks, and each one draws the panel at the same place',
-      async () => {
-        const { page, errors } = await open();
-        const stageLeft = () =>
-          page
-            .locator('[data-journey-stage]')
-            .evaluate((stage) => stage.getBoundingClientRect().left);
-        await read(page, 'file');
-        const before = await stageLeft();
-        const boxes = [];
-        for (const framework of FRAMEWORKS) {
-          await read(page, framework);
-          // The top row of the panel, which the adapter draws, counted from the corner of the stage.
-          boxes.push(
-            await layer(page, framework).evaluate((element) => {
-              const row = [...element.querySelectorAll('div')].findLast((div) =>
-                /^\s*Your theme/.test(div.textContent),
-              );
-              const corner = element.getBoundingClientRect();
-              const { x, y, width, height } = row.getBoundingClientRect();
-              return [x - corner.x, y - corner.y, width, height].map(
-                Math.round,
-              );
-            }),
-          );
-        }
-        assert.ok((await stageLeft()) < before - 300, 'the stage crossed');
-        assert.deepEqual(boxes[1], boxes[0], 'Angular draws it as React does');
-        assert.deepEqual(boxes[2], boxes[0], 'Svelte draws it as React does');
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
+    await on('the button becomes the form, and back', async (page) => {
+      await read(page, 'open');
+      const save = scene(page, 'open').getByRole('button', { name: 'Save' });
+      await save.waitFor();
+      await landsOn(page, 'open');
+      await save.click();
+      await page.getByRole('button', { name: 'New event' }).waitFor();
+      await landsOn(page, 'open');
+    });
 
-    await t.test(
-      'another language turns the wall around, with its dates and its texts',
-      async () => {
-        const { page, errors } = await open();
-        const arabic = page.getByRole('button', { name: 'العربية' });
-        await arabic.scrollIntoViewIfNeeded();
-        await until(async () => {
-          await arabic.click();
-          return arabic.getAttribute('aria-pressed');
-        }, 'true');
-        const wall = page.locator('[lang="ar"]');
-        assert.equal(await wall.getAttribute('dir'), 'rtl');
-        assert.equal(await wall.getByText('مارس').count(), 1, 'the month');
-        const tabs = await Promise.all(
-          ['يوم', 'شهر'].map((name) =>
-            wall.getByRole('tab', { name, exact: true }).boundingBox(),
-          ),
-        );
-        assert.ok(tabs[0].x > tabs[1].x, 'the first tab is on the right');
-        assert.equal(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth - window.innerWidth,
-          ),
-          0,
-        );
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
-
-    await t.test(
-      'the shapes trade places, then rest in a box of the right size',
-      async () => {
-        const { page, errors } = await open();
-        const rearrange = page.getByRole('button', { name: 'Rearrange' });
-        await rearrange.scrollIntoViewIfNeeded();
-        const boxes = () =>
-          page.evaluate(() =>
-            [...document.querySelectorAll('[data-place]')].map((shape) => {
-              const { x, y, width } = shape.getBoundingClientRect();
-              return [x, y, width].map(Math.round).join();
-            }),
-          );
-        const [first, second, third] = await boxes();
-        await rearrange.click();
-        await until(
-          async () => (await boxes()).join(';'),
-          [second, third, first].join(';'),
-        );
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
-
-    await t.test(
-      'each framework gives an install command with the package its styles are read from, and a guide that exists',
-      async () => {
-        const { page, errors } = await open();
+    await on(
+      'each framework has its install command and guide',
+      async (page) => {
+        await read(page, 'framework');
         for (const framework of ['Angular', 'Svelte', 'React']) {
-          const tab = page.getByRole('tab', { name: framework, exact: true });
-          await until(async () => {
-            await tab.click();
-            return tab.getAttribute('aria-selected');
-          }, 'true');
-          const command = page.locator('code', { hasText: 'npm install' });
-          await until(
-            async () =>
-              (await command.innerText()).includes(
-                `@udixio/ui-${framework.toLowerCase()} `,
-              ),
-            true,
-            framework,
-          );
-          assert.match(await command.innerText(), /@udixio\/core(\s|$)/);
-          const guide = await page
-            .getByRole('link', { name: `Set up ${framework}` })
-            .getAttribute('href');
-          const response = await page.request.get(new URL(guide, base).href);
-          assert.equal(response.status(), 200, guide);
+          await page.getByRole('radio', { name: framework }).click();
+          await landsOn(page, 'framework');
+          const id = framework.toLowerCase();
+          await page.getByText(`npm install @udixio/ui-${id} `).waitFor();
+          const guide = page.getByRole('link', { name: 'Open the guide' });
+          assert.equal(await guide.getAttribute('href'), `/get-started/${id}`);
         }
-        assert.deepEqual(errors, []);
-        await page.context().close();
       },
     );
 
-    await t.test(
-      'under reduced motion the stage follows the text all the same',
-      async () => {
-        const { page, errors } = await open({ reducedMotion: 'reduce' });
-        assert.equal(
-          await page.locator('[data-journey] :is(h1, h2)').count(),
-          HEADINGS,
-        );
-        for (const name of ['roles', 'dark', 'file', 'svelte'])
-          await read(page, name);
-        assert.deepEqual(errors, []);
-        await page.context().close();
+    await on(
+      'with reduced motion, every scene is there at once and nothing plays by itself for long',
+      async (page) => {
+        for (const step of NAMES) {
+          await jump(page, step);
+          await page.waitForTimeout(150);
+          assert.ok(await isWhole(page, step), step);
+          assert.ok((await gap(page, place(page, step))) < 2, step);
+        }
+        await read(page, 'wheel');
+        const wheel = page.getByRole('slider', {
+          name: 'Hue of the source color',
+        });
+        const hue = await wheel.getAttribute('aria-valuenow');
+        await page.waitForTimeout(2500);
+        assert.equal(await wheel.getAttribute('aria-valuenow'), hue);
       },
+      { reducedMotion: 'reduce' },
     );
 
-    await t.test(
-      'on a phone nothing overflows, and the panel leaves the first actions free',
-      async () => {
-        const { page, errors } = await open({ viewport: PHONE });
-        await page.getByRole('button', { name: 'Menu', exact: true }).waitFor();
-        /** The lines of code are not cut by the edge of the screen. */
-        const cut = await page.evaluate(() =>
-          [...document.querySelectorAll('[data-journey] pre')].flatMap(
-            (code) => {
-              const range = document.createRange();
-              range.selectNodeContents(code);
-              return range.getBoundingClientRect().right > window.innerWidth
-                ? [code.textContent]
-                : [];
-            },
-          ),
-        );
-        assert.deepEqual(cut, []);
-        assert.equal(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth - window.innerWidth,
-          ),
-          0,
-        );
-        for (const label of ['Get started', 'Components'])
-          assert.equal(
-            await isUncovered(
-              step(page, 'hero').getByRole('link', { name: label }),
-            ),
-            true,
-            label,
-          );
-        assert.deepEqual(errors, []);
-        await page.context().close();
-      },
-    );
+    await on('the page follows the mode of the site', async (page) => {
+      await read(page, 'date');
+      const dark = brightness(await ground(page));
+      await page.getByRole('button', { name: 'Switch to light mode' }).click();
+      await until(
+        async () => brightness(await ground(page)),
+        (value) => value > dark + 60,
+        'the page stays dark',
+      );
+    });
   });
 }

@@ -99,17 +99,16 @@ export default defineConfig({
         ],
       },
     },
-    // The headlines of the home page, which alone renders it: its width axis sets them wide.
+    // The headlines of the home page, which alone renders it.
     {
       provider: fontProviders.local(),
-      name: 'Roboto Flex',
-      cssVariable: '--font-roboto-flex',
+      name: 'Unbounded',
+      cssVariable: '--font-unbounded',
       options: {
         variants: [
           {
-            src: ['@fontsource-variable/roboto-flex/files/roboto-flex-latin-wdth-normal.woff2'],
-            weight: '100 1000',
-            stretch: '25% 151%',
+            src: ['@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2'],
+            weight: '200 900',
           },
         ],
       },

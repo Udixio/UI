@@ -267,18 +267,27 @@ for (const name of browsers) {
       });
       await page.goto(base + '/', { waitUntil: 'load' });
       await settle(page);
-      // An outlined TextField of the component wall: its focus indicator is the field's outline, 3 px of primary.
-      const input = page.getByRole('textbox', { name: 'Name', exact: true });
-      await input.scrollIntoViewIfNeeded();
-      await settle(page);
+      // The scene of the components by family (src/components/home/KindScene.tsx).
+      await page
+        .getByRole('heading', { name: 'One for every job' })
+        .evaluate((heading) =>
+          heading.scrollIntoView({ block: 'center', behavior: 'instant' }),
+        );
+      const dock = page.getByRole('group', { name: 'Families of components' });
+      await dock.getByRole('button', { name: 'Write' }).click();
+      // An outlined TextField: its focus indicator is the field's outline, 3 px of primary.
+      const input = page.getByRole('textbox', { name: 'City', exact: true });
+      await input.waitFor();
       await input.focus();
       // The outline's width and colour transition on the fast effects spring: read them once it has settled.
-      await page.waitForTimeout(500);
+      // So do the colors of the page, which take a second to reach those of the scene.
+      await page.waitForTimeout(1500);
       const outline = await input.evaluate((element) => {
         const field = getComputedStyle(element.closest('fieldset'));
         const primary = document.createElement('span');
         primary.className = 'text-primary';
-        document.body.append(primary);
+        // Beside the field: the page has a theme of its own.
+        element.closest('fieldset').parentElement.append(primary);
         const color = getComputedStyle(primary).color;
         primary.remove();
         return {
@@ -296,7 +305,10 @@ for (const name of browsers) {
         outline.primary,
         'The text field outline is not primary when focused',
       );
+      // With the keyboard: the focus that follows a click is not shown.
+      await dock.getByRole('button', { name: 'Get around' }).press('Enter');
       const tab = page.getByRole('tab', { name: 'Week', exact: true });
+      await tab.waitFor();
       await tab.focus();
       await expectVisibleFocus(tab, 'The Week tab');
     } finally {
