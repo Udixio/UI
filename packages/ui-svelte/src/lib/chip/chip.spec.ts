@@ -48,9 +48,31 @@ describe('Chip', () => {
     render(Chip, { props: { label: 'Tag', href: '/tag', onRemove } });
     const link = screen.getByRole('link', { name: 'Tag' });
     expect(link).toHaveAttribute('href', '/tag');
-    const remove = link.querySelector('svg')?.parentElement;
-    expect(remove).toBeTruthy();
-    await fireEvent.click(remove as Element);
+    await fireEvent.click(screen.getByRole('button', { name: 'Remove Tag' }));
     expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for its removal with a button beside the chip, out of the tab order', async () => {
+    const onRemove = vi.fn();
+    const onSelectedChange = vi.fn();
+    const { rerender } = render(Chip, { props: { label: 'Tag', onRemove, onSelectedChange } });
+    const chip = screen.getByRole('button', { name: 'Tag' });
+    const remove = screen.getByRole('button', { name: 'Remove Tag' });
+    expect(chip).not.toContainElement(remove);
+    expect(remove).toHaveAttribute('tabindex', '-1');
+    await fireEvent.click(remove);
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(onSelectedChange).not.toHaveBeenCalled();
+
+    await rerender({ disabled: true });
+    expect(remove).toBeDisabled();
+  });
+
+  it('keeps its element, without its remove button, while it is edited', async () => {
+    const { rerender } = render(Chip, { props: { label: 'Tag', onRemove: vi.fn(), editable: true, editing: false } });
+    const chip = screen.getByRole('button', { name: 'Tag' });
+    await rerender({ editing: true });
+    expect(chip).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Remove Tag' })).toBeNull();
   });
 });
