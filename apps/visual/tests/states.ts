@@ -88,6 +88,8 @@ export const states: SceneState[] = [
     name: 'open',
     reach: (page) => page.getByRole('combobox').click(),
   },
+  { scene: 'text-field-date', name: 'open', reach: click('Choose date') },
+  { scene: 'text-field-select', name: 'open', reach: click('Show options') },
   {
     scene: 'menu-select-field',
     name: 'open',

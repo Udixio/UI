@@ -357,6 +357,9 @@ export const TextField = ({
     className,
   });
 
+  // A surface that opens above an outlined field stays clear of the label, which floats on the outline.
+  const labelClearance = variant === 'outlined' && 'mb-4';
+
   const TextComponent = multiline ? 'textarea' : 'input';
   const textComponentProps = multiline
     ? {}
@@ -557,19 +560,28 @@ export const TextField = ({
 
       {isDateInput && showDatePicker && (
         <>
-          <AnchorPositioner anchorRef={textFieldRef} position="bottom">
+          <AnchorPositioner
+            anchorRef={textFieldRef}
+            position="auto"
+            className="flex flex-col max-h-(--udx-anchor-available-height)"
+          >
             <div
               ref={setPopup}
               role="dialog"
               aria-modal="true"
               aria-label={messages.chooseDate}
-              className="z-50 shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden"
+              className={classNames(
+                'flex min-h-0 flex-col shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden',
+                labelClearance,
+              )}
             >
-              <DatePicker
-                className={''}
-                value={tempDate}
-                onChange={setTempDate}
-              />
+              <div className="min-h-0 overflow-y-auto">
+                <DatePicker
+                  className={''}
+                  value={tempDate}
+                  onChange={setTempDate}
+                />
+              </div>
               <div className="flex justify-end gap-2 p-4 pt-0">
                 <Button
                   variant="text"
@@ -594,10 +606,14 @@ export const TextField = ({
       {isSelectInput && showMenu && (
         <AnchorPositioner
           anchorRef={textFieldRef}
-          position="bottom"
+          position="auto"
+          className="flex flex-col max-h-(--udx-anchor-available-height)"
           style={{ width: textFieldRef.current?.offsetWidth }}
         >
-          <div ref={setPopup}>
+          <div
+            ref={setPopup}
+            className={classNames('flex min-h-0 flex-col', labelClearance)}
+          >
             <Menu
               className="max-w-full"
               purpose="selection"

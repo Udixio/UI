@@ -147,6 +147,8 @@
       isMenuOpen: showMenu,
     }),
   );
+  // A surface that opens above an outlined field stays clear of the label, which floats on the outline.
+  const labelClearance = $derived(variant === 'outlined' && 'mb-4');
   const inputSpecialClass = $derived(
     isSelectInput ? 'cursor-pointer selection:bg-transparent' : '',
   );
@@ -460,15 +462,20 @@
 </div>
 
 {#if showDatePicker}
-  <AnchorPositioner anchor={fieldRoot!} position="bottom">
+  <AnchorPositioner anchor={fieldRoot!} position="auto" class="flex flex-col max-h-(--udx-anchor-available-height)">
     <div
       bind:this={popup}
       role="dialog"
       aria-modal="true"
       aria-label={messages.textField.chooseDate}
-      class="z-50 shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden"
+      class={classNames(
+        'flex min-h-0 flex-col shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden',
+        labelClearance,
+      )}
     >
-      <DatePicker value={tempDate} onChange={(next) => (tempDate = next instanceof Date ? next : null)} />
+      <div class="min-h-0 overflow-y-auto">
+        <DatePicker value={tempDate} onChange={(next) => (tempDate = next instanceof Date ? next : null)} />
+      </div>
       <div class="flex justify-end gap-2 p-4 pt-0">
         <Button variant="text" size="small" label={messages.textField.cancel} onclick={closePopup} />
         <Button variant="filled" size="small" label={messages.textField.confirm} onclick={handleDateConfirm} />
@@ -478,8 +485,13 @@
 {/if}
 
 {#if showMenu}
-  <AnchorPositioner anchor={fieldRoot!} position="bottom" style={`width: ${fieldRoot?.offsetWidth}px`}>
-    <div bind:this={popup}>
+  <AnchorPositioner
+    anchor={fieldRoot!}
+    position="auto"
+    class="flex flex-col max-h-(--udx-anchor-available-height)"
+    style={`width: ${fieldRoot?.offsetWidth}px`}
+  >
+    <div bind:this={popup} class={classNames('flex min-h-0 flex-col', labelClearance)}>
       <Menu class="max-w-full" purpose="selection" accessibleLabel={label || messages.textField.options}>
         {#each options as option, index (`${option.type ?? 'option'}:${String(option.value)}:${index}`)}
           {#if option.type === 'divider'}

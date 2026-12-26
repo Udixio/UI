@@ -602,3 +602,59 @@ describe('anchor positioner controller (theme scope)', () => {
     expect(floating.className).toBe('');
   });
 });
+
+/** The content of a floating element reads this height to stay on its side of the anchor, rather than be moved over it. */
+describe.each([
+  ['native CSS Anchor Positioning', true],
+  ['the fallback', false],
+])('the height available to the floating element, with %s', (_, native) => {
+  const availableHeight = (floating: HTMLElement) =>
+    floating.style.getPropertyValue('--udx-anchor-available-height');
+
+  function mountAnchor() {
+    const anchor = document.createElement('button');
+    const floating = document.createElement('div');
+    document.body.append(anchor, floating);
+    // The anchor goes from 100 to 140 px.
+    stubAnchorRect(anchor);
+    return { anchor, floating };
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('CSS', { supports: () => native });
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      800,
+    );
+  });
+
+  it.each([
+    ['bottom', '660px'],
+    ['bottom-left', '660px'],
+    ['top', '100px'],
+    ['top-right', '100px'],
+    ['left', '800px'],
+    ['auto', '660px'],
+  ] as const)('is the one of its side for %s', (position, expected) => {
+    const { anchor, floating } = mountAnchor();
+    createAnchorPositionerController({
+      anchor,
+      floating,
+      position: () => position,
+    });
+    expect(availableHeight(floating)).toBe(expected);
+  });
+
+  it('follows the scroll, and is removed on destroy', () => {
+    const { anchor, floating } = mountAnchor();
+    const controller = createAnchorPositionerController({ anchor, floating });
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue({
+      top: 40,
+      bottom: 80,
+    } as DOMRect);
+    window.dispatchEvent(new Event('scroll'));
+    expect(availableHeight(floating)).toBe('720px');
+
+    controller.destroy();
+    expect(availableHeight(floating)).toBe('');
+  });
+});
