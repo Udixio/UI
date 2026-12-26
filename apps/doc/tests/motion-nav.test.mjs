@@ -45,6 +45,7 @@ test('the side panel has ten sections in the order of the menu', () => {
           'Tab indicator',
           'Navigation menu',
           'Pinned scene',
+          'Scroll steps',
         ],
       ],
       [

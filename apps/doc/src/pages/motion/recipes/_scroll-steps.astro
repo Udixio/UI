@@ -1,0 +1,110 @@
+---
+import DocLink from '@/components/DocLink.astro';
+import MotionPage from '@/components/MotionPage.astro';
+import ForFramework from '@/components/ForFramework.astro';
+import HtmlExample from '@/components/motion/HtmlExample.astro';
+import MotionUsage from '@/components/motion/MotionUsage.astro';
+import { MotionRecipeScrollStepsReact } from '@/examples/react/motion-recipe-scroll-steps.tsx';
+import { MotionRecipeScrollStepsAngular } from '@/examples/angular/motion-recipe-scroll-steps.ts';
+import MotionRecipeScrollStepsSvelte from '@/examples/svelte/motion-recipe-scroll-steps.svelte';
+---
+<MotionPage
+  slug="recipes/scroll-steps"
+  title="Motion: scroll steps recipe"
+  description="A picture that builds up step by step as the reader scrolls: each step starts a motion that always plays to its end, forwards and backwards, and the scroll snaps to each step, with @udixio/motion in HTML, React, Angular and Svelte."
+>
+  <h2 id="start-a-motion-at-each-step">Start a motion at each step</h2>
+  <p>
+    The picture stays on screen while the steps scroll under it. The scroll only chooses the step the reader is at, and each lane holds a
+    <DocLink href="/motion/app-states">state</DocLink> from its step on. The motion of the state plays to its end by itself: a reader who stops
+    scrolling never leaves it half-way. When the reader goes back before the step, the state ends and the lane returns to its place. Choose your
+    framework in its tabs.
+  </p>
+  <ForFramework>
+    <p slot="html">
+      Each lane has <code>data-motion-state-in="lane-in"</code>. An <code>IntersectionObserver</code> watches the steps, and writes
+      <code>in</code> in the <code>data-motion-state</code> of a lane once its step is reached.
+    </p>
+    <p slot="react">
+      Each lane is a <code>&lt;Motion&gt;</code> with <code>{"states={{ in: 'lane-in' }}"}</code>. An <code>IntersectionObserver</code> keeps the step
+      reached in a state of the component, and <code>{"state={[index <= step && 'in']}"}</code> gives it to the lanes.
+    </p>
+    <p slot="angular">
+      Each lane has <code>{'[udxMotionStates]="{ in: \'lane-in\' }"'}</code>. An <code>IntersectionObserver</code>, made in
+      <code>afterNextRender</code>, keeps the step reached in a signal, and <code>[udxMotionState]</code> gives it to the lanes.
+    </p>
+    <p slot="svelte">
+      Each lane has a <code>motion()</code> attachment with <code>{"states: { in: 'lane-in' }"}</code>. An <code>IntersectionObserver</code>, made in
+      <code>$effect</code>, keeps the step reached in <code>$state</code>, and a getter gives <code>state</code> to the lanes.
+    </p>
+  </ForFramework>
+  <MotionUsage name="motion-recipe-scroll-steps" layout="split" previewHeight={432}>
+    <HtmlExample slot="html" name="motion-recipe-scroll-steps" />
+    <MotionRecipeScrollStepsReact slot="react" client:visible />
+    <MotionRecipeScrollStepsAngular slot="angular" client:visible />
+    <MotionRecipeScrollStepsSvelte slot="svelte" client:visible />
+  </MotionUsage>
+
+  <h2 id="how-a-step-starts-its-motion">How a step starts its motion</h2>
+  <ul>
+    <li>
+      The classes of a lane give its place before its step, here hidden on the left, and the motion gives only its place in the mix. A state holds
+      the last keyframe of its motion, and goes back to the classes when it ends.
+    </li>
+    <li>
+      A reader who turns back while a lane moves turns it back from where it is. A link that jumps over several steps brings all their lanes in.
+    </li>
+    <li>
+      The observer's <code>rootMargin</code> sets the line that starts a step. <code>-25%</code>, for the bottom edge, starts it once the step is a quarter of
+      the box above the bottom edge. The first value, for the top edge, is larger than the content, so that a step the reader has passed stays reached.
+    </li>
+    <li>
+      On a page that scrolls as a whole, give the observer <code>document</code> as its <code>root</code>.
+    </li>
+    <li>
+      The step is a value of your page: it can also set a chapter number or the current item of a menu.
+    </li>
+    <li>
+      A picture with more than two places takes one state for each of them, in the order of the steps: see
+      <DocLink href="/motion/app-states#the-order">The order of the names</DocLink>.
+    </li>
+  </ul>
+
+  <h2 id="snap-to-each-step">Snap to each step</h2>
+  <p>
+    The browser snaps the scroll by itself: no script, and no motion, moves the page. The box that scrolls takes
+    <code>snap-y</code> with <code>snap-mandatory</code> or <code>snap-proximity</code>, and each step takes the edge it stops at, <code>snap-start</code>,
+    <code>snap-center</code> or <code>snap-end</code>. On a page that scrolls as a whole, the classes of the box go on <code>&lt;html&gt;</code>.
+  </p>
+  <ul>
+    <li>
+      <code>snap-mandatory</code> always stops on a step. Take it only when every step fits in the box, as here: the reader could
+      not stop in the middle of a taller one.
+    </li>
+    <li>
+      <code>snap-proximity</code> stops on a step only when the scroll ends close to it. Take it for a page, where the sections are of any height.
+    </li>
+    <li>
+      Under a sticky header, give each step a <code>scroll-mt-*</code> of the header's height, so that it stops below it.
+    </li>
+  </ul>
+  <p>
+    Snapping is not needed for the motions to end: they end wherever the reader stops. It only sets where the page comes to rest.
+  </p>
+
+  <h2 id="steps-or-a-motion-that-follows-the-scroll">Steps, or a motion that follows the scroll</h2>
+  <p>
+    A motion that <DocLink href="/motion/scrub">follows the scroll</DocLink> stops half-way when the reader stops, and asks for scrolling only to
+    see it end. Keep it for what reads well at any point: a parallax, a progress bar, or a picture beside text that stays readable all along.
+    For a change with a before and an after, start it at a step.
+  </p>
+
+  <h2 id="why-it-is-accessible">Why it is accessible</h2>
+  <ul>
+    <li>The steps are text in the reading order. The picture repeats them, so it is hidden from assistive technology.</li>
+    <li>The box that scrolls has a name and takes the focus, so the keyboard scrolls it.</li>
+    <li>
+      Under reduced motion each lane shows at once when its step is reached, and leaves at once on the way back. Nothing slides.
+    </li>
+  </ul>
+</MotionPage>

@@ -47,6 +47,7 @@ The component and data pages are also available as markdown: append `.md` to the
 - [Tab indicator](https://ui.udixio.fr/motion/recipes/tab-indicator.md): the indicator travels from the tab you leave to the tab you choose, and every panel stays in the page.
 - [Navigation menu](https://ui.udixio.fr/motion/recipes/navigation-menu.md): each submenu grows from its trigger, and its links stay in the page for search engines.
 - [Pinned scene](https://ui.udixio.fr/motion/recipes/pinned-scene.md): a stage that stays on screen while the page scrolls past a tall frame, and its pieces move in one after another on the scroll.
+- [Scroll steps](https://ui.udixio.fr/motion/recipes/scroll-steps.md): a picture that builds up step by step on the scroll: each motion plays to its end, forwards and back, and the scroll snaps to each step.
 - [Presence](https://ui.udixio.fr/motion/presence.md): show and hide: entries and exits, the hidden attribute, focus restoration.
 - [Emphasis](https://ui.udixio.fr/motion/emphasis.md): draw attention: replays on each change of state.
 - [Hover, focus, press](https://ui.udixio.fr/motion/hover-press.md): a motion while the pointer is over an element, while it has the keyboard focus, and while it is pressed.
