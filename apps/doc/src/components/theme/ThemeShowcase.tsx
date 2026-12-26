@@ -1,4 +1,4 @@
-import { type ReactNode, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   Button,
@@ -23,6 +23,7 @@ import { fontOverrides } from '@/lib/theme-fonts.ts';
 import { accentRoles, roleVariable } from '@/lib/theme-roles.ts';
 import { themeConfigStore } from '@/stores/themeConfigStore.ts';
 import { themeDraftOf } from '@/stores/themeDraftStore.ts';
+import { PreviewCard, PreviewPart, PreviewParts } from './PreviewPart';
 
 const MODES = ['Light', 'Dark', 'Both'] as const;
 type Mode = (typeof MODES)[number];
@@ -32,18 +33,6 @@ const FILTERS = ['Food', 'Views', 'Museums', 'Beach'];
 const PLANS = ['Tram 28 to Graça', 'Lunch at the market', 'Sunset in Alfama'];
 const euros = (value: number) => `€${Math.round(value)}`;
 
-const Tile = ({
-  className,
-  children,
-}: {
-  className: string;
-  children: ReactNode;
-}) => (
-  <div className={`relative overflow-hidden rounded-[28px] p-5 ${className}`}>
-    {children}
-  </div>
-);
-
 /** The palettes the visitor added, each with its container and the texts the engine makes for them. */
 const OwnColors = ({ palettes }: { palettes: readonly OwnPalette[] }) => (
   <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 @xl/scene:col-span-2">
@@ -52,10 +41,11 @@ const OwnColors = ({ palettes }: { palettes: readonly OwnPalette[] }) => (
         (role) => `var(${roleVariable(role)})`,
       );
       return (
-        <div
+        <PreviewCard
           key={name}
-          className="flex items-center justify-between gap-3 rounded-[28px] p-5"
-          style={{ background: container, color: onContainer }}
+          label={`Card in ${name}`}
+          className="flex items-center justify-between gap-3"
+          style={{ backgroundColor: container, color: onContainer }}
         >
           <span className="min-w-0">
             <span className="block truncate text-title-medium">{name}</span>
@@ -63,11 +53,11 @@ const OwnColors = ({ palettes }: { palettes: readonly OwnPalette[] }) => (
           </span>
           <span
             className="rounded-full px-4 py-2 text-label-large"
-            style={{ background: color, color: onColor }}
+            style={{ backgroundColor: color, color: onColor }}
           >
             Aa
           </span>
-        </div>
+        </PreviewCard>
       );
     })}
   </div>
@@ -81,7 +71,11 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
 
   return (
     <div className="grid grid-cols-1 gap-3 @xl/scene:grid-cols-2">
-      <Tile className="bg-primary-container text-on-primary-container @xl/scene:row-span-2">
+      <PreviewCard
+        label="Trip"
+        holds={['Icon']}
+        className="bg-primary-container text-on-primary-container @xl/scene:row-span-2"
+      >
         <svg
           viewBox="0 0 100 100"
           aria-hidden="true"
@@ -97,97 +91,130 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
         <p className="mt-20 text-display-medium">Lisbon</p>
         <p className="mt-1 mb-6 text-body-large">Four days, three friends</p>
         <div className="flex items-center gap-2">
-          <Button size="small" label="Book the trip" />
-          <IconButton
-            size="small"
-            variant="tonal"
-            toggleable
-            defaultPressed
-            icon={iFavorite}
-            pressedIcon={iFavoriteFilled}
-            label="Keep for later"
-          />
+          <PreviewPart component="Button">
+            <Button size="small" label="Book the trip" />
+          </PreviewPart>
+          <PreviewPart component="IconButton">
+            <IconButton
+              size="small"
+              variant="tonal"
+              toggleable
+              defaultPressed
+              icon={iFavorite}
+              pressedIcon={iFavoriteFilled}
+              label="Keep for later"
+              tooltip={false}
+            />
+          </PreviewPart>
         </div>
-      </Tile>
+      </PreviewCard>
 
-      <Tile className="bg-tertiary-container text-on-tertiary-container">
+      <PreviewCard
+        label="Money"
+        className="bg-tertiary-container text-on-tertiary-container"
+      >
         <p className="text-label-large">Left to spend</p>
         <p className="mt-1 mb-4 text-headline-large tabular-nums">€840</p>
-        <ProgressIndicator
-          variant="linear-determinate"
-          value={62}
-          aria-label="Budget left"
-        />
-      </Tile>
+        <PreviewPart component="ProgressIndicator" className="w-full">
+          <ProgressIndicator
+            variant="linear-determinate"
+            value={62}
+            aria-label="Budget left"
+          />
+        </PreviewPart>
+      </PreviewCard>
 
-      <Tile className="bg-surface-container-high">
+      <PreviewCard
+        label="Daily budget"
+        className="bg-surface-container-high text-on-surface"
+      >
         <div className="flex items-center justify-between gap-3 text-label-large">
           <span>A day’s budget</span>
           <span className="tabular-nums">{euros(budget)}</span>
         </div>
-        <Slider
-          aria-label="A day’s budget"
-          name={`${id}-budget`}
-          min={20}
-          max={200}
-          value={budget}
-          valueFormatter={euros}
-          onChange={setBudget}
-        />
+        <PreviewPart component="Slider" className="w-full">
+          <Slider
+            aria-label="A day’s budget"
+            name={`${id}-budget`}
+            min={20}
+            max={200}
+            value={budget}
+            valueFormatter={euros}
+            onChange={setBudget}
+          />
+        </PreviewPart>
         <div className="flex items-center justify-between gap-3">
           <span id={`${id}-alerts`} className="text-label-large">
             Price alerts
           </span>
-          <Switch defaultChecked aria-labelledby={`${id}-alerts`} />
+          <PreviewPart component="Switch">
+            <Switch defaultChecked aria-labelledby={`${id}-alerts`} />
+          </PreviewPart>
         </div>
-      </Tile>
+      </PreviewCard>
 
-      <Tile className="bg-surface-container-low">
+      <PreviewCard
+        label="Plans"
+        className="bg-surface-container-low text-on-surface"
+      >
         <p className="mb-2 text-title-medium">Friday</p>
         <ul>
           {PLANS.map((plan, index) => (
             <li key={plan}>
-              <label className="flex cursor-pointer items-center gap-3 py-2 text-body-large">
-                <Checkbox defaultChecked={index === 0} />
-                {plan}
-              </label>
+              <PreviewPart component="Checkbox">
+                <label className="flex cursor-pointer items-center gap-3 py-2 text-body-large text-on-surface">
+                  <Checkbox defaultChecked={index === 0} />
+                  {plan}
+                </label>
+              </PreviewPart>
             </li>
           ))}
         </ul>
         <div className="mt-3 flex justify-end">
-          <Fab extended variant="tertiary" icon={iAdd} label="Add a stop" />
+          <PreviewPart component="Fab">
+            <Fab extended variant="tertiary" icon={iAdd} label="Add a stop" />
+          </PreviewPart>
         </div>
-      </Tile>
+      </PreviewCard>
 
       <div className="grid content-start gap-3">
-        <Tile className="bg-surface-container-low">
-          <TextField
-            variant="outlined"
-            label="Search in Lisbon"
-            name={`${id}-search`}
-            leadingIcon={iSearch}
-          />
+        <PreviewCard
+          label="Search"
+          className="bg-surface-container-low text-on-surface"
+        >
+          <PreviewPart component="TextField" className="w-full">
+            <TextField
+              variant="outlined"
+              label="Search in Lisbon"
+              name={`${id}-search`}
+              leadingIcon={iSearch}
+            />
+          </PreviewPart>
           <div className="mt-4 flex flex-wrap gap-2">
             {FILTERS.map((filter) => (
-              <Chip
-                key={filter}
-                label={filter}
-                selected={filters.includes(filter)}
-                onSelectedChange={(selected) =>
-                  setFilters(
-                    selected
-                      ? [...filters, filter]
-                      : filters.filter((name) => name !== filter),
-                  )
-                }
-              />
+              <PreviewPart key={filter} component="Chip">
+                <Chip
+                  label={filter}
+                  selected={filters.includes(filter)}
+                  onSelectedChange={(selected) =>
+                    setFilters(
+                      selected
+                        ? [...filters, filter]
+                        : filters.filter((name) => name !== filter),
+                    )
+                  }
+                />
+              </PreviewPart>
             ))}
           </div>
-        </Tile>
-        <Tile className="bg-error-container text-on-error-container">
+        </PreviewCard>
+        <PreviewCard
+          label="Alert"
+          className="bg-error-container text-on-error-container"
+        >
           <p className="text-title-medium">Your gate changed</p>
           <p className="text-body-medium">Boarding is now at B12.</p>
-        </Tile>
+        </PreviewCard>
       </div>
 
       {ownPalettes.length > 0 && <OwnColors palettes={ownPalettes} />}
@@ -197,7 +224,7 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
 
 const Scene = ({
   mode,
-  draft: { fonts, ownPalettes },
+  draft,
 }: {
   mode: 'light' | 'dark';
   draft: ThemeDraft;
@@ -206,9 +233,11 @@ const Scene = ({
     role="group"
     aria-label={`Preview in ${mode} mode`}
     className={`@container/scene min-w-0 rounded-[36px] border border-outline-variant bg-surface p-3 text-on-surface ${mode}`}
-    style={fontOverrides(fonts)}
+    style={fontOverrides(draft.fonts)}
   >
-    <TripApp ownPalettes={ownPalettes} />
+    <PreviewParts theme={draft}>
+      <TripApp ownPalettes={draft.ownPalettes} />
+    </PreviewParts>
   </div>
 );
 

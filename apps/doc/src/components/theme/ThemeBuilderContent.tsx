@@ -11,7 +11,7 @@ const Section = ({
 }: {
   id: string;
   title: string;
-  description: string;
+  description: ReactNode;
   children: ReactNode;
 }) => (
   <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24">
@@ -31,7 +31,17 @@ export const ThemeBuilderContent = () => (
     <Section
       id="section-preview"
       title="Preview"
-      description="Real components, in your theme. Try them."
+      description={
+        <>
+          Real components, in your theme. Try them.{' '}
+          <span className="pointer-coarse:hidden">Point at one</span>
+          <span className="hidden pointer-coarse:inline">
+            Press and hold one
+          </span>{' '}
+          to see its component, its colors and its font, by their names in the
+          theme.
+        </>
+      }
     >
       <ThemeShowcase />
     </Section>

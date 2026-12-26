@@ -25,6 +25,16 @@ export const FONT_ROLES = ['expressive', 'neutral'] as const;
 export type FontRole = (typeof FONT_ROLES)[number];
 export type ThemeFonts = Record<FontRole, FontId>;
 
+/** The font the engine writes a text style with (`display-large`, `body-medium`…), or nothing when the name is not a style of the type scale. */
+export const fontRoleOf = (textStyle: string): FontRole | undefined => {
+  const [, scale] =
+    /^(display|headline|title|body|label)-(?:large|medium|small)$/.exec(
+      textStyle,
+    ) ?? [];
+  if (!scale) return undefined;
+  return scale === 'display' || scale === 'headline' ? 'expressive' : 'neutral';
+};
+
 /** What the engine uses when a configuration names no font. */
 export const ENGINE_FONTS: ThemeFonts = {
   expressive: 'roboto',

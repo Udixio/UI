@@ -67,6 +67,27 @@ const SETTINGS = [
   'Roles',
   'Fonts',
 ];
+const scene = (page, mode) =>
+  page.getByRole('group', { name: `Preview in ${mode} mode` });
+/** The tooltip that is open, once it says what is expected: the components, then a line for each key. */
+const untilTooltip = async (page, ...lines) => {
+  const tooltip = page.getByRole('tooltip').filter({ hasText: lines[0] });
+  const read = async () =>
+    (await tooltip.count()) === 1
+      ? (await tooltip.innerText()).split(/\n+/).filter((line) => line !== 'Aa')
+      : [];
+  let said = [];
+  for (let tries = 0; tries < 50; tries++) {
+    said = await read();
+    if (said.join() === lines.join()) return tooltip;
+    await page.waitForTimeout(100);
+  }
+  return assert.deepEqual(said, lines);
+};
+const untilNoTooltip = (page) =>
+  page.waitForFunction(
+    () => !document.querySelector('[role="tooltip"][aria-hidden="false"]'),
+  );
 const setting = (page, name) =>
   page.getByRole('heading', { name, level: 2 }).getByRole('button');
 
@@ -305,6 +326,186 @@ for (const name of browsers) {
             .getByRole('group', { name: `Preview in ${mode} mode` })
             .evaluate((scene) => getComputedStyle(scene).backgroundColor);
         assert.notEqual(await background('light'), await background('dark'));
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'pointing at the preview names its components and the keys they are drawn with',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page, errors } = await open(
+          context,
+          `${url}#source=2e7d32&own=deepSea:h250c40&font-expressive=lora`,
+        );
+        await page
+          .getByRole('group', { name: 'Preview mode' })
+          .getByRole('button', { name: 'Both' })
+          .click();
+
+        for (const mode of ['light', 'dark']) {
+          const button = scene(page, mode).getByRole('button', {
+            name: 'Book the trip',
+          });
+          await button.hover();
+          const tooltip = await untilTooltip(
+            page,
+            'Button',
+            'primary',
+            'onPrimary',
+            'neutral',
+            'Roboto',
+          );
+          const swatches = await tooltip
+            .locator('li > span:empty')
+            .evaluateAll((all) =>
+              all.map((swatch) => getComputedStyle(swatch).backgroundColor),
+            );
+          const drawn = await button.evaluate((element) => {
+            const { backgroundColor, color } = getComputedStyle(element);
+            return [backgroundColor, color];
+          });
+          assert.deepEqual(swatches, drawn, `the button in ${mode} mode`);
+          await page.mouse.move(1, 1);
+          await untilNoTooltip(page);
+        }
+
+        const light = scene(page, 'light');
+        await light.getByText('Lisbon', { exact: true }).hover({ force: true });
+        await untilTooltip(
+          page,
+          'Card + Icon',
+          'primaryContainer',
+          'onPrimaryContainer',
+          'primary',
+          'onPrimary',
+          'expressive',
+          'Lora',
+          'neutral',
+          'Roboto',
+        );
+        await light.getByText('deepSea').hover({ force: true });
+        await untilTooltip(
+          page,
+          'Card',
+          'deepSeaContainer',
+          'onDeepSeaContainer',
+          'deepSea',
+          'onDeepSea',
+          'neutral',
+          'Roboto',
+        );
+        assert.deepEqual(errors, []);
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'the keys follow the state of a component the visitor uses',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page } = await open(context);
+        const chip = page.getByRole('button', { name: 'Museums' });
+        await chip.hover();
+        await untilTooltip(
+          page,
+          'Chip',
+          'onSurfaceVariant',
+          'outlineVariant',
+          'neutral',
+          'Roboto',
+        );
+        await chip.click();
+        assert.equal(await chip.getAttribute('aria-pressed'), 'true');
+        await untilTooltip(
+          page,
+          'Chip',
+          'secondaryContainer',
+          'onSecondaryContainer',
+          'outlineVariant',
+          'neutral',
+          'Roboto',
+        );
+        await page.mouse.move(1, 1);
+        await untilNoTooltip(page);
+        await context.close();
+      },
+    );
+
+    await t.test('the keyboard reaches every part of the preview', async () => {
+      const context = await browser.newContext({ viewport: desktop });
+      const { page } = await open(context);
+      await page
+        .getByRole('group', { name: 'Preview mode' })
+        .getByRole('button', { name: 'Both' })
+        .focus();
+      await page.keyboard.press('Tab');
+      await untilTooltip(
+        page,
+        'Card + Icon',
+        'primaryContainer',
+        'onPrimaryContainer',
+        'primary',
+        'onPrimary',
+        'expressive',
+        'Montserrat',
+        'neutral',
+        'Roboto',
+      );
+      await page.keyboard.press('Tab');
+      await untilTooltip(
+        page,
+        'Button',
+        'primary',
+        'onPrimary',
+        'neutral',
+        'Roboto',
+      );
+      await page.keyboard.press('Escape');
+      await untilNoTooltip(page);
+      await page.keyboard.press('Tab');
+      await untilTooltip(page, 'IconButton', 'secondary', 'onSecondary');
+      await context.close();
+    });
+
+    await t.test(
+      'on a phone, holding a component names it and a tap uses it',
+      { skip: name !== 'chromium' && 'touches are sent through CDP' },
+      async () => {
+        const context = await browser.newContext({
+          viewport: phone,
+          hasTouch: true,
+          isMobile: true,
+        });
+        const { page } = await open(context);
+        const session = await context.newCDPSession(page);
+        const toggle = page.getByRole('switch', { name: 'Price alerts' });
+        const checked = () => toggle.getAttribute('aria-checked');
+
+        await toggle.tap();
+        assert.equal(await checked(), 'false');
+        await page.waitForTimeout(600);
+        await untilNoTooltip(page);
+
+        await toggle.evaluate((element) =>
+          element.scrollIntoView({ block: 'center' }),
+        );
+        const { x, y, width, height } = await toggle.boundingBox();
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
+        });
+        await untilTooltip(page, 'Switch', 'surfaceContainer', 'outline');
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        });
+        await untilNoTooltip(page);
+        assert.equal(await checked(), 'false', 'the release used the switch');
+
+        await page.getByLabel('Search in Lisbon').tap();
+        await page.waitForTimeout(600);
+        await untilNoTooltip(page);
         await context.close();
       },
     );
