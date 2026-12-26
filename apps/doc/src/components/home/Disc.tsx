@@ -1,5 +1,5 @@
 import { Icon, Motion } from '@udixio/ui-react';
-import { type Kind, kindOf } from './KindScene';
+import { type Kind, familyOf } from './KindScene';
 import { still } from './look';
 import { RIMMED, STEP } from './steps';
 import type { DiscPlace } from './useDisc';
@@ -43,7 +43,7 @@ export function Disc({
         {day.getDate()}
       </span>
       <Icon
-        icon={kindOf(kind).icon}
+        icon={familyOf(kind).icon}
         className={`${carried(step === STEP.kind)} size-[42cqw]`}
       />
     </Motion>

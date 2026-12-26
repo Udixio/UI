@@ -96,9 +96,9 @@ export function Home({ worlds, reader, count }: HomeProps) {
     () => paintOfStep(step, { world, theme, on, open }),
     [step, world, theme, on, open],
   );
-  const settled = useRef(step);
+  const landed = useRef(step);
   const duration =
-    settled.current !== step
+    landed.current !== step
       ? 1000
       : step === STEP.switch
         ? 1300
@@ -106,7 +106,7 @@ export function Home({ worlds, reader, count }: HomeProps) {
           ? 60
           : 500;
   useEffect(() => {
-    const landing = setTimeout(() => (settled.current = step), 1000);
+    const landing = setTimeout(() => (landed.current = step), 1000);
     return () => clearTimeout(landing);
   }, [step]);
   usePaint(story, paint, duration);

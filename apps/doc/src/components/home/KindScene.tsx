@@ -48,7 +48,7 @@ export const KINDS = [
   },
 ] as const;
 export type Kind = (typeof KINDS)[number]['id'];
-export const kindOf = (id: Kind) =>
+export const familyOf = (id: Kind) =>
   KINDS.find((kind) => kind.id === id) ?? KINDS[0];
 
 /** How much larger than in an app a piece is drawn, for it to fill its place on the card. */

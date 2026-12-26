@@ -188,18 +188,18 @@ export function TonesScene({ theme }: { theme: EngineTheme }) {
                   20;
               const isDisc = role === 'primary';
               const left = `${100 - theme.tones[role]}%`;
-              const slide = `absolute -translate-x-1/2 transition-[left] duration-600 ${still}`;
+              const follow = `absolute -translate-x-1/2 transition-[left] duration-600 ${still}`;
               return (
                 <Fragment key={role}>
                   {/* The disc flies to its own place: it needs it at once. */}
                   <span
                     data-place={isDisc ? '' : undefined}
                     style={{ left, background: `var(--color-${kebab(role)})` }}
-                    className={`${isDisc ? 'absolute -translate-x-1/2 opacity-0' : slide} bottom-[calc(var(--bar)*.14)] size-[calc(var(--bar)*.72)] rounded-full outline-4 max-lg:outline-3 ${role === 'surface' ? 'outline-outline' : 'outline-(--rim)'}`}
+                    className={`${isDisc ? 'absolute -translate-x-1/2 opacity-0' : follow} bottom-[calc(var(--bar)*.14)] size-[calc(var(--bar)*.72)] rounded-full outline-4 max-lg:outline-3 ${role === 'surface' ? 'outline-outline' : 'outline-(--rim)'}`}
                   />
                   <span
                     style={{ left }}
-                    className={`${slide} ${close ? 'top-5.5 max-lg:top-4' : 'top-1.5 max-lg:top-1'} whitespace-nowrap font-mono text-label-medium max-lg:text-[.625rem] lg:text-label-large`}
+                    className={`${follow} ${close ? 'top-5.5 max-lg:top-4' : 'top-1.5 max-lg:top-1'} whitespace-nowrap font-mono text-label-medium max-lg:text-[.625rem] lg:text-label-large`}
                   >
                     {kebab(role)}
                   </span>
