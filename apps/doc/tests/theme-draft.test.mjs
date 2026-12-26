@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ts from 'typescript';
-import { loader, Variants } from '@udixio/theme';
+import * as prettier from 'prettier';
+import { loader } from '@udixio/theme';
+import { defineConfig } from '@udixio/tailwind';
 import {
   createThemeDraft,
   createThemeHistory,
@@ -23,11 +25,20 @@ import { themeConfigSource } from '../src/lib/theme-export.ts';
 const plain = createThemeDraft({ sourceColor: '#0066ff' });
 const full = createThemeDraft({
   sourceColor: '#ff5a1f',
-  variant: 'tonalSpot',
   contrast: 0.3,
   backgroundLevel: 3,
   backgroundTint: -0.5,
   palettes: { secondary: { hue: 120.25, chroma: 30 }, error: { hue: 12 } },
+  ownPalettes: [
+    { name: 'sunset', hue: 34, chroma: 80 },
+    { name: 'deepSea', hue: 220.5, chroma: 40 },
+  ],
+  roles: {
+    primaryContainer: { light: 68 },
+    surfaceContainerHigh: { light: 90, dark: 14 },
+    onSunset: { dark: 100 },
+  },
+  fonts: { expressive: 'bricolage-grotesque', neutral: 'inter' },
 });
 
 test('parseHex reads the long and the short form, and nothing else', () => {
@@ -48,14 +59,33 @@ test('a neutral palette set by hand wins over the tint of the backgrounds', () =
   assert.equal(decodeThemeDraft(encodeThemeDraft(draft)).backgroundTint, 0);
 });
 
+test('a font and a palette of the same name keep apart in a link', () => {
+  const draft = {
+    ...plain,
+    palettes: { neutral: { chroma: 4 } },
+    fonts: { ...plain.fonts, neutral: 'lora' },
+  };
+  assert.deepEqual(decodeThemeDraft(encodeThemeDraft(draft)), draft);
+});
+
 test('a link without a color is no theme, and wrong values are ignored', () => {
   assert.equal(decodeThemeDraft('#section-preview'), null);
   assert.equal(decodeThemeDraft('#source=zzz'), null);
   assert.deepEqual(
     decodeThemeDraft(
-      '#source=0066ff&variant=constructor&contrast=9&level=&tint=x&primary=h999&error=;alert(1)',
+      [
+        '#source=0066ff&contrast=9&level=&tint=x&primary=h999&error=;alert(1)',
+        'own=primary:h1c1,onBrand:h1c1,constructor:h1c1,a b:h1c1,noChroma:h1,tooMuch:h1c999',
+        'roles=primary:l101,unknown:l40,brand:l40,surface',
+        'font-expressive=comic-sans&font-neutral=',
+      ].join('&'),
     ),
     plain,
+  );
+  // The first palette of a name is the one that stays.
+  assert.deepEqual(
+    decodeThemeDraft('#source=0066ff&own=brand:h1c2,brand:h3c4').ownPalettes,
+    [{ name: 'brand', hue: 1, chroma: 2 }],
   );
 });
 
@@ -81,6 +111,14 @@ test('the exported file holds only what was changed', () => {
       '});',
       '',
     ].join('\n'),
+  );
+});
+
+test('the exported file is written as Prettier writes it', async () => {
+  const source = themeConfigSource(full);
+  assert.equal(
+    await prettier.format(source, { parser: 'typescript', singleQuote: true }),
+    source,
   );
 });
 
@@ -127,22 +165,34 @@ test('the exported file gives the theme that was composed', async () => {
     );
     const { default: config } = await import(file);
     const exported = await loader(config, false);
-    const variantOnly = await loader(
-      { sourceColor: full.sourceColor, variant: Variants.TonalSpot },
+    const sourceOnly = await loader(
+      defineConfig({ sourceColor: full.sourceColor }),
       false,
     );
-    assert.equal(exported.context.variant.name, 'tonalSpot');
+    const tone = (theme, role) => Math.round(theme.colors.get(role).tone);
+
     assert.equal(exported.context.contrastLevel, 0.3);
     assert.equal(exported.palettes.get('secondary').hue, 120.25);
     assert.equal(exported.palettes.get('secondary').chroma, 30);
     assert.equal(
       exported.palettes.get('neutral').chroma,
-      variantOnly.palettes.get('neutral').chroma * 0.5,
+      sourceOnly.palettes.get('neutral').chroma * 0.5,
     );
-    assert.ok(
-      exported.colors.get('surface').tone <
-        variantOnly.colors.get('surface').tone,
-    );
+    assert.equal(exported.palettes.get('sunset').hue, 34);
+    assert.equal(exported.palettes.get('deepSea').chroma, 40);
+    assert.deepEqual(config.fontFamily, {
+      expressive: ['Bricolage Grotesque', 'sans-serif'],
+      neutral: ['Inter', 'sans-serif'],
+    });
+
+    exported.context.update({ isDark: false });
+    sourceOnly.context.update({ isDark: false });
+    assert.ok(tone(exported, 'surface') < tone(sourceOnly, 'surface'));
+    assert.equal(tone(exported, 'primaryContainer'), 68);
+    assert.equal(tone(exported, 'surfaceContainerHigh'), 90);
+    exported.context.update({ isDark: true });
+    assert.equal(tone(exported, 'surfaceContainerHigh'), 14);
+    assert.equal(tone(exported, 'onSunset'), 100);
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

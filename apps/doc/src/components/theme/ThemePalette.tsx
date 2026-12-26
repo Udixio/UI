@@ -5,6 +5,7 @@ import {
   themeServiceStore,
   themeServiceVersionStore,
 } from '@/stores/themeConfigStore.ts';
+import { themeDraftOf } from '@/stores/themeDraftStore.ts';
 import PaletteToneRow from './PaletteToneRow';
 
 const FAMILIES = [
@@ -17,12 +18,18 @@ const FAMILIES = [
 
 export const ThemePalette: React.FC = () => {
   const $api = useStore(themeServiceStore, { ssr: 'initial' });
-  useStore(themeConfigStore, { ssr: 'initial' });
+  const config = useStore(themeConfigStore, { ssr: 'initial' });
   useStore(themeServiceVersionStore, { ssr: 'initial' });
 
   return (
     <div className="space-y-5">
-      {FAMILIES.map(({ key, label }) => (
+      {[
+        ...FAMILIES,
+        ...themeDraftOf(config).ownPalettes.map(({ name }) => ({
+          key: name,
+          label: name,
+        })),
+      ].map(({ key, label }) => (
         <div key={key}>
           <p className="text-label-medium text-on-surface mb-2">{label}</p>
           <PaletteToneRow api={$api} group={key} />

@@ -18,6 +18,11 @@ import compressor from 'astro-compressor';
 
 import vercel from '@astrojs/vercel';
 import { htmlExamplesPlugin } from './src/lib/html-example';
+import {
+  FONT_WEIGHTS,
+  fontVariable,
+  THEME_FONTS,
+} from './src/lib/theme-fonts';
 import motionMarkdown from './src/lib/motion-markdown-integration';
 import {
   canonicalUrl,
@@ -76,30 +81,18 @@ export default defineConfig({
     '/themes': '/theme/builder',
   },
 
-  fonts: [
-    {
-      provider: fontProviders.local(),
-      name: 'Roboto',
-      cssVariable: '--font-roboto',
-      options: {
-        variants: [
-          { src: ['@fontsource/roboto/files/roboto-latin-400-normal.woff2'], weight: 400 },
-          { src: ['@fontsource/roboto/files/roboto-latin-500-normal.woff2'], weight: 500 },
-        ],
-      },
+  // Every page declares the fonts of the site; the theme builder declares them all.
+  fonts: THEME_FONTS.map(({ id, family }) => ({
+    provider: fontProviders.local(),
+    name: family,
+    cssVariable: fontVariable(id),
+    options: {
+      variants: FONT_WEIGHTS.map((weight) => ({
+        src: [`@fontsource/${id}/files/${id}-latin-${weight}-normal.woff2`],
+        weight,
+      })),
     },
-    {
-      provider: fontProviders.local(),
-      name: 'Montserrat',
-      cssVariable: '--font-montserrat',
-      options: {
-        variants: [
-          { src: ['@fontsource/montserrat/files/montserrat-latin-400-normal.woff2'], weight: 400 },
-          { src: ['@fontsource/montserrat/files/montserrat-latin-500-normal.woff2'], weight: 500 },
-        ],
-      },
-    },
-  ],
+  })),
 
   vite: {
     // The scripts of the HTML examples, bundled, for their live previews (src/lib/html-example.ts).

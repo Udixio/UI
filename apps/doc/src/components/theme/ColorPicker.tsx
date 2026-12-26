@@ -7,7 +7,9 @@ import {
   useState,
 } from 'react';
 import {
+  createOwnPalette,
   createPartialPaletteOverride,
+  getOwnPalette,
   isDerivedPaletteOverride,
   isSecondaryHuePaletteOverride,
   resolveSourceColor,
@@ -18,6 +20,7 @@ import {
 import { useStore } from '@nanostores/react';
 import { parseHex } from '@/lib/theme-draft.ts';
 import { Button, Slider, TextField } from '@udixio/ui-react';
+import { GRADIENT_SLIDER_CLASSES, trackGradient } from './gradientSlider';
 import {
   type API,
   Color,
@@ -39,6 +42,11 @@ const CONTRAST_CURVE_STEPS = 32;
 const CONTRAST_TONE_ITERATIONS = 10;
 const CONTRAST_RATIOS = [3, 4.5, 7] as const;
 const THEME_UPDATE_INTERVAL = 250;
+/** Each field as wide as its label and its longest value ask for; two rows when they are cramped. */
+const SOURCE_FIELDS_CLASSES =
+  'grid-cols-2 gap-x-2 gap-y-3 @min-[330px]:gap-x-1.5 @min-[330px]:grid-cols-[minmax(0,1fr)_--spacing(17)_--spacing(19)_--spacing(15)]';
+const PALETTE_FIELDS_CLASSES =
+  'grid-cols-2 gap-x-2 gap-y-3 *:first:col-span-2 @min-[250px]:grid-cols-[minmax(0,1fr)_--spacing(17)_--spacing(19)] @min-[250px]:*:first:col-span-1';
 const CONTRAST_CURVE_STYLES: Record<
   (typeof CONTRAST_RATIOS)[number],
   { color: string; opacity: number; width: number }
@@ -82,7 +90,8 @@ const sameColor = (left: Color, right: Color) =>
  * configured source color, then the override on top of it when there is one.
  * Read from the recipe rather than from a tone of the palette, so the
  * coordinates keep their precision and a chroma the source tone cannot
- * display is not silently clipped.
+ * display is not silently clipped. A palette the visitor added has no recipe
+ * in the variant: its own coordinates are all there is.
  */
 const resolvePaletteCoordinates = (
   api: API,
@@ -96,7 +105,7 @@ const resolvePaletteCoordinates = (
   }
 
   const palette = api.context.variant.palettesFor(api.context)[paletteKey];
-  if (!palette) return null;
+  if (!palette) return getOwnPalette(override);
   palette.update(['sourceColor']);
   const base = { hue: palette.hue, chroma: palette.chroma };
 
@@ -304,25 +313,6 @@ const nearestToneFor = (hue: number, chroma: number, fromTone: number) => {
   }
   return peak.tone;
 };
-
-/**
- * A Udixio Slider whose two tracks draw one gradient (the hue ramp, the chroma
- * ramp): each track paints it at the width of the whole slider, from its own
- * end, so the gradient runs on under the handle. The slider is the size
- * container the width is read from; the end dots are left out.
- */
-const GRADIENT_SLIDER_CLASSES = {
-  slider: '@container select-none',
-  activeTrack:
-    'bg-(image:--gradient-slider-track) bg-size-[100cqw_100%] bg-left',
-  inactiveTrack:
-    'bg-(image:--gradient-slider-track) bg-size-[100cqw_100%] bg-right',
-  handle: 'bg-on-surface',
-  dot: 'hidden',
-};
-
-const trackGradient = (gradient: string) =>
-  ({ '--gradient-slider-track': gradient }) as React.CSSProperties;
 
 const formatHue = (value: number) => `${Math.round(value)}°`;
 
@@ -689,17 +679,22 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
           edited.chroma = color.chroma;
         }
 
-        const { [paletteKey]: _previous, ...otherPalettes } =
-          themeConfigStore.get().palettes ?? {};
+        const palettes = themeConfigStore.get().palettes ?? {};
+        const { [paletteKey]: previous, ...otherPalettes } = palettes;
+        const override = getOwnPalette(previous)
+          ? createOwnPalette({
+              name: paletteKey,
+              hue: color.hue,
+              chroma: color.chroma,
+            })
+          : createPartialPaletteOverride(edited);
         themeConfigStore.set({
           ...themeConfigStore.get(),
           palettes:
             Object.keys(edited).length === 0
               ? otherPalettes
-              : {
-                  ...otherPalettes,
-                  [paletteKey]: createPartialPaletteOverride(edited),
-                },
+              : // In place: the visitor's palettes keep their order.
+                { ...palettes, [paletteKey]: override },
         });
       } else {
         const current = themeConfigStore.get().sourceColor;
@@ -760,7 +755,9 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
     paletteKey === 'tertiary' &&
     isSecondaryHuePaletteOverride(configuredPalette);
   const paletteHasManualOverride =
-    paletteHasOverride && !isDerivedPaletteOverride(configuredPalette);
+    paletteHasOverride &&
+    !isDerivedPaletteOverride(configuredPalette) &&
+    !getOwnPalette(configuredPalette);
   const getDefaultPaletteColor = useCallback(() => {
     if (!paletteKey) return null;
 
@@ -1056,8 +1053,8 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="grid gap-4">
+      <div className="@container">
         <div
           className={isPalette ? 'grid min-w-0 gap-5' : 'grid min-w-0 gap-3'}
         >
@@ -1065,7 +1062,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               source color. The map (chroma × tone) is for the source only. */}
           {!isPalette && (
             <div
-              className="relative aspect-[4/3] w-full touch-none select-none"
+              className="relative aspect-[2/1] w-full touch-none select-none"
               role="slider"
               tabIndex={0}
               aria-label="HCT chroma and tone picker with contrast curves against surface: 3:1, 4.5:1 and 7:1"
@@ -1199,20 +1196,22 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               />
             )}
           </div>
-          {/* Hex first (what gets pasted and copied), then the three HCT
+          {/* On one row, hex first (what gets pasted and copied), then the three HCT
               coordinates the map and the ramp already display, as exact
               numbers. Chroma may exceed what the current tone shows: the
               tone then moves to the nearest one that displays it, and a tone
               that no longer displays the chroma clips it, so the color always
               stays displayable. */}
-          <div className="grid grid-cols-3 gap-x-2 gap-y-3">
+          <div
+            className={`grid ${isPalette ? PALETTE_FIELDS_CLASSES : SOURCE_FIELDS_CLASSES}`}
+          >
             <TextField
               variant={'outlined'}
               value={inputValue}
               label="Hex"
               name={`color-${paletteKey ?? 'source'}-hex`}
               placeholder={'#AABBCC'}
-              className="col-span-full min-w-0"
+              className="min-w-0"
               onChange={(value) => {
                 setInputValue(value);
                 updateCurrentFromHex(value);

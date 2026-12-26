@@ -20,21 +20,23 @@ Tailwind CSS.
 
 ## Start from the builder
 
-The [theme builder](/theme/builder) writes this file for you. Pick a finished
-theme or your own color, choose a style, and see the result on live components,
-in light and dark mode. **Get the code** gives the `theme.config.ts` to copy or
+The [theme builder](/theme/builder) writes this file for you. Every part of the
+theme can be set there, from the source color to the tone of a single role, and
+the result shows on live components, in light and dark mode. **Get the code** gives the `theme.config.ts` to copy or
 download, and **Copy a link to this theme** lets someone else open it. The
 builder keeps your theme in the browser until your next visit.
 
 What you set there maps to these options:
 
-| In the builder            | In `theme.config.ts`                                           |
-| ------------------------- | -------------------------------------------------------------- |
-| Your color                | [`sourceColor`](/theme/configuration#sourcecolor)              |
-| Style                     | [`variant`](/theme/variants)                                   |
-| Contrast                  | [`contrastLevel`](/theme/configuration#contrastlevel)          |
-| Palettes, background tint | [`palettes`](/theme/palettes#overriding-a-standard-palette)    |
-| Background depth          | [`colors`](/theme/configuration#colors), on the surface tokens |
+| In the builder            | In `theme.config.ts`                                                 |
+| ------------------------- | -------------------------------------------------------------------- |
+| Source color              | [`sourceColor`](/theme/configuration#sourcecolor)                    |
+| Palettes, background tint | [`palettes`](/theme/palettes#overriding-a-standard-palette)          |
+| Your own colors           | [`palettes`](/theme/palettes#custom-palettes-udixio-variant)         |
+| Background depth          | [`colors`](/theme/configuration#colors), on the surface tokens       |
+| Contrast                  | [`contrastLevel`](/theme/configuration#contrastlevel)                |
+| Roles                     | [`colors`](/theme/advanced/colors#modify-an-existing-token)          |
+| Fonts                     | [`fontFamily`](/theme/typography#font-families), which you then load |
 
 ## Packages
 

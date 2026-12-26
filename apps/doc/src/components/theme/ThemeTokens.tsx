@@ -8,6 +8,9 @@ import {
 import type { Color } from '@udixio/theme';
 import { Chip, TextField } from '@udixio/ui-react';
 import { iSearch } from '@udixio/icons-rounded-400/search';
+import type { OwnPalette } from '@/lib/theme-draft.ts';
+import { accentRoles } from '@/lib/theme-roles.ts';
+import { themeDraftOf } from '@/stores/themeDraftStore.ts';
 import ColorTokenCard, { type TokenFormat } from './ColorTokenCard';
 
 type TokenDef = {
@@ -142,19 +145,27 @@ const FORMATS: { value: TokenFormat; label: string }[] = [
   { value: 'variable', label: 'CSS variable' },
 ];
 
-const ALL_KEYS = ['all', ...GROUPS.map((g) => g.key)];
-const CHIP_LABELS: Record<string, string> = {
-  all: 'All',
-  primary: 'Primary',
-  secondary: 'Secondary',
-  tertiary: 'Tertiary',
-  surface: 'Surface',
-  feedback: 'Feedback',
-};
+/** The tokens of the palettes the visitor added. */
+const ownGroupOf = (ownPalettes: readonly OwnPalette[]): GroupDef => ({
+  key: 'own',
+  label: 'Yours',
+  tokens: ownPalettes.flatMap(({ name }) => {
+    const [color, onColor, container, onContainer] = accentRoles(name);
+    return [
+      { name: color, onColorName: onColor, usage: 'Your own color' },
+      { name: container, onColorName: onContainer, usage: 'Its container' },
+    ];
+  }),
+});
 
 export const ThemeTokens: React.FC = () => {
   const $api = useStore(themeServiceStore, { ssr: 'initial' });
-  useStore(themeConfigStore, { ssr: 'initial' });
+  const { ownPalettes } = themeDraftOf(
+    useStore(themeConfigStore, { ssr: 'initial' }),
+  );
+  const groups = ownPalettes.length
+    ? [...GROUPS, ownGroupOf(ownPalettes)]
+    : GROUPS;
   const themeServiceVersion = useStore(themeServiceVersionStore, {
     ssr: 'initial',
   });
@@ -179,7 +190,7 @@ export const ThemeTokens: React.FC = () => {
       q,
     );
 
-  const visibleGroups = GROUPS.filter(
+  const visibleGroups = groups.filter(
     (g) => activeGroup === 'all' || g.key === activeGroup,
   );
 
@@ -204,11 +215,11 @@ export const ThemeTokens: React.FC = () => {
           aria-label="Token group"
           className="flex gap-2 flex-wrap"
         >
-          {ALL_KEYS.map((key) => (
+          {[{ key: 'all', label: 'All' }, ...groups].map(({ key, label }) => (
             // One group at a time: a chip's request to clear its own selection keeps it selected.
             <Chip
               key={key}
-              label={CHIP_LABELS[key]}
+              label={label}
               selected={activeGroup === key}
               onSelectedChange={() => setActiveGroup(key)}
             />

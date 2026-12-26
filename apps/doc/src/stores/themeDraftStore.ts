@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import { Color, type ConfigInterface, Variants } from '@udixio/theme';
+import { Color } from '@udixio/theme';
 import {
   createThemeDraft,
   createThemeHistory,
@@ -14,17 +14,18 @@ import {
   type ThemeDraft,
   type ThemeHistory,
   undoThemeDraft,
-  VARIANT_NAMES,
 } from '@/lib/theme-draft.ts';
-import { VARIANT_EXPORTS } from '@/lib/theme-export.ts';
 import {
   createBackgroundChromaPaletteOverride,
+  createOwnPalette,
   createPartialPaletteOverride,
-  createSurfaceLevelColors,
+  createThemeColors,
   getBackgroundChromaPaletteOverride,
+  getOwnPalette,
   getPartialPaletteOverride,
-  getSurfaceLevelColors,
+  getThemeColorsEdit,
   resolveSourceColor,
+  type SiteThemeConfig,
   siteThemeConfig,
   themeConfigStore,
 } from './themeConfigStore.ts';
@@ -34,7 +35,7 @@ const STORAGE_KEY = 'udixio:docs:theme-draft';
 const SETTLE_DELAY = 400;
 
 /** What a configuration of the site holds of the visitor's choices. */
-export const themeDraftOf = (config: ConfigInterface): ThemeDraft => {
+export const themeDraftOf = (config: SiteThemeConfig): ThemeDraft => {
   const palettes: ThemeDraft['palettes'] = {};
   for (const key of PALETTE_KEYS) {
     const edit: PaletteEdit | null = getPartialPaletteOverride(
@@ -42,16 +43,24 @@ export const themeDraftOf = (config: ConfigInterface): ThemeDraft => {
     );
     if (edit) palettes[key] = edit;
   }
+  // An own palette is named by its key: the picker replaces its coordinates only.
+  const ownPalettes = Object.entries(config.palettes ?? {}).flatMap(
+    ([name, value]) => {
+      const own = getOwnPalette(value);
+      return own ? [{ ...own, name }] : [];
+    },
+  );
+  const colors = getThemeColorsEdit(config.colors);
   return createThemeDraft({
     sourceColor: resolveSourceColor(config.sourceColor).hex.toLowerCase(),
-    variant:
-      VARIANT_NAMES.find((name) => name === config.variant?.name) ?? 'udixio',
     contrast: config.contrastLevel ?? 0,
-    backgroundLevel:
-      getSurfaceLevelColors(config.colors) ?? DEFAULT_BACKGROUND_LEVEL,
+    backgroundLevel: colors?.backgroundLevel ?? DEFAULT_BACKGROUND_LEVEL,
     backgroundTint:
       getBackgroundChromaPaletteOverride(config.palettes?.neutral) ?? 0,
     palettes,
+    ownPalettes,
+    roles: colors?.roles ?? {},
+    fonts: config.fonts,
   });
 };
 
@@ -59,16 +68,20 @@ export const themeDraftOf = (config: ConfigInterface): ThemeDraft => {
 export const configFromDraft = (
   draft: ThemeDraft,
   isDark?: boolean,
-): ConfigInterface => {
+): SiteThemeConfig => {
   const edits = Object.entries(draft.palettes).map(([key, edit]) => [
     key,
     createPartialPaletteOverride(edit),
   ]);
+  const own = draft.ownPalettes.map((palette) => [
+    palette.name,
+    createOwnPalette(palette),
+  ]);
   return {
     ...siteThemeConfig,
     isDark,
+    fonts: draft.fonts,
     sourceColor: Color.fromHex(draft.sourceColor),
-    variant: Variants[VARIANT_EXPORTS[draft.variant]],
     contrastLevel: draft.contrast,
     palettes: {
       ...siteThemeConfig.palettes,
@@ -80,10 +93,9 @@ export const configFromDraft = (
             ),
           }),
       ...Object.fromEntries(edits),
+      ...Object.fromEntries(own),
     },
-    ...(draft.backgroundLevel === DEFAULT_BACKGROUND_LEVEL
-      ? {}
-      : { colors: createSurfaceLevelColors(draft.backgroundLevel) }),
+    colors: createThemeColors(draft),
   };
 };
 
@@ -133,6 +145,16 @@ export const applyThemeDraft = (draft: ThemeDraft) => {
   settle();
   show(draft);
   settle();
+};
+
+/** Changes some of the settings, as a control does while it moves: the history takes it once it rests. */
+export const editTheme = (change: Partial<ThemeDraft>) => {
+  const config = themeConfigStore.get();
+  themeConfigStore.set({
+    ...configFromDraft({ ...themeDraftOf(config), ...change }, config.isDark),
+    // A draft holds the source colour as a hex, which is coarser than the picker's.
+    ...(change.sourceColor ? {} : { sourceColor: config.sourceColor }),
+  });
 };
 
 export const undoTheme = () => {

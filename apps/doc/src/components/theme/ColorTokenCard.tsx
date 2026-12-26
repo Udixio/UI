@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { Color } from '@udixio/theme';
-import { kebabCase } from 'change-case';
+import { roleVariable } from '@/lib/theme-roles.ts';
 import { Card, Icon } from '@udixio/ui-react';
 import { iContentCopy } from '@udixio/icons-rounded-400/content_copy';
 import { iContentCopyFilled } from '@udixio/icons-rounded-400/filled/content_copy';
@@ -15,8 +15,9 @@ const utilityOf = (name: string) => {
 };
 
 const formatToken = (name: string, color: Color, format: TokenFormat) => {
-  if (format === 'variable') return `var(--color-${kebabCase(name)})`;
-  if (format === 'class') return `${utilityOf(name)}-${kebabCase(name)}`;
+  if (format === 'variable') return `var(${roleVariable(name)})`;
+  if (format === 'class')
+    return roleVariable(name).replace('--color', utilityOf(name));
   return color.hex;
 };
 
@@ -56,7 +57,7 @@ const TokenSwatch: React.FC<TokenSwatchProps> = ({
   textColorName,
 }) => {
   const tone = Math.round(color.tone);
-  const cssVar = `--color-${kebabCase(name)}`;
+  const cssVar = roleVariable(name);
 
   // One half of a token card: an actionable Udixio Card (a button to assistive technologies, Enter and Space included)
   // that copies the token's colour. Its focus ring is drawn inside it, since the card that holds both halves clips it.
@@ -70,7 +71,7 @@ const TokenSwatch: React.FC<TokenSwatchProps> = ({
       style={{
         backgroundColor: `var(${cssVar})`,
         color: textColorName
-          ? `var(--color-${kebabCase(textColorName)})`
+          ? `var(${roleVariable(textColorName)})`
           : tone > 60
             ? 'black'
             : 'white',
@@ -160,7 +161,7 @@ export const ColorTokenCard: React.FC<Props> = ({
       onMouseEnter={() => onSelect?.(name, color)}
       onMouseLeave={() => onHoverEnd?.()}
       style={{
-        backgroundColor: `var(--color-${kebabCase(name)})`,
+        backgroundColor: `var(${roleVariable(name)})`,
         color: Math.round(color.tone) > 60 ? 'black' : 'white',
       }}
       className="h-[110px] flex flex-col justify-between p-4"

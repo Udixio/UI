@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from 'react';
+import { useStore } from '@nanostores/react';
 import {
   Button,
   Checkbox,
@@ -17,6 +18,11 @@ import { iFavoriteFilled } from '@udixio/icons-rounded-400/favorite.filled';
 import { iFlight } from '@udixio/icons-rounded-400/flight';
 import { iSearch } from '@udixio/icons-rounded-400/search';
 import { shapePath } from '@/lib/m3-shapes';
+import type { OwnPalette, ThemeDraft } from '@/lib/theme-draft.ts';
+import { fontOverrides } from '@/lib/theme-fonts.ts';
+import { accentRoles, roleVariable } from '@/lib/theme-roles.ts';
+import { themeConfigStore } from '@/stores/themeConfigStore.ts';
+import { themeDraftOf } from '@/stores/themeDraftStore.ts';
 
 const MODES = ['Light', 'Dark', 'Both'] as const;
 type Mode = (typeof MODES)[number];
@@ -38,8 +44,37 @@ const Tile = ({
   </div>
 );
 
+/** The palettes the visitor added, each with its container and the texts the engine makes for them. */
+const OwnColors = ({ palettes }: { palettes: readonly OwnPalette[] }) => (
+  <div className="grid grid-cols-[repeat(auto-fit,minmax(min(12rem,100%),1fr))] gap-3 @xl/scene:col-span-2">
+    {palettes.map(({ name }) => {
+      const [color, onColor, container, onContainer] = accentRoles(name).map(
+        (role) => `var(${roleVariable(role)})`,
+      );
+      return (
+        <div
+          key={name}
+          className="flex items-center justify-between gap-3 rounded-[28px] p-5"
+          style={{ background: container, color: onContainer }}
+        >
+          <span className="min-w-0">
+            <span className="block truncate text-title-medium">{name}</span>
+            <span className="block text-body-medium">Your color</span>
+          </span>
+          <span
+            className="rounded-full px-4 py-2 text-label-large"
+            style={{ background: color, color: onColor }}
+          >
+            Aa
+          </span>
+        </div>
+      );
+    })}
+  </div>
+);
+
 /** A travel app in the theme, made of live components: each tile draws on another family of colours. */
-const TripApp = () => {
+const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
   const id = useId();
   const [filters, setFilters] = useState(['Food', 'Views']);
   const [budget, setBudget] = useState(90);
@@ -154,22 +189,32 @@ const TripApp = () => {
           <p className="text-body-medium">Boarding is now at B12.</p>
         </Tile>
       </div>
+
+      {ownPalettes.length > 0 && <OwnColors palettes={ownPalettes} />}
     </div>
   );
 };
 
-const Scene = ({ mode }: { mode: 'light' | 'dark' }) => (
+const Scene = ({
+  mode,
+  draft: { fonts, ownPalettes },
+}: {
+  mode: 'light' | 'dark';
+  draft: ThemeDraft;
+}) => (
   <div
     role="group"
     aria-label={`Preview in ${mode} mode`}
     className={`@container/scene min-w-0 rounded-[36px] border border-outline-variant bg-surface p-3 text-on-surface ${mode}`}
+    style={fontOverrides(fonts)}
   >
-    <TripApp />
+    <TripApp ownPalettes={ownPalettes} />
   </div>
 );
 
 /** The theme on an application, in light mode, in dark mode, or in both side by side, whichever mode the page is in. It starts in the page's. */
 export const ThemeShowcase = () => {
+  const draft = themeDraftOf(useStore(themeConfigStore));
   // The body holds the page's mode before the configuration does (Navigation.tsx).
   const [mode, setMode] = useState<Mode>(() =>
     document.body.classList.contains('dark') ? 'Dark' : 'Light',
@@ -191,8 +236,8 @@ export const ThemeShowcase = () => {
       <div
         className={`grid items-start gap-4 ${mode === 'Both' ? '@xl/preview:grid-cols-2' : ''}`}
       >
-        {mode !== 'Dark' && <Scene mode="light" />}
-        {mode !== 'Light' && <Scene mode="dark" />}
+        {mode !== 'Dark' && <Scene mode="light" draft={draft} />}
+        {mode !== 'Light' && <Scene mode="dark" draft={draft} />}
       </div>
     </div>
   );

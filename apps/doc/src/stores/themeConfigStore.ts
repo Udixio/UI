@@ -9,18 +9,30 @@ import {
   type PaletteCoordinates,
   surfaceContainerTone,
 } from '@udixio/theme';
+import {
+  DEFAULT_BACKGROUND_LEVEL,
+  type OwnPalette,
+  type ThemeDraft,
+} from '@/lib/theme-draft.ts';
+import { SITE_FONTS, type ThemeFonts } from '@/lib/theme-fonts.ts';
 import { SURFACE_LAYERS, surfaceLayerAt } from '@/lib/theme-surface-layers.ts';
 
+/** The configuration of the engine, and the fonts, which the engine writes at build time only: the site puts them on itself. */
+export interface SiteThemeConfig extends ConfigInterface {
+  fonts: ThemeFonts;
+}
+
 /** The site's own theme, as every page starts with it. */
-export const siteThemeConfig: ConfigInterface = {
+export const siteThemeConfig: SiteThemeConfig = {
   ...config,
+  fonts: SITE_FONTS,
   sourceColor:
     typeof config.sourceColor === 'string'
       ? Color.fromHex(config.sourceColor)
       : config.sourceColor,
 };
 
-export const themeConfigStore = atom<ConfigInterface>(siteThemeConfig);
+export const themeConfigStore = atom<SiteThemeConfig>(siteThemeConfig);
 
 export const themeServiceStore = atom<API | null>(null);
 
@@ -115,40 +127,81 @@ export const getPartialPaletteOverride = (
     ? (partialPaletteOverrides.get(value as PaletteCallback) ?? null)
     : null;
 
+const ownPalettes = new WeakMap<PaletteCallback, OwnPalette>();
+
+/** Builds a palette the visitor adds: its hue and its chroma, as they were picked. */
+export const createOwnPalette = (palette: OwnPalette): PaletteCallback => {
+  const { hue, chroma } = palette;
+  const callback: PaletteCallback = () => ({ hue, chroma });
+  ownPalettes.set(callback, palette);
+  return callback;
+};
+
+export const getOwnPalette = (value: unknown): OwnPalette | null =>
+  typeof value === 'function'
+    ? (ownPalettes.get(value as PaletteCallback) ?? null)
+    : null;
+
 /** The overrides set by the builder's sliders, as opposed to a manual edit. */
 export const isDerivedPaletteOverride = (value: unknown): boolean =>
   isSecondaryHuePaletteOverride(value) ||
   isBackgroundChromaPaletteOverride(value);
 
-const surfaceLevelColors = new WeakMap<ColorsConfig, number>();
+type ThemeColorsEdit = Pick<ThemeDraft, 'backgroundLevel' | 'roles'>;
+
+const themeColorsEdits = new WeakMap<ColorsConfig, ThemeColorsEdit>();
 
 /**
- * Builds the `colors` configuration driven by the "Background level" slider
- * (lib/theme-surface-layers.ts). Tones are still computed by
- * `surfaceContainerTone`, so they follow the mode and the contrast.
+ * Builds the `colors` configuration of the builder: the background level (lib/theme-surface-layers.ts), whose tones are still computed
+ * by `surfaceContainerTone`, so they follow the mode and the contrast, then the tones given to single roles, which are final: the
+ * roles that depend on them, such as the text on a colour, follow. Undefined when nothing is changed.
  */
-export const createSurfaceLevelColors = (level: number): ColorsConfig => {
-  const colors: ColorsConfig = (api) => ({
-    ...Object.fromEntries(
-      Object.entries(SURFACE_LAYERS).map(([key, { light, dark }]) => [
-        key,
-        (color) =>
-          color.withTone(
-            surfaceContainerTone(
-              surfaceLayerAt(api.context.isDark ? dark : light, level),
-              api,
-            ),
-          ),
+export const createThemeColors = (
+  edit: ThemeColorsEdit,
+): ColorsConfig | undefined => {
+  const { backgroundLevel, roles } = edit;
+  const surfaces =
+    backgroundLevel === DEFAULT_BACKGROUND_LEVEL
+      ? []
+      : Object.entries(SURFACE_LAYERS);
+  const names = new Set([
+    ...surfaces.map(([name]) => name),
+    ...Object.keys(roles),
+  ]);
+  if (names.size === 0) return undefined;
+
+  const colors: ColorsConfig = (api) =>
+    Object.fromEntries(
+      [...names].map((name) => [
+        name,
+        (color: Color) => {
+          const { isDark } = api.context;
+          const layers = surfaces.find(([surface]) => surface === name)?.[1];
+          const leveled = layers
+            ? color.withTone(
+                surfaceContainerTone(
+                  surfaceLayerAt(
+                    isDark ? layers.dark : layers.light,
+                    backgroundLevel,
+                  ),
+                  api,
+                ),
+              )
+            : color;
+          const tone = roles[name]?.[isDark ? 'dark' : 'light'];
+          return tone === undefined
+            ? leveled
+            : leveled.afterResolution((resolved) => resolved.withTone(tone));
+        },
       ]),
-    ),
-  });
-  surfaceLevelColors.set(colors, level);
+    );
+  themeColorsEdits.set(colors, edit);
   return colors;
 };
 
-export const getSurfaceLevelColors = (value: unknown): number | null =>
+export const getThemeColorsEdit = (value: unknown): ThemeColorsEdit | null =>
   typeof value === 'function'
-    ? (surfaceLevelColors.get(value as ColorsConfig) ?? null)
+    ? (themeColorsEdits.get(value as ColorsConfig) ?? null)
     : null;
 
 /**

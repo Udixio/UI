@@ -3,15 +3,13 @@
  * kept in the browser and the exported file (theme-export.ts), so the four always say the same thing.
  */
 
-/** The names of the engine's built-in variants (`variant.name`). */
-export const VARIANT_NAMES = [
-  'udixio',
-  'tonalSpot',
-  'vibrant',
-  'expressive',
-  'neutral',
-] as const;
-export type VariantName = (typeof VARIANT_NAMES)[number];
+import {
+  ENGINE_FONTS,
+  FONT_ROLES,
+  THEME_FONTS,
+  type ThemeFonts,
+} from './theme-fonts.ts';
+import { isPaletteName, roleGroupsOf } from './theme-roles.ts';
 
 export const PALETTE_KEYS = [
   'primary',
@@ -22,23 +20,38 @@ export const PALETTE_KEYS = [
 ] as const;
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
 
-/** The coordinates of a palette the visitor set by hand; the others keep following the variant. */
+/** The coordinates of a palette the visitor set by hand; the others keep following the source colour. */
 export interface PaletteEdit {
   hue?: number;
   chroma?: number;
 }
 
+/** A palette the visitor adds: the engine gives it the same roles as the others. */
+export interface OwnPalette {
+  name: string;
+  hue: number;
+  chroma: number;
+}
+
+/** The tone a visitor gives a role, from 0 (black) to 100 (white). A mode left out keeps the engine's. */
+export interface RoleEdit {
+  light?: number;
+  dark?: number;
+}
+
 export interface ThemeDraft {
   /** `#rrggbb`, in lower case. */
   sourceColor: string;
-  variant: VariantName;
   /** From -1 to 1. */
   contrast: number;
   /** From 0 to 5: how far the surfaces sit from white, or from black in dark mode. */
   backgroundLevel: number;
-  /** From -1 (pure greys) to 1 (twice the variant's tint). Ignored when the neutral palette is set by hand. */
+  /** From -1 (pure greys) to 1 (twice the engine's tint). Ignored when the neutral palette is set by hand. */
   backgroundTint: number;
   palettes: Partial<Record<PaletteKey, PaletteEdit>>;
+  ownPalettes: OwnPalette[];
+  roles: Record<string, RoleEdit>;
+  fonts: ThemeFonts;
 }
 
 export const DEFAULT_BACKGROUND_LEVEL = 1;
@@ -46,6 +59,7 @@ export const DEFAULT_BACKGROUND_LEVEL = 1;
 const HUE_MAX = 360;
 /** Above the chroma any sRGB colour reaches: a value beyond it is a mistake, not a colour. */
 const CHROMA_MAX = 150;
+const TONE_MAX = 100;
 const DECIMALS = 2;
 
 const LEVELS = {
@@ -70,41 +84,72 @@ export const parseHex = (value: string): string | null => {
 export const createThemeDraft = (
   values: Pick<ThemeDraft, 'sourceColor'> & Partial<ThemeDraft>,
 ): ThemeDraft => ({
-  variant: 'udixio',
   contrast: LEVELS.contrast.initial,
   backgroundLevel: LEVELS.level.initial,
   backgroundTint: LEVELS.tint.initial,
   palettes: {},
+  ownPalettes: [],
+  roles: {},
+  fonts: ENGINE_FONTS,
   ...values,
 });
 
-const PALETTE_VALUE = /^(?:h(\d+(?:\.\d+)?))?(?:c(\d+(?:\.\d+)?))?$/;
+type Coordinates = Record<string, number | undefined>;
 
-const encodePalette = ({ hue, chroma }: PaletteEdit) =>
-  [
-    hue === undefined ? '' : `h${roundDraftNumber(hue)}`,
-    chroma === undefined ? '' : `c${roundDraftNumber(chroma)}`,
-  ].join('');
+/** Numbers under one-letter names, as the text of a link holds them: `{ h: 120, c: 30 }` is `h120c30`. */
+const encodeNumbers = (values: Coordinates) =>
+  Object.entries(values)
+    .map(([name, value]) =>
+      value === undefined ? '' : `${name}${roundDraftNumber(value)}`,
+    )
+    .join('');
 
-const decodePalette = (value: string): PaletteEdit | null => {
-  const match = PALETTE_VALUE.exec(value);
-  if (!match || !value) return null;
-  const hue = match[1] === undefined ? undefined : Number(match[1]);
-  const chroma = match[2] === undefined ? undefined : Number(match[2]);
-  if ((hue ?? 0) > HUE_MAX || (chroma ?? 0) > CHROMA_MAX) return null;
-  return {
-    ...(hue === undefined ? {} : { hue }),
-    ...(chroma === undefined ? {} : { chroma }),
-  };
+/** Reads what `encodeNumbers` writes. Null when a part is not a number under one of the names, or is above its maximum. */
+const decodeNumbers = <Name extends string>(
+  text: string,
+  maximums: Record<Name, number>,
+): Partial<Record<Name, number>> | null => {
+  const names = Object.keys(maximums).join('');
+  if (!new RegExp(`^(?:[${names}]\\d+(?:\\.\\d+)?)+$`).test(text)) return null;
+  const parts = [...text.matchAll(/([a-z])([\d.]+)/g)].map(
+    ([, name, value]) => [name as Name, Number(value)] as const,
+  );
+  return parts.every(([name, value]) => value <= maximums[name])
+    ? (Object.fromEntries(parts) as Partial<Record<Name, number>>)
+    : null;
 };
 
+const PALETTE_MAXIMUMS = { h: HUE_MAX, c: CHROMA_MAX };
+const ROLE_MAXIMUMS = { l: TONE_MAX, d: TONE_MAX };
+
+/** `neutral` alone would be the palette. */
+const FONT_PARAMS = {
+  expressive: 'font-expressive',
+  neutral: 'font-neutral',
+} as const satisfies Record<(typeof FONT_ROLES)[number], string>;
+
+/** A list of named values: `brand:h36c80,info:h250c60`. */
+const encodeList = (entries: [name: string, value: string][]) =>
+  entries
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}:${value}`)
+    .join(',');
+
+const decodeList = (text: string | null) =>
+  (text ?? '').split(',').flatMap((entry) => {
+    const [name, value, ...rest] = entry.split(':');
+    return name && value && !rest.length ? [[name, value] as const] : [];
+  });
+
 /**
- * A draft as a query string: `source=0066ff&variant=vibrant&secondary=h120`. Only what differs from a new theme is written, in a
- * fixed order: two drafts are the same theme when their strings are equal.
+ * A draft as a query string: `source=0066ff&secondary=h120&roles=primary:l40d80`. Only what differs from a new theme is written, in
+ * a fixed order: two drafts are the same theme when their strings are equal.
  */
 export const encodeThemeDraft = (draft: ThemeDraft): string => {
   const params = new URLSearchParams({ source: draft.sourceColor.slice(1) });
-  if (draft.variant !== 'udixio') params.set('variant', draft.variant);
+  const set = (name: string, value: string) => {
+    if (value) params.set(name, value);
+  };
   const levels = {
     contrast: draft.contrast,
     level: draft.backgroundLevel,
@@ -113,11 +158,36 @@ export const encodeThemeDraft = (draft: ThemeDraft): string => {
   for (const [name, value] of Object.entries(levels)) {
     const rounded = roundDraftNumber(value);
     if (rounded !== LEVELS[name as keyof typeof LEVELS].initial)
-      params.set(name, String(rounded));
+      set(name, String(rounded));
   }
   for (const key of PALETTE_KEYS) {
-    const value = encodePalette(draft.palettes[key] ?? {});
-    if (value) params.set(key, value);
+    const { hue, chroma } = draft.palettes[key] ?? {};
+    set(key, encodeNumbers({ h: hue, c: chroma }));
+  }
+  set(
+    'own',
+    encodeList(
+      draft.ownPalettes.map(({ name, hue, chroma }) => [
+        name,
+        encodeNumbers({ h: hue, c: chroma }),
+      ]),
+    ),
+  );
+  // In the order of the groups, whichever role was set first.
+  set(
+    'roles',
+    encodeList(
+      roleGroupsOf(draft.ownPalettes)
+        .flatMap(({ roles }) => roles)
+        .map((role) => {
+          const { light, dark } = draft.roles[role] ?? {};
+          return [role, encodeNumbers({ l: light, d: dark })];
+        }),
+    ),
+  );
+  for (const role of FONT_ROLES) {
+    if (draft.fonts[role] !== ENGINE_FONTS[role])
+      set(FONT_PARAMS[role], draft.fonts[role]);
   }
   return params.toString();
 };
@@ -137,20 +207,50 @@ export const decodeThemeDraft = (text: string): ThemeDraft | null => {
     const value = text?.trim() ? Number(text) : NaN;
     return value >= min && value <= max ? roundDraftNumber(value) : initial;
   };
-  const variant = VARIANT_NAMES.find((name) => name === params.get('variant'));
+
   const palettes: ThemeDraft['palettes'] = {};
   for (const key of PALETTE_KEYS) {
-    const palette = decodePalette(params.get(key) ?? '');
-    if (palette) palettes[key] = palette;
+    const edit = decodeNumbers(params.get(key) ?? '', PALETTE_MAXIMUMS);
+    if (edit) {
+      palettes[key] = {
+        ...(edit.h === undefined ? {} : { hue: edit.h }),
+        ...(edit.c === undefined ? {} : { chroma: edit.c }),
+      };
+    }
   }
+
+  const ownPalettes: OwnPalette[] = [];
+  for (const [name, value] of decodeList(params.get('own'))) {
+    const { h: hue, c: chroma } = decodeNumbers(value, PALETTE_MAXIMUMS) ?? {};
+    const isTaken = ownPalettes.some((palette) => palette.name === name);
+    if (hue === undefined || chroma === undefined || isTaken) continue;
+    if (isPaletteName(name)) ownPalettes.push({ name, hue, chroma });
+  }
+
+  const roleNames = roleGroupsOf(ownPalettes).flatMap(({ roles }) => roles);
+  const roles: ThemeDraft['roles'] = {};
+  for (const [name, value] of decodeList(params.get('roles'))) {
+    const edit = decodeNumbers(value, ROLE_MAXIMUMS);
+    if (!edit || !roleNames.includes(name)) continue;
+    roles[name] = {
+      ...(edit.l === undefined ? {} : { light: edit.l }),
+      ...(edit.d === undefined ? {} : { dark: edit.d }),
+    };
+  }
+
+  const font = (role: (typeof FONT_ROLES)[number]) =>
+    THEME_FONTS.find(({ id }) => id === params.get(FONT_PARAMS[role]))?.id ??
+    ENGINE_FONTS[role];
 
   return createThemeDraft({
     sourceColor,
-    variant: variant ?? 'udixio',
     contrast: level('contrast'),
     backgroundLevel: Math.round(level('level')),
     backgroundTint: level('tint'),
     palettes,
+    ownPalettes,
+    roles,
+    fonts: { expressive: font('expressive'), neutral: font('neutral') },
   });
 };
 
