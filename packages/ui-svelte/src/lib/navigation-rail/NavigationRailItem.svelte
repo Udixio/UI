@@ -55,7 +55,8 @@
   const initialVerticalStyle = mountedVariant === 'vertical' ? 'overflow: hidden' : 'height: 0px; opacity: 0; overflow: hidden';
   const styles = createStyle(navigationRailItemStyle, () => ({
     motion: resolvedMotion,
-    label,
+    // The styles only ask whether there is a label, which a snippet is too.
+    label: children ? ' ' : label,
     icon,
     iconSelected,
     badge,
@@ -75,8 +76,11 @@
   let horizontalController: NavigationRailItemLabelController | undefined;
   let verticalController: NavigationRailItemLabelController | undefined;
 
+  /** The label the events give: a snippet has no text of its own, so it is read from the page. */
+  const labelText = () => (children ? verticalLabel?.textContent?.trim() : label);
+
   $effect(() => {
-    registration.label = label;
+    registration.label = labelText();
     registration.icon = icon;
     registration.element = root;
     if (!context) return;
@@ -113,7 +117,7 @@
 
   const handleClick = (event: MouseEvent & { currentTarget: EventTarget & (HTMLButtonElement | HTMLAnchorElement) }) => {
     if (resolvedIndex != null) context?.select(resolvedIndex);
-    if (resolvedIndex != null && isSelected) onItemSelected?.({ index: resolvedIndex, label, icon });
+    if (resolvedIndex != null && isSelected) onItemSelected?.({ index: resolvedIndex, label: labelText(), icon });
     onclick?.(event);
   };
 </script>
@@ -157,7 +161,11 @@
         <Icon icon={isSelected ? (iconSelected ?? icon) : icon} class={styles.current['icon']} />
       {/if}
     {/if}
-    <span bind:this={horizontalLabel} class={styles.current['label']} aria-hidden={resolvedVariant !== 'horizontal'} style={initialHorizontalStyle}>{label}</span>
+    <span bind:this={horizontalLabel} class={styles.current['label']} aria-hidden={resolvedVariant !== 'horizontal'} style={initialHorizontalStyle}>{@render labelContent()}</span>
   </span>
-  <span bind:this={verticalLabel} class={styles.current['label']} aria-hidden={resolvedVariant !== 'vertical'} style={initialVerticalStyle}>{label}</span>
+  <span bind:this={verticalLabel} class={styles.current['label']} aria-hidden={resolvedVariant !== 'vertical'} style={initialVerticalStyle}>{@render labelContent()}</span>
+{/snippet}
+
+{#snippet labelContent()}
+  {#if children}{@render children()}{:else}{label}{/if}
 {/snippet}

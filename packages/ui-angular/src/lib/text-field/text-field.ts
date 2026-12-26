@@ -227,18 +227,29 @@ let nextTextFieldId = 0;
       }
 
       @if (isDateInput() && showDatePicker()) {
-        <udx-anchor-positioner [anchor]="rootElement()!" position="bottom">
+        <udx-anchor-positioner
+          [anchor]="rootElement()!"
+          position="auto"
+          class="flex flex-col max-h-(--udx-anchor-available-height)"
+        >
           <div
             #popup
             role="dialog"
             aria-modal="true"
             [attr.aria-label]="messages().chooseDate"
-            class="z-50 shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden"
+            [class]="
+              classNames(
+                'flex min-h-0 flex-col shadow-xl rounded-[28px] bg-surface-container-high overflow-hidden',
+                labelClearance()
+              )
+            "
           >
-            <udx-date-picker
-              [value]="tempDate()"
-              (valueChange)="handleDatePickerChange($event)"
-            />
+            <div class="min-h-0 overflow-y-auto">
+              <udx-date-picker
+                [value]="tempDate()"
+                (valueChange)="handleDatePickerChange($event)"
+              />
+            </div>
             <div class="flex justify-end gap-2 p-4 pt-0">
               <udx-button
                 variant="text"
@@ -258,9 +269,20 @@ let nextTextFieldId = 0;
       }
 
       @if (isSelectInput() && showMenu()) {
-        <udx-anchor-positioner [anchor]="rootElement()!" position="bottom">
-          <div #popup class="max-w-full" [style.width.px]="rootWidth()">
+        <udx-anchor-positioner
+          [anchor]="rootElement()!"
+          position="auto"
+          class="flex flex-col max-h-(--udx-anchor-available-height)"
+        >
+          <div
+            #popup
+            [class]="
+              classNames('flex min-h-0 flex-col max-w-full', labelClearance())
+            "
+            [style.width.px]="rootWidth()"
+          >
             <udx-menu
+              class="max-w-full"
               purpose="selection"
               [accessibleLabel]="label() || messages().options"
             >
@@ -434,6 +456,10 @@ export class TextField implements OnInit {
   );
 
   // Select's value only ever comes from picking an option, never typing.
+  /** A surface that opens above an outlined field stays clear of the label, which floats on the outline. */
+  protected readonly labelClearance = computed(
+    () => this.variant() === 'outlined' && 'mb-4',
+  );
   protected readonly inputSpecialClass = computed(() =>
     this.isSelectInput() ? 'cursor-pointer selection:bg-transparent' : '',
   );

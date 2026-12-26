@@ -8,7 +8,8 @@ import type { MotionReading } from './define-motion.js';
 import { reportIgnored, reportReserved } from './ignored-report.js';
 import { channelsOf } from './keyframes.js';
 import { asksOf, refusalOf } from './reservation-check.js';
-import { readNamedMotion } from './read-motion.js';
+import { readNamedMotion, readUnder } from './read-motion.js';
+import { contractOf } from './trigger.js';
 import { reportsIn } from './development.js';
 
 /** The words of the per-trigger variables of the built-in triggers: the two phases of the presence, then each trigger's name. */
@@ -59,7 +60,7 @@ export function playedMotion(
     .trim();
   if (value === '') return bound;
   if (value === 'none') return 'none';
-  const read = readNamedMotion(value);
+  const read = readUnder(readNamedMotion(value), contractOf(runtime.name));
   if (read === undefined || read.frames === null) {
     if (reportsIn(development))
       reportIgnored(

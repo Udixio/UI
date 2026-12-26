@@ -492,6 +492,10 @@ export function createTooltipTriggerController({
     },
   );
 
+  // A dialog can focus its first control before the tooltip of that control is connected, depending on the order in which an
+  // adapter runs its effects: the focus counts all the same.
+  if (target.contains(ownerDocument.activeElement)) onFocus();
+
   return {
     setControlledState(next) {
       const wasOpen = isOpen();

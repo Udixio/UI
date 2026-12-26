@@ -22,6 +22,7 @@ import {
   type ClassNameComponent,
   type ComponentMotion,
   type ElementClasses,
+  formatMessage,
   mergeClassNames,
 } from '@udixio/core';
 import {
@@ -32,6 +33,7 @@ import {
 import { iCheck } from '@udixio/icons-rounded-400/check';
 import { iClose } from '@udixio/icons-rounded-400/close';
 import { Icon } from '../icon/icon';
+import { injectLocale } from '../locale/locale';
 import { StateLayer } from '../state-layer/state-layer';
 import { createControllableState } from '../utils/create-controllable-state';
 import { createStyle } from '../utils/create-style';
@@ -41,10 +43,10 @@ import { createStyle } from '../utils/create-style';
  * @status beta
  * @category Action
  * @devx Bind `selected` and `selectedChange` for controlled selection, or initialize with `defaultSelected`.
- * @a11y Uses a native button or link and exposes `aria-pressed` only in selection mode. Backspace and Delete remove a removable chip, F2 edits an editable one, and so does Enter when it does not select it.
+ * @a11y Uses a native button or link and exposes `aria-pressed` only in selection mode. A removable chip is followed by its remove button, named by the `chips.remove` message and out of the tab order; Backspace and Delete also remove it. F2 edits an editable one, and so does Enter when it does not select it.
  * @limitations
  * - The delayed edit-on-focus behavior remains specific to the React adapter.
- * - The remove icon is for the pointer; a touch screen reader has no gesture for it.
+ * - `class` goes to the chip: one that places it in its parent (`flex-1`, `ms-auto`) goes to the `removable` element of `classes`, around a chip and its remove button.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.
  */
 @Component({
@@ -54,45 +56,68 @@ import { createStyle } from '../utils/create-style';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
-    @if (href()) {
-      <a
-        [class]="styles()['chip']"
-        [style.transition]="hostTransition()"
-        [attr.href]="disabled() ? null : href()"
-        [attr.aria-disabled]="disabled() || null"
-        [attr.aria-pressed]="selectable() ? isSelected() : null"
-        [attr.draggable]="!disabled() && draggable()"
-        [attr.tabindex]="disabled() || isEditing() ? -1 : null"
-        (click)="activate($event)"
-        (dblclick)="startEditing($event)"
-        (focus)="isFocused.set(true)"
-        (blur)="handleBlur($event)"
-        (keydown)="handleKeydown($event)"
-        (dragstart)="handleDragStart()"
-        (dragend)="isDragging.set(false)"
-      >
-        <ng-container [ngTemplateOutlet]="content" />
-      </a>
+    @if (removable()) {
+      <!-- The wrapper stays during an edition, so that the chip keeps its element. -->
+      <span [class]="styles()['removable']">
+        <ng-container [ngTemplateOutlet]="chip" />
+        @if (!isEditing()) {
+          <!-- A press leaves the focus where it is. -->
+          <button
+            type="button"
+            tabindex="-1"
+            [disabled]="disabled()"
+            [attr.aria-label]="removeLabel()"
+            [class]="styles()['removeButton']"
+            (mousedown)="$event.preventDefault(); $event.stopPropagation()"
+            (click)="requestRemoval($event)"
+          ></button>
+        }
+      </span>
     } @else {
-      <button
-        type="button"
-        [class]="styles()['chip']"
-        [style.transition]="hostTransition()"
-        [disabled]="disabled()"
-        [attr.tabindex]="isEditing() ? -1 : null"
-        [attr.aria-pressed]="selectable() ? isSelected() : null"
-        [attr.draggable]="!disabled() && draggable()"
-        (click)="activate($event)"
-        (dblclick)="startEditing($event)"
-        (focus)="isFocused.set(true)"
-        (blur)="handleBlur($event)"
-        (keydown)="handleKeydown($event)"
-        (dragstart)="handleDragStart()"
-        (dragend)="isDragging.set(false)"
-      >
-        <ng-container [ngTemplateOutlet]="content" />
-      </button>
+      <ng-container [ngTemplateOutlet]="chip" />
     }
+
+    <ng-template #chip>
+      @if (href()) {
+        <a
+          [class]="styles()['chip']"
+          [style.transition]="hostTransition()"
+          [attr.href]="disabled() ? null : href()"
+          [attr.aria-disabled]="disabled() || null"
+          [attr.aria-pressed]="selectable() ? isSelected() : null"
+          [attr.draggable]="!disabled() && draggable()"
+          [attr.tabindex]="disabled() || isEditing() ? -1 : null"
+          (click)="activate($event)"
+          (dblclick)="startEditing($event)"
+          (focus)="isFocused.set(true)"
+          (blur)="handleBlur($event)"
+          (keydown)="handleKeydown($event)"
+          (dragstart)="handleDragStart()"
+          (dragend)="isDragging.set(false)"
+        >
+          <ng-container [ngTemplateOutlet]="content" />
+        </a>
+      } @else {
+        <button
+          type="button"
+          [class]="styles()['chip']"
+          [style.transition]="hostTransition()"
+          [disabled]="disabled()"
+          [attr.tabindex]="isEditing() ? -1 : null"
+          [attr.aria-pressed]="selectable() ? isSelected() : null"
+          [attr.draggable]="!disabled() && draggable()"
+          (click)="activate($event)"
+          (dblclick)="startEditing($event)"
+          (focus)="isFocused.set(true)"
+          (blur)="handleBlur($event)"
+          (keydown)="handleKeydown($event)"
+          (dragstart)="handleDragStart()"
+          (dragend)="isDragging.set(false)"
+        >
+          <ng-container [ngTemplateOutlet]="content" />
+        </button>
+      }
+    </ng-template>
 
     <ng-template #content>
       @if (interactive() && !disabled() && !isEditing()) {
@@ -126,12 +151,7 @@ import { createStyle } from '../utils/create-style';
         <span [class]="styles()['label']" [textContent]="label()"></span>
       }
       @if (removable() && !isEditing()) {
-        <span
-          aria-hidden="true"
-          [class]="styles()['trailingIcon']"
-          (mousedown)="$event.preventDefault(); $event.stopPropagation()"
-          (click)="requestRemoval($event)"
-        >
+        <span aria-hidden="true" [class]="styles()['trailingIcon']">
           <udx-icon [icon]="removeIcon" class="size-full" />
         </span>
       }
@@ -226,12 +246,17 @@ export class Chip implements OnInit {
     this.isSelected() ? 'on-secondary-container' : 'on-surface-variant',
   );
   protected readonly removeIcon = iClose;
+  private readonly locale = injectLocale();
+  /** The accessible name of the remove button. */
+  protected readonly removeLabel = computed(() =>
+    formatMessage(this.locale().messages.chips.remove, { label: this.label() }),
+  );
   protected readonly styles = createStyle(chipStyle, () => ({
     motion: this.motion(),
     label: this.label(),
     variant: this.variant(),
     disabled: this.disabled(),
-    icon: this.icon(),
+    icon: this.resolvedIcon(),
     href: this.href(),
     selected: this.selected(),
     defaultSelected: this.defaultSelected(),

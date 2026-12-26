@@ -5,6 +5,8 @@ import {
   ElementRef,
   booleanAttribute,
   computed,
+  contentChildren,
+  forwardRef,
   inject,
   input,
   signal,
@@ -28,8 +30,13 @@ import { iChevronRight } from '@udixio/icons-rounded-400/chevron_right';
 import { Icon } from '../icon/icon';
 import { StateLayer } from '../state-layer/state-layer';
 import { createStyle } from '../utils/create-style';
-import { MENU_CONTEXT } from './menu-context';
+import {
+  MENU_CONTENT_HOST,
+  MENU_CONTEXT,
+  type MenuContext,
+} from './menu-context';
 import { Menu } from './menu';
+import { MenuGroup } from './menu-group';
 
 /**
  * An action menu item that opens a nested actions menu.
@@ -44,6 +51,15 @@ import { Menu } from './menu';
   selector: 'udx-menu-submenu',
   standalone: true,
   imports: [Icon, Menu, StateLayer],
+  providers: [
+    {
+      provide: MENU_CONTEXT,
+      useFactory: () => inject(MenuSubmenu).menuContext,
+    },
+  ],
+  viewProviders: [
+    { provide: MENU_CONTENT_HOST, useExisting: forwardRef(() => MenuSubmenu) },
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: '[&:not([hidden])]:contents', 'data-motion-box': 'child' },
   template: `
@@ -157,13 +173,28 @@ export class MenuSubmenu {
   protected readonly shown = computed(() => this.open() || !this.exited());
   private transition: MenuTransitionController | undefined;
   protected readonly chevronRightIcon = iChevronRight;
-  private readonly context = inject(MENU_CONTEXT, { optional: true });
+  private readonly context = inject(MENU_CONTEXT, {
+    optional: true,
+    skipSelf: true,
+  });
   private readonly triggerRef =
     viewChild<ElementRef<HTMLButtonElement>>('trigger');
   private readonly submenuSurface =
     viewChild<ElementRef<HTMLElement>>('submenuSurface');
   protected readonly resolvedVariant = computed(
     () => this.variant() ?? this.context?.variant() ?? 'standard',
+  );
+  /** What the projected items read: they belong to the nested menu, not to the parent. */
+  readonly menuContext: MenuContext = {
+    purpose: () => 'actions',
+    variant: this.resolvedVariant,
+  };
+  private readonly groups = contentChildren(MenuGroup, {
+    descendants: true,
+  });
+  /** Whether the nested menu holds groups, which carry the surface in its place. */
+  readonly hasGroups = computed(() =>
+    this.groups().some((group) => group.belongsTo(this.menuContext)),
   );
   protected readonly styles = createStyle(menuItemStyle, () => ({
     label: this.label(),

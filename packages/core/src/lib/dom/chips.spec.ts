@@ -49,6 +49,17 @@ describe('createChipsKeyboardController', () => {
     expect(document.activeElement).toBe(get('a'));
   });
 
+  it('moves from the chip whose remove button has the focus, and never to that button', () => {
+    const remove = document.createElement('button');
+    remove.tabIndex = -1;
+    get('b').after(remove);
+    remove.focus();
+    press('ArrowRight');
+    expect(document.activeElement).toBe(get('c'));
+    press('ArrowLeft');
+    expect(document.activeElement).toBe(get('b'));
+  });
+
   it('follows the reading direction', () => {
     get('root').style.direction = 'rtl';
     get('a').focus();

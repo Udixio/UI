@@ -31,7 +31,7 @@ import { createStyle } from '../utils/create-style';
  * @status beta
  * @category Input
  * @devx Pass stable `ChipItem.id` values when the collection can be reordered and replace the list from `itemsChange`.
- * @a11y Renders a labelled list; each chip retains its native button or link semantics. The horizontal arrows, Home and End move the focus among the chips and the text field that adds them; Delete or Backspace removes the focused chip and gives the focus to its neighbour.
+ * @a11y Renders a labelled list; each chip retains its native button or link semantics. The horizontal arrows, Home and End move the focus among the chips and the text field that adds them; a removable chip is followed by a button that removes it, out of the tab order, and Delete or Backspace removes the focused chip and gives the focus to its neighbour.
  * @limitations
  * - Does not virtualize large lists.
  * - `[class.x]` and `[ngClass]` bind to the `display: contents` host and have no visible effect; use `class`, `[class]`, or `classes`.

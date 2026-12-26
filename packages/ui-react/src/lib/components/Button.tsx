@@ -166,6 +166,7 @@ export const useButtonStyle = createUseStyle(buttonStyle);
  * - `type` defaults to `'button'` to prevent accidental form submits.
  * @a11y
  * - Uses native button/link semantics and preserves its accessible name while loading.
+ * - A loading button blocks its action with `aria-disabled`, not `disabled`: it stays a tab stop and keeps the focus.
  * - Provides a 48px touch target and a visible `:focus-visible` outline.
  * @limitations
  * - When `href` is set with `disabled`, the link is made inert via `aria-disabled` and `tabIndex={-1}`.
@@ -378,7 +379,9 @@ export const Button = (props: ReactButtonProps) => {
       {...nativeProps}
       {...sharedElementProps}
       type={type}
-      disabled={interactionBlocked}
+      disabled={disabled}
+      // A disabled element loses the focus: a button that loads only says that it is.
+      aria-disabled={loading || nativeProps['aria-disabled']}
       onClick={(event) => {
         if (handlePress(event)) {
           props.onClick?.(event);

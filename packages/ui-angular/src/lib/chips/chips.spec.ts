@@ -1,6 +1,9 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Chips } from './chips';
 
+/** The chips themselves, without the button that follows a removable one. */
+const CHIPS = '[role=listitem] button:first-of-type';
+
 describe('Chips', () => {
   let fixture: ComponentFixture<Chips>;
 
@@ -19,7 +22,7 @@ describe('Chips', () => {
   it('renders a labelled list without assigning selection to action items', () => {
     fixture.detectChanges();
     const buttons: HTMLButtonElement[] = [
-      ...fixture.nativeElement.querySelectorAll('button'),
+      ...fixture.nativeElement.querySelectorAll(CHIPS),
     ];
 
     expect(
@@ -39,7 +42,7 @@ describe('Chips', () => {
     ]);
     fixture.detectChanges();
     const [byDefault, outlined, elevated]: HTMLButtonElement[] = [
-      ...fixture.nativeElement.querySelectorAll('button'),
+      ...fixture.nativeElement.querySelectorAll(CHIPS),
     ];
 
     expect(byDefault.classList).toContain('border-outline-variant');

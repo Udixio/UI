@@ -541,7 +541,8 @@ const tdClass = 'border-b border-outline-variant px-3 py-3 align-top text-body-m
   <h3 id="offsets-and-easings">Offsets and easings</h3>
   <p>
     An <code>offset</code> places a keyframe on the motion's time, from 0 to 1, and offsets never go down. An <code>easing</code> on a
-    keyframe applies to the interval that follows it, and needs a curve timing: a spring is the easing of its motion.
+    keyframe applies to the interval that follows it, and needs a curve timing: a spring is the easing of its motion. A scroll, a pointer
+    and a loop play on a curve when the motion has no <code>timing</code>, so there the easing is all you write.
   </p>
   <MotionUsage name="motion-complete-keyframes" layout="split" previewHeight={176}>
     <HtmlExample slot="html" name="motion-complete-keyframes" />

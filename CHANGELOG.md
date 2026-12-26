@@ -4,7 +4,7 @@ The stable releases of Udixio UI, summed up for the people who use it. Each pack
 
 What a version number promises is written in [Versioning and support](https://ui.udixio.fr/get-started/versioning).
 
-## Unreleased: the first stable version
+## 6.0.0 and 1.0.0 (2026-12-23): the first stable version
 
 `@udixio/ui-react`, `@udixio/theme` and `@udixio/tailwind` 6.0. `@udixio/ui-angular`, `@udixio/ui-svelte`, `@udixio/core`, `@udixio/motion`, `@udixio/mcp` and the `@udixio/icons-*` packages 1.0.
 
@@ -56,6 +56,8 @@ From this version on, a breaking change waits for a major version. To upgrade, f
 - **Svelte DatePicker**: the month button and the years that are not selected take the colours of React and Angular.
 - **TypeScript types.** An app compiles without `skipLibCheck`: some types of React, Angular, Svelte and the theme did not resolve, so the editor missed mistakes in the props. They also resolve in an app with `moduleResolution: "nodenext"`, as the `vite.config.ts` of a new Vite app.
 - **Next.js.** A build no longer fails with `Can't resolve 'webpack'`.
+- **SplitButton** keeps its inner corners between the two buttons when the page changes its reading direction.
+- **Angular and Svelte** look the same as React: the size of the buttons in a `Toolbar`, the surface of a `ContextMenu` or a `MenuSubmenu` that holds groups, and the labels given as content to the items of the Svelte `NavigationRail`.
 - **Theme configuration.** The type of `fontStyles` accepts a single size of a role, as the generator always did.
 
 ### Removed

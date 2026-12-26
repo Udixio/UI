@@ -116,6 +116,7 @@ export default function Page() {
       <TextField label="Name" name="name" />
       <TextField label="Country" name="country" type="select" value="fr">
         <MenuItem label="France" value="fr" />
+        <Divider />
         <MenuItem label="Japan" value="jp" />
       </TextField>
       <Select

@@ -470,6 +470,29 @@ it('parallax over cover, through attach: the translate follows the scroll forwar
   expect(starts).toBe(0);
 });
 
+it('a keyframe easing shapes its interval of a scroll motion, which has no timing to give', async () => {
+  const el = subject(stage(4000), 1000, 200);
+  const top = documentTop(el);
+  const view = document.documentElement.clientHeight;
+  // Held at its first keyframe up to the middle of the range, then linear.
+  const eased = defineMotion('scroll-eased-step', {
+    keyframes: [
+      { y: 0, easing: 'steps(1, end)' },
+      { y: 100, offset: 0.5 },
+      { y: 200 },
+    ],
+  });
+  attachments.push(attach(el, { scroll: eased }));
+  expect(await until(() => driversModule() !== undefined)).toBe(true);
+  const atProgress = async (progress: number): Promise<number> => {
+    window.scrollTo(0, top - view + progress * (view + 200));
+    await frames(2);
+    return translateOf(el, 'y');
+  };
+  expect(await atProgress(0.25)).toBe(0);
+  expect(Math.abs((await atProgress(0.75)) - 150)).toBeLessThanOrEqual(1);
+});
+
 it('under the reduced policy a scroll motion creates no animation and rests; it starts at the current position when the policy turns back, and stops when it turns reduced again', async () => {
   document.documentElement.dataset.motionPolicy = 'reduce';
   const view = document.documentElement.clientHeight;

@@ -147,6 +147,46 @@ function resumeRunOn(claim: ClaimRecord): void {
   for (const animation of claim.run?.animations ?? []) animation.play();
 }
 
+/** How many equal parts `sampleRunOn` cuts a cycle into: it reads the start of each, and the end of the last. */
+const CYCLE_PARTS = 16;
+
+/** The last point of a cycle, as a part of it: the next one is the start of the cycle after it. */
+const CYCLE_END = 1 - 1e-4;
+
+/**
+ * Shows a driver that runs over a period at points spread over its cycle, and reads each of them. The animations are put back where they
+ * were: one that runs keeps its start time, which is exact, and another its current time. A sought driver is not sampled.
+ * @param claim - The driver.
+ * @param read - Called at each point.
+ */
+function sampleRunOn(claim: ClaimRecord, read: () => void): void {
+  if (claim.period === undefined) return;
+  const animations = claim.run?.animations ?? [];
+  const cycles = animations.map((animation) => {
+    const { delay = 0, duration } = animation.effect?.getComputedTiming() ?? {};
+    const { startTime, currentTime } = animation;
+    return {
+      animation,
+      delay,
+      length: Number(duration),
+      startTime,
+      currentTime,
+    };
+  });
+  try {
+    for (let part = 0; part <= CYCLE_PARTS; part++) {
+      const place = Math.min(part / CYCLE_PARTS, CYCLE_END);
+      for (const { animation, delay, length } of cycles)
+        animation.currentTime = delay + place * length;
+      read();
+    }
+  } finally {
+    for (const { animation, startTime, currentTime } of cycles)
+      if (startTime !== null) animation.startTime = startTime;
+      else animation.currentTime = currentTime;
+  }
+}
+
 /**
  * Makes the animations of a driver again, on the axes its property is split into or on the whole property once it merges (spec
  * §4.1). They are created at once from the driver's own frames, and the ones they replace stay until `commitRunOn`: a paused driver
@@ -323,6 +363,7 @@ function driveClaimOn(
     seek: (progress) => working(state, () => seekRunOn(claim.run, progress)),
     pause: () => working(state, () => pauseRunOn(claim)),
     resume: () => working(state, () => resumeRunOn(claim)),
+    sample: (read) => working(state, () => sampleRunOn(claim, read)),
     stop: () => {
       working(state, () => releaseOn(state, claim, 'end'));
     },

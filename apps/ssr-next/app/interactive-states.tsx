@@ -25,6 +25,7 @@ export function InteractiveStates() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [followed, setFollowed] = useState(false);
+  const [publications, setPublications] = useState(0);
   const [recipients, setRecipients] = useState([
     { id: 'ada', label: 'Ada' },
     { id: 'grace', label: 'Grace' },
@@ -91,6 +92,12 @@ export function InteractiveStates() {
         <Button label="Export" variant="outlined" />
       </Tooltip>
       <IconButton label="Favourite" icon={iHome} toggleable defaultPressed />
+      <Button
+        label="Publish"
+        loading={publications > 0}
+        onClick={() => setPublications(publications + 1)}
+      />
+      <p>Publications: {publications}</p>
       <Button label="Saving" loading />
 
       <Button label="Delete file" onClick={() => setDialogOpen(true)} />

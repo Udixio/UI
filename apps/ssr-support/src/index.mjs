@@ -8,6 +8,7 @@ import {
   expectVisibleInForcedColors,
 } from './accessibility.mjs';
 import { startServer } from './server.mjs';
+import { TOUCH_SCENARIOS } from './touch.mjs';
 
 /** What the page of each app holds, one text at least per component: the server HTML has them all. */
 const SERVER_TEXTS = [
@@ -50,8 +51,8 @@ const withoutScripts = (html) =>
 
 /**
  * The tests of an app that renders the components on the server, against its production build: the server HTML is complete,
- * the browser hydrates it as it is, and the components then respond, to the pointer and to the keyboard alone, and follow the
- * rules of accessibility. The page of each app has the same components and labels.
+ * the browser hydrates it as it is, and the components then respond, to the pointer, to a finger and to the keyboard alone, and
+ * follow the rules of accessibility. The page of each app has the same components and labels.
  *
  * @param {object} app
  * @param {string} app.name
@@ -165,6 +166,21 @@ export function testSsrApp({ name, server: command, rewritten }) {
       for (const [scenario, play] of Object.entries(KEYBOARD_SCENARIOS)) {
         it(scenario, async () => {
           const { page, problems } = await open(STILL);
+          await play(page);
+          assert.deepEqual(problems, []);
+          await page.close();
+        });
+      }
+    });
+
+    describe('with a finger', { concurrency: 3 }, () => {
+      for (const [scenario, play] of Object.entries(TOUCH_SCENARIOS)) {
+        it(scenario, async () => {
+          const { page, problems } = await open({
+            ...STILL,
+            hasTouch: true,
+            viewport: { width: 390, height: 844 },
+          });
           await play(page);
           assert.deepEqual(problems, []);
           await page.close();

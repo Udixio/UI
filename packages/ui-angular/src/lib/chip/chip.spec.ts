@@ -23,6 +23,19 @@ describe('Chip', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('makes room for the check of a selected chip as for an icon', () => {
+    fixture.componentRef.setInput('defaultSelected', true);
+    fixture.detectChanges();
+
+    const button: HTMLButtonElement =
+      fixture.nativeElement.querySelector('button');
+    expect(button.classList).toContain('ps-2');
+
+    button.click();
+    fixture.detectChanges();
+    expect(button.classList).not.toContain('ps-2');
+  });
+
   it('does not expose pressed semantics for an action-only chip', () => {
     fixture.detectChanges();
     expect(
@@ -30,12 +43,54 @@ describe('Chip', () => {
     ).toBe(false);
   });
 
-  it('keeps the historical single-surface rendering when removable', () => {
-    fixture.componentRef.setInput('removable', true);
+  it('is the only element of a chip that cannot be removed', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelectorAll('button')).toHaveLength(1);
     expect(fixture.nativeElement.firstElementChild.tagName).toBe('BUTTON');
+  });
+
+  it('asks for its removal with a button named after it, beside the chip and out of the tab order', () => {
+    const removals: void[] = [];
+    const clicks: Event[] = [];
+    fixture.componentInstance.remove.subscribe((event) => removals.push(event));
+    fixture.nativeElement.addEventListener('click', (event: Event) =>
+      clicks.push(event),
+    );
+    fixture.componentRef.setInput('removable', true);
+    fixture.componentRef.setInput('defaultSelected', false);
+    fixture.detectChanges();
+
+    const [chip, remove]: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    );
+    expect(remove.getAttribute('aria-label')).toBe('Remove Filter');
+    expect(chip.contains(remove)).toBe(false);
+    expect(remove.tabIndex).toBe(-1);
+
+    remove.click();
+    fixture.detectChanges();
+    expect(removals).toHaveLength(1);
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    expect(clicks).toHaveLength(0);
+
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    remove.click();
+    expect(removals).toHaveLength(1);
+  });
+
+  it('keeps its element, without its remove button, while it is edited', () => {
+    fixture.componentRef.setInput('removable', true);
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    const chip = fixture.nativeElement.querySelector('button');
+
+    fixture.componentRef.setInput('editing', true);
+    fixture.detectChanges();
+    expect(
+      Array.from(fixture.nativeElement.querySelectorAll('button')),
+    ).toEqual([chip]);
   });
 
   it('applies Material label-large typography to the label', () => {

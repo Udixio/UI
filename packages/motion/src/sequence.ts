@@ -4,6 +4,7 @@ import { composeHandles, endOf, seekToEnd, settledHandle } from './compose.js';
 import type { MotionHandle, VisualFrame } from './contract.js';
 import {
   assertName,
+  issuesUnder,
   validateMotionSpec,
   type MotionReading,
 } from './define-motion.js';
@@ -12,7 +13,7 @@ import {
   type MotionSpec,
 } from './definition-store.js';
 import { provideSequences } from './feature-loader.js';
-import { channelsOf } from './keyframes.js';
+import { channelsOf, keyframeList } from './keyframes.js';
 import { motionManifestBase, NAME_PATTERN } from './manifest-contract.js';
 import type { MotionValidationCode } from './manifest-validation.js';
 import { playManual, sourceOf } from './manual-play.js';
@@ -187,7 +188,7 @@ function issuesOf(spec: unknown): Issue[] {
     if (played.origin !== undefined && !ORIGINS.includes(String(played.origin)))
       issues.push({ path: `${base}/origin`, code: 'invalid_value' });
     // The step is validated as a motion; its `at` belongs to the sequence, not to the motion.
-    for (const issue of validateMotionSpec(motionFieldsOf(played)))
+    for (const issue of stepMotionIssues(motionFieldsOf(played)))
       issues.push(issueOf(issue, base));
     const at = (step as { at?: unknown }).at;
     if (at !== undefined) {
@@ -298,6 +299,17 @@ const ORIGINS: readonly string[] = motionManifestBase.domains.origin;
 /** The fields a step takes that are its own, not a motion's: its `at`, and its cascade (`stagger`, `origin`). */
 const OWN_FIELDS: readonly string[] = ['at', 'stagger', 'origin'];
 
+/** The issues of a step's motion: those of the spec, else those it has as an event, which every step is. */
+function stepMotionIssues(motion: Readonly<MotionSpec>): readonly string[] {
+  const issues = validateMotionSpec(motion);
+  return issues.length > 0
+    ? issues
+    : issuesUnder(
+        { frames: keyframeList(motion.keyframes ?? []), timing: motion.timing },
+        'event',
+      );
+}
+
 /** A step's fields as a motion: the fields that are not the step's own, with `instant` read as the word `end`. */
 function motionFieldsOf(fields: Record<string, unknown>): Readonly<MotionSpec> {
   const motion = Object.fromEntries(
@@ -337,7 +349,7 @@ function readingsOf(ref: SequenceRef): Readonly<Record<string, MotionReading>> {
 
 /** A validator issue, `/spec/<path>: <code>`, as an issue of the sequence at the path of its step. */
 function issueOf(issue: string, base: string): Issue {
-  const [, path, code] = /^(\/spec[^:]*): ([a-z_]+)/.exec(issue) ?? [
+  const [, path, code] = /^(\/spec[^:]*): ([a-z_-]+)/.exec(issue) ?? [
     '',
     '/spec',
     'type',

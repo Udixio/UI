@@ -88,7 +88,8 @@ const buttonConfig: ClassNameComponent<ButtonInterface> = (state) => {
     touchTarget: cx(
       'absolute left-1/2 top-1/2 h-12 w-full min-w-12 -translate-x-1/2 -translate-y-1/2',
     ),
-    stateLayer: cx('overflow-hidden'),
+    // A loading button is not `:disabled`, so that it keeps the focus, but it is drawn as one.
+    stateLayer: cx('overflow-hidden', loading && '!bg-on-surface/[0.1]'),
     label: cx({ 'opacity-0': loading }),
     icon: cx(
       { invisible: loading },

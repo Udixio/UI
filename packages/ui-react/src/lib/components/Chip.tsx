@@ -12,6 +12,7 @@ import {
   chipStyle,
   classNames,
   type ComponentClassName,
+  formatMessage,
   getChipSelectionTransition,
 } from '@udixio/core';
 import {
@@ -20,6 +21,7 @@ import {
   resolveComponentMotion,
 } from '@udixio/core/dom';
 import { Icon } from '../icon';
+import { useLocale } from '../locale';
 import { StateLayer } from './StateLayer';
 import React, { useEffect, useRef, useState } from 'react';
 import { iCheck } from '@udixio/icons-rounded-400/check';
@@ -71,10 +73,11 @@ export const useChipStyle = createUseStyle(chipStyle);
  * @a11y
  * - Uses `aria-pressed` only in selection mode.
  * - Disabled links lose their navigation target and tab stop.
- * - Delete and Backspace remove a removable chip, F2 edits an editable one, and so does Enter when it does not select it. The focus returns to the chip after the edition.
+ * - A removable chip is followed by its remove button, named by the `chips.remove` message and out of the tab order: Delete and Backspace remove the chip from the keyboard.
+ * - F2 edits an editable chip, and so does Enter when it does not select it. The focus returns to the chip after the edition.
  * @limitations
  * - A press that focuses an editable chip starts its edition after 1s (no prop to customize), unless the chip is selectable.
- * - The remove icon is for the pointer; a touch screen reader has no gesture for it.
+ * - `className`, `ref` and the native attributes go to the chip: a class that places it in its parent (`flex-1`, `ms-auto`) goes to the `removable` element, around a chip and its remove button.
  */
 export const Chip = ({
   variant = 'outlined',
@@ -117,6 +120,7 @@ export const Chip = ({
   }
 
   const ElementType = href ? 'a' : 'button';
+  const { chips: messages } = useLocale().messages;
 
   const defaultRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const resolvedRef = ref || defaultRef;
@@ -219,19 +223,6 @@ export const Chip = ({
 
   const hasTrailingIcon = !!onRemove && !isEditing;
 
-  const trailingIconHandlers = {
-    onMouseDown: (e: React.MouseEvent) => {
-      e.preventDefault(); // ⬅️ key point: keep focus on the chip
-      e.stopPropagation();
-    },
-    onClick: (e: React.MouseEvent) => {
-      e.stopPropagation();
-      if (!disabled) {
-        onRemove?.();
-      }
-    },
-  };
-
   const styles = useChipStyle({
     motion,
     // props
@@ -275,7 +266,7 @@ export const Chip = ({
     onEditCommit?.(trimmed);
   };
 
-  return (
+  const chip = (
     <ElementType
       contentEditable={false}
       ref={resolvedRef}
@@ -472,14 +463,36 @@ export const Chip = ({
         {label}
       </span>
       {hasTrailingIcon && (
-        <span
-          aria-hidden="true"
-          className={styles.trailingIcon}
-          {...trailingIconHandlers}
-        >
+        <span aria-hidden="true" className={styles.trailingIcon}>
           <Icon icon={iClose} className="size-full" />
         </span>
       )}
     </ElementType>
+  );
+
+  // The wrapper stays during an edition, so that the chip keeps its element.
+  if (!onRemove) return chip;
+  return (
+    <span className={styles.removable}>
+      {chip}
+      {hasTrailingIcon && (
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={disabled}
+          aria-label={formatMessage(messages.remove, { label: label ?? '' })}
+          className={styles.removeButton}
+          // A press leaves the focus where it is.
+          onMouseDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+        />
+      )}
+    </span>
   );
 };

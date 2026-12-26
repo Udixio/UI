@@ -2,6 +2,7 @@
   import {
     chipStyle,
     classNames,
+    formatMessage,
     getChipSelectionTransition,
     mergeClassNames,
     type ChipInterface,
@@ -14,6 +15,7 @@
   import { tick } from 'svelte';
   import { createControllableState } from '../utils/create-controllable-state.svelte';
   import { createStyle } from '../utils/create-style.svelte';
+  import { getLocale } from '../locale/locale-context.svelte';
   import type { SvelteChipProps } from './chip.types';
 
   let {
@@ -48,6 +50,8 @@
     ondragend,
     ...rest
   }: SvelteChipProps = $props();
+
+  const locale = getLocale();
 
   let rootElement: HTMLButtonElement | HTMLAnchorElement | undefined = $state();
   let labelElement: HTMLSpanElement | undefined = $state();
@@ -240,51 +244,74 @@
   $effect(() => () => clearEditTimer());
 </script>
 
-{#if href !== undefined}
-  <a
-    {...rest}
-    bind:this={rootElement}
-    class={styles.current['chip']}
-    style={`${hostStyle ?? ''}${hostStyle && !hostStyle.endsWith(';') ? ';' : ''}transition: ${hostTransition}`}
-    href={disabled ? undefined : href}
-    aria-disabled={disabled || undefined}
-    aria-pressed={isSelectable ? isSelected : undefined}
-    role={isSelectable ? 'button' : undefined}
-    draggable={!disabled && draggable}
-    {...disabled || isEditing ? { tabindex: -1 } : {}}
-    onfocus={handleFocus}
-    onblur={handleBlur}
-    onclick={handleClick}
-    ondblclick={handleDoubleClick}
-    onkeydown={handleKeydown}
-    ondragstart={handleDragStart}
-    ondragend={handleDragEnd}
-  >
-    {@render content()}
-  </a>
+{#if onRemove}
+  <!-- The wrapper stays during an edition, so that the chip keeps its element. -->
+  <span class={styles.current['removable']}>
+    {@render chip()}
+    {#if hasTrailingIcon}
+      <!-- A press leaves the focus where it is. -->
+      <button
+        type="button"
+        tabindex={-1}
+        {disabled}
+        aria-label={formatMessage(locale.current.messages.chips.remove, { label: label ?? '' })}
+        class={styles.current['removeButton']}
+        onmousedown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+        onclick={(event) => { event.stopPropagation(); onRemove(); }}
+      ></button>
+    {/if}
+  </span>
 {:else}
-  <button
-    {...rest}
-    bind:this={rootElement}
-    type="button"
-    {form}
-    class={styles.current['chip']}
-    style={`${hostStyle ?? ''}${hostStyle && !hostStyle.endsWith(';') ? ';' : ''}transition: ${hostTransition}`}
-    disabled={disabled}
-    {...isEditing ? { tabindex: -1 } : {}}
-    aria-pressed={isSelectable ? isSelected : undefined}
-    draggable={!disabled && draggable}
-    onfocus={handleFocus}
-    onblur={handleBlur}
-    onclick={handleClick}
-    ondblclick={handleDoubleClick}
-    onkeydown={handleKeydown}
-    ondragstart={handleDragStart}
-    ondragend={handleDragEnd}
-  >
-    {@render content()}
-  </button>
+  {@render chip()}
 {/if}
+
+{#snippet chip()}
+  {#if href !== undefined}
+    <a
+      {...rest}
+      bind:this={rootElement}
+      class={styles.current['chip']}
+      style={`${hostStyle ?? ''}${hostStyle && !hostStyle.endsWith(';') ? ';' : ''}transition: ${hostTransition}`}
+      href={disabled ? undefined : href}
+      aria-disabled={disabled || undefined}
+      aria-pressed={isSelectable ? isSelected : undefined}
+      role={isSelectable ? 'button' : undefined}
+      draggable={!disabled && draggable}
+      {...disabled || isEditing ? { tabindex: -1 } : {}}
+      onfocus={handleFocus}
+      onblur={handleBlur}
+      onclick={handleClick}
+      ondblclick={handleDoubleClick}
+      onkeydown={handleKeydown}
+      ondragstart={handleDragStart}
+      ondragend={handleDragEnd}
+    >
+      {@render content()}
+    </a>
+  {:else}
+    <button
+      {...rest}
+      bind:this={rootElement}
+      type="button"
+      {form}
+      class={styles.current['chip']}
+      style={`${hostStyle ?? ''}${hostStyle && !hostStyle.endsWith(';') ? ';' : ''}transition: ${hostTransition}`}
+      disabled={disabled}
+      {...isEditing ? { tabindex: -1 } : {}}
+      aria-pressed={isSelectable ? isSelected : undefined}
+      draggable={!disabled && draggable}
+      onfocus={handleFocus}
+      onblur={handleBlur}
+      onclick={handleClick}
+      ondblclick={handleDoubleClick}
+      onkeydown={handleKeydown}
+      ondragstart={handleDragStart}
+      ondragend={handleDragEnd}
+    >
+      {@render content()}
+    </button>
+  {/if}
+{/snippet}
 
 {#snippet content()}
   {#if isInteractive && !disabled && !isEditing}
@@ -317,12 +344,7 @@
     </span>
   {/key}
   {#if hasTrailingIcon}
-    <span
-      aria-hidden="true"
-      class={styles.current['trailingIcon']}
-      onmousedown={(event) => { event.preventDefault(); event.stopPropagation(); }}
-      onclick={(event) => { event.stopPropagation(); if (!disabled) onRemove?.(); }}
-    >
+    <span aria-hidden="true" class={styles.current['trailingIcon']}>
       <Icon icon={iClose} class="size-full" />
     </span>
   {/if}

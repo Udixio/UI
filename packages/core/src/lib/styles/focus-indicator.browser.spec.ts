@@ -67,6 +67,7 @@ const textFieldInput = textFieldStyle({ variant: 'outlined' } as Props<typeof te
 const focusables: Focusable[] = [
   { name: 'button (control)', markup: `<button type="button" class="${buttonRoot}">Action</button>` },
   { name: 'chip', markup: `<button type="button" class="${chip.chip}">Chip</button>` },
+  { name: 'remove button of a chip', markup: `<button type="button" class="${chip.removeButton}" aria-label="Remove"></button>` },
   { name: 'chip label while editing', markup: `<span contenteditable="true" class="${chipLabel}">Label</span>` },
   { name: 'chips with the input variant', markup: `<div role="list" tabindex="0" class="${chips}"></div>` },
   { name: 'menu item', markup: `<div role="menuitem" tabindex="0" class="${menuItem}">Item</div>` },
