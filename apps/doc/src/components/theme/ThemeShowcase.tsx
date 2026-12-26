@@ -19,11 +19,10 @@ import { iFlight } from '@udixio/icons-rounded-400/flight';
 import { iSearch } from '@udixio/icons-rounded-400/search';
 import { shapePath } from '@/lib/m3-shapes';
 import type { OwnPalette, ThemeDraft } from '@/lib/theme-draft.ts';
-import { fontOverrides } from '@/lib/theme-fonts.ts';
 import { accentRoles, roleVariable } from '@/lib/theme-roles.ts';
 import { themeConfigStore } from '@/stores/themeConfigStore.ts';
 import { themeDraftOf } from '@/stores/themeDraftStore.ts';
-import { PreviewCard, PreviewPart, PreviewParts } from './PreviewPart';
+import { PreviewCard, PreviewPart, PreviewScene } from './PreviewPart';
 
 const MODES = ['Light', 'Dark', 'Both'] as const;
 type Mode = (typeof MODES)[number];
@@ -229,16 +228,9 @@ const Scene = ({
   mode: 'light' | 'dark';
   draft: ThemeDraft;
 }) => (
-  <div
-    role="group"
-    aria-label={`Preview in ${mode} mode`}
-    className={`@container/scene min-w-0 rounded-[36px] border border-outline-variant bg-surface p-3 text-on-surface ${mode}`}
-    style={fontOverrides(draft.fonts)}
-  >
-    <PreviewParts mode={mode} theme={draft}>
-      <TripApp ownPalettes={draft.ownPalettes} />
-    </PreviewParts>
-  </div>
+  <PreviewScene mode={mode} theme={draft}>
+    <TripApp ownPalettes={draft.ownPalettes} />
+  </PreviewScene>
 );
 
 /** The theme on an application, in light mode, in dark mode, or in both side by side, whichever mode the page is in. It starts in the page's. */

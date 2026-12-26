@@ -1,9 +1,7 @@
-// What a preview says an element takes from the theme (src/lib/theme-keys.ts, theme-fonts.ts): the part that needs no page.
+// What a preview says an element takes from the theme (src/lib/theme-keys.ts): the part that needs no page.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FontPlugin, loader } from '@udixio/theme';
-import { fontRoleOf } from '../src/lib/theme-fonts.ts';
-import { fontRoleOfClasses, paintedRolesOf } from '../src/lib/theme-keys.ts';
+import { paintedRolesOf } from '../src/lib/theme-keys.ts';
 import { roleGroupsOf } from '../src/lib/theme-roles.ts';
 
 const roles = roleGroupsOf([{ name: 'deepSea' }]).flatMap(
@@ -53,24 +51,4 @@ test('a class that only looks like a role is none', () => {
     ),
     [],
   );
-});
-
-test('each text style has the font the engine gives it', async () => {
-  const theme = await loader({
-    sourceColor: '#0066ff',
-    plugins: [new FontPlugin({})],
-  });
-  const { fontStyles } = theme.plugins
-    .getPlugin(FontPlugin)
-    .getInstance()
-    .getFonts();
-  for (const [scale, sizes] of Object.entries(fontStyles)) {
-    for (const [size, { fontFamily }] of Object.entries(sizes))
-      assert.equal(fontRoleOf(`${scale}-${size}`), fontFamily, scale + size);
-  }
-  assert.equal(
-    fontRoleOfClasses(['mt-1', 'text-display-medium']),
-    'expressive',
-  );
-  assert.equal(fontRoleOfClasses(['mt-1', 'text-primary']), undefined);
 });

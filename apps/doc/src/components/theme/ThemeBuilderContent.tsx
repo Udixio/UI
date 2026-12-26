@@ -34,12 +34,12 @@ export const ThemeBuilderContent = () => (
       description={
         <>
           Real components, in your theme. Try them.{' '}
-          <span className="pointer-coarse:hidden">Point at one</span>
+          <span className="pointer-coarse:hidden">Point anywhere</span>
           <span className="hidden pointer-coarse:inline">
-            Press and hold one
+            Press and hold anywhere
           </span>{' '}
-          to see its component, its colors and its font, by their names in the
-          theme.
+          to see the color that is there and the component that uses it, by
+          their names in the theme.
         </>
       }
     >

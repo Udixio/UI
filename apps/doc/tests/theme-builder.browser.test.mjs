@@ -69,12 +69,12 @@ const SETTINGS = [
 ];
 const scene = (page, mode) =>
   page.getByRole('group', { name: `Preview in ${mode} mode` });
-/** The tooltip that is open, once it says what is expected: the components, then a line for each key. */
+/** The card that is open, once it says what is expected: the color that is there, then the component and its other colors. */
 const untilTooltip = async (page, ...lines) => {
   const tooltip = page.getByRole('tooltip').filter({ hasText: lines[0] });
   const read = async () =>
     (await tooltip.count()) === 1
-      ? (await tooltip.innerText()).split(/\n+/).filter((line) => line !== 'Aa')
+      ? (await tooltip.innerText()).split(/\n+/)
       : [];
   let said = [];
   for (let tries = 0; tries < 50; tries++) {
@@ -339,12 +339,12 @@ for (const name of browsers) {
     );
 
     await t.test(
-      'pointing at the preview names its components and the keys they are drawn with',
+      'pointing at the preview names its colors and its components',
       async () => {
         const context = await browser.newContext({ viewport: desktop });
         const { page, errors } = await open(
           context,
-          `${url}#source=2e7d32&own=deepSea:h250c40&font-expressive=lora`,
+          `${url}#source=2e7d32&own=deepSea:h250c40`,
         );
         await page
           .getByRole('group', { name: 'Preview mode' })
@@ -358,14 +358,12 @@ for (const name of browsers) {
           await button.hover();
           const tooltip = await untilTooltip(
             page,
-            'Button',
             'primary',
+            'Button',
             'onPrimary',
-            'neutral',
-            'Roboto',
           );
           const swatches = await tooltip
-            .locator('li > span:empty')
+            .locator('span:empty')
             .evaluateAll((all) =>
               all.map((swatch) => getComputedStyle(swatch).backgroundColor),
             );
@@ -382,28 +380,82 @@ for (const name of browsers) {
         await light.getByText('Lisbon', { exact: true }).hover();
         await untilTooltip(
           page,
+          'primaryContainer',
           'Card + Icon',
           'primary',
           'onPrimary',
-          'primaryContainer',
           'onPrimaryContainer',
-          'expressive',
-          'Lora',
-          'neutral',
-          'Roboto',
         );
         await light.getByText('deepSea').hover();
         await untilTooltip(
           page,
+          'deepSeaContainer',
           'Card',
           'deepSea',
           'onDeepSea',
-          'deepSeaContainer',
           'onDeepSeaContainer',
-          'neutral',
-          'Roboto',
         );
         assert.deepEqual(errors, []);
+        await context.close();
+      },
+    );
+
+    await t.test(
+      'the card puts first the one color that is under the mouse',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page } = await open(context);
+        const preview = page.getByRole('group', { name: /^Preview in/ });
+        const card = page.getByRole('tooltip');
+        const moveTo = async (locator, across, down) => {
+          const box = await locator.boundingBox();
+          await page.mouse.move(
+            box.x + box.width * across,
+            box.y + box.height * down,
+            { steps: 5 },
+          );
+        };
+        const first = async () => (await card.innerText()).split('\n')[0];
+
+        await moveTo(preview, 0.5, 0.01);
+        await untilTooltip(page, 'surface');
+
+        // The drawing of the trip, in its middle, then beside its rounded shape.
+        const trip = preview.getByRole('group', { name: 'Trip' });
+        await moveTo(trip, 0.8, 0.2);
+        await untilTooltip(
+          page,
+          'primary',
+          'Card + Icon',
+          'onPrimary',
+          'primaryContainer',
+          'onPrimaryContainer',
+        );
+        await moveTo(trip, 0.55, 0.03);
+        await untilTooltip(
+          page,
+          'primaryContainer',
+          'Card + Icon',
+          'primary',
+          'onPrimary',
+          'onPrimaryContainer',
+        );
+
+        const title = preview.getByText('Lisbon', { exact: true });
+        for (let across = 0.02; across < 0.6; across += 0.02) {
+          await moveTo(title, across, 0.6);
+          assert.equal(
+            await first(),
+            'primaryContainer',
+            'between the letters',
+          );
+        }
+
+        const slider = preview.getByRole('slider');
+        await moveTo(slider, 0.1, 0.5);
+        await untilTooltip(page, 'primary', 'Slider', 'primaryContainer');
+        await moveTo(slider, 0.8, 0.5);
+        await untilTooltip(page, 'primaryContainer', 'Slider', 'primary');
         await context.close();
       },
     );
@@ -463,22 +515,19 @@ for (const name of browsers) {
         await chip.hover();
         await untilTooltip(
           page,
+          'surfaceContainerLow',
           'Chip',
           'onSurfaceVariant',
           'outlineVariant',
-          'neutral',
-          'Roboto',
         );
         await chip.click();
         assert.equal(await chip.getAttribute('aria-pressed'), 'true');
         await untilTooltip(
           page,
-          'Chip',
           'secondaryContainer',
+          'Chip',
           'onSecondaryContainer',
           'outlineVariant',
-          'neutral',
-          'Roboto',
         );
         await page.mouse.move(1, 1);
         await untilNoTooltip(page);
@@ -496,25 +545,14 @@ for (const name of browsers) {
       await page.keyboard.press('Tab');
       await untilTooltip(
         page,
+        'primaryContainer',
         'Card + Icon',
         'primary',
         'onPrimary',
-        'primaryContainer',
         'onPrimaryContainer',
-        'expressive',
-        'Montserrat',
-        'neutral',
-        'Roboto',
       );
       await page.keyboard.press('Tab');
-      await untilTooltip(
-        page,
-        'Button',
-        'primary',
-        'onPrimary',
-        'neutral',
-        'Roboto',
-      );
+      await untilTooltip(page, 'primary', 'Button', 'onPrimary');
       const button = page
         .getByRole('button', { name: 'Book the trip' })
         .first();
@@ -534,7 +572,7 @@ for (const name of browsers) {
       await page.keyboard.press('Escape');
       await untilNoTooltip(page);
       await page.keyboard.press('Tab');
-      await untilTooltip(page, 'IconButton', 'secondary', 'onSecondary');
+      await untilTooltip(page, 'secondary', 'IconButton', 'onSecondary');
       await context.close();
     });
 
@@ -565,13 +603,39 @@ for (const name of browsers) {
           type: 'touchStart',
           touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
         });
-        await untilTooltip(page, 'Switch', 'surfaceContainer', 'outline');
+        await untilTooltip(page, 'surfaceContainer', 'Switch', 'outline');
         await session.send('Input.dispatchTouchEvent', {
           type: 'touchEnd',
           touchPoints: [],
         });
         await untilNoTooltip(page);
         assert.equal(await checked(), 'false', 'the release used the switch');
+
+        // The switch has the focus from its tap: that it loses it does not close the card of another part.
+        const trip = page.getByRole('group', { name: 'Trip', exact: true });
+        await trip.evaluate((element) =>
+          element.scrollIntoView({ block: 'center' }),
+        );
+        const place = await trip.boundingBox();
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchStart',
+          touchPoints: [{ x: place.x + 40, y: place.y + 60 }],
+        });
+        const said = [
+          'primaryContainer',
+          'Card + Icon',
+          'primary',
+          'onPrimary',
+          'onPrimaryContainer',
+        ];
+        await untilTooltip(page, ...said);
+        await session.send('Input.dispatchTouchEvent', {
+          type: 'touchEnd',
+          touchPoints: [],
+        });
+        await page.waitForTimeout(500);
+        await untilTooltip(page, ...said);
+        await untilNoTooltip(page);
 
         await page.getByLabel('Search in Lisbon').tap();
         await page.waitForTimeout(600);

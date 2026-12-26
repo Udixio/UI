@@ -2,6 +2,7 @@ import {
   type FocusEvent,
   type MouseEvent,
   type PointerEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -11,7 +12,7 @@ import {
 import { TOOLTIP_LONG_PRESS_DELAY } from '@udixio/core';
 import { placeByPointer } from '@/lib/pointer-card.ts';
 import { PART_ATTRIBUTE } from '@/lib/theme-keys.ts';
-import { useThemeKeys } from './useThemeKeys.ts';
+import { useThemeSpot } from './useThemeSpot.ts';
 
 /** Marks the part the card speaks of: `PART_OUTLINE_CLASSES` outline it. */
 const NAMED_ATTRIBUTE = 'data-named';
@@ -57,20 +58,24 @@ const useKeyboardUse = () => {
 };
 
 /**
- * The one card of a preview. It follows the mouse and speaks of the part under it. The keyboard and the finger have no arrow to
+ * The one card of a preview. It follows the mouse and speaks of the colour and of the part under it. The keyboard and the finger have no arrow to
  * follow: the card then stays beside the part that has the focus, or that is held.
  */
-export const usePartCard = (cardId: string, roles: readonly string[]) => {
+export const usePartCard = (
+  cardId: string,
+  previewRef: RefObject<HTMLElement | null>,
+  roles: readonly string[],
+) => {
   const [isOpen, setIsOpen] = useState(false);
   const [followsMouse, setFollowsMouse] = useState(true);
-  const { read, readPart } = useThemeKeys(roles, isOpen);
-  const part = read?.part ?? null;
+  const { spot, look } = useThemeSpot(previewRef, roles, isOpen);
+  const part = spot?.part ?? null;
+  // Where there is no part, there is nothing to stay beside.
+  const isByPointer = followsMouse || !part;
 
   const usesKeyboard = useKeyboardUse();
   const pointer = useRef({ x: 0, y: 0, isTouch: false });
   const pointedPart = useRef<HTMLElement | null>(null);
-  /** The mouse came in, but not on a part yet. */
-  const isAwaitingPart = useRef(false);
   const touchedAt = useRef<number | null>(null);
   const undescribe = useRef<(() => void) | null>(null);
 
@@ -88,9 +93,9 @@ export const usePartCard = (cardId: string, roles: readonly string[]) => {
   }, [cardId]);
 
   useLayoutEffect(() => {
-    if (followsMouse) place();
+    if (isByPointer) place();
     else document.getElementById(cardId)?.style.removeProperty('translate');
-  }, [cardId, followsMouse, isOpen, place, read]);
+  }, [cardId, isByPointer, isOpen, place, spot]);
 
   useEffect(() => {
     if (!isOpen || !part) return undefined;
@@ -98,39 +103,18 @@ export const usePartCard = (cardId: string, roles: readonly string[]) => {
     return () => part.removeAttribute(NAMED_ATTRIBUTE);
   }, [isOpen, part]);
 
-  /** Speaks of the part under the pointer. */
-  const showPointed = () => {
-    isAwaitingPart.current = !pointedPart.current;
-    if (!pointedPart.current) return;
-    if (pointedPart.current !== part || !isOpen) readPart(pointedPart.current);
-    setFollowsMouse(!pointer.current.isTouch);
-    setIsOpen(true);
-  };
-
-  const followMouse = (
-    x: number,
-    y: number,
-    target: EventTarget | null,
-    isDragging: boolean,
-  ) => {
-    pointer.current = { x, y, isTouch: false };
-    // Between two parts, or during a drag that leaves its part, the card keeps speaking of the last one.
-    if (!isDragging || !pointedPart.current)
-      pointedPart.current = partAt(target) ?? pointedPart.current;
-    if (!isOpen && !isAwaitingPart.current) return;
-    showPointed();
-    place();
-  };
+  /** Speaks of the place under the pointer. */
+  const lookUnderPointer = () => look(pointedPart.current, pointer.current);
 
   useEffect(() => {
     if (!isOpen || !followsMouse) return undefined;
     // The page moves under a mouse that does not: another part may be there now.
     const onScroll = () => {
       const { x, y } = pointer.current;
-      const next = partAt(document.elementFromPoint(x, y));
-      if (!next || next === part) return;
-      pointedPart.current = next;
-      readPart(next);
+      const target = document.elementFromPoint(x, y);
+      if (!previewRef.current?.contains(target)) return;
+      pointedPart.current = partAt(target);
+      look(pointedPart.current, pointer.current);
     };
     window.addEventListener('scroll', onScroll, {
       capture: true,
@@ -138,17 +122,19 @@ export const usePartCard = (cardId: string, roles: readonly string[]) => {
     });
     return () =>
       window.removeEventListener('scroll', onScroll, { capture: true });
-  }, [isOpen, followsMouse, part, readPart]);
+  }, [isOpen, followsMouse, look, previewRef]);
 
   return {
-    read,
+    spot,
     isOpen,
-    followsMouse,
+    isByPointer,
     /** What the tooltip asks for: it knows when a mouse stays, when a finger holds, and Escape. */
     onOpenChange: (next: boolean) => {
-      if (next) return showPointed();
-      isAwaitingPart.current = false;
-      return setIsOpen(false);
+      if (next) {
+        lookUnderPointer();
+        setFollowsMouse(!pointer.current.isTouch);
+      }
+      setIsOpen(next);
     },
     previewHandlers: {
       onPointerMove: (event: PointerEvent) => {
@@ -158,15 +144,18 @@ export const usePartCard = (cardId: string, roles: readonly string[]) => {
         const isStill =
           pointer.current.x === clientX && pointer.current.y === clientY;
         if (isStill && !followsMouse) return;
-        followMouse(clientX, clientY, target, buttons !== 0);
-      },
-      onPointerLeave: () => {
-        isAwaitingPart.current = false;
-        pointedPart.current = null;
+        pointer.current = { x: clientX, y: clientY, isTouch: false };
+        // A drag that leaves its part still uses it.
+        if (buttons === 0 || !pointedPart.current)
+          pointedPart.current = partAt(target);
+        if (!isOpen) return;
+        lookUnderPointer();
+        setFollowsMouse(true);
+        place();
       },
       onPointerDownCapture: (event: PointerEvent) => {
         const isTouch = event.pointerType === 'touch';
-        pointer.current.isTouch = isTouch;
+        pointer.current = { x: event.clientX, y: event.clientY, isTouch };
         touchedAt.current = isTouch ? event.timeStamp : null;
         if (isTouch) pointedPart.current = partAt(event.target);
       },
@@ -187,12 +176,14 @@ export const usePartCard = (cardId: string, roles: readonly string[]) => {
         const focused = partAt(target);
         if (!usesKeyboard.current || !focused) return;
         undescribe.current = describe(target, cardId);
-        readPart(focused);
+        look(focused, null);
         setFollowsMouse(false);
         setIsOpen(true);
       },
       onBlur: () => {
-        undescribe.current?.();
+        // Only the keyboard opens the card on a focus: a finger that holds a part takes the focus elsewhere too.
+        if (!undescribe.current) return;
+        undescribe.current();
         undescribe.current = null;
         if (!followsMouse) setIsOpen(false);
       },

@@ -8,50 +8,46 @@ import {
 import { createPortal } from 'react-dom';
 import { Card, Tooltip } from '@udixio/ui-react';
 import type { ThemeDraft } from '@/lib/theme-draft.ts';
-import { fontOf, fontVariable, type ThemeFonts } from '@/lib/theme-fonts.ts';
-import { PART_ATTRIBUTE, type ThemeKeys } from '@/lib/theme-keys.ts';
+import { fontOverrides } from '@/lib/theme-fonts.ts';
+import { PART_ATTRIBUTE } from '@/lib/theme-keys.ts';
 import { roleGroupsOf, roleVariable } from '@/lib/theme-roles.ts';
 import { PART_OUTLINE_CLASSES, usePartCard } from './usePartCard.ts';
+import type { ThemeSpot } from './useThemeSpot.ts';
 
-const KeyList = ({
-  keys: { roles, fonts },
-  themeFonts,
-}: {
-  keys: ThemeKeys;
-  themeFonts: ThemeFonts;
-}) => (
-  <ul className="mt-1.5 grid grid-cols-[auto_auto] justify-start gap-x-3 gap-y-1 text-body-small text-on-surface">
-    {roles.map((role) => (
-      <li key={role} className="flex items-center gap-1.5">
-        <span
-          className="size-3.5 shrink-0 rounded-full border border-outline-variant"
-          style={{ backgroundColor: `var(${roleVariable(role)})` }}
-        />
-        {role}
-      </li>
-    ))}
-    {fonts.map((role) => {
-      const { id, family } = fontOf(themeFonts[role]);
-      return (
-        <li key={role} className="flex items-center gap-1.5">
-          {role}
-          <span
-            className="text-on-surface-variant"
-            style={{ fontFamily: `var(${fontVariable(id)})` }}
-          >
-            {family}
-          </span>
-        </li>
-      );
-    })}
-  </ul>
+const Swatch = ({ role, className }: { role: string; className: string }) => (
+  <span
+    className={`shrink-0 rounded-full border border-outline-variant ${className}`}
+    style={{ backgroundColor: `var(${roleVariable(role)})` }}
+  />
 );
 
-/**
- * Holds the parts of a preview, and the card that names what each one is made of: its component, and the keys of the theme it is
- * drawn with in its current state.
- */
-export const PreviewParts = ({
+/** The one colour that is there, then, on a part, its component with its other colours. */
+const SpotNames = ({ spot: { part, ground, others } }: { spot: ThemeSpot }) => (
+  <>
+    {ground && (
+      <p className="flex items-center gap-2.5 text-title-medium text-on-surface">
+        <Swatch role={ground} className="size-7" />
+        {ground}
+      </p>
+    )}
+    {part && (
+      <div className="mt-2 text-body-small text-on-surface-variant">
+        <p className="text-label-medium">{part.getAttribute(PART_ATTRIBUTE)}</p>
+        <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+          {others.map((role) => (
+            <li key={role} className="flex items-center gap-1.5">
+              <Swatch role={role} className="size-2.5" />
+              {role}
+            </li>
+          ))}
+        </ul>
+      </div>
+    )}
+  </>
+);
+
+/** A preview in one mode, and the card that names the colour and the component under the pointer. */
+export const PreviewScene = ({
   mode,
   theme: { fonts, ownPalettes },
   children,
@@ -61,20 +57,27 @@ export const PreviewParts = ({
   children: ReactNode;
 }) => {
   const cardId = useId();
-  const previewRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<HTMLDivElement>(null);
   /** The corner of the window: the card is carried from there to the mouse. */
   const cornerRef = useRef<HTMLSpanElement>(null);
   const roles = useMemo(
     () => roleGroupsOf(ownPalettes).flatMap((group) => group.roles),
     [ownPalettes],
   );
-  const { read, isOpen, followsMouse, onOpenChange, previewHandlers } =
-    usePartCard(cardId, roles);
-  const part = read?.part ?? null;
+  const { spot, isOpen, isByPointer, onOpenChange, previewHandlers } =
+    usePartCard(cardId, sceneRef, roles);
+  const part = spot?.part ?? null;
   const partRef = useMemo(() => ({ current: part }), [part]);
 
   return (
-    <div ref={previewRef} {...previewHandlers}>
+    <div
+      ref={sceneRef}
+      role="group"
+      aria-label={`Preview in ${mode} mode`}
+      className={`@container/scene min-w-0 rounded-[36px] border border-outline-variant bg-surface p-3 text-on-surface ${mode}`}
+      style={fontOverrides(fonts)}
+      {...previewHandlers}
+    >
       {children}
       {createPortal(
         <span ref={cornerRef} className="fixed top-0 left-0" />,
@@ -83,9 +86,9 @@ export const PreviewParts = ({
       <Tooltip
         id={cardId}
         variant="rich"
-        targetRef={previewRef}
-        anchorRef={followsMouse ? cornerRef : partRef}
-        position={followsMouse ? 'bottom-right' : 'auto'}
+        targetRef={sceneRef}
+        anchorRef={isByPointer ? cornerRef : partRef}
+        position={isByPointer ? 'bottom-right' : 'auto'}
         // The focus is followed by the preview, for the keyboard alone, and it is the focused control that the card describes.
         trigger="hover"
         describeTarget={false}
@@ -95,19 +98,10 @@ export const PreviewParts = ({
         onOpenChange={onOpenChange}
         // In the colours of the preview, told apart from the parts it passes over, and never in the way of the mouse.
         className={() => ({
-          toolTip: `${mode} pointer-events-none m-0 max-w-[calc(100vw-1rem)] bg-surface-container-highest`,
-          container: 'px-3 py-2',
+          toolTip: `${mode} pointer-events-none m-0 max-w-72 bg-surface-container-highest`,
+          container: 'px-3 py-2.5',
         })}
-        content={
-          read && (
-            <>
-              <p className="text-label-large text-on-surface">
-                {read.part.getAttribute(PART_ATTRIBUTE)}
-              </p>
-              <KeyList keys={read.keys} themeFonts={fonts} />
-            </>
-          )
-        }
+        content={spot && <SpotNames spot={spot} />}
       />
     </div>
   );
