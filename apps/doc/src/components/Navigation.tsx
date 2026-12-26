@@ -25,7 +25,7 @@ import { iPlayCircle } from '@udixio/icons-rounded-400/play_circle';
 import { iSearch } from '@udixio/icons-rounded-400/search';
 import { iMenu } from '@udixio/icons-rounded-400/menu';
 import { iClose } from '@udixio/icons-rounded-400/close';
-import { themeConfigStore } from '@/stores/themeConfigStore.ts';
+import { setSiteMode, themeConfigStore } from '@/stores/themeConfigStore.ts';
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -470,11 +470,6 @@ export const Navigation = ({
     }
   }, []);
 
-  const toggleDarkMode = (value: boolean) => {
-    themeConfigStore.set({ ...themeConfigStore.get(), isDark: value });
-    document.body.classList.toggle('dark', value);
-  };
-
   // The rail's menu button extends the rail. NavigationRail gives no way to pass an attribute to it, so the one that says
   // which element it extends is set here.
   useEffect(() => {
@@ -586,7 +581,7 @@ export const Navigation = ({
                 />
               )}
             </div>
-            {drawerView === 'nav' && <DrawerSettings isDark={isDark} onDarkChange={toggleDarkMode} />}
+            {drawerView === 'nav' && <DrawerSettings isDark={isDark} onDarkChange={setSiteMode} />}
           </div>
         </SideSheet>
       )}
@@ -625,7 +620,7 @@ export const Navigation = ({
                   tooltip={false}
                   toggleable
                   pressed={!isDark}
-                  onPressedChange={(isLight) => toggleDarkMode(!isLight)}
+                  onPressedChange={(isLight) => setSiteMode(!isLight)}
                 />
               </RailTooltip>
             </div>

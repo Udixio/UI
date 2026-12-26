@@ -99,6 +99,20 @@ export default defineConfig({
         ],
       },
     },
+    // The headlines of the home page, which alone renders it.
+    {
+      provider: fontProviders.local(),
+      name: 'Unbounded',
+      cssVariable: '--font-unbounded',
+      options: {
+        variants: [
+          {
+            src: ['@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2'],
+            weight: '200 900',
+          },
+        ],
+      },
+    },
   ],
 
   vite: {
@@ -159,10 +173,11 @@ export default defineConfig({
       useAngularHydration: true,
       vite: {
         // The documentation app mixes React TSX with Angular TypeScript.
-        // Restrict Angular compilation to Angular examples and the Angular UI
-        // package so both framework integrations can safely coexist.
+        // Restrict Angular compilation to Angular examples, the home page's
+        // theme panel and the Angular UI package so both framework integrations can safely coexist.
         transformFilter: (_code, id) =>
           id.includes('/src/examples/angular/') ||
+          id.includes('/src/components/home/panel/theme-panel-angular.ts') ||
           id.includes('/packages/ui-angular/'),
       },
     }),
