@@ -164,21 +164,25 @@ const MARKS: Record<PaletteName, readonly string[]> = {
   neutral: ['surface', 'outline', 'onSurface'],
 };
 
+/** The tones side by side, each as wide as the others, in one background. */
+const bands = (tones: readonly string[]) =>
+  `linear-gradient(to right,${tones
+    .map(
+      (tone, index) =>
+        `${tone} ${(index / tones.length) * 100}% ${((index + 1) / tones.length) * 100}%`,
+    )
+    .join(',')})`;
+
 /** Four palettes from the lightest tone to the darkest, and the place that the engine gives to each role on them. */
 export function TonesScene({ theme }: { theme: EngineTheme }) {
   return (
     <div className="absolute inset-y-[7cqh] end-[4cqw] flex w-[54cqw] flex-col justify-between max-lg:inset-x-6 max-lg:bottom-[46cqh] max-lg:top-4 max-lg:w-auto">
       {(Object.keys(MARKS) as PaletteName[]).map((palette) => (
         <div key={palette} className="[--bar:13cqh] max-lg:[--bar:7.4cqh]">
-          <div className="relative flex h-(--bar) overflow-hidden rounded-full">
-            {theme.palettes[palette].tones.map((tone, index) => (
-              <span
-                key={index}
-                style={{ background: tone }}
-                className="flex-1"
-              />
-            ))}
-          </div>
+          <div
+            style={{ background: bands(theme.palettes[palette].tones) }}
+            className="relative h-(--bar) rounded-full"
+          />
           <div className="relative mx-[calc(var(--bar)/2)] h-0">
             {MARKS[palette].map((role, index, roles) => {
               // Two names that are close take two lines.

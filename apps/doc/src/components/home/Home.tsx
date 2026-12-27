@@ -67,6 +67,11 @@ type HomeProps = {
 export function Home({ worlds, reader, count }: HomeProps) {
   const story = useRef<HTMLDivElement>(null);
   const step = useStep(story, 0.72);
+  // The furthest step whose words have come on the screen: its scene is made ready before the step is reached, and then stays.
+  const coming = useStep(story, 0.98);
+  const [furthest, setFurthest] = useState(0);
+  if (coming > furthest) setFurthest(coming);
+  const near = (index: number) => index <= furthest;
   const [on, setOn] = useState(false);
   const [day, setDay] = useState(() => new Date(2027, 4, 14));
   const [settings, setSettings] = useState(reader);
@@ -90,7 +95,7 @@ export function Home({ worlds, reader, count }: HomeProps) {
     PLACES,
     step,
     [step, on, day.getTime(), kind, away, open, framework].join(),
-    [settings.hue, theme],
+    [settings.hue, theme, furthest],
   );
 
   const paint = useMemo(
@@ -142,31 +147,57 @@ export function Home({ worlds, reader, count }: HomeProps) {
           <div
             className={`absolute inset-x-0 top-0 h-[56cqh] bg-(--ground) transition-opacity duration-500 ${still} lg:hidden ${step === STEP.switch || step === STEP.start ? 'opacity-0 delay-300' : ''}`}
           />
-          <Scene index={STEP.switch} step={step} place={places[STEP.switch]}>
+          <Scene
+            index={STEP.switch}
+            step={step}
+            near={near(STEP.switch)}
+            place={places[STEP.switch]}
+          >
             <SwitchScene on={on} onToggle={setOn} discReady={!!places[0]} />
           </Scene>
-          <Scene index={STEP.date} step={step} place={places[STEP.date]}>
+          <Scene
+            index={STEP.date}
+            step={step}
+            near={near(STEP.date)}
+            place={places[STEP.date]}
+          >
             <DateScene day={day} onDay={setDay} />
           </Scene>
-          <Scene index={STEP.kind} step={step} place={places[STEP.kind]}>
-            <KindScene kind={kind} onKind={setKind} />
+          <Scene index={STEP.kind} step={step} near place={places[STEP.kind]}>
+            <KindScene near={near(STEP.kind)} kind={kind} onKind={setKind} />
           </Scene>
-          <Scene index={STEP.wheel} step={step} place={places[STEP.wheel]}>
+          <Scene
+            index={STEP.wheel}
+            step={step}
+            near={near(STEP.wheel)}
+            place={places[STEP.wheel]}
+          >
             <WheelScene
               hue={settings.hue}
               onHue={(hue) => set({ hue })}
               theme={theme}
             />
           </Scene>
-          <Scene index={STEP.tones} step={step} place={places[STEP.tones]}>
+          <Scene
+            index={STEP.tones}
+            step={step}
+            near={near(STEP.tones)}
+            place={places[STEP.tones]}
+          >
             <TonesScene theme={theme} />
           </Scene>
-          <Scene index={STEP.springs} step={step} place={places[STEP.springs]}>
+          <Scene
+            index={STEP.springs}
+            step={step}
+            near={near(STEP.springs)}
+            place={places[STEP.springs]}
+          >
             <SpringScene away={away} onRun={() => setAway((value) => !value)} />
           </Scene>
           <Scene
             index={STEP.open}
             step={step}
+            near={near(STEP.open)}
             place={places[STEP.open]}
             className="z-10"
           >
@@ -175,6 +206,7 @@ export function Home({ worlds, reader, count }: HomeProps) {
           <Scene
             index={STEP.framework}
             step={step}
+            near={near(STEP.framework)}
             place={places[STEP.framework]}
           >
             <FrameworkScene framework={framework} onFramework={setFramework} />
@@ -182,6 +214,7 @@ export function Home({ worlds, reader, count }: HomeProps) {
           <Scene
             index={STEP.start}
             step={step}
+            near={near(STEP.start)}
             place={places[STEP.start]}
             className="z-10"
           >
@@ -197,6 +230,7 @@ export function Home({ worlds, reader, count }: HomeProps) {
           {place && (
             <Lens
               step={step}
+              dockNear={near(STEP.kind)}
               place={place}
               trip={trip}
               day={day}

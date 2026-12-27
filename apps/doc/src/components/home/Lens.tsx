@@ -47,6 +47,8 @@ function Days({ day, place }: { day: Date; place: DiscPlace }) {
 
 type LensProps = {
   step: number;
+  /** Whether the reader is close to the dock. */
+  dockNear: boolean;
   place: DiscPlace;
   trip: string;
   day: Date;
@@ -58,7 +60,14 @@ type LensProps = {
  * does, so that a mark changes its color exactly where the disc is. One layer draws both: the disc has no lead on its marks, also when
  * the browser is busy.
  */
-export function Lens({ step, place, trip, day, dayPlace }: LensProps) {
+export function Lens({
+  step,
+  dockNear,
+  place,
+  trip,
+  day,
+  dayPlace,
+}: LensProps) {
   // Out of a trip, the disc follows its place at once, and the lens too.
   const landed = useRef(trip);
   const flying = landed.current !== trip;
@@ -83,9 +92,7 @@ export function Lens({ step, place, trip, day, dayPlace }: LensProps) {
       <Marks on={step === STEP.date}>
         {dayPlace && <Days day={day} place={dayPlace} />}
       </Marks>
-      <Marks on={step === STEP.kind}>
-        <DockIcons />
-      </Marks>
+      <Marks on={step === STEP.kind}>{dockNear && <DockIcons />}</Marks>
     </div>
   );
 }
