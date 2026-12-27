@@ -18,13 +18,13 @@ import compressor from 'astro-compressor';
 
 import vercel from '@astrojs/vercel';
 import { htmlExamplesPlugin } from './src/lib/html-example';
-import { scriptChunks } from './src/lib/script-chunks';
 import motionMarkdown from './src/lib/motion-markdown-integration';
 import {
   canonicalUrl,
   frameworkRedirects,
   isFrameworkStub,
 } from './src/lib/framework-url';
+import { scriptChunks } from './src/lib/script-chunks';
 
 const mixedFrameworkJsxCompatibility = {
   name: 'udixio:mixed-framework-jsx-compatibility',
