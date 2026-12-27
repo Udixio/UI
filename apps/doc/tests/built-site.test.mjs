@@ -852,3 +852,41 @@ test(
     );
   },
 );
+
+// ─── The scripts of a page ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** The script files that a page asks for as it loads: those it names, and all that they import. */
+function scriptsOf(page) {
+  const files = new Set();
+  const add = (path) => {
+    if (files.has(path) || !existsSync(join(STATIC, path))) return;
+    files.add(path);
+    const code = readFileSync(join(STATIC, path), 'utf8');
+    for (const [, name] of code.matchAll(
+      /\b(?:from|import)\s*["']\.\/([^"']+\.js)["']/g,
+    ))
+      add(`/_astro/${name}`);
+  };
+  const html = readFileSync(join(STATIC, page), 'utf8');
+  for (const [, path] of html.matchAll(
+    /(?:component-url|renderer-url|src)="(\/_astro\/[^"]+\.js)"/g,
+  ))
+    add(path);
+  return files;
+}
+
+test(
+  'a page asks for few script files (src/lib/script-chunks.ts)',
+  { skip: SKIP_WITHOUT_BUILD },
+  () => {
+    // Without the grouping, the home page asks for 120 files and an introduction for 89.
+    for (const [page, most] of [
+      ['index.html', 30],
+      ['get-started/introduction/index.html', 25],
+    ]) {
+      const { size } = scriptsOf(page);
+      assert.ok(size > 5, `${page}: only ${size} script files were found`);
+      assert.ok(size <= most, `${page} asks for ${size} script files`);
+    }
+  },
+);

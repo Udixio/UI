@@ -18,6 +18,7 @@ import compressor from 'astro-compressor';
 
 import vercel from '@astrojs/vercel';
 import { htmlExamplesPlugin } from './src/lib/html-example';
+import { scriptChunks } from './src/lib/script-chunks';
 import motionMarkdown from './src/lib/motion-markdown-integration';
 import {
   canonicalUrl,
@@ -125,6 +126,9 @@ export default defineConfig({
     // The workspace resolves @udixio/motion to its sources (`development` condition), where the build flag of its
     // development checks is not replaced: there, the sources are development (packages/motion/src/build-flags.d.ts).
     define: { __MOTION_CHECKS__: 'true' },
+    environments: {
+      client: { build: { rolldownOptions: { output: { codeSplitting: scriptChunks } } } },
+    },
     resolve: {
       alias: {
         '@udixio/ui-react': fileURLToPath(
