@@ -15,6 +15,7 @@ import {
   springOracle,
 } from './test-utils/oracle.js';
 import { holdStart } from './test-utils/hold-start.js';
+import { until } from './test-utils/until.js';
 
 // The params and the durations are literals, never read from the code under test. The params are those of
 // scripts/spring-source.json: a spring token is a row of its scheme (expressive for spatial, effects for effects) at the index of its
@@ -80,16 +81,6 @@ function element(tag = 'article'): HTMLElement {
   el.style.height = '120px';
   root.append(el);
   return el;
-}
-
-/** The next animation frame. */
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** Frames until the trigger of `name` is bound on the element, which waits for the states or presence entry to load. */

@@ -1,17 +1,14 @@
 import { expect, it } from 'vitest';
 import { attach, getBinding } from './attach.js';
 import { layoutEngine } from './layout-loader.js';
+import { until as holds } from './test-utils/until.js';
 
 // A cold page: nothing here loads the layout engine, and the one case is the first thing the page does. The row is inline-styled,
 // so that the page needs no stylesheet.
 
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
 /** Waits, frame by frame, until the condition holds: the scanner and the engine land in the frames that follow. */
 async function until(condition: () => boolean): Promise<void> {
-  for (let frame = 0; frame < 240 && !condition(); frame++) await nextFrame();
-  expect(condition()).toBe(true);
+  expect(await holds(condition, 240)).toBe(true);
 }
 
 /** The left edge of `element` relative to `origin`, so that the page position does not matter. */

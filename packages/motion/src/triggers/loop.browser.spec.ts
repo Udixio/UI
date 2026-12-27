@@ -19,6 +19,7 @@ import '../driver-entry.js';
 import { connectMotion } from '../connect.js';
 import { spin } from '../presets.js';
 import { curveOracle, expectFollows } from '../test-utils/oracle.js';
+import { until } from '../test-utils/until.js';
 
 // A hover that turns the element to 45 degrees in one millisecond, and holds there while the pointer is over it.
 // The legacy loop this spec binds, defined here in the old model's writing under its name: rotate left the presets with commit fb4ad31c.
@@ -137,15 +138,6 @@ function timingOf(el: Element): EffectTiming {
 /** Whether a scale is the one expected, to a thousandth. */
 const nearScale = (value: number, expected: number): boolean =>
   Math.abs(value - expected) < 0.001;
-
-/** Polls each animation frame until the check holds, for at most 240 frames: a state settles over frames, not at a known instant. */
-async function until(check: () => boolean): Promise<boolean> {
-  for (let frame = 0; frame < 240; frame++) {
-    if (check()) return true;
-    await nextFrame();
-  }
-  return check();
-}
 
 /** Whether a rotation is the one expected, to a twentieth of a degree. */
 const nearRotation = (value: number, expected: number): boolean =>

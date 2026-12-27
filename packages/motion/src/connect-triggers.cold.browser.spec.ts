@@ -3,6 +3,7 @@ import { getBinding } from './attach.js';
 import { connectMotion } from './connect.js';
 import { defineMotion } from './define-motion.js';
 import { defineTrigger } from './trigger.js';
+import { until as holds } from './test-utils/until.js';
 
 // This file does not import the attributes entry: a page that inserts its markup before it lands. Each browser spec
 // file is a page of its own, so the entries load here on the first trigger attribute the scanner meets.
@@ -30,13 +31,9 @@ function markup(html: string): HTMLElement {
   return template.content.firstElementChild as HTMLElement;
 }
 
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
 /** Waits, frame by frame, until the condition holds: the scanner reads each change in the frames that follow. */
 async function until(condition: () => boolean): Promise<void> {
-  for (let frame = 0; frame < 90 && !condition(); frame++) await nextFrame();
-  expect(condition()).toBe(true);
+  expect(await holds(condition, 90)).toBe(true);
 }
 
 beforeEach(() => {

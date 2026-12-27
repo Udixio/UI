@@ -6,6 +6,7 @@ import { defineMotion } from './define-motion.js';
 import './driver-entry.js';
 import './state-entry.js';
 import { defineTrigger } from './trigger.js';
+import { until } from './test-utils/until.js';
 
 // The motion each trigger plays is read from its variable at each play (spec §4.6). The motions of these tests are told apart by the
 // channels they claim: `pl-rise` writes opacity and y, `pl-fade` opacity, `pl-lift` scaleX and scaleY, and `pl-slide` x.
@@ -52,12 +53,6 @@ const made: Attachment[] = [];
 /** The next animation frame. */
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
-}
 
 /** Waits `count` frames. */
 async function frames(count: number): Promise<void> {

@@ -224,6 +224,36 @@ describe('the twin read around its element', () => {
     }
   });
 
+  it('sampleWithTwin follows a loop through the end of its laps, in the three engines', async () => {
+    const elements = pair();
+    const [element, twin] = elements;
+    const lap = 100;
+    try {
+      for (const target of elements) {
+        for (const animation of target.getAnimations()) animation.cancel();
+        // A lap lasts six frames, so that some reads fall on either side of its end.
+        target.animate([{ translate: '0px' }, { translate: `${lap}px` }], {
+          duration: lap,
+          iterations: Infinity,
+        });
+      }
+      const { samples, reference } = await sampleWithTwin(
+        () => translateXOf(element),
+        () => translateXOf(twin),
+        120,
+        stall,
+        lap,
+      );
+      const inPhase = samples.map(({ t, value }, index) => {
+        const gap = value - reference[index].value;
+        return { t, value: value - Math.round(gap / lap) * lap };
+      });
+      expectNoJump(inPhase, 'px', reference);
+    } finally {
+      remove(elements);
+    }
+  });
+
   it('sampleWithTwin still reports a jump of the element, in the three engines', async () => {
     const elements = pair();
     const [element, twin] = elements;

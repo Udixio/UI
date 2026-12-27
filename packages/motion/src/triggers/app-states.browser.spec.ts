@@ -6,6 +6,7 @@ import '../index.js';
 import { expectNoJump, sampleWithTwin } from '../test-utils/no-jump.js';
 import { readsAnimationsLive } from '../test-utils/sample-clock.js';
 import { defineTrigger } from '../trigger.js';
+import { until } from '../test-utils/until.js';
 
 defineMotion('app-open', { keyframes: { scale: 1.2 } });
 defineMotion('app-busy', { keyframes: { scale: 0.8 } });
@@ -74,18 +75,6 @@ const nextFrame = () =>
 /** Waits `count` frames. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/**
- * Frames until `done` holds, at most `cap` of them; resolves whether it held. The read that holds decides: WebKit reads a running
- * animation at the live time (`sample-clock.ts`), so a second read of a value still moving can differ from it.
- */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap; frame++) {
-    if (done()) return true;
-    await nextFrame();
-  }
-  return done();
 }
 
 /** The scale an element shows now: 1 where the stylesheet sets none. */

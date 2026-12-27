@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import { reserveMotion } from '../reservations.js';
+import { until } from '../test-utils/until.js';
 
 // The `in-view` trigger (spec §3.6): an element out of view waits in the first keyframe of its motion, held by a claim of its own.
 // Entering the view plays the motion, once or at each entry, and nothing is written in the `style` attribute.
@@ -59,12 +60,6 @@ const nextFrame = () =>
 /** Waits `count` frames. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /**

@@ -3,6 +3,7 @@ import { attach, type Attachment } from '../attach.js';
 import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
 import { defineTrigger } from '../trigger.js';
+import { until } from '../test-utils/until.js';
 
 // A driver with no timeline is driven by the progress its trigger sets (spec §3.7): until its first progress, the element keeps its own
 // style and has no animation. The triggers of this file are defined here: one sets no progress in its watch, and the cases call the setter
@@ -61,12 +62,6 @@ const nextFrame = () =>
 /** Waits `count` frames. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** The rotation of an element in degrees: `none` is 0. */

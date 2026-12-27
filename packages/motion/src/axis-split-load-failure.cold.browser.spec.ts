@@ -10,6 +10,7 @@ import {
   watchLoads,
 } from './test-utils/module-loads.js';
 import { planTiming } from './timing-plan.js';
+import { until } from './test-utils/until.js';
 
 // The axis-split entry is cold in this file, and its load fails while the page watches it (src/test-utils/module-loads.ts). The tests
 // run in order: the first one checks that production says nothing, and the second is the first failure of the entry on the page, so
@@ -39,16 +40,6 @@ const nextFrame = () =>
 /** Frames, `count` of them. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(
-  done: () => boolean | Promise<boolean>,
-  cap = 240,
-): Promise<boolean> {
-  for (let frame = 0; frame < cap && !(await done()); frame++)
-    await nextFrame();
-  return await done();
 }
 
 /** Whether a claim of the element shows a channel on top, by the name of its source; undefined when no such claim is there. */

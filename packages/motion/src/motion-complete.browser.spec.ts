@@ -18,6 +18,7 @@ import {
 } from './test-utils/oracle.js';
 import { holdStart } from './test-utils/hold-start.js';
 import { connectMotion } from './connect.js';
+import { until } from './test-utils/until.js';
 
 // The params and the durations are literals, never read from the code under test: the params of spring.default.spatial are those of
 // scripts/spring-source.json (expressive, index 1), and its settle time is the one of spring-data.generated.ts at a scale of 1.
@@ -1012,15 +1013,6 @@ async function frames(count: number): Promise<void> {
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => resolve()),
     );
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++)
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => resolve()),
-    );
-  return done();
 }
 
 describe('connectMotion, the layout and the split on SVG', () => {

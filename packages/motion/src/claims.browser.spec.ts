@@ -51,6 +51,8 @@ function claimExternally(
 const FRAME_MS = 16;
 /** The gap a renewed driver keeps to its twin, in px: a renewed run keeps the phase of the one it replaces, so the gap is none. */
 const PHASE_TOLERANCE_PX = 0.01;
+/** The way the looping drivers go in a lap, in px. */
+const LAP_PX = 100;
 /** Frames read after a transition's duration, so that its value has settled. */
 const TAIL_FRAMES = 10;
 /** The hover and the press of spec §7, as the registry sees them. */
@@ -204,16 +206,19 @@ describe('the registry of claims, in the browser', () => {
     expectNoJump(unwrapped, 'px', reference, tolerance);
   }
 
-  /** Reads an element's horizontal translation at each frame, and a twin's in the same frames: the reference of `expectNoJump`. */
+  /** Reads an element's horizontal translation at each frame, and a twin's in the same frames: the reference of `expectNoJump`, or of `expectInPhase` for a loop, with its `lap`. */
   function readXWithTwin(
     element: HTMLElement,
     twin: HTMLElement,
     frames: number,
+    lap?: number,
   ) {
     return sampleWithTwin(
       () => translateXOf(element),
       () => translateXOf(twin),
       frames,
+      undefined,
+      lap,
     );
   }
 
@@ -1997,8 +2002,13 @@ describe('the registry of claims, in the browser', () => {
 
     back.play();
     expect(await back.finished).toBe('finished');
-    const { samples, reference } = await readXWithTwin(element, twin, 10);
-    expectInPhase(samples, reference, 100);
+    const { samples, reference } = await readXWithTwin(
+      element,
+      twin,
+      10,
+      LAP_PX,
+    );
+    expectInPhase(samples, reference, LAP_PX);
 
     driver.stop();
     twinDriver.stop();
@@ -2073,8 +2083,13 @@ describe('the registry of claims, in the browser', () => {
 
     // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
     expect(await hover.release().finished).toBe('finished');
-    const { samples, reference } = await readXWithTwin(element, twin, 10);
-    expectInPhase(samples, reference, 100, PHASE_TOLERANCE_PX);
+    const { samples, reference } = await readXWithTwin(
+      element,
+      twin,
+      10,
+      LAP_PX,
+    );
+    expectInPhase(samples, reference, LAP_PX, PHASE_TOLERANCE_PX);
 
     driver.stop();
     twinDriver.stop();
@@ -2144,13 +2159,13 @@ describe('the registry of claims, in the browser', () => {
     expect(translateXOf(element)).toBeCloseTo(paused, 3);
     driver.resume();
     twinDriver.resume();
-    const during = await readXWithTwin(element, twin, 6);
-    expectInPhase(during.samples, during.reference, 100, PHASE_TOLERANCE_PX);
+    const during = await readXWithTwin(element, twin, 6, LAP_PX);
+    expectInPhase(during.samples, during.reference, LAP_PX, PHASE_TOLERANCE_PX);
 
     // The merge, at the end of the return of the hover: the driver goes on in step with its twin.
     expect(await hover.release().finished).toBe('finished');
-    const after = await readXWithTwin(element, twin, 10);
-    expectInPhase(after.samples, after.reference, 100, PHASE_TOLERANCE_PX);
+    const after = await readXWithTwin(element, twin, 10, LAP_PX);
+    expectInPhase(after.samples, after.reference, LAP_PX, PHASE_TOLERANCE_PX);
 
     driver.stop();
     twinDriver.stop();

@@ -11,6 +11,7 @@ import { driversModule } from '../feature-loader.js';
 import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
 import { reserveMotion } from '../reservations.js';
 import { scrollTrigger } from './scroll.js';
+import { until } from '../test-utils/until.js';
 
 // The scroll trigger (spec §3.2): the native scroll-driven timelines where the browser has them, the measure where it does not. The
 // cases that need a native timeline run where the browser has it: Firefox has neither in this build, and runs the measure. The hover
@@ -40,12 +41,6 @@ const nextFrame = () =>
 /** Frames, `count` of them. */
 async function frames(count: number): Promise<void> {
   for (let i = 0; i < count; i++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
 }
 
 beforeEach(() => {

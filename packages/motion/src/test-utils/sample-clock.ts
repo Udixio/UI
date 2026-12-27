@@ -94,17 +94,33 @@ function timedRead(read: () => number): { value: number; at: number } {
 }
 
 /**
+ * What a value moved by between two reads. A value that loops goes from the end of its lap to the start of the next: the move is the one
+ * to the nearest lap, not the whole lap back. Read as it is, a wrap between the two reads gives a slope of tens of px per ms, which sends
+ * a value taken back by one ms half a lap away.
+ * @param first - The first read.
+ * @param second - The second read, a few ms later.
+ * @param lap - What the value goes through before it starts again; none for a value that does not loop.
+ * @returns The move from the first read to the second.
+ */
+export function movedBy(first: number, second: number, lap?: number): number {
+  const move = second - first;
+  return lap === undefined ? move : move - Math.round(move / lap) * lap;
+}
+
+/**
  * Reads a value, and the time it shows, in the three engines. Where reads follow the frame's time (Chromium, Firefox), that is the
  * frame's time. Where a running animation is read at the live time (WebKit), the value is read twice, a few milliseconds apart: a value
  * that moved between the two reads was read at the live time of the first, and one that did not (an animation read at the frame's
  * time, or one at rest) shows the frame's time. `readsAnimationsLive` must have been awaited once before.
  * @param read - Reads the value; it is called at least twice in WebKit, and must change nothing.
  * @param frameTime - The time of the frame, in ms on the clock of the timeline.
+ * @param lap - What the value goes through before it starts again, for a value that loops (`movedBy`).
  * @returns The value of the first read, the time it shows, and the slope of the value per ms where it moved (0 elsewhere).
  */
 export function readSampled(
   read: () => number,
   frameTime: number,
+  lap?: number,
 ): { value: number; at: number; slope: number } {
   if (live === undefined)
     throw new Error('readsAnimationsLive() has not been awaited');
@@ -117,7 +133,7 @@ export function readSampled(
   return {
     value: first.value,
     at: first.at,
-    slope: (second.value - first.value) / (second.at - first.at),
+    slope: movedBy(first.value, second.value, lap) / (second.at - first.at),
   };
 }
 
@@ -127,9 +143,14 @@ export function readSampled(
  * its frame is better compared at the time it shows.
  * @param read - Reads the value; it is called at least twice in WebKit, and must change nothing.
  * @param frameTime - The time of the frame, in ms on the clock of the timeline.
+ * @param lap - What the value goes through before it starts again, for a value that loops: the value given can then be just outside a lap.
  * @returns The value at `frameTime`.
  */
-export function readAtFrameTime(read: () => number, frameTime: number): number {
-  const { value, at, slope } = readSampled(read, frameTime);
+export function readAtFrameTime(
+  read: () => number,
+  frameTime: number,
+  lap?: number,
+): number {
+  const { value, at, slope } = readSampled(read, frameTime, lap);
   return value - slope * (at - frameTime);
 }
