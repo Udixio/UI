@@ -29,6 +29,7 @@ import {
   frameworkRedirects,
   isFrameworkStub,
 } from './src/lib/framework-url';
+import { scriptChunks } from './src/lib/script-chunks';
 
 const mixedFrameworkJsxCompatibility = {
   name: 'udixio:mixed-framework-jsx-compatibility',
@@ -120,6 +121,9 @@ export default defineConfig({
     // The workspace resolves @udixio/motion to its sources (`development` condition), where the build flag of its
     // development checks is not replaced: there, the sources are development (packages/motion/src/build-flags.d.ts).
     define: { __MOTION_CHECKS__: 'true' },
+    environments: {
+      client: { build: { rolldownOptions: { output: { codeSplitting: scriptChunks } } } },
+    },
     resolve: {
       alias: {
         '@udixio/ui-react': fileURLToPath(

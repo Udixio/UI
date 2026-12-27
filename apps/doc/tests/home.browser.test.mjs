@@ -167,6 +167,22 @@ for (const name of browsers) {
       },
     );
 
+    await on(
+      'a scene gets its component when the reader comes close, and the links to the components are there from the start',
+      async (page) => {
+        const days = scene(page, 'date').locator('[role=gridcell]');
+        const links = scene(page, 'kind').locator('a[href^="/components/"]');
+        assert.equal(await days.count(), 0);
+        assert.equal(await links.count(), 16);
+        await page.evaluate(() => window.scrollBy(0, 60));
+        await days.first().waitFor({ state: 'attached' });
+        assert.ok(
+          await scene(page, 'date').evaluate((element) => element.inert),
+          'the calendar opens before its step',
+        );
+      },
+    );
+
     await on('the switch turns on by itself, then obeys', async (page) => {
       const control = page.getByRole('switch', { name: 'Light the page' });
       const checked = () => control.getAttribute('aria-checked');

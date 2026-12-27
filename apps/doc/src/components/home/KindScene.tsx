@@ -1,4 +1,11 @@
-import { type PointerEvent, type ReactNode, useState } from 'react';
+import {
+  createContext,
+  type PointerEvent,
+  type ReactNode,
+  useContext,
+  useRef,
+  useState,
+} from 'react';
 import {
   Badge,
   Button,
@@ -57,6 +64,9 @@ const ENLARGE = {
   mark: 'lg:[zoom:2.7] max-lg:[zoom:1.5]',
 } as const;
 
+/** Whether the components of a family are there, or only their names. */
+const Live = createContext(false);
+
 /** One component at work, over its name. The name opens its page. */
 function Piece({
   of,
@@ -71,13 +81,18 @@ function Piece({
   as?: keyof typeof ENLARGE;
   children: ReactNode;
 }) {
+  const live = useContext(Live);
   return (
     <div
       className={`flex min-h-0 min-w-0 flex-col items-center justify-center gap-[2.4cqh] ${wide ? 'col-span-2' : ''}`}
     >
-      <div className={`flex w-full items-center justify-center ${ENLARGE[as]}`}>
-        {children}
-      </div>
+      {live && (
+        <div
+          className={`flex w-full items-center justify-center ${ENLARGE[as]}`}
+        >
+          {children}
+        </div>
+      )}
       <a
         href={`/components/${page}/overview`}
         className="rounded-lg px-2 py-0.5 text-label-large text-on-surface-variant underline-offset-4 outline-current hover:underline focus-visible:outline-2 lg:text-title-medium"
@@ -287,14 +302,22 @@ export function DockIcons() {
   );
 }
 
-/** The components by what they are for. The disc is the chosen place of the dock, and the pieces of its family are on the card. */
+/**
+ * The components by what they are for. The disc is the chosen place of the dock, and the pieces of its family are on the card. The names
+ * of all of them, which are links, are in the page from the start; the components of a family come when it is first shown, and stay.
+ */
 export function KindScene({
+  near,
   kind,
   onKind,
 }: {
+  near: boolean;
   kind: Kind;
   onKind: (kind: Kind) => void;
 }) {
+  const met = useRef(new Set<Kind>());
+  if (near) met.current.add(kind);
+
   const glide = (event: PointerEvent<HTMLElement>) => {
     if (!(event.buttons & 1)) return;
     const { left, width } = event.currentTarget.getBoundingClientRect();
@@ -315,7 +338,9 @@ export function KindScene({
               inert={id !== kind}
               className={`absolute inset-0 grid grid-cols-2 p-[2.5cqw] ${still} ${id === kind ? 'transition-[opacity,scale] duration-400 delay-200 ease-out' : 'invisible scale-92 transition-[opacity,visibility,scale] opacity-0 duration-200'}`}
             >
-              <Pieces />
+              <Live value={met.current.has(id)}>
+                <Pieces />
+              </Live>
             </div>
           );
         })}
