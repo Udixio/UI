@@ -116,8 +116,9 @@ For a static light/dark theme, the generated CSS is enough. On the web, a
 React, Angular or Svelte application can use `ThemeProvider` to regenerate the
 dynamic layer after the theme configuration changes at runtime. The provider is
 exported from the matching UI package and accepts the same configuration. It
-generates the colors in a Web Worker, or on the main thread if the browser
-cannot create one:
+generates the colors in a Web Worker, which it downloads at the first change,
+or on the main thread until the worker is there or if the browser cannot create
+one:
 
 <Code
   codes={{

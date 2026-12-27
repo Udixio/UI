@@ -890,3 +890,14 @@ test(
     }
   },
 );
+
+test(
+  'the theme worker, a second copy of the engine, is in none of the scripts a page loads',
+  { skip: SKIP_WITHOUT_BUILD },
+  () => {
+    const isWorker = (path) => path.includes('dynamic-theme-worker');
+    assert.ok(readdirSync(join(STATIC, '_astro')).some(isWorker));
+    for (const page of ['index.html', 'theme/builder/index.html'])
+      assert.deepEqual([...scriptsOf(page)].filter(isWorker), [], page);
+  },
+);

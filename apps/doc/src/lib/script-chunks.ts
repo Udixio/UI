@@ -7,7 +7,8 @@ const SMALL = 20_000;
  *
  * What every page loads for its layout (the navigation, the theme, React) goes in two files. The other modules of the motion and React
  * packages, and the two parts that every code sample has, are grouped by the pages that use them: a page is not given components that
- * it does not show.
+ * it does not show. The theme worker, a second copy of the theme engine, keeps the file of its own that `@udixio/tailwind` gives it: only a
+ * change of theme downloads it.
  */
 export const scriptChunks = {
   groups: [
@@ -19,7 +20,7 @@ export const scriptChunks = {
     {
       name: 'site',
       priority: 2,
-      test: /packages\/(core|theme|tailwind)\/|node_modules\/(tailwind-merge|clsx|nanostores|@nanostores\/react|@astrojs\/react|astro)\/|apps\/doc\/src\/(stores\/|components\/(Navigation|Sidebar)\.)/,
+      test: /packages\/(core|theme|tailwind)\/(?!dist\/dynamic-theme-worker)|node_modules\/(tailwind-merge|clsx|nanostores|@nanostores\/react|@astrojs\/react|astro)\/|apps\/doc\/src\/(stores\/|components\/(Navigation|Sidebar)\.)/,
     },
     {
       name: 'motion',
