@@ -5,8 +5,35 @@ import { flushSync, mount, unmount } from 'svelte';
 import DatePicker from './DatePicker.svelte';
 import type { SvelteDatePickerProps } from './date-picker.types';
 
+const playMonthTransition = vi.hoisted(() => vi.fn());
+
+vi.mock('@udixio/core/dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@udixio/core/dom')>()),
+  createMonthTransitionController: () => ({
+    play: playMonthTransition,
+    destroy: vi.fn(),
+  }),
+}));
+
 describe('DatePicker', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    playMonthTransition.mockClear();
+  });
+
+  it('plays the change of month once, in the direction of navigation', async () => {
+    render(DatePicker, { props: { value: new Date(2024, 5, 10) } });
+    playMonthTransition.mockClear();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(playMonthTransition.mock.calls).toEqual([[1]]);
+
+    playMonthTransition.mockClear();
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Previous month' }),
+    );
+    expect(playMonthTransition.mock.calls).toEqual([[-1]]);
+  });
 
   it('renders a grid and reports a day selection', async () => {
     const onChange = vi.fn();

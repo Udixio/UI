@@ -86,7 +86,8 @@
   let yearsContainer: HTMLDivElement | undefined = $state();
   let weeksContainer: HTMLDivElement | undefined = $state();
   let monthController: MonthTransitionController | undefined;
-  let previousViewDate = $state<Date | undefined>(undefined);
+  // Not reactive: the effect that plays the month writes it, and would run again for the same month and stop the slide it has just started.
+  let previousViewDate: Date | undefined;
 
   const valueState = createControllableState<DatePickerValue>({
     value: () => value,
