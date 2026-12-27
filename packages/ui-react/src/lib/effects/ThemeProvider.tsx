@@ -1,9 +1,9 @@
 'use client';
 
 import {
-  createDynamicThemeWorker,
   createDynamicThemeWorkerMessage,
   DynamicThemeRuntime,
+  loadDynamicThemeWorker,
   TailwindPlugin,
   type DynamicThemeWorker,
 } from '@udixio/tailwind';
@@ -42,8 +42,8 @@ export const ThemeProvider = ({
     const runtime = new DynamicThemeRuntime({
       config: initialConfigRef.current,
       loadTheme: initialLoadThemeRef.current,
-      createWorker: () =>
-        createDynamicThemeWorker() ??
+      createWorker: async () =>
+        (await loadDynamicThemeWorker()) ??
         (new ReactThemeWorkerConstructor() as unknown as DynamicThemeWorker),
       getCss: (api) =>
         api.plugins.getPlugin(TailwindPlugin).getInstance().outputCss,

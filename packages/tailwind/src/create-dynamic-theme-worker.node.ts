@@ -19,6 +19,15 @@ export function createDynamicThemeWorkerMessage(
 }
 
 /** Server environments defer theme generation to their rendering pipeline. */
+export async function loadDynamicThemeWorker(): Promise<DynamicThemeWorker | null> {
+  return null;
+}
+
+/**
+ * Server environments defer theme generation to their rendering pipeline.
+ *
+ * @deprecated Use `loadDynamicThemeWorker()`, which says when the worker is ready.
+ */
 export function createDynamicThemeWorker(): DynamicThemeWorker | null {
   return null;
 }

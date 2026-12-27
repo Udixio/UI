@@ -632,6 +632,46 @@ for (const name of browsers) {
     );
 
     await t.test(
+      'the first change downloads the theme worker, and shows without waiting for it, or even without it',
+      async () => {
+        for (const arrives of [true, false]) {
+          const context = await browser.newContext({ viewport: desktop });
+          let release;
+          const held = new Promise((resolve) => (release = resolve));
+          let asked = 0;
+          await context.route(/dynamic-theme-worker/, async (route) => {
+            asked++;
+            if (!arrives) return route.abort();
+            await held;
+            return route.continue();
+          });
+          const { page } = await open(context);
+          await page.waitForLoadState('networkidle');
+          assert.equal(
+            asked,
+            0,
+            'a page that keeps its theme has no use for it',
+          );
+
+          const own = await primary(page);
+          await compose(page, '#339900');
+          const green = await untilPrimaryLeaves(page, own);
+          assert.equal(asked, 1);
+
+          if (arrives) {
+            const worker = page.waitForEvent('worker');
+            release();
+            await worker;
+          }
+          await compose(page, '#b3261e');
+          await untilPrimaryLeaves(page, green);
+          assert.equal(asked, 1);
+          await context.close();
+        }
+      },
+    );
+
+    await t.test(
       'a phone gets one column, with the actions in reach',
       async () => {
         const context = await browser.newContext({ viewport: phone });

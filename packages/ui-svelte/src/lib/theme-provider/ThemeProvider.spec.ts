@@ -46,8 +46,7 @@ describe('ThemeProvider (Svelte)', () => {
       { timeout: 5_000 },
     );
 
-    expect(ThemeProviderWorkerMock.instances).toHaveLength(1);
-    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(0);
+    expect(ThemeProviderWorkerMock.instances).toHaveLength(0);
     expect(onLoad).toHaveBeenCalledTimes(1);
 
     await rerender({
@@ -67,8 +66,29 @@ describe('ThemeProvider (Svelte)', () => {
       { timeout: 5_000 },
     );
 
-    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(1);
     expect(onLoad).toHaveBeenCalledTimes(2);
+
+    // The first change started the worker, which computes the next ones.
+    await waitFor(() =>
+      expect(ThemeProviderWorkerMock.instances).toHaveLength(1),
+    );
+    await rerender({
+      config: createUdixioProviderConfig(
+        UDIXIO_THEME_PROVIDER_REFERENCE.cases.purpleLight,
+      ),
+      throttleDelay: 0,
+      onLoad,
+    });
+    await waitFor(
+      () => {
+        expect(readThemeCssColors(readGeneratedCss())).toEqual(
+          expectedThemeCssColors('purple'),
+        );
+      },
+      { timeout: 5_000 },
+    );
+    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(1);
+    expect(onLoad).toHaveBeenCalledTimes(3);
     unmount();
     expect(ThemeProviderWorkerMock.instances[0].terminated).toBe(true);
   });

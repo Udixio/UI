@@ -23,9 +23,10 @@ export interface SiteThemeConfig extends ConfigInterface {
   fonts: ThemeFonts;
 }
 
-/** The site's own theme, as every page starts with it. */
+/** The site's own theme, as every page starts with it: in dark, as the class of the body in layouts/layout.astro. */
 export const siteThemeConfig: SiteThemeConfig = {
   ...config,
+  isDark: true,
   fonts: SITE_FONTS,
   sourceColor:
     typeof config.sourceColor === 'string'

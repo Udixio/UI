@@ -16,6 +16,7 @@ export {
 export {
   createDynamicThemeWorker,
   createDynamicThemeWorkerMessage,
+  loadDynamicThemeWorker,
 } from './create-dynamic-theme-worker.node';
 export { defineConfig, type ConfigInterface } from './node/define-config.js';
 

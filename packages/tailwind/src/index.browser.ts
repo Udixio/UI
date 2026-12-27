@@ -8,6 +8,7 @@ export * from './generate-static-theme-css';
 export * from './dynamic-theme-runtime';
 export * from './dynamic-theme-worker.processor';
 export { createDynamicThemeWorker } from './create-dynamic-theme-worker.browser';
+export { loadDynamicThemeWorker } from './load-dynamic-theme-worker.browser';
 export { defineConfig, type ConfigInterface } from './browser/define-config.js';
 
 /** Generates browser-compatible theme CSS for server rendering or hydration. */
