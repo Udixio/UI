@@ -31,18 +31,13 @@ import {
   type Sample,
 } from './test-utils/no-jump.js';
 import { restoreLoads, watchLoads } from './test-utils/module-loads.js';
+import { until } from './test-utils/until.js';
 
 // The engine is in the main entry (spec §3.1): an attachment binds in the call that makes it, so no case here waits for an entry.
 
 /** The next animation frame. */
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-}
 
 /** The scale an element shows now: `none` is the neutral 1. */
 function scaleOf(element: Element): number {

@@ -9,6 +9,7 @@ import {
   restoreLoads,
   watchLoads,
 } from './test-utils/module-loads.js';
+import { until } from './test-utils/until.js';
 
 // The text, layout and states entries are cold in this file: nothing here imports them. Their loads are requests the page makes to the
 // dev server, which the browser fails while watched (src/test-utils/module-loads.ts). The first test checks that the requests are made and nothing loads; the others are the reports of their entries, each after the
@@ -41,15 +42,6 @@ const nextFrame = () =>
 /** Frames, `count` of them. */
 async function frames(count: number): Promise<void> {
   for (let i = 0; i < count; i++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(
-  done: () => boolean | Promise<boolean>,
-  cap = 240,
-): Promise<boolean> {
-  for (let i = 0; i < cap && !(await done()); i++) await nextFrame();
-  return await done();
 }
 
 /** A new paragraph with a text, in the page. */

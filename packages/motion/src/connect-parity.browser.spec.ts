@@ -7,6 +7,7 @@ import { defineMotion } from './define-motion.js';
 import './attributes-entry.js';
 import './index.js';
 import { defineTrigger } from './trigger.js';
+import { until as holds } from './test-utils/until.js';
 
 // A trigger whose watch throws at its start: the failure that the core contains (ruling 16).
 defineTrigger('parity-broken', {
@@ -46,13 +47,9 @@ function markup(html: string): HTMLElement {
   return template.content.firstElementChild as HTMLElement;
 }
 
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
 /** Waits, frame by frame, until the condition holds: the scanner reads each change in the frames that follow. */
 async function until(condition: () => boolean): Promise<void> {
-  for (let frame = 0; frame < 90 && !condition(); frame++) await nextFrame();
-  expect(condition()).toBe(true);
+  expect(await holds(condition, 90)).toBe(true);
 }
 
 /** A `motion-start` or `motion-end` event of an element, with whether the element was connected when it fired. */

@@ -3,6 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { statesModule } from './feature-loader.js';
+import { until } from './test-utils/until.js';
 
 // The states entry is imported directly, in a page where nothing has imported it: it must leave no unhandled rejection, and register its
 // triggers as it evaluates (spec §3.1). A page that imports it gets the triggers at once: there is no engine chunk to wait for.
@@ -23,15 +24,6 @@ const nextFrame = () =>
 /** Frames, `count` of them. */
 async function frames(count: number): Promise<void> {
   for (let i = 0; i < count; i++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(
-  done: () => boolean | Promise<boolean>,
-  cap = 240,
-): Promise<boolean> {
-  for (let i = 0; i < cap && !(await done()); i++) await nextFrame();
-  return await done();
 }
 
 beforeEach(() => {

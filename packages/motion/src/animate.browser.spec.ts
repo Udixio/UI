@@ -16,6 +16,7 @@ import {
 import { createSpring, type SpringNumber } from './spring-number.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
+import { until } from './test-utils/until.js';
 
 /** A length of the computed style, in px. */
 const px = (element: Element, property: string) =>
@@ -85,12 +86,6 @@ function inlineBoxOf(width: number): void {
   content.style.width = `${width}px`;
   content.style.height = '10px';
   target.append(content);
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** The scale an element shows now: `none` is the neutral 1. */

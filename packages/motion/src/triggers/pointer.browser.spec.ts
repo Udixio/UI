@@ -4,6 +4,7 @@ import { attach, getBinding, type Attachment } from '../attach.js';
 import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
 import { driversModule } from '../feature-loader.js';
+import { until } from '../test-utils/until.js';
 
 // The pointer trigger (spec §3.7): the place of a real pointer over an area drives the motion along an axis. The areas are the element
 // itself (by default), another element, and the window. A hover on the same element holds the motion, and its release hands it back
@@ -21,12 +22,6 @@ const nextFrame = () =>
 /** Frames, `count` of them. */
 async function frames(count: number): Promise<void> {
   for (let i = 0; i < count; i++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
 }
 
 /** The translate of an element along an axis, in px: `none` is 0. */

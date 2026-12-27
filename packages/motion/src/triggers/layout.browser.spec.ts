@@ -30,6 +30,7 @@ import {
   readSampled,
   readsAnimationsLive,
 } from '../test-utils/sample-clock.js';
+import { FRAME_MS, until } from '../test-utils/until.js';
 
 // The layout trigger (spec §3.9, Y1 to Y3): an element follows its layout and flies from its place when its box moves. A change of
 // `watch` re-plans the flight, a change of `timing` or `interrupt` attaches the trigger again, and `shared` joins the element to the
@@ -50,12 +51,6 @@ type Rect = { left: number; top: number; width: number; height: number };
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-}
 
 /** The box of an element in page pixels. */
 function rectOf(element: Element): Rect {
@@ -2567,9 +2562,13 @@ describe('the layout flies a card that holds a hover or a press', () => {
     readonly at: Readonly<Record<Key, number>>;
   }
 
-  /** What a run read: its frames, the card read in the task of each mark it made, and the events of the card. */
+  /**
+   * What a run read: its frames, the card read in the task of each mark it made, and the events of the card. A run that asks for
+   * it also has the card between its frames (`readBetween`).
+   */
   interface Run {
     readonly samples: readonly Frame[];
+    readonly between: readonly Frame[];
     readonly marks: ReadonlyMap<string, Frame>;
     readonly events: readonly string[];
   }
@@ -2598,6 +2597,8 @@ describe('the layout flies a card that holds a hover or a press', () => {
   const SETTLED = 0.05;
   /** A press is settled within this tolerance, in scale. */
   const SETTLED_SCALE = 0.005;
+  /** The step a reference is read at between its frames, in ms: a line over it is within 0.05 px of the springs of these cases. */
+  const BETWEEN_MS = 4;
 
   // The sibling is narrower than the card, so that the pointer on the card stays inside its old and its new box (spec §3.9).
   const STYLE = `
@@ -2760,34 +2761,124 @@ describe('the layout flies a card that holds a hover or a press', () => {
       .filter((animation) => animation.playState === 'running').length;
   }
 
-  /** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-  async function until(done: () => boolean, cap = 300): Promise<boolean> {
-    for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-    return done();
+  /**
+   * Gives each new animation of the card the start it has when no frame is dropped: the time of the frame it was made in, which is the time
+   * of its mark. A browser starts an animation with the first frame it draws of it, so when a loaded machine drops that frame, the flight of
+   * one run starts a frame after its mark, and the two runs of a case are compared a frame apart though both are right.
+   * The frame an animation was made in is the one before this one, or this one when the browser hands an input over at the head of a frame,
+   * before its callbacks: the mark of the input tells which.
+   * @param s - The scene.
+   * @param known - The animations met so far: the new ones are added.
+   * @param previous - The time of the frame before, on the timeline.
+   */
+  function startOnTime(
+    s: Scene,
+    known: Set<Animation>,
+    previous: number,
+  ): void {
+    const made = Math.max(previous, ...[...s.marks.values()].map(({ t }) => t));
+    for (const animation of s.card.getAnimations()) {
+      if (known.has(animation)) continue;
+      known.add(animation);
+      const start = animation.startTime;
+      if (
+        animation.playState === 'running' &&
+        (start === null || Number(start) > made)
+      )
+        animation.startTime = made;
+    }
   }
 
   /**
-   * Reads the scene once per frame, `count` frames. `acts` maps a frame index to what the test does in that frame, after the frame
+   * Calls `startOnTime` in every frame, also in the ones an act spends waiting for an input: an animation such an act makes is then met in the
+   * frame after it was made, and never gets the time of a later one. Its callback runs before the one of the run in each frame.
+   * @param s - The scene.
+   * @returns Stops it.
+   */
+  function watchStarts(s: Scene): () => void {
+    const known = new Set(s.card.getAnimations());
+    let previous = now();
+    let request = requestAnimationFrame(function look() {
+      startOnTime(s, known, previous);
+      previous = now();
+      request = requestAnimationFrame(look);
+    });
+    return () => cancelAnimationFrame(request);
+  }
+
+  /**
+   * Reads the card between two frames of a run, every `BETWEEN_MS`: its running animations are held at each instant, read, and
+   * put back where they were. A spring is far from straight over a frame, and further still over the frames a loaded machine drops: a line
+   * drawn between two frames of a reference is then some px away from the motion it stands for. Read from the start of the last
+   * animation, since the ones before it may have been other ones.
+   * @param s - The scene.
+   * @param from - The time of the frame before, on the timeline.
+   * @param to - The time of this frame.
+   * @returns The card at each instant between the two, in order.
+   */
+  function readBetween(s: Scene, from: number, to: number): Frame[] {
+    const running = s.card
+      .getAnimations()
+      .filter((animation) => animation.playState === 'running')
+      .map((animation) => ({ animation, start: Number(animation.startTime) }));
+    const reads: Frame[] = [];
+    if (running.length === 0) return reads;
+    const first = Math.max(from, ...running.map(({ start }) => start));
+    for (let t = first + BETWEEN_MS; t < to; t += BETWEEN_MS) {
+      for (const { animation, start } of running) {
+        animation.pause();
+        animation.currentTime = t - start;
+      }
+      const { y, scale, centre, left } = readCard(s.card, s.row, true);
+      const at = { y: t, scale: t, centre: t, left: t };
+      reads.push({ t, y, scale, centre, left, at });
+    }
+    for (const { animation, start } of running) animation.startTime = start;
+    return reads;
+  }
+
+  /**
+   * Reads the scene once per frame, for at least `count` frames and the time they take at 60 Hz (`until.ts`). `acts` maps a frame index to what the test does in that frame, after the frame
    * has begun and before it is read. `cue` does its act once, in the first frame where `ready` holds, after that frame's acts.
+   * `between` reads the card between the frames as well (`readBetween`): for a run another one is compared with, or one read right after a
+   * mark.
    */
   async function frames(
     s: Scene,
     count: number,
     acts: ReadonlyMap<number, () => unknown>,
-    cue?: { readonly ready: () => boolean; readonly act: () => void },
+    {
+      cue,
+      between: readsBetween = false,
+    }: {
+      readonly cue?: {
+        readonly ready: () => boolean;
+        readonly act: () => void;
+      };
+      readonly between?: boolean;
+    } = {},
   ): Promise<Run> {
     const samples: Frame[] = [];
+    const between: Frame[] = [];
     let cued = false;
-    for (let frame = 0; frame < count; frame++) {
-      await nextFrame();
-      await acts.get(frame)?.();
-      if (cue !== undefined && !cued && cue.ready()) {
-        cued = true;
-        await cue.act();
+    const stopWatching = watchStarts(s);
+    try {
+      const end = performance.now() + count * FRAME_MS;
+      for (let frame = 0; frame < count || performance.now() < end; frame++) {
+        const previous = now();
+        await nextFrame();
+        if (readsBetween) between.push(...readBetween(s, previous, now()));
+        await acts.get(frame)?.();
+        if (cue !== undefined && !cued && cue.ready()) {
+          cued = true;
+          await cue.act();
+        }
+        samples.push(readCard(s.card, s.row));
       }
-      samples.push(readCard(s.card, s.row));
+    } finally {
+      stopWatching();
     }
-    return { samples, marks: new Map(s.marks), events: [...s.events] };
+    return { samples, between, marks: new Map(s.marks), events: [...s.events] };
   }
 
   /**
@@ -2821,15 +2912,16 @@ describe('the layout flies a card that holds a hover or a press', () => {
   }
 
   /**
-   * The series of a reference run: its frames, and the card read at each mark whose time no frame has. An awaited input can end
-   * frames after its mark, so that the first frame of the reference comes late; the read at the mark gives the value at its origin.
+   * The series of a reference run: its frames, the card between them, and the card read at each mark whose time no frame has. An awaited
+   * input can end frames after its mark, so that the first frame of the reference comes late; the read at the mark gives the value at its
+   * origin.
    */
   function referenceSeriesOf(run: Run, key: Key): Sample[] {
     const times = new Set(run.samples.map((frame) => frame.t));
     const atMarks = [...run.marks.values()].filter(
       (frame) => !times.has(frame.t),
     );
-    return [...run.samples, ...atMarks]
+    return [...run.samples, ...run.between, ...atMarks]
       .map((frame) => ({ t: frame.at[key], value: frame[key] }))
       .sort((a, b) => a.t - b.t);
   }
@@ -2898,6 +2990,7 @@ describe('the layout flies a card that holds a hover or a press', () => {
             },
           ],
         ]),
+        { between: true },
       );
     }, 'none');
   }
@@ -3024,9 +3117,10 @@ describe('the layout flies a card that holds a hover or a press', () => {
   }
 
   /**
-   * The Kept share of the flight's first moving frame (spec §9.2, point 5): the change of the value from the place the removal found it, over the
+   * The Kept share of the flight's first read (spec §9.2, point 5): the change of the value from the place the removal found it, over the
    * change the layout's spring makes from that place with the velocity handed over, in the same time. The ideal is 1; a velocity that is not handed
-   * over makes it near zero.
+   * over makes it near zero. The first read is one between two frames: after a frame dropped there, the first frame would show the flight on its
+   * way back, where the share says nothing of the velocity handed over.
    */
   function keptOf(
     run: Run,
@@ -3039,9 +3133,11 @@ describe('the layout flies a card that holds a hover or a press', () => {
     const origin = removed;
     const value = stateValue(from, to, tau);
     const velocity = stateVelocity(from, to, tau);
-    const frame = run.samples.find((sample) => sample.t > origin);
+    const frame = [...run.between, ...run.samples]
+      .sort((a, b) => a.t - b.t)
+      .find((sample) => sample.t > origin);
     if (frame === undefined)
-      throw new Error('the run has no frame after the origin');
+      throw new Error('the run has no read after the origin');
     return (
       (frame[key] - value) /
       (flightValue(value, velocity, to, frame.at[key] - origin) - value)
@@ -3102,7 +3198,9 @@ describe('the layout flies a card that holds a hover or a press', () => {
 
   /** The removal of the sibling at frame `at`, with no hover, for `count` frames: the flight alone. */
   const removalAlone = (count: number, at = 0) =>
-    scene((s) => frames(s, count, new Map([[at, () => removal(s)]])));
+    scene((s) =>
+      frames(s, count, new Map([[at, () => removal(s)]]), { between: true }),
+    );
 
   /** The hover of the card from frame 0, with no removal, for `count` frames: the lift alone. */
   const liftAlone = (count: number) =>
@@ -3134,7 +3232,9 @@ describe('the layout flies a card that holds a hover or a press', () => {
   const pressedRemovalAlone = (count: number, at = 0) =>
     scene(async (s) => {
       await pressCard(s);
-      return frames(s, count, new Map([[at, () => removal(s)]]));
+      return frames(s, count, new Map([[at, () => removal(s)]]), {
+        between: true,
+      });
     }, 'press');
 
   /** The press from frame 0, with no removal, for `count` frames: the press alone. */
@@ -3276,7 +3376,7 @@ describe('the layout flies a card that holds a hover or a press', () => {
             ],
             [40, () => gesture?.then(() => userEvent.hover(s.parking))],
           ]),
-          removalAt40(s, 'translate', cut),
+          { cue: removalAt40(s, 'translate', cut), between: true },
         ),
       'hover',
     );
@@ -3417,7 +3517,7 @@ describe('the layout flies a card that holds a hover or a press', () => {
             ],
             [40, () => gesture?.then(pressUp)],
           ]),
-          removalAt40(s, 'scale', cut),
+          { cue: removalAt40(s, 'scale', cut), between: true },
         ),
       'press',
     );
@@ -3618,7 +3718,9 @@ describe('the layout flies a card that holds a hover or a press', () => {
   it('A9 a flight that starts on a split element neither jumps nor loses the state', async () => {
     const alone = await scene((s) => {
       s.card.style.translate = '8px -4px';
-      return frames(s, 80, new Map([[0, () => removal(s)]]));
+      return frames(s, 80, new Map([[0, () => removal(s)]]), {
+        between: true,
+      });
     }, 'none');
     const run = await scene(async (s) => {
       await attachmentOf(s).play({ keyframes: { x: 8 } }).finished;

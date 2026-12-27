@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest';
 import { connectMotion } from './connect.js';
 import { sequencesModule, valuesModule } from './feature-loader.js';
 import { resolveValue } from './registries.js';
+import { until } from './test-utils/until.js';
 
 // This file runs with the values and the sequences cold: nothing here imports them at its top level, and its tests run
 // in order. The first test checks that a page meeting neither loads either module. The second checks that the scanner
@@ -9,14 +10,6 @@ import { resolveValue } from './registries.js';
 
 let root: HTMLElement;
 let disconnect: (() => void) | undefined;
-
-const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-}
 
 beforeEach(() => {
   root = document.createElement('div');
@@ -50,8 +43,17 @@ it('[Cold 2] a data-motion-value makes the scanner load the values module, and b
 
   const { defineValue } = await import('./value-entry.js');
   expect(resolveValue('cold-tilt')).toBeUndefined();
-  defineValue('cold-tilt', { source: 'state', range: [0, 100], timing: 'none' });
-  expect(await until(() => el.style.getPropertyValue('--udx-motion-value-cold-tilt') !== '', 5)).toBe(true);
+  defineValue('cold-tilt', {
+    source: 'state',
+    range: [0, 100],
+    timing: 'none',
+  });
+  expect(
+    await until(
+      () => el.style.getPropertyValue('--udx-motion-value-cold-tilt') !== '',
+      5,
+    ),
+  ).toBe(true);
   expect(el.style.getPropertyValue('--udx-motion-value-cold-tilt')).toBe('0');
 });
 
@@ -60,7 +62,9 @@ it('[Cold 3] a data-motion root inserted after connect plays its sequence, once 
   // The test imports the entry before the root exists: a name is known to the scanner only once it is defined, so the
   // sequences module is loaded by this import, not by the scanner. The check below only shows it is available then.
   const { defineSequence } = await import('./sequence-entry.js');
-  defineSequence('cold-hero', { steps: { title: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } } });
+  defineSequence('cold-hero', {
+    steps: { title: { keyframes: [{ opacity: 0 }, { opacity: 1 }] } },
+  });
   const hero = document.createElement('section');
   hero.dataset.motion = 'cold-hero';
   const title = document.createElement('div');

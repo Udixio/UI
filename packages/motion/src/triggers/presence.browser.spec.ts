@@ -157,7 +157,7 @@ function translateOf(el: Element): { x: number; y: number } {
   return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
 }
 
-/** Reads once per frame until `done` settles, at most 240 frames. */
+/** Reads once per frame until `done` settles. */
 async function frameUntil(
   done: Promise<unknown>,
   read: () => void,
@@ -166,7 +166,7 @@ async function frameUntil(
   void done.then(() => {
     ended = true;
   });
-  for (let frame = 0; frame < 240 && !ended; frame++) {
+  while (!ended) {
     await nextFrame();
     read();
   }
@@ -391,8 +391,14 @@ describe('presence: the entry and the exit', () => {
     );
     await getBinding(el, 'presence')?.handle?.finished;
     const leaving = att.setPresent(false);
-    for (let frame = 0; frame < 6; frame++) await nextFrame();
+    // The exit is held half-way: running, it would move between the read and the entry, which WebKit shows (`sample-clock.ts`).
+    for (const animation of el.getAnimations()) {
+      animation.pause();
+      animation.currentTime =
+        Number(animation.effect?.getComputedTiming().endTime) / 2;
+    }
     const before = opacityOf(el);
+    expect(before).toBeGreaterThan(0.05);
     expect(before).toBeLessThan(0.95);
     const entering = att.setPresent(true);
     expect(opacityOf(el)).toBeCloseTo(before, 2);
