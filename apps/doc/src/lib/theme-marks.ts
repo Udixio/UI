@@ -98,7 +98,8 @@ const isInBox = (element: Element, { x, y }: Point, inset = 0) => {
 export const boxOf = (element: Element): Box => {
   const { left, top, width, height } = element.getBoundingClientRect();
   const { borderRadius } = getComputedStyle(element);
-  return { left, top, width, height, radius: borderRadius };
+  const radius = Number.parseFloat(borderRadius) ? borderRadius : null;
+  return { left, top, width, height, radius };
 };
 
 /** The box around all the others. */

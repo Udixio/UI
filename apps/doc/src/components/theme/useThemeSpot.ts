@@ -34,28 +34,25 @@ const transitionsEnd = (part: Element) =>
 export interface ThemeSpot {
   /** The part that is there, if any. */
   part: HTMLElement | null;
-  /** The part the place is named after: the one that holds all the others there. */
-  component: HTMLElement | null;
   role: string | null;
   /** The style of the text that is there. */
   textStyle?: string;
-  /** Around the text, or around the component. */
+  /** Around the text, or else the component. The keyboard has its own ring around what it is on. */
   frame: Box | null;
 }
 
 const isSameSpot = (one: ThemeSpot, other: ThemeSpot) =>
   one.part === other.part &&
-  one.component === other.component &&
   one.role === other.role &&
   one.textStyle === other.textStyle &&
   JSON.stringify(one.frame) === JSON.stringify(other.frame);
 
-/** The part that holds a part and all those around it. */
-const outermostPartOf = (part: HTMLElement | null) => {
-  let outermost = part;
-  for (let around = part; around; around = partAt(around.parentElement))
-    outermost = around;
-  return outermost;
+/** What is seen of a part: a part without corners of its own only wraps its component. */
+const shapeOf = (part: HTMLElement): Box => {
+  const box = boxOf(part);
+  return box.radius || !part.firstElementChild
+    ? box
+    : boxOf(part.firstElementChild);
 };
 
 /** The same box, from the corner of the preview: it stays in place when the page scrolls. */
@@ -92,13 +89,10 @@ export const useThemeSpot = (
       const mark = point
         ? markAt(preview, point, roles)
         : nextPart && groundOfPart(preview, nextPart, roles);
-      // The keyboard is on one control: it asks about that one, and has its own ring around it.
-      const component = point ? outermostPartOf(nextPart) : nextPart;
-      const box = mark?.text?.box ?? (component && boxOf(component));
+      const box = mark?.text?.box ?? (nextPart && shapeOf(nextPart));
       setSpot((current) => {
         const next: ThemeSpot = {
           part: nextPart,
-          component,
           // What changes colour is on its way from one role to another: the last one stays until it is there.
           role: mark?.role ?? current?.role ?? null,
           textStyle: mark?.text?.style,

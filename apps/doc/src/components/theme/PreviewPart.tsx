@@ -16,11 +16,11 @@ import { PART_ATTRIBUTE, type ThemeSpot } from './useThemeSpot.ts';
 
 /** The colour of what is there, then the style of a text or the name of the component: one name a line, as people read them. */
 const SpotNames = ({
-  spot: { component, role, textStyle },
+  spot: { part, role, textStyle },
 }: {
   spot: ThemeSpot;
 }) => {
-  const name = textStyle ?? component?.getAttribute(PART_ATTRIBUTE);
+  const name = textStyle ?? part?.getAttribute(PART_ATTRIBUTE);
   return (
     role && (
       <div className="flex items-center gap-2.5">

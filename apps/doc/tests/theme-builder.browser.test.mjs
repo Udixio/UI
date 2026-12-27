@@ -367,7 +367,7 @@ for (const name of browsers) {
           });
           const swatches = [];
           for (const [across, ...lines] of [
-            [0.05, 'Primary', 'Card'],
+            [0.05, 'Primary', 'Button'],
             [0.5, 'On primary', 'Label large'],
           ]) {
             await pointAt(page, button, across, 0.5);
@@ -415,7 +415,7 @@ for (const name of browsers) {
         await pointAt(page, trip, 0.55, 0.03);
         await untilTooltip(page, 'Primary container', 'Card');
         await pointAt(page, trip.locator('[data-preview-part=Icon]'), 0.5, 0.5);
-        await untilTooltip(page, 'On primary', 'Card');
+        await untilTooltip(page, 'On primary', 'Icon');
         await pointAt(page, text('Four days, three friends'), 0.2, 0.5);
         await untilTooltip(page, 'On primary container', 'Body large');
 
@@ -442,24 +442,20 @@ for (const name of browsers) {
           );
         };
         await isAround(width, height);
-        await pointAt(
-          page,
-          preview.getByRole('button', { name: 'Book the trip' }),
-          0.05,
-          0.5,
-        );
-        await untilTooltip(page, 'Primary', 'Card');
-        const card = await trip.boundingBox();
-        await isAround(card.width, card.height);
+        const button = preview.getByRole('button', { name: 'Book the trip' });
+        await pointAt(page, button, 0.05, 0.5);
+        await untilTooltip(page, 'Primary', 'Button');
+        const around = await button.boundingBox();
+        await isAround(around.width, around.height);
 
         const field = preview.locator('fieldset');
         await pointAt(page, field, 0.7, 0.98);
-        await untilTooltip(page, 'Outline', 'Card');
+        await untilTooltip(page, 'Outline', 'Text field');
         const slider = preview.getByRole('slider');
         await pointAt(page, slider, 0.1, 0.5);
-        await untilTooltip(page, 'Primary', 'Card');
+        await untilTooltip(page, 'Primary', 'Slider');
         await pointAt(page, slider, 0.8, 0.5);
-        await untilTooltip(page, 'Primary container', 'Card');
+        await untilTooltip(page, 'Primary container', 'Slider');
         await context.close();
       },
     );
@@ -514,12 +510,12 @@ for (const name of browsers) {
         const { page } = await open(context);
         const chip = page.getByRole('button', { name: 'Museums' });
         await pointAt(page, chip, 0.12, 0.5);
-        await untilTooltip(page, 'Surface container low', 'Card');
+        await untilTooltip(page, 'Surface container low', 'Chip');
         await page.mouse.down();
         await page.mouse.up();
         await pointAt(page, chip, 0.06, 0.5);
         assert.equal(await chip.getAttribute('aria-pressed'), 'true');
-        await untilTooltip(page, 'Secondary container', 'Card');
+        await untilTooltip(page, 'Secondary container', 'Chip');
         await page.mouse.move(1, 1);
         await untilNoTooltip(page);
         await context.close();
@@ -587,7 +583,7 @@ for (const name of browsers) {
           type: 'touchStart',
           touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
         });
-        await untilTooltip(page, 'Surface container', 'Card');
+        await untilTooltip(page, 'Surface container', 'Switch');
         await session.send('Input.dispatchTouchEvent', {
           type: 'touchEnd',
           touchPoints: [],
