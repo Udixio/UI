@@ -1,5 +1,4 @@
-import { atom } from 'nanostores';
-import { dissolve } from '@/lib/dissolve';
+import { atom, onMount } from 'nanostores';
 import config from '../../theme.config';
 import {
   API,
@@ -17,6 +16,8 @@ import {
 } from '@/lib/theme-draft.ts';
 import { SITE_FONTS, type ThemeFonts } from '@/lib/theme-fonts.ts';
 import { SURFACE_LAYERS, surfaceLayerAt } from '@/lib/theme-surface-layers.ts';
+import { darkModeStore } from './siteModeStore.ts';
+import { themeEngineNeededStore } from './themeEngineStore.ts';
 
 /** The configuration of the engine, and the fonts, which the engine writes at build time only: the site puts them on itself. */
 export interface SiteThemeConfig extends ConfigInterface {
@@ -36,12 +37,13 @@ export const siteThemeConfig: SiteThemeConfig = {
 
 export const themeConfigStore = atom<SiteThemeConfig>(siteThemeConfig);
 
-/** Puts the site in light or in dark: the class that the colors follow, and the mode that the theme is computed for. */
-export const setSiteMode = (isDark: boolean) =>
-  dissolve(() => {
-    themeConfigStore.set({ ...themeConfigStore.get(), isDark });
-    document.body.classList.toggle('dark', isDark);
-  });
+onMount(themeConfigStore, () => themeEngineNeededStore.set(true));
+
+// The theme is computed for the mode of the site, which may have changed before this module was loaded.
+darkModeStore.subscribe((isDark) => {
+  const current = themeConfigStore.get();
+  if (current.isDark !== isDark) themeConfigStore.set({ ...current, isDark });
+});
 
 export const themeServiceStore = atom<API | null>(null);
 

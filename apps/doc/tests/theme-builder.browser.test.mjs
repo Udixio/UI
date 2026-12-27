@@ -672,6 +672,60 @@ for (const name of browsers) {
     );
 
     await t.test(
+      'the theme and the mode follow the visitor to the other pages',
+      async () => {
+        const context = await browser.newContext({ viewport: desktop });
+        const { page } = await open(context, `${url}#source=2e7d32`);
+        const isDark = () =>
+          page.evaluate(() => document.body.classList.contains('dark'));
+        const visit = async (address) => {
+          await page.evaluate((href) => {
+            const link = document.createElement('a');
+            link.href = href;
+            document.querySelector('main').append(link);
+            link.click();
+          }, address);
+          await page.waitForURL(`**${address}`);
+        };
+        await page
+          .getByRole('button', { name: 'Switch to light mode' })
+          .click();
+        await page.waitForFunction(
+          () => !document.body.classList.contains('dark'),
+        );
+        await visit('/get-started/introduction');
+        assert.equal(await primary(page), 'rgb(46, 125, 50)');
+        assert.equal(await isDark(), false);
+        await context.close();
+
+        // A page that has not loaded the engine has a mode too, which the builder takes.
+        const other = await browser.newContext({ viewport: desktop });
+        const reading = await other.newPage();
+        await reading.goto(`${base}/get-started/introduction`);
+        await reading
+          .getByRole('button', { name: 'Switch to light mode' })
+          .click();
+        await reading
+          .getByRole('button', { name: 'Switch to dark mode' })
+          .waitFor();
+        await reading.evaluate(() => {
+          const link = document.createElement('a');
+          link.href = '/theme/builder';
+          document.querySelector('main').append(link);
+          link.click();
+        });
+        await action(reading, 'Get the code').waitFor();
+        assert.equal(
+          await reading.evaluate(() =>
+            document.body.classList.contains('dark'),
+          ),
+          false,
+        );
+        await other.close();
+      },
+    );
+
+    await t.test(
       'a phone gets one column, with the actions in reach',
       async () => {
         const context = await browser.newContext({ viewport: phone });

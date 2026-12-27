@@ -5,7 +5,7 @@ import { PaletteControls, ToneControls } from './controls';
 import { Disc } from './Disc';
 import type { EngineSettings } from './engine';
 import { usePaint } from './usePaint';
-import { themeConfigStore } from '@/stores/themeConfigStore';
+import { darkModeStore } from '@/stores/siteModeStore';
 import { useStore } from '@nanostores/react';
 import { useStep } from './useStep';
 import { useTheme } from './useTheme';
@@ -83,7 +83,7 @@ export function Home({ worlds, reader, count }: HomeProps) {
   const [open, setOpen] = useState(false);
   const [framework, setFramework] = useState<Framework>('react');
   // The page follows the mode of the site, until the reader sets one for the theme that they make.
-  const dark = useStore(themeConfigStore, { ssr: 'initial' }).isDark ?? true;
+  const dark = useStore(darkModeStore, { ssr: 'initial' });
   const world = worlds[dark ? 'dark' : 'light'];
   const engine = useMemo(
     () => ({ ...settings, dark: settings.dark ?? dark }),

@@ -25,7 +25,7 @@ import { iPlayCircle } from '@udixio/icons-rounded-400/play_circle';
 import { iSearch } from '@udixio/icons-rounded-400/search';
 import { iMenu } from '@udixio/icons-rounded-400/menu';
 import { iClose } from '@udixio/icons-rounded-400/close';
-import { setSiteMode, themeConfigStore } from '@/stores/themeConfigStore.ts';
+import { darkModeStore, setSiteMode } from '@/stores/siteModeStore.ts';
 import {
   type FocusEvent,
   type KeyboardEvent,
@@ -232,8 +232,7 @@ export const Navigation = ({
   componentSections,
   pathname: initialPathname,
 }: NavigationProps) => {
-  const config = useStore(themeConfigStore, { ssr: 'initial' });
-  const isDark = config.isDark ?? false;
+  const isDark = useStore(darkModeStore, { ssr: 'initial' });
   const flyouts: Record<FlyoutId, Flyout> = {
     'get-started': {
       title: 'Get started',
@@ -461,13 +460,7 @@ export const Navigation = ({
   useEffect(() => {
     if (typeof document === 'undefined') return;
 
-    const isActuallyDark = document.body.classList.contains('dark');
-    if (isActuallyDark !== isDark) {
-      themeConfigStore.set({
-        ...themeConfigStore.get(),
-        isDark: isActuallyDark,
-      });
-    }
+    darkModeStore.set(document.body.classList.contains('dark'));
   }, []);
 
   // The rail's menu button extends the rail. NavigationRail gives no way to pass an attribute to it, so the one that says
