@@ -1879,3 +1879,54 @@ for (const name of browsers) {
     }
   });
 }
+
+/** The contrast ratio between the text of an element and what is painted under it, whatever the notation of the colors. */
+const contrastOf = (locator) =>
+  locator.evaluate((element) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const luminance = () => {
+      const [r, g, b] = [...context.getImageData(0, 0, 1, 1).data]
+        .slice(0, 3)
+        .map((channel) => channel / 255)
+        .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const paint = (color) => {
+      context.fillStyle = color;
+      context.fillRect(0, 0, 1, 1);
+    };
+    const grounds = [];
+    for (let at = element; at; at = at.parentElement)
+      grounds.unshift(getComputedStyle(at).backgroundColor);
+    grounds.forEach(paint);
+    const ground = luminance();
+    paint(getComputedStyle(element).color);
+    const [low, high] = [ground, luminance()].sort((a, b) => a - b);
+    return (high + 0.05) / (low + 0.05);
+  });
+
+for (const name of browsers) {
+  test(`the code in the notes of a component reads in both modes, in ${name}`, async () => {
+    const browser = await browserTypes[name].launch();
+    try {
+      const page = await browser.newPage();
+      await page.goto(`${base}/components/button/overview/`);
+      const code = page
+        .getByRole('complementary', { name: 'API notes' })
+        .locator('code')
+        .first();
+      const dark = await contrastOf(code);
+      assert.ok(dark >= 4.5, `in dark, the contrast is ${dark.toFixed(1)}`);
+      await page.getByRole('button', { name: 'Switch to light mode' }).click();
+      await page.waitForFunction(
+        () => !document.body.classList.contains('dark'),
+      );
+      const light = await contrastOf(code);
+      assert.ok(light >= 4.5, `in light, the contrast is ${light.toFixed(1)}`);
+    } finally {
+      await browser.close();
+    }
+  });
+}
