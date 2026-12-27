@@ -1,24 +1,20 @@
-import {
-  themeConfigStore,
-  themeServiceStore,
-  themeServiceVersionStore,
-} from '@/stores/themeConfigStore.ts';
+import { type ComponentType, useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { ThemeProvider as Theme } from '@udixio/ui-react';
+import { themeEngineNeededStore } from '@/stores/themeEngineStore.ts';
 
+/** Puts the theme that the visitor composes on the site, and downloads the engine for it only then. */
 export const ThemeProvider = () => {
-  const $themeConfig = useStore(themeConfigStore, { ssr: 'initial' });
+  const isNeeded = useStore(themeEngineNeededStore, { ssr: 'initial' });
+  // Not a lazy component: React holds back what comes out of a Suspense for up to 300 ms, and the visitor's theme would show late.
+  const [Engine, setEngine] = useState<ComponentType | null>(null);
 
-  return (
-    <Theme
-      onLoad={(api) => {
-        api.context.darkMode = themeConfigStore.get().isDark ?? false;
-        if (themeServiceStore.get() !== api) {
-          themeServiceStore.set(api);
-        }
-        themeServiceVersionStore.set(themeServiceVersionStore.get() + 1);
-      }}
-      config={$themeConfig}
-    />
-  );
+  useEffect(() => {
+    if (!isNeeded) return;
+    void import('./ThemeEngine.tsx').then(({ ThemeEngine }) =>
+      setEngine(() => ThemeEngine),
+    );
+  }, [isNeeded]);
+
+  // Never null, which Astro cannot tell from a component of another framework.
+  return <>{Engine && <Engine />}</>;
 };

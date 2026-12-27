@@ -26,7 +26,8 @@ import { createUseStyle } from '../utils/create-use-style';
 import { isElementOf } from '../utils/element-type';
 import { useControllableState } from '../utils/use-controllable-state';
 import { CarouselItem } from './CarouselItem';
-import { normalize } from '@udixio/theme';
+
+const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 
 export type ReactCarouselProps = ReactProps<CarouselInterface> & {
   children?: ReactNode;
@@ -158,11 +159,7 @@ export const Carousel = ({
     // the controller's own update never overwrites it with a wrong value.
     const initialProgress =
       itemRefs.length > 1
-        ? normalize(
-            selectedItem / Math.max(1, itemRefs.length - 1),
-            [0, 1],
-            [0, 1],
-          )
+        ? clamp01(selectedItem / Math.max(1, itemRefs.length - 1))
         : 0;
     controller.setProgress(initialProgress, { animate: false });
 
@@ -190,11 +187,7 @@ export const Carousel = ({
     const itemRef = itemRefs[idx];
     if (!itemRef || !itemRef.current || !trackRef.current) return 0;
 
-    const itemScrollXCenter = normalize(
-      idx / Math.max(1, items.length - 1),
-      [0, 1],
-      [0, 1],
-    );
+    const itemScrollXCenter = clamp01(idx / Math.max(1, items.length - 1));
 
     setFocusedIndex(idx);
 

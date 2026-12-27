@@ -901,3 +901,19 @@ test(
       assert.deepEqual([...scriptsOf(page)].filter(isWorker), [], page);
   },
 );
+
+test(
+  'the theme engine is among the scripts of the pages that use it only',
+  { skip: SKIP_WITHOUT_BUILD },
+  () => {
+    const isEngine = (path) => /\/theme(-provider)?\.[^/]+\.js$/.test(path);
+    const engineOf = (page) => [...scriptsOf(page)].filter(isEngine);
+    assert.notDeepEqual(engineOf('theme/builder/index.html'), []);
+    for (const page of [
+      'get-started/introduction/index.html',
+      'components/carousel/overview/index.html',
+      'motion/index.html',
+    ])
+      assert.deepEqual(engineOf(page), [], page);
+  },
+);

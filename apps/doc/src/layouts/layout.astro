@@ -200,9 +200,15 @@ const {
   import '@udixio/motion/presets';
   import { runHtmlExamples } from '@/lib/html-example-runner';
   import { connectFrameworkChoice } from '@/lib/framework-choice';
+  import { darkModeStore } from '@/stores/siteModeStore';
 
   // The variants and the static links follow the stored choice on every page (framework-choice.ts).
   connectFrameworkChoice();
+
+  // Every page is written in dark: the one that comes takes the mode that the visitor has chosen.
+  document.addEventListener('astro:before-swap', ({ newDocument }) => {
+    newDocument.body.classList.toggle('dark', darkModeStore.get());
+  });
 
   // The client router swaps the body: reconnect on every page so that content
   // delivered with the page is treated as already in place.
@@ -222,6 +228,6 @@ const {
     disconnectMotion ??= connectMotion({ development: import.meta.env.DEV });
   });
 </script>
-<ThemeProvider client:idle transition:name="theme-provider" transition:persist />
+<ThemeProvider client:load transition:name="theme-provider" transition:persist />
 </body>
 </html>
