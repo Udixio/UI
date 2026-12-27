@@ -322,6 +322,7 @@ for (const name of browsers) {
             'Tab indicator',
             'Navigation menu',
             'Pinned scene',
+            'Scroll steps',
           ],
         ],
         [
@@ -862,12 +863,20 @@ for (const name of browsers) {
           { timeout: 30000 },
         );
         const toast = `${panel} [role="status"] [data-motion-phase]`;
-        // Sampled in the page from before the click: the smallest scale the toast is drawn at during its entry.
+        // Sampled in the page from before the click to 1.2 s after it, however long the click takes: the smallest scale the toast is drawn at
+        // during its entry.
         const sampled = page.evaluate(
           (selector) =>
             new Promise((resolve) => {
               let least = Infinity;
-              const begin = performance.now();
+              let clicked = Infinity;
+              document.addEventListener(
+                'click',
+                () => {
+                  clicked = performance.now();
+                },
+                { capture: true, once: true },
+              );
               const sample = () => {
                 const element = document.querySelector(selector);
                 if (element) {
@@ -879,7 +888,7 @@ for (const name of browsers) {
                     style.scale === 'none' ? 1 : Number.parseFloat(style.scale);
                   least = Math.min(least, matrix.a * own);
                 }
-                if (performance.now() - begin < 1200)
+                if (performance.now() < clicked + 1200)
                   requestAnimationFrame(sample);
                 else resolve(least);
               };
@@ -1493,7 +1502,7 @@ for (const name of browsers) {
     }
   });
 
-  test(`${name}: tiles follow the scroll, or stay still without support`, async () => {
+  test(`${name}: tiles follow the scroll, on a native timeline or on a measure`, async () => {
     const browser = await browserType.launch();
     try {
       const context = await browser.newContext({
@@ -1510,7 +1519,7 @@ for (const name of browsers) {
       const tile = `${demo} article`;
       await bringScene(page, demo, tile);
       // The top edge of the tile at 80 %, then at 20 %, of the viewport height: two frames after each scroll.
-      const { native, low, high } = await page.evaluate(async (selector) => {
+      const { low, high } = await page.evaluate(async (selector) => {
         const frames = () =>
           new Promise((resolve) =>
             requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -1524,26 +1533,16 @@ for (const name of browsers) {
         };
         const lowValue = await at(0.8);
         const highValue = await at(0.2);
-        return {
-          native: typeof ViewTimeline === 'function',
-          low: lowValue,
-          high: highValue,
-        };
+        return { low: lowValue, high: highValue };
       }, tile);
       // A single value is the x offset alone: the y offset is then 0, which the browser may leave out.
       const offsetY = (value) =>
         value === 'none' ? 0 : Number.parseFloat(value.split(' ')[1] ?? '0');
-      if (native)
-        assert.ok(
-          Math.abs(offsetY(low) - offsetY(high)) > 20,
-          `the tile moved from ${low} to ${high}`,
-        );
-      else
-        for (const value of [low, high])
-          assert.ok(
-            ['none', '0px', '0px 0px'].includes(value),
-            `the tile moved to ${value} without a scroll link`,
-          );
+      // Where the browser has no view timeline, the library measures the scroll itself: the tile follows it all the same.
+      assert.ok(
+        Math.abs(offsetY(low) - offsetY(high)) > 20,
+        `the tile moved from ${low} to ${high}`,
+      );
       assert.deepEqual(pageErrors, []);
     } finally {
       await browser.close();
