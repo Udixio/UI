@@ -11,17 +11,7 @@ import {
 } from 'react';
 import { TOOLTIP_LONG_PRESS_DELAY } from '@udixio/core';
 import { placeByPointer } from '@/lib/pointer-card.ts';
-import { useThemeSpot } from './useThemeSpot.ts';
-
-/** Names a component of a preview. */
-export const PART_ATTRIBUTE = 'data-preview-part';
-/** Marks the element the card speaks of: a drawing outlines its own shape with it. */
-const POINTED_ATTRIBUTE = 'data-pointed';
-
-const partAt = (target: EventTarget | null) =>
-  target instanceof Element
-    ? target.closest<HTMLElement>(`[${PART_ATTRIBUTE}]`)
-    : null;
+import { partAt, useThemeSpot } from './useThemeSpot.ts';
 
 /** Adds the card to what a screen reader says of `element`, and returns how to take it back. */
 const describe = (element: Element, cardId: string) => {
@@ -95,13 +85,6 @@ export const usePartCard = (
     if (isByPointer) place();
     else document.getElementById(cardId)?.style.removeProperty('translate');
   }, [cardId, isByPointer, isOpen, place, spot]);
-
-  const element = spot?.element ?? null;
-  useEffect(() => {
-    if (!isOpen || !element) return undefined;
-    element.setAttribute(POINTED_ATTRIBUTE, '');
-    return () => element.removeAttribute(POINTED_ATTRIBUTE);
-  }, [isOpen, element]);
 
   /** Speaks of the place under the pointer. */
   const lookUnderPointer = () => look(pointedPart.current, pointer.current);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Button, Card } from '@udixio/ui-react';
 import type { RoleEdit, ThemeDraft } from '@/lib/theme-draft.ts';
-import { paletteOf, roleGroupsOf, roleLabel } from '@/lib/theme-roles.ts';
+import { paletteOf, roleGroupsOf, readableName } from '@/lib/theme-roles.ts';
 import { editTheme } from '@/stores/themeDraftStore.ts';
 import { Adjustment } from './Adjustment';
 import { GRADIENT_SLIDER_CLASSES, trackGradient } from './gradientSlider';
@@ -40,7 +40,7 @@ export const RoleSettings = ({
       <div className="grid gap-3 rounded-2xl bg-surface-container-high p-4">
         <div className="flex min-h-10 items-center justify-between gap-2">
           <p aria-live="polite" className="text-title-medium text-on-surface">
-            {roleLabel(role)}
+            {readableName(role)}
           </p>
           {draft.roles[role] && (
             <Button
@@ -100,8 +100,8 @@ export const RoleSettings = ({
                   variant="outlined"
                   aria-label={
                     draft.roles[name]
-                      ? `${roleLabel(name)}, changed`
-                      : roleLabel(name)
+                      ? `${readableName(name)}, changed`
+                      : readableName(name)
                   }
                   aria-pressed={name === role}
                   onClick={() => setChosen(name)}

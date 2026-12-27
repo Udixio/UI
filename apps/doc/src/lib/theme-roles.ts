@@ -65,9 +65,13 @@ export const roleGroupsOf = (ownPalettes: readonly { name: string }[]) => [
 export const roleVariable = (role: string) =>
   `--color-${role.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`;
 
-/** `surfaceContainerHigh` as people read it: "Surface container high". */
-export const roleLabel = (role: string) =>
-  capitalize(role.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`));
+/** A name of the theme or of a component as people read it: `surfaceContainerHigh` is "Surface container high", `headline-large` "Headline large". */
+export const readableName = (name: string) =>
+  capitalize(
+    name
+      .replace(/\B[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)
+      .replaceAll('-', ' '),
+  );
 
 /** Names the engine or the site already use for something else. */
 const RESERVED_NAMES = new Set([

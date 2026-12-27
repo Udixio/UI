@@ -12,10 +12,8 @@ export interface Mark {
   element: Element;
   /** The role it is painted with, or null while it goes from one to another. */
   role: string | null;
-  /** The style of a text. */
-  textStyle?: string;
-  /** Where it is in the window. A drawing has a shape of its own, and no box. */
-  box: Box | null;
+  /** The style of a text, and where its lines are in the window. */
+  text?: { style: string; box: Box };
 }
 
 export interface Point {
@@ -32,8 +30,11 @@ export interface Box {
 }
 
 /** A mark as it is found, before its colour is read. */
-interface Found extends Omit<Mark, 'role' | 'textStyle'> {
+interface Found {
+  element: Element;
   property: PaintedProperty;
+  /** Where the lines of a text are. */
+  textBox?: Box;
 }
 
 /** Below this size, a ground is a dot on another one. */
@@ -93,12 +94,14 @@ const isInBox = (element: Element, { x, y }: Point, inset = 0) => {
   );
 };
 
-const boxOf = (element: Element): Box => {
+/** Where an element is in the window, with its corners. */
+export const boxOf = (element: Element): Box => {
   const { left, top, width, height } = element.getBoundingClientRect();
   const { borderRadius } = getComputedStyle(element);
   return { left, top, width, height, radius: borderRadius };
 };
 
+/** The box around all the others. */
 const unionOf = (rects: readonly DOMRect[]): Box => {
   const left = Math.min(...rects.map((rect) => rect.left));
   const top = Math.min(...rects.map((rect) => rect.top));
@@ -119,7 +122,7 @@ const groundOf = (
   const { width, height } = element.getBoundingClientRect();
   if (Math.max(width, height) < GROUND_SIZE_MIN) return null;
   return candidates.some(({ property }) => property === 'background-color')
-    ? { element, property: 'background-color', box: boxOf(element) }
+    ? { element, property: 'background-color' }
     : null;
 };
 
@@ -136,7 +139,7 @@ const lineOf = (
   const { width, height } = element.getBoundingClientRect();
   const isSmall = Math.max(width, height) <= LINED_SIZE_MAX;
   return isSmall || !isInBox(element, point, LINE_REACH)
-    ? { element, property: 'border-top-color', box: boxOf(element) }
+    ? { element, property: 'border-top-color' }
     : null;
 };
 
@@ -144,7 +147,7 @@ const lineOf = (
 const textOf = (element: Element, point: Point): Found | null => {
   if (element instanceof HTMLInputElement)
     return element.type === 'text' && element.value && isInBox(element, point)
-      ? { element, property: 'color', box: boxOf(element) }
+      ? { element, property: 'color', textBox: boxOf(element) }
       : null;
   for (const node of element.childNodes) {
     if (!(node instanceof Text) || !node.data.trim()) continue;
@@ -152,7 +155,7 @@ const textOf = (element: Element, point: Point): Found | null => {
     range.selectNodeContents(node);
     const lines = [...range.getClientRects()];
     if (lines.some((line) => isInRect(line, point)))
-      return { element, property: 'color', box: unionOf(lines) };
+      return { element, property: 'color', textBox: unionOf(lines) };
   }
   return null;
 };
@@ -174,11 +177,11 @@ const drawingOf = (
         )
       );
     });
-    return isDrawn ? { element, property: 'fill', box: null } : null;
+    return isDrawn ? { element, property: 'fill' } : null;
   }
   const box = unionOf(paths.map((path) => path.getBoundingClientRect()));
   return paths.length > 0 && isInRect(box, point)
-    ? { element, property: 'color', box }
+    ? { element, property: 'color' }
     : null;
 };
 
@@ -269,13 +272,12 @@ export const markAt = (
 ): Mark | null => {
   const front = [...marksAt(scene, point, roles)].findLast(Boolean);
   if (!front) return null;
-  const { element, property, box } = front;
-  const isText = property === 'color' && !(element instanceof SVGElement);
+  const { element, textBox } = front;
+  const style = textBox && textStyleAround(scene, element);
   return {
     element,
-    box,
     role: roleOf(scene, front, roles),
-    textStyle: isText ? textStyleAround(scene, element) : undefined,
+    text: style ? { style, box: textBox } : undefined,
   };
 };
 
@@ -289,7 +291,7 @@ export const groundOfPart = (
     if (!isShown(element)) continue;
     const ground = groundOf(element, candidatesOf(element, roles));
     const role = ground && roleOf(scene, ground, roles);
-    if (role) return { element, role, box: null };
+    if (role) return { element, role };
   }
   const { left, top } = part.getBoundingClientRect();
   // At its corner, where it has neither text nor icon.

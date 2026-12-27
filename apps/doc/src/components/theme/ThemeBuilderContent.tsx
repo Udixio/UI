@@ -38,8 +38,7 @@ export const ThemeBuilderContent = () => (
           <span className="hidden pointer-coarse:inline">
             Press and hold anywhere
           </span>{' '}
-          to see the color that is there, and the component it belongs to, by
-          their names in the theme.
+          to see its color, and its text style or its component.
         </>
       }
     >

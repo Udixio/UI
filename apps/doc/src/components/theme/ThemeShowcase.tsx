@@ -77,7 +77,7 @@ const TripApp = ({ ownPalettes }: Pick<ThemeDraft, 'ownPalettes'>) => {
         <svg
           viewBox="0 0 100 100"
           aria-hidden="true"
-          className="absolute -top-10 -right-10 size-44 fill-primary data-pointed:stroke-on-surface/60 data-pointed:stroke-2"
+          className="absolute -top-10 -right-10 size-44 fill-primary"
         >
           <path d={SUNNY} />
         </svg>

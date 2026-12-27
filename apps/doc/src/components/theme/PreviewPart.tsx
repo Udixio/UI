@@ -10,34 +10,38 @@ import { Card, Tooltip } from '@udixio/ui-react';
 import type { ThemeDraft } from '@/lib/theme-draft.ts';
 import { fontOverrides } from '@/lib/theme-fonts.ts';
 import type { Box } from '@/lib/theme-marks.ts';
-import { roleGroupsOf, roleVariable } from '@/lib/theme-roles.ts';
-import { PART_ATTRIBUTE, usePartCard } from './usePartCard.ts';
-import type { ThemeSpot } from './useThemeSpot.ts';
+import { readableName, roleGroupsOf, roleVariable } from '@/lib/theme-roles.ts';
+import { usePartCard } from './usePartCard.ts';
+import { PART_ATTRIBUTE, type ThemeSpot } from './useThemeSpot.ts';
 
-/** The colour of what is there and, for a text, its style: two keys of the theme, side by side. Then the component, smaller. */
-const SpotNames = ({ spot: { part, role, textStyle } }: { spot: ThemeSpot }) =>
-  role && (
-    <div className="grid grid-cols-[auto_1fr] items-center gap-x-2.5 text-label-large text-on-surface">
-      <span
-        className="size-5 rounded-full border border-outline-variant"
-        style={{ backgroundColor: `var(${roleVariable(role)})` }}
-      />
-      <p>{role}</p>
-      {textStyle && (
-        <>
-          <span aria-hidden="true" className="text-center">
-            Aa
-          </span>
-          <p>{textStyle}</p>
-        </>
-      )}
-      {part && (
-        <p className="col-start-2 text-body-small text-on-surface-variant">
-          {part.getAttribute(PART_ATTRIBUTE)}
-        </p>
-      )}
-    </div>
+/** The colour of what is there, then the style of a text or the name of the component: one name a line, as people read them. */
+const SpotNames = ({
+  spot: { component, role, textStyle },
+}: {
+  spot: ThemeSpot;
+}) => {
+  const name = textStyle ?? component?.getAttribute(PART_ATTRIBUTE);
+  return (
+    role && (
+      <div className="flex items-center gap-2.5">
+        <span
+          className="size-6 shrink-0 rounded-full border border-outline-variant"
+          style={{ backgroundColor: `var(${roleVariable(role)})` }}
+        />
+        <div>
+          <p className="text-label-large text-on-surface">
+            {readableName(role)}
+          </p>
+          {name && (
+            <p className="text-body-medium text-on-surface-variant">
+              {readableName(name)}
+            </p>
+          )}
+        </div>
+      </div>
+    )
   );
+};
 
 /** Outlines what the card speaks of, without a change to it. */
 const SpotFrame = ({ frame: { radius, ...place } }: { frame: Box }) => (
@@ -48,7 +52,7 @@ const SpotFrame = ({ frame: { radius, ...place } }: { frame: Box }) => (
   />
 );
 
-/** A preview in one mode, and the card that names what is under the pointer: its keys in the theme and its component. */
+/** A preview in one mode, and the card that names what is under the pointer: its colour, and its text style or its component. */
 export const PreviewScene = ({
   mode,
   theme: { fonts, ownPalettes },

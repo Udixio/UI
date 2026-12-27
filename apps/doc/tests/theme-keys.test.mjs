@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { paintedRolesOf, textStyleOf } from '../src/lib/theme-keys.ts';
-import { roleGroupsOf } from '../src/lib/theme-roles.ts';
+import { readableName, roleGroupsOf } from '../src/lib/theme-roles.ts';
 
 const roles = roleGroupsOf([{ name: 'deepSea' }]).flatMap(
   (group) => group.roles,
@@ -51,4 +51,13 @@ test('a class that only looks like a role is none', () => {
 test('a text style is read as the theme names it', () => {
   assert.equal(textStyleOf(['mt-1', 'text-display-medium']), 'display-medium');
   assert.equal(textStyleOf(['text-primary', 'text-nowrap']), undefined);
+});
+
+test('a name of the theme or of a component is written as people read it', () => {
+  assert.deepEqual(
+    ['primary', 'onPrimaryContainer', 'headline-large', 'IconButton'].map(
+      readableName,
+    ),
+    ['Primary', 'On primary container', 'Headline large', 'Icon button'],
+  );
 });

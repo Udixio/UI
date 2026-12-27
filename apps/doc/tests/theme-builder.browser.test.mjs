@@ -69,7 +69,7 @@ const SETTINGS = [
 ];
 const scene = (page, mode) =>
   page.getByRole('group', { name: `Preview in ${mode} mode` });
-/** The card that is open, once it says what is expected: the color that is there, for a text its style, then its component. */
+/** The card that is open, once it says what is expected: the color that is there, then the style of a text or the name of a component. */
 const untilTooltip = async (page, ...lines) => {
   const tooltip = page.getByRole('tooltip').filter({ hasText: lines[0] });
   const read = async () =>
@@ -345,7 +345,7 @@ for (const name of browsers) {
     );
 
     await t.test(
-      'pointing at the preview names its colors and its components',
+      'pointing at the preview names its colors, in both modes',
       async () => {
         const context = await browser.newContext({ viewport: desktop });
         const { page, errors } = await open(
@@ -367,8 +367,8 @@ for (const name of browsers) {
           });
           const swatches = [];
           for (const [across, ...lines] of [
-            [0.05, 'primary', 'Button'],
-            [0.5, 'onPrimary', 'Aa', 'label-large', 'Button'],
+            [0.05, 'Primary', 'Card'],
+            [0.5, 'On primary', 'Label large'],
           ]) {
             await pointAt(page, button, across, 0.5);
             const card = await untilTooltip(page, ...lines);
@@ -390,15 +390,9 @@ for (const name of browsers) {
           element.scrollIntoView({ block: 'center' }),
         );
         await pointAt(page, own, 0.5, 0.05);
-        await untilTooltip(page, 'deepSeaContainer', 'Card');
+        await untilTooltip(page, 'Deep sea container', 'Card');
         await pointAt(page, own.getByText('deepSea'), 0.1, 0.5);
-        await untilTooltip(
-          page,
-          'onDeepSeaContainer',
-          'Aa',
-          'title-medium',
-          'Card',
-        );
+        await untilTooltip(page, 'On deep sea container', 'Title medium');
         assert.deepEqual(errors, []);
         await context.close();
       },
@@ -414,49 +408,58 @@ for (const name of browsers) {
         const text = (words) => preview.getByText(words, { exact: true });
 
         await pointAt(page, preview, 0.5, 0.01);
-        await untilTooltip(page, 'surface');
+        await untilTooltip(page, 'Surface');
         await pointAt(page, trip, 0.62, 0.16);
-        await untilTooltip(page, 'primary', 'Card');
+        await untilTooltip(page, 'Primary', 'Card');
         // In the box of the drawing, beside its rounded shape.
         await pointAt(page, trip, 0.55, 0.03);
-        await untilTooltip(page, 'primaryContainer', 'Card');
+        await untilTooltip(page, 'Primary container', 'Card');
         await pointAt(page, trip.locator('[data-preview-part=Icon]'), 0.5, 0.5);
-        await untilTooltip(page, 'onPrimary', 'Icon');
+        await untilTooltip(page, 'On primary', 'Card');
         await pointAt(page, text('Four days, three friends'), 0.2, 0.5);
-        await untilTooltip(
-          page,
-          'onPrimaryContainer',
-          'Aa',
-          'body-large',
-          'Card',
-        );
+        await untilTooltip(page, 'On primary container', 'Body large');
 
         const title = text('Lisbon');
-        const { width } = await title.evaluate((element) => {
+        const { width, height } = await title.evaluate((element) => {
           const range = document.createRange();
           range.selectNodeContents(element);
-          return range.getBoundingClientRect();
+          return range.getBoundingClientRect().toJSON();
         });
         const box = await title.boundingBox();
         for (let x = 2; x < width; x += 4) {
           await page.mouse.move(box.x + x, box.y + box.height / 2);
-          await untilTooltip(
-            page,
-            'onPrimaryContainer',
-            'Aa',
-            'display-medium',
-            'Card',
-          );
+          await untilTooltip(page, 'On primary container', 'Display medium');
         }
+
+        // The outline goes around what the second line names.
+        const outline = preview.locator('> span[aria-hidden=true]');
+        const isAround = async (width, height) => {
+          const drawn = await outline.boundingBox();
+          assert.ok(
+            Math.abs(drawn.width - width) < 1 &&
+              Math.abs(drawn.height - height) < 1,
+            `${drawn.width} × ${drawn.height}, not ${width} × ${height}`,
+          );
+        };
+        await isAround(width, height);
+        await pointAt(
+          page,
+          preview.getByRole('button', { name: 'Book the trip' }),
+          0.05,
+          0.5,
+        );
+        await untilTooltip(page, 'Primary', 'Card');
+        const card = await trip.boundingBox();
+        await isAround(card.width, card.height);
 
         const field = preview.locator('fieldset');
         await pointAt(page, field, 0.7, 0.98);
-        await untilTooltip(page, 'outline', 'TextField');
+        await untilTooltip(page, 'Outline', 'Card');
         const slider = preview.getByRole('slider');
         await pointAt(page, slider, 0.1, 0.5);
-        await untilTooltip(page, 'primary', 'Slider');
+        await untilTooltip(page, 'Primary', 'Card');
         await pointAt(page, slider, 0.8, 0.5);
-        await untilTooltip(page, 'primaryContainer', 'Slider');
+        await untilTooltip(page, 'Primary container', 'Card');
         await context.close();
       },
     );
@@ -467,7 +470,6 @@ for (const name of browsers) {
         const context = await browser.newContext({ viewport: desktop });
         const { page } = await open(context);
         const card = page.getByRole('tooltip');
-        const pointed = page.locator('[data-pointed]');
         const moveOn = async (locator, across = 0.5) => {
           const box = await locator.boundingBox();
           const x = box.x + box.width * across;
@@ -479,7 +481,7 @@ for (const name of browsers) {
 
         for (const across of [0.2, 0.8]) {
           const { x, y } = await moveOn(button, across);
-          await card.filter({ hasText: 'Button' }).waitFor();
+          await card.filter({ hasText: /\S/ }).waitFor();
           const box = await card.boundingBox();
           assert.ok(box.x > x && box.x < x + 30, 'beside the mouse');
           assert.ok(box.y > y && box.y < y + 30, 'under the mouse');
@@ -488,38 +490,36 @@ for (const name of browsers) {
         // By the right edge of a window, whose width the preview nearly takes.
         const slider = page.getByRole('slider', { name: 'A day’s budget' });
         await moveOn(slider, 0.95);
-        await card.filter({ hasText: 'Slider' }).waitFor();
+        await card.filter({ hasText: 'Primary' }).waitFor();
         assert.equal(await card.count(), 1);
-        assert.equal(await pointed.count(), 1);
         const box = await card.boundingBox();
         assert.ok(box.x + box.width <= desktop.width);
 
         await page.mouse.down();
         await moveOn(slider, 0.05);
-        await card.filter({ hasText: 'Slider' }).waitFor();
+        await card.filter({ hasText: 'Primary' }).waitFor();
         await page.mouse.up();
         assert.ok(Number(await slider.getAttribute('aria-valuenow')) < 60);
 
         await page.mouse.move(1, 1);
         await untilNoTooltip(page);
-        assert.equal(await pointed.count(), 0);
         await context.close();
       },
     );
 
     await t.test(
-      'the keys follow the state of a component the visitor uses',
+      'the color follows the state of a component the visitor uses',
       async () => {
         const context = await browser.newContext({ viewport: desktop });
         const { page } = await open(context);
         const chip = page.getByRole('button', { name: 'Museums' });
         await pointAt(page, chip, 0.12, 0.5);
-        await untilTooltip(page, 'surfaceContainerLow', 'Chip');
+        await untilTooltip(page, 'Surface container low', 'Card');
         await page.mouse.down();
         await page.mouse.up();
         await pointAt(page, chip, 0.06, 0.5);
         assert.equal(await chip.getAttribute('aria-pressed'), 'true');
-        await untilTooltip(page, 'secondaryContainer', 'Chip');
+        await untilTooltip(page, 'Secondary container', 'Card');
         await page.mouse.move(1, 1);
         await untilNoTooltip(page);
         await context.close();
@@ -534,9 +534,9 @@ for (const name of browsers) {
         .getByRole('button', { name: 'Both' })
         .focus();
       await page.keyboard.press('Tab');
-      await untilTooltip(page, 'primaryContainer', 'Card');
+      await untilTooltip(page, 'Primary container', 'Card');
       await page.keyboard.press('Tab');
-      await untilTooltip(page, 'primary', 'Button');
+      await untilTooltip(page, 'Primary', 'Button');
       const button = page
         .getByRole('button', { name: 'Book the trip' })
         .first();
@@ -556,7 +556,7 @@ for (const name of browsers) {
       await page.keyboard.press('Escape');
       await untilNoTooltip(page);
       await page.keyboard.press('Tab');
-      await untilTooltip(page, 'secondary', 'IconButton');
+      await untilTooltip(page, 'Secondary', 'Icon button');
       await context.close();
     });
 
@@ -587,7 +587,7 @@ for (const name of browsers) {
           type: 'touchStart',
           touchPoints: [{ x: x + width / 2, y: y + height / 2 }],
         });
-        await untilTooltip(page, 'surfaceContainer', 'Switch');
+        await untilTooltip(page, 'Surface container', 'Card');
         await session.send('Input.dispatchTouchEvent', {
           type: 'touchEnd',
           touchPoints: [],
@@ -605,7 +605,7 @@ for (const name of browsers) {
           type: 'touchStart',
           touchPoints: [{ x: place.x + 40, y: place.y + 60 }],
         });
-        const said = ['primaryContainer', 'Card'];
+        const said = ['Primary container', 'Card'];
         await untilTooltip(page, ...said);
         await session.send('Input.dispatchTouchEvent', {
           type: 'touchEnd',
