@@ -1,54 +1,54 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tab, Tabs } from '@udixio/ui-react';
 
 const SECTIONS = [
+  { id: 'section-customize', label: 'Customize' },
   { id: 'section-preview', label: 'Preview' },
   { id: 'section-palette', label: 'Palette' },
   { id: 'section-tokens', label: 'Tokens' },
 ] as const;
 
-export const ThemeBuilderNav: React.FC = () => {
-  const [active, setActive] = useState<number>(0);
+/** Where a section's top must be, as a share of the window, for the section to be the current one. */
+const CURRENT_AT = 0.5;
+
+/** The sections of the builder. `withSettings` lists the settings too, for a page where they are above the others and not beside. */
+export const ThemeBuilderNav = ({
+  withSettings = false,
+}: {
+  withSettings?: boolean;
+}) => {
+  const sections = withSettings ? SECTIONS : SECTIONS.slice(1);
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const scrollRoot = document.getElementById('builder-scroll');
-    if (!scrollRoot) return;
-
-    const handleScroll = () => {
-      const containerRect = scrollRoot.getBoundingClientRect();
-      const threshold = containerRect.top + containerRect.height * 0.5;
-      let current = 0;
-      SECTIONS.forEach(({ id }, index) => {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= threshold) current = index;
+    const update = () => {
+      const limit = window.innerHeight * CURRENT_AT;
+      const passed = sections.filter(({ id }) => {
+        const top = document.getElementById(id)?.getBoundingClientRect().top;
+        return top !== undefined && top <= limit;
       });
-      setActive(current);
+      setActive(Math.max(0, passed.length - 1));
     };
-
-    scrollRoot.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll();
-    return () => scrollRoot.removeEventListener('scroll', handleScroll);
-  }, []);
+    window.addEventListener('scroll', update, { passive: true });
+    update();
+    return () => window.removeEventListener('scroll', update);
+    // The sections only follow `withSettings`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [withSettings]);
 
   return (
     <Tabs
       selectedTab={active}
       className={() => ({
-        tabs: 'sticky w-fit inset-0 mx-auto top-4 z-10 mb-6 rounded-full overflow-hidden bg-surface-container-high shadow-md',
+        tabs: 'mx-auto w-fit max-w-full overflow-hidden rounded-full bg-surface-container-high shadow-2',
       })}
     >
-      {SECTIONS.map(({ id, label }) => (
+      {sections.map(({ id, label }) => (
         <Tab
-          key={label}
+          key={id}
           label={label}
-          onClick={() =>
-            document
-              .getElementById(id)
-              ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-          }
-          className={() => ({
-            tab: 'rounded-full',
-          })}
+          onClick={() => document.getElementById(id)?.scrollIntoView()}
+          className={() => ({ tab: 'rounded-full' })}
         />
       ))}
     </Tabs>

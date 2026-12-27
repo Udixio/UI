@@ -1,5 +1,4 @@
 import {
-  Fragment,
   useCallback,
   useDeferredValue,
   useEffect,
@@ -8,7 +7,9 @@ import {
   useState,
 } from 'react';
 import {
+  createOwnPalette,
   createPartialPaletteOverride,
+  getOwnPalette,
   isDerivedPaletteOverride,
   isSecondaryHuePaletteOverride,
   resolveSourceColor,
@@ -17,14 +18,9 @@ import {
   themeServiceVersionStore,
 } from '@/stores/themeConfigStore.ts';
 import { useStore } from '@nanostores/react';
-import {
-  Button,
-  IconButton,
-  Slider,
-  TextField,
-  Tooltip,
-} from '@udixio/ui-react';
-import { iInfo } from '@udixio/icons-rounded-400/info';
+import { parseHex } from '@/lib/theme-draft.ts';
+import { Button, Slider, TextField } from '@udixio/ui-react';
+import { GRADIENT_SLIDER_CLASSES, trackGradient } from './gradientSlider';
 import {
   type API,
   Color,
@@ -46,12 +42,11 @@ const CONTRAST_CURVE_STEPS = 32;
 const CONTRAST_TONE_ITERATIONS = 10;
 const CONTRAST_RATIOS = [3, 4.5, 7] as const;
 const THEME_UPDATE_INTERVAL = 250;
-/** WCAG 2 text contrast thresholds against the surface. */
-const CONTRAST_LEVELS = [
-  { label: 'AA', minimum: 4.5 },
-  { label: 'AAA', minimum: 7 },
-] as const;
-
+/** Each field as wide as its label and its longest value ask for; two rows when they are cramped. */
+const SOURCE_FIELDS_CLASSES =
+  'grid-cols-2 gap-x-2 gap-y-3 @min-[330px]:gap-x-1.5 @min-[330px]:grid-cols-[minmax(0,1fr)_--spacing(17)_--spacing(19)_--spacing(15)]';
+const PALETTE_FIELDS_CLASSES =
+  'grid-cols-2 gap-x-2 gap-y-3 *:first:col-span-2 @min-[250px]:grid-cols-[minmax(0,1fr)_--spacing(17)_--spacing(19)] @min-[250px]:*:first:col-span-1';
 const CONTRAST_CURVE_STYLES: Record<
   (typeof CONTRAST_RATIOS)[number],
   { color: string; opacity: number; width: number }
@@ -95,7 +90,8 @@ const sameColor = (left: Color, right: Color) =>
  * configured source color, then the override on top of it when there is one.
  * Read from the recipe rather than from a tone of the palette, so the
  * coordinates keep their precision and a chroma the source tone cannot
- * display is not silently clipped.
+ * display is not silently clipped. A palette the visitor added has no recipe
+ * in the variant: its own coordinates are all there is.
  */
 const resolvePaletteCoordinates = (
   api: API,
@@ -109,7 +105,7 @@ const resolvePaletteCoordinates = (
   }
 
   const palette = api.context.variant.palettesFor(api.context)[paletteKey];
-  if (!palette) return null;
+  if (!palette) return getOwnPalette(override);
   palette.update(['sourceColor']);
   const base = { hue: palette.hue, chroma: palette.chroma };
 
@@ -318,25 +314,6 @@ const nearestToneFor = (hue: number, chroma: number, fromTone: number) => {
   return peak.tone;
 };
 
-/**
- * A Udixio Slider whose two tracks draw one gradient (the hue ramp, the chroma
- * ramp): each track paints it at the width of the whole slider, from its own
- * end, so the gradient runs on under the handle. The slider is the size
- * container the width is read from; the end dots are left out.
- */
-const GRADIENT_SLIDER_CLASSES = {
-  slider: '@container select-none',
-  activeTrack:
-    'bg-(image:--gradient-slider-track) bg-size-[100cqw_100%] bg-left',
-  inactiveTrack:
-    'bg-(image:--gradient-slider-track) bg-size-[100cqw_100%] bg-right',
-  handle: 'bg-on-surface',
-  dot: 'hidden',
-};
-
-const trackGradient = (gradient: string) =>
-  ({ '--gradient-slider-track': gradient }) as React.CSSProperties;
-
 const formatHue = (value: number) => `${Math.round(value)}°`;
 
 /**
@@ -393,7 +370,7 @@ const CoordinateField = ({
       name={name}
       value={shown}
       disabled={disabled}
-      className="coordinate-field min-w-0 flex-1"
+      className="coordinate-field min-w-0"
       min={min}
       max={max}
       step={1}
@@ -413,13 +390,6 @@ const CoordinateField = ({
       }}
     />
   );
-};
-
-const normalizeHex = (value: string) => {
-  const trimmed = value.trim();
-  const match = trimmed.match(/^#?([0-9a-fA-F]{6})$/);
-  if (!match) return null;
-  return `#${match[1].toUpperCase()}`;
 };
 
 const relativeLuminance = (color: Color) => {
@@ -554,13 +524,6 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
     themeServiceVersion,
   ]);
 
-  const contrastRatio = useMemo(() => {
-    const colorLuminance = relativeLuminance(currentColor);
-    const lighter = Math.max(colorLuminance, surfaceLuminance);
-    const darker = Math.min(colorLuminance, surfaceLuminance);
-    return (lighter + 0.05) / (darker + 0.05);
-  }, [currentColor, surfaceLuminance]);
-
   const contrastCurves = useMemo(() => {
     // While dragging the hue, every step redraws the square; the curves wait
     // for the release so they do not block the frame.
@@ -662,7 +625,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
 
   const updateCurrentFromHex = useCallback(
     (hex: string) => {
-      const normalized = normalizeHex(hex);
+      const normalized = parseHex(hex);
       if (!normalized) return;
       localEditPendingRef.current = true;
       const typed = Color.fromHex(normalized);
@@ -716,17 +679,22 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
           edited.chroma = color.chroma;
         }
 
-        const { [paletteKey]: _previous, ...otherPalettes } =
-          themeConfigStore.get().palettes ?? {};
+        const palettes = themeConfigStore.get().palettes ?? {};
+        const { [paletteKey]: previous, ...otherPalettes } = palettes;
+        const override = getOwnPalette(previous)
+          ? createOwnPalette({
+              name: paletteKey,
+              hue: color.hue,
+              chroma: color.chroma,
+            })
+          : createPartialPaletteOverride(edited);
         themeConfigStore.set({
           ...themeConfigStore.get(),
           palettes:
             Object.keys(edited).length === 0
               ? otherPalettes
-              : {
-                  ...otherPalettes,
-                  [paletteKey]: createPartialPaletteOverride(edited),
-                },
+              : // In place: the visitor's palettes keep their order.
+                { ...palettes, [paletteKey]: override },
         });
       } else {
         const current = themeConfigStore.get().sourceColor;
@@ -787,7 +755,9 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
     paletteKey === 'tertiary' &&
     isSecondaryHuePaletteOverride(configuredPalette);
   const paletteHasManualOverride =
-    paletteHasOverride && !isDerivedPaletteOverride(configuredPalette);
+    paletteHasOverride &&
+    !isDerivedPaletteOverride(configuredPalette) &&
+    !getOwnPalette(configuredPalette);
   const getDefaultPaletteColor = useCallback(() => {
     if (!paletteKey) return null;
 
@@ -1083,8 +1053,8 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="grid gap-4">
+      <div className="@container">
         <div
           className={isPalette ? 'grid min-w-0 gap-5' : 'grid min-w-0 gap-3'}
         >
@@ -1092,7 +1062,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               source color. The map (chroma × tone) is for the source only. */}
           {!isPalette && (
             <div
-              className="relative aspect-square w-full touch-none select-none"
+              className="relative aspect-[2/1] w-full touch-none select-none"
               role="slider"
               tabIndex={0}
               aria-label="HCT chroma and tone picker with contrast curves against surface: 3:1, 4.5:1 and 7:1"
@@ -1101,7 +1071,7 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               aria-valuenow={Math.round(boundedChroma * 10) / 10}
               aria-valuetext={`Chroma ${formatCoordinate(
                 boundedChroma,
-              )}, ton ${formatCoordinate(tone)}`}
+              )}, tone ${formatCoordinate(tone)}`}
               onKeyDown={handleFieldKeyDown}
               onPointerDown={(event) => {
                 event.currentTarget.setPointerCapture(event.pointerId);
@@ -1226,85 +1196,22 @@ export const ColorPicker = ({ paletteKey }: ColorPickerProps = {}) => {
               />
             )}
           </div>
-          {/* Contrast against the surface is a property of a colour at a
-              tone; a palette has no tone, so no badge for it. */}
-          {!isPalette && (
-            <div className="flex items-center gap-3 text-label-medium">
-              <p className="flex items-center gap-3" aria-live="polite">
-                {CONTRAST_LEVELS.map(({ label, minimum }) => {
-                  const passes = contrastRatio >= minimum;
-                  return (
-                    <span
-                      key={label}
-                      className={
-                        passes ? 'text-success' : 'text-error line-through'
-                      }
-                    >
-                      {label}
-                    </span>
-                  );
-                })}
-              </p>
-              <Tooltip
-                variant="rich"
-                content={
-                  <div className="grid gap-3">
-                    <div className="flex items-baseline justify-between gap-4">
-                      <span className="text-title-small">Contraste</span>
-                      <span className="text-title-medium tabular-nums">
-                        {Math.round(contrastRatio * 10) / 10}:1
-                      </span>
-                    </div>
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-body-small">
-                      {CONTRAST_LEVELS.map(({ label, minimum }) => {
-                        const passes = contrastRatio >= minimum;
-                        return (
-                          <Fragment key={label}>
-                            <dt
-                              className={
-                                passes
-                                  ? 'text-success'
-                                  : 'text-error line-through'
-                              }
-                            >
-                              {label}
-                            </dt>
-                            <dd className="text-on-surface-variant tabular-nums">
-                              ≥ {minimum}:1
-                            </dd>
-                          </Fragment>
-                        );
-                      })}
-                    </dl>
-                    <p className="text-body-small text-on-surface-variant">
-                      Relative to the theme surface.
-                    </p>
-                  </div>
-                }
-              >
-                <IconButton
-                  icon={iInfo}
-                  variant="standard"
-                  size="xSmall"
-                  label="About contrast"
-                />
-              </Tooltip>
-            </div>
-          )}
-          {/* Hex first (what gets pasted and copied), then the three HCT
+          {/* On one row, hex first (what gets pasted and copied), then the three HCT
               coordinates the map and the ramp already display, as exact
               numbers. Chroma may exceed what the current tone shows: the
               tone then moves to the nearest one that displays it, and a tone
               that no longer displays the chroma clips it, so the color always
               stays displayable. */}
-          <div className="flex gap-2">
+          <div
+            className={`grid ${isPalette ? PALETTE_FIELDS_CLASSES : SOURCE_FIELDS_CLASSES}`}
+          >
             <TextField
               variant={'outlined'}
               value={inputValue}
               label="Hex"
               name={`color-${paletteKey ?? 'source'}-hex`}
               placeholder={'#AABBCC'}
-              className="min-w-0 flex-[1.5]"
+              className="min-w-0"
               onChange={(value) => {
                 setInputValue(value);
                 updateCurrentFromHex(value);
