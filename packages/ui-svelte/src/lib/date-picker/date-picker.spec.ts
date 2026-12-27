@@ -5,8 +5,35 @@ import { flushSync, mount, unmount } from 'svelte';
 import DatePicker from './DatePicker.svelte';
 import type { SvelteDatePickerProps } from './date-picker.types';
 
+const playMonthTransition = vi.hoisted(() => vi.fn());
+
+vi.mock('@udixio/core/dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@udixio/core/dom')>()),
+  createMonthTransitionController: () => ({
+    play: playMonthTransition,
+    destroy: vi.fn(),
+  }),
+}));
+
 describe('DatePicker', () => {
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    playMonthTransition.mockClear();
+  });
+
+  it('plays the change of month once, in the direction of navigation', async () => {
+    render(DatePicker, { props: { value: new Date(2024, 5, 10) } });
+    playMonthTransition.mockClear();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(playMonthTransition.mock.calls).toEqual([[1]]);
+
+    playMonthTransition.mockClear();
+    await fireEvent.click(
+      screen.getByRole('button', { name: 'Previous month' }),
+    );
+    expect(playMonthTransition.mock.calls).toEqual([[-1]]);
+  });
 
   it('renders a grid and reports a day selection', async () => {
     const onChange = vi.fn();
@@ -16,6 +43,40 @@ describe('DatePicker', () => {
     expect(day).toBeTruthy();
     await fireEvent.click(day);
     expect(onChange).toHaveBeenCalled();
+  });
+
+  it('follows each of the keys pressed before the page renders again', () => {
+    render(DatePicker, { props: { value: new Date(2024, 5, 29) } });
+    const day = (date: Date) =>
+      document.querySelector<HTMLElement>(
+        `[data-date="${date.toDateString()}"]`,
+      );
+    day(new Date(2024, 5, 29))?.focus();
+
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight'])
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+      );
+
+    expect(document.activeElement).toBe(day(new Date(2024, 6, 2)));
+  });
+
+  it('does not take the focus back from what was focused after a day was chosen', async () => {
+    render(DatePicker, { props: { defaultValue: new Date(2024, 5, 10) } });
+    const next = document.body.appendChild(document.createElement('button'));
+    const day = document.querySelector<HTMLElement>(
+      `[data-date="${new Date(2024, 5, 15).toDateString()}"]`,
+    );
+
+    day?.click();
+    expect(day).toHaveFocus();
+    next.focus();
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
+
+    expect(next).toHaveFocus();
+    next.remove();
   });
 
   it('colours the month and the years that are not shown as plain text', async () => {

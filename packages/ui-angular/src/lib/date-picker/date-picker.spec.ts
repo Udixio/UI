@@ -226,7 +226,40 @@ describe('DatePicker (Angular)', () => {
     expect(document.activeElement).toBe(dayButton(fixture, 11));
   });
 
-  it('changes month with PageDown and keeps focus on the grid', async () => {
+  it('follows each of the keys pressed before the page renders again', () => {
+    document.body.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('defaultValue', new Date(2024, 5, 29));
+    fixture.detectChanges();
+    dayButton(fixture, 29).focus();
+
+    for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight'])
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true }),
+      );
+
+    expect(document.activeElement?.getAttribute('data-date')).toBe(
+      new Date(2024, 6, 2).toDateString(),
+    );
+  });
+
+  it('does not take the focus back from what was focused after a day was chosen', async () => {
+    document.body.appendChild(fixture.nativeElement);
+    const next = document.createElement('button');
+    document.body.appendChild(next);
+    fixture.componentRef.setInput('defaultValue', new Date(2024, 5, 10));
+    fixture.detectChanges();
+
+    dayButton(fixture, 15).click();
+    expect(document.activeElement).toBe(dayButton(fixture, 15));
+    next.focus();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(document.activeElement).toBe(next);
+    next.remove();
+  });
+
+  it('changes month with PageDown and keeps focus on the grid', () => {
     fixture.componentRef.setInput('defaultValue', new Date(2024, 5, 10));
     fixture.componentRef.setInput('locale', 'en-US');
     fixture.detectChanges();
@@ -236,13 +269,6 @@ describe('DatePicker (Angular)', () => {
     day10.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }),
     );
-    fixture.detectChanges();
-    // Crossing a month boundary destroys/recreates the day-button DOM nodes
-    // via @for; the focus-restoring afterRenderEffect is a render hook that
-    // runs outside NgZone, so it needs an explicit TestBed.tick() flush, plus
-    // one macrotask for the component's own same-tick retry fallback.
-    TestBed.tick();
-    await new Promise((resolve) => setTimeout(resolve));
 
     const grid: HTMLElement = fixture.nativeElement.querySelector('[role="grid"]');
     expect(grid.getAttribute('aria-label')).toMatch(/July 2024/i);

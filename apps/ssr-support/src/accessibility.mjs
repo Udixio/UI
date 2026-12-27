@@ -36,6 +36,27 @@ async function walk(page, steps) {
   }
 }
 
+/** How long the page is kept busy while keys are pressed, in ms: they then all come in one go, before it renders again. */
+const BUSY_MS = 150;
+
+/** Presses keys as someone fast does on a slow page: each one comes before the page has rendered its answer to the one before. */
+async function pressAtOnce(page, keys) {
+  await page.evaluate((duration) => {
+    setTimeout(() => {
+      const end = performance.now() + duration;
+      while (performance.now() < end);
+    });
+  }, BUSY_MS);
+  await Promise.all(keys.map((key) => page.keyboard.press(key)));
+  // A focus that is taken back is taken back when the page renders.
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+}
+
 /** What each component has to do for someone who only has a keyboard, on the page that every app shares. */
 export const KEYBOARD_SCENARIOS = {
   'Chips: every chip and the field are reached, and left, with Tab': async (
@@ -154,6 +175,36 @@ export const KEYBOARD_SCENARIOS = {
       await dialog.getByRole('button', { name: 'OK' }).focus();
       await walk(page, [['Enter', trigger]]);
       assert.match(await field.inputValue(), /^\d{4}-\d{2}-\d{2}$/);
+    },
+
+  'TextField: the keys pressed fast in a calendar are all followed, and none takes the focus back':
+    async (page) => {
+      const field = page.getByRole('textbox', { name: 'Departure' });
+      const trigger = page
+        .locator('fieldset')
+        .filter({ has: field })
+        .getByRole('button', { name: 'Choose date' });
+      const dialog = page.getByRole('dialog', { name: 'Choose date' });
+      const cancel = dialog.getByRole('button', { name: 'Cancel' });
+
+      await trigger.focus();
+      await walk(page, [
+        ['Enter', dialog.locator('[role="gridcell"] [aria-current="date"]')],
+      ]);
+      await pressAtOnce(page, ['ArrowRight', 'ArrowRight', 'ArrowRight']);
+      const inThreeDays = await page.evaluate(() => {
+        const date = new Date();
+        date.setDate(date.getDate() + 3);
+        return date.toDateString();
+      });
+      const day = dialog.locator(`[data-date="${inThreeDays}"]`);
+      await expectFocus(page, day);
+
+      await pressAtOnce(page, ['Enter', 'Tab']);
+      await expectFocus(page, cancel);
+      await walk(page, [['Shift+Tab', day]]);
+      await pressAtOnce(page, ['PageDown', 'Tab']);
+      await expectFocus(page, cancel);
     },
 
   'TextField: the calendar of a date in error stays reachable': async (
