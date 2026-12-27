@@ -90,8 +90,10 @@ function startRunOn(
     // engine binds it. An animation over a range is left to the engine: a start time set from script turns off the alignment of its
     // start with the range, and it would play from the start of the timeline instead. So a driver over a range made while its timeline
     // is active shows its element's own style for one frame, until the engine binds it at the next one.
+    // Firefox gives the times of a scroll timeline as numbers and has no `CSS.percent`: the start is written as the timeline gives its time.
     if (range === undefined && timeline.currentTime !== null)
-      animation.startTime = CSS.percent(0);
+      animation.startTime =
+        typeof timeline.currentTime === 'number' ? 0 : CSS.percent(0);
     run = { animations: [animation], timeline, range };
   } else {
     const played = playPlan(element, frames, channels, claim.plan, {

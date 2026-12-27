@@ -17,6 +17,7 @@ import {
   springOracle,
 } from './test-utils/oracle.js';
 import { holdStart } from './test-utils/hold-start.js';
+import { progressTime } from './test-utils/progress-time.js';
 import { connectMotion } from './connect.js';
 import { until } from './test-utils/until.js';
 
@@ -406,7 +407,7 @@ function keysWritten(animation: Animation): string[] {
 /** Seeks a scroll driver to a progress from 0 to 1: a percentage of its native timeline, or the 1 s of its length without one. */
 function seekProgress(animation: Animation, share: number): void {
   animation.currentTime = HAS_SCROLL_TIMELINE
-    ? CSS.percent(share * 100)
+    ? progressTime(animation, share)
     : share * 1000;
 }
 
