@@ -6,6 +6,7 @@ import { gesture, getGesture, type GestureBinding } from './gesture-binding.js';
 import { attach, getBinding, type Attachment } from './attach.js';
 import { loadLayoutEngine } from './layout-loader.js';
 import {} from './define-motion.js';
+import { until } from './test-utils/until.js';
 
 // The presets this spec used, defined here in the old model's writing under their names: the presets of the package are the ten of the new model (commit fb4ad31c).
 
@@ -25,12 +26,6 @@ defineGesture('gb-row-x', { type: 'reorder', axis: 'x', alternative: 'grab' });
 
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-}
 
 /** Frames until the offset has not changed for three frames, and at most three seconds; returns whether it came to rest. */
 async function settle(binding: GestureBinding): Promise<boolean> {

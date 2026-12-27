@@ -15,6 +15,8 @@ import {
   springOracle,
 } from './test-utils/oracle.js';
 import { holdStart } from './test-utils/hold-start.js';
+import { until } from './test-utils/until.js';
+import { progressTime } from './test-utils/progress-time.js';
 
 // The params and the durations are literals, never read from the code under test. The params are those of
 // scripts/spring-source.json: a spring token is a row of its scheme (expressive for spatial, effects for effects) at the index of its
@@ -80,16 +82,6 @@ function element(tag = 'article'): HTMLElement {
   el.style.height = '120px';
   root.append(el);
   return el;
-}
-
-/** The next animation frame. */
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** Frames until the trigger of `name` is bound on the element, which waits for the states or presence entry to load. */
@@ -284,7 +276,7 @@ describe('the timing of every trigger, against the oracle (spec §7.2, O1 to O7)
     // driver where there is none. A progress has no duration, so it is not sought in the milliseconds of expectFollows.
     for (const share of [0, 0.25, 0.5, 0.75, 1]) {
       animation.currentTime = HAS_SCROLL_TIMELINE
-        ? CSS.percent(share * 100)
+        ? progressTime(animation, share)
         : share * 1000;
       expect(
         Math.abs(yOf(getComputedStyle(el).translate) - linear(share * 1000)),

@@ -2,6 +2,7 @@ import { afterEach, expect, it } from 'vitest';
 import { attach, getBinding, type Attachment } from '../attach.js';
 import { driversModule } from '../feature-loader.js';
 import { spin } from '../presets.js';
+import { until } from '../test-utils/until.js';
 
 // The loop binder comes with the drivers entry, which nothing here imports: the entry loads once per page, so this file has one
 // test, and every check that needs the entry cold comes before its load.
@@ -23,12 +24,6 @@ function element(): HTMLElement {
 /** The next animation frame. */
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-}
 
 afterEach(() => {
   for (const attachment of attachments.splice(0)) attachment.detach();

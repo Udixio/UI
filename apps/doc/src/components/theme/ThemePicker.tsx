@@ -1,508 +1,199 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useStore } from '@nanostores/react';
-import { Color } from '@udixio/theme';
 import {
-  createBackgroundChromaPaletteOverride,
-  createSurfaceLevelColors,
-  DEFAULT_SURFACE_LEVEL,
-  getBackgroundChromaPaletteOverride,
-  getPartialPaletteOverride,
-  getSurfaceLevelColors,
-  isBackgroundChromaPaletteOverride,
-  isDerivedPaletteOverride,
-  surfaceLevelShift,
+  DEFAULT_BACKGROUND_LEVEL,
+  type ThemeDraft,
+} from '@/lib/theme-draft.ts';
+import {
+  FONT_ROLES,
+  fontVariable,
+  SITE_FONTS,
+  type ThemeFonts,
+} from '@/lib/theme-fonts.ts';
+import { accentRoles, roleVariable } from '@/lib/theme-roles.ts';
+import {
+  resolveSourceColor,
   themeConfigStore,
-  themeServiceStore,
 } from '@/stores/themeConfigStore.ts';
-import { ColorPicker } from './ColorPicker';
 import {
-  Button,
-  Card,
-  IconButton,
-  Slider,
-  Switch,
-  Tooltip,
-} from '@udixio/ui-react';
-import { iInfo } from '@udixio/icons-rounded-400/info';
-import { Collapsible, RotatingChevron } from './Collapsible';
+  editTheme,
+  startThemeDraft,
+  themeDraftOf,
+} from '@/stores/themeDraftStore.ts';
+import { Adjustment, formatSigned } from './Adjustment';
+import { BackgroundSettings } from './BackgroundSettings';
+import { ColorPicker } from './ColorPicker';
+import { FontSettings } from './FontSettings';
+import { paletteColor, PaletteSettings } from './PaletteSettings';
+import { RoleSettings } from './RoleSettings';
+import { ContrastValue, ThemeReadability } from './ThemeReadability';
+import { ThemeSetting } from './ThemeSetting';
+import { useThemeReading } from './useThemeReading';
 
-const PALETTES = [
-  { key: 'primary', label: 'Primary' },
-  { key: 'secondary', label: 'Secondary' },
-  { key: 'tertiary', label: 'Tertiary' },
-  { key: 'error', label: 'Error' },
-  { key: 'neutral', label: 'Neutral' },
-] as const;
+const SURFACE_LAYERS_SHOWN = [
+  'surface',
+  'surfaceContainer',
+  'surfaceContainerHigh',
+  'surfaceContainerHighest',
+];
 
-const formatExportKey = (key: string) =>
-  /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
-
-const formatExportNumber = (value: number) =>
-  String(Math.round(value * 10000) / 10000);
-
-const formatExportEntry = (key: string, value: string) => {
-  const lines = value.split('\n');
-  return [
-    `  ${formatExportKey(key)}: ${lines[0]}`,
-    ...lines.slice(1).map((line) => `  ${line}`),
-  ].join('\n');
-};
-
-interface SettingHeaderProps {
-  label: string;
-  value: React.ReactNode;
-  info: { title: string; text: string };
-}
-
-/** A slider's label, its value, and a tooltip explaining the setting. */
-const SettingHeader = ({ label, value, info }: SettingHeaderProps) => (
-  <div className="flex items-center justify-between gap-3 text-label-medium text-on-surface-variant">
-    <span className="flex items-center gap-1">
-      {label}
-      <Tooltip
-        variant="rich"
-        content={
-          <div className="grid gap-1">
-            <span className="text-title-small">{info.title}</span>
-            <p className="text-body-small text-on-surface-variant">
-              {info.text}
-            </p>
-          </div>
-        }
-      >
-        <IconButton
-          icon={iInfo}
-          variant="standard"
-          size="xSmall"
-          label={`About ${label.toLowerCase()}`}
-        />
-      </Tooltip>
-    </span>
-    <span className="shrink-0 tabular-nums">{value}</span>
-  </div>
+const Dots = ({ colors }: { colors: string[] }) => (
+  <span aria-hidden="true" className="flex shrink-0 -space-x-2">
+    {colors.map((color) => (
+      <span
+        key={color}
+        className="size-6 rounded-full ring-2 ring-surface-container-low"
+        style={{ background: color }}
+      />
+    ))}
+  </span>
 );
 
-interface SettingsSectionProps {
-  id: string;
-  title: string;
-  description: string;
-  /** Always rendered, above the collapsible settings. */
-  children?: React.ReactNode;
-  /** Settings revealed by the title switch; without them, no switch. */
-  settings?: React.ReactNode;
-}
+const BackgroundValue = () => (
+  <span
+    aria-hidden="true"
+    className="flex h-6 shrink-0 overflow-hidden rounded-full ring-1 ring-outline-variant"
+  >
+    {SURFACE_LAYERS_SHOWN.map((surface) => (
+      <span
+        key={surface}
+        className="w-4"
+        style={{ background: `var(${roleVariable(surface)})` }}
+      />
+    ))}
+  </span>
+);
 
-const SettingsSection = ({
-  id,
-  title,
-  description,
-  children,
-  settings,
-}: SettingsSectionProps) => {
-  const [expanded, setExpanded] = useState(false);
-  const labelId = `theme-builder-${id}-title`;
+const FontValue = ({ fonts }: { fonts: ThemeFonts }) => (
+  <span
+    aria-hidden="true"
+    className="flex shrink-0 items-baseline gap-2 text-title-large"
+  >
+    {FONT_ROLES.map((role) => (
+      <span
+        key={role}
+        style={{ fontFamily: `var(${fontVariable(fonts[role])})` }}
+      >
+        Aa
+      </span>
+    ))}
+  </span>
+);
+
+const RoleValue = ({ roles }: Pick<ThemeDraft, 'roles'>) => {
+  const changed = Object.keys(roles).length;
+  return changed ? (
+    <span className="shrink-0 text-label-large text-on-surface">
+      {changed} changed
+    </span>
+  ) : (
+    <Dots
+      colors={accentRoles('primary').map(
+        (role) => `var(${roleVariable(role)})`,
+      )}
+    />
+  );
+};
+
+/** Every setting of the theme: the list shows them all with what they are now, and each opens on its controls. */
+export const ThemePicker = () => {
+  const config = useStore(themeConfigStore, { ssr: 'initial' });
+  const draft = themeDraftOf(config);
+  const reading = useThemeReading(draft);
+  const paletteKeys = [
+    'primary',
+    'secondary',
+    'tertiary',
+    'neutral',
+    'error',
+    ...draft.ownPalettes.map(({ name }) => name),
+  ];
+
+  useEffect(() => startThemeDraft(), []);
 
   return (
-    <div>
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div>
-          <span id={labelId} className="text-title-medium text-on-surface">
-            {title}
-          </span>
-          <p className="mt-1 text-body-medium text-on-surface-variant">
-            {description}
-          </p>
-        </div>
-        {settings && (
-          <Switch
-            checked={expanded}
-            onCheckedChange={setExpanded}
-            aria-labelledby={labelId}
-            aria-controls={`theme-builder-${id}-settings`}
-          />
-        )}
-      </div>
-      {children}
-      {settings && expanded && (
-        <div
-          id={`theme-builder-${id}-settings`}
-          className={`space-y-5${children ? ' mt-5' : ''}`}
-        >
-          {settings}
-        </div>
-      )}
+    <div className="grid gap-2">
+      <ThemeSetting
+        title="Source color"
+        description="The others start from it"
+        value={<Dots colors={[draft.sourceColor]} />}
+        initiallyOpen
+      >
+        <ColorPicker />
+      </ThemeSetting>
+
+      <ThemeSetting
+        title="Palettes"
+        description="Change any, add yours"
+        value={<Dots colors={paletteKeys.map(paletteColor)} />}
+      >
+        <PaletteSettings
+          draft={draft}
+          sourceHue={resolveSourceColor(config.sourceColor).hue}
+        />
+      </ThemeSetting>
+
+      <ThemeSetting
+        title="Backgrounds"
+        description="How deep, how tinted"
+        value={<BackgroundValue />}
+        onReset={
+          draft.backgroundLevel !== DEFAULT_BACKGROUND_LEVEL ||
+          draft.backgroundTint !== 0
+            ? () =>
+                editTheme({
+                  backgroundLevel: DEFAULT_BACKGROUND_LEVEL,
+                  backgroundTint: 0,
+                })
+            : undefined
+        }
+      >
+        <BackgroundSettings draft={draft} />
+      </ThemeSetting>
+
+      <ThemeSetting
+        title="Contrast"
+        description="How much texts stand out"
+        value={<ContrastValue lowest={reading?.lowestContrast} />}
+      >
+        <Adjustment
+          label="Contrast"
+          help="The distance between texts and their backgrounds. 0 is Material’s standard, +1 the highest; below 0, some text may become hard to read."
+          value={draft.contrast}
+          min={-1}
+          step={0.1}
+          max={1}
+          format={formatSigned}
+          onChange={(contrast) => editTheme({ contrast })}
+        />
+        <ThemeReadability lowest={reading?.lowestContrast} />
+      </ThemeSetting>
+
+      <ThemeSetting
+        title="Roles"
+        description="Each color, in light and in dark"
+        value={<RoleValue roles={draft.roles} />}
+        onReset={
+          Object.keys(draft.roles).length
+            ? () => editTheme({ roles: {} })
+            : undefined
+        }
+      >
+        <RoleSettings draft={draft} reading={reading} />
+      </ThemeSetting>
+
+      <ThemeSetting
+        title="Fonts"
+        description="Large texts and the others"
+        value={<FontValue fonts={draft.fonts} />}
+        onReset={
+          FONT_ROLES.some((role) => draft.fonts[role] !== SITE_FONTS[role])
+            ? () => editTheme({ fonts: SITE_FONTS })
+            : undefined
+        }
+      >
+        <FontSettings fonts={draft.fonts} />
+      </ThemeSetting>
     </div>
   );
 };
-
-export const ThemePicker: React.FC = () => {
-  const $config = useStore(themeConfigStore, { ssr: 'initial' });
-  const $themeService = useStore(themeServiceStore, { ssr: 'initial' });
-
-  const [activePalette, setActivePalette] = useState<string | null>(null);
-  const backgroundLevel =
-    getSurfaceLevelColors($config.colors) ?? DEFAULT_SURFACE_LEVEL;
-  const neutralOverride = $config.palettes?.neutral;
-  const backgroundChromaLevel =
-    getBackgroundChromaPaletteOverride(neutralOverride) ?? 0;
-
-  const getPaletteHex = (key: string): string => {
-    if (!$themeService) return '#888888';
-    try {
-      return $themeService.palettes.get(key as any).getColor(40).hex;
-    } catch {
-      return '#888888';
-    }
-  };
-
-  const [brightness, setBrightness] = useState(0);
-
-  useEffect(() => {
-    themeConfigStore.set({
-      ...themeConfigStore.get(),
-      contrastLevel: brightness,
-    });
-  }, [brightness]);
-
-  const handleBackgroundLevelChange = (nextLevel: number) => {
-    const config = themeConfigStore.get();
-    const { colors: _colors, ...rest } = config;
-
-    themeConfigStore.set(
-      nextLevel === DEFAULT_SURFACE_LEVEL
-        ? rest
-        : { ...rest, colors: createSurfaceLevelColors(nextLevel) },
-    );
-  };
-
-  const handleBackgroundChromaLevelChange = (nextLevel: number) => {
-    const config = themeConfigStore.get();
-    const palettes = { ...config.palettes };
-    const level = Math.round(nextLevel * 10) / 10;
-
-    if (level === 0) {
-      if (!isBackgroundChromaPaletteOverride(palettes.neutral)) return;
-      delete palettes.neutral;
-    } else {
-      palettes.neutral = createBackgroundChromaPaletteOverride(level);
-    }
-    themeConfigStore.set({ ...config, palettes });
-  };
-
-  const handleExport = () => {
-    const config = themeConfigStore.get() as unknown as Record<string, unknown>;
-    const entries: string[] = [];
-    const sourceColor = config.sourceColor;
-    let sourceColorCode: string | null = null;
-
-    if (typeof sourceColor === 'string') {
-      sourceColorCode = JSON.stringify(sourceColor);
-    } else if (sourceColor instanceof Color) {
-      sourceColorCode = JSON.stringify(sourceColor.hex);
-    } else if (typeof sourceColor === 'function' && $themeService) {
-      try {
-        const resolvedSourceColor = sourceColor($themeService.context);
-        sourceColorCode = JSON.stringify(
-          resolvedSourceColor instanceof Color
-            ? resolvedSourceColor.hex
-            : resolvedSourceColor,
-        );
-      } catch {
-        sourceColorCode = null;
-      }
-    }
-
-    if (!sourceColorCode && $themeService) {
-      sourceColorCode = JSON.stringify($themeService.context.sourceColor.hex);
-    }
-
-    if (!sourceColorCode) return;
-    entries.push(formatExportEntry('sourceColor', sourceColorCode));
-
-    if (typeof config.contrastLevel === 'number') {
-      entries.push(
-        formatExportEntry(
-          'contrastLevel',
-          formatExportNumber(config.contrastLevel),
-        ),
-      );
-    }
-
-    const surfaceLevel = getSurfaceLevelColors(config.colors);
-    if (surfaceLevel !== null) {
-      const shift = surfaceLevelShift(surfaceLevel);
-      const layerCode = (base: number) =>
-        formatExportNumber(Math.max(0, base + shift));
-      const outer = (dark: number, light: number) =>
-        `surfaceContainerTone(api.context.isDark ? ${layerCode(dark)} : ${layerCode(light)}, api)`;
-      const surfaceEntries = [
-        `surface: (color) => color.withTone(surfaceContainerTone(${layerCode(0.5)}, api))`,
-        `surfaceDim: (color) => color.withTone(${outer(0.5, 5)})`,
-        `surfaceBright: (color) => color.withTone(${outer(5, 0.5)})`,
-        `surfaceContainerLowest: (color) => color.withTone(surfaceContainerTone(${layerCode(0)}, api))`,
-        `surfaceContainerLow: (color) => color.withTone(surfaceContainerTone(${layerCode(1)}, api))`,
-        `surfaceContainer: (color) => color.withTone(surfaceContainerTone(${layerCode(2)}, api))`,
-        `surfaceContainerHigh: (color) => color.withTone(surfaceContainerTone(${layerCode(3)}, api))`,
-        `surfaceContainerHighest: (color) => color.withTone(surfaceContainerTone(${layerCode(4)}, api))`,
-      ];
-      entries.push(
-        formatExportEntry(
-          'colors',
-          `(api) => ({\n${surfaceEntries.map((entry) => `  ${entry},`).join('\n')}\n})`,
-        ),
-      );
-    }
-
-    const palettes = config.palettes;
-    if (palettes && typeof palettes === 'object' && !Array.isArray(palettes)) {
-      const configuredPalettes = palettes as Record<string, unknown>;
-      const paletteEntries = PALETTES.flatMap(({ key }) => {
-        const value = configuredPalettes[key];
-        let valueCode: string | null = null;
-
-        const chromaLevel = getBackgroundChromaPaletteOverride(value);
-        const partial = getPartialPaletteOverride(value);
-
-        if (typeof value === 'string') {
-          valueCode = JSON.stringify(value);
-        } else if (value instanceof Color) {
-          valueCode = JSON.stringify(value.hex);
-        } else if (chromaLevel !== null) {
-          valueCode = [
-            '(_context, base) => ({',
-            '  ...base,',
-            `  chroma: base.chroma * ${formatExportNumber(1 + chromaLevel)},`,
-            '})',
-          ].join('\n');
-        } else if (partial) {
-          const pinned = (['hue', 'chroma'] as const).filter(
-            (key) => partial[key] !== undefined,
-          );
-          valueCode = [
-            '(_context, base) => ({',
-            '  ...base,',
-            ...pinned.map(
-              (key) =>
-                `  ${key}: ${formatExportNumber(partial[key] as number)},`,
-            ),
-            '})',
-          ].join('\n');
-        } else if (typeof value === 'function' && $themeService) {
-          try {
-            const { hue, chroma } = value($themeService.context) as {
-              hue: number;
-              chroma: number;
-            };
-            if (Number.isFinite(hue) && Number.isFinite(chroma)) {
-              valueCode = `() => ({ hue: ${formatExportNumber(
-                hue,
-              )}, chroma: ${formatExportNumber(chroma)} })`;
-            }
-          } catch {
-            valueCode = null;
-          }
-        }
-
-        return valueCode
-          ? `${formatExportKey(key)}: ${valueCode.split('\n').join('\n  ')}`
-          : [];
-      });
-
-      if (paletteEntries.length > 0) {
-        entries.push(
-          formatExportEntry(
-            'palettes',
-            `{\n${paletteEntries.map((entry) => `  ${entry},`).join('\n')}\n}`,
-          ),
-        );
-      }
-    }
-
-    const fileContent = [
-      "import { defineConfig } from '@udixio/tailwind';",
-      ...(surfaceLevel !== null
-        ? ["import { surfaceContainerTone } from '@udixio/theme';"]
-        : []),
-      '',
-      'export default defineConfig({',
-      `${entries.join(',\n')},`,
-      '});',
-      '',
-    ].join('\n');
-    const blob = new Blob([fileContent], {
-      type: 'text/typescript;charset=utf-8',
-    });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement('a');
-    anchor.href = url;
-    anchor.download = 'theme.config.ts';
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  };
-
-  return (
-    <>
-      <div>
-        <SettingsSection
-          id="source"
-          title="Source color"
-          description="Generates the Primary palette"
-        >
-          <ColorPicker />
-        </SettingsSection>
-
-        <SettingsSection
-          id="background"
-          title="Background and accessibility"
-          description="Depth and tint of backgrounds, color contrast"
-          settings={
-            <>
-              <div>
-                <SettingHeader
-                  label="Background level"
-                  value={<>{backgroundLevel}</>}
-                  info={{
-                    title: 'Background level',
-                    text: 'Depth of the surfaces: 1 follows the variant, 0 brings the background toward white, each step above darkens every surface by one layer.',
-                  }}
-                />
-                <Slider
-                  name="theme-builder-background-level"
-                  value={backgroundLevel}
-                  min={0}
-                  max={5}
-                  marks={[0, 1, 2, 3, 4, 5].map((value) => ({
-                    value,
-                    label: String(value),
-                  }))}
-                  aria-label="Background level"
-                  valueFormatter={(value) => value}
-                  onChange={handleBackgroundLevelChange}
-                />
-              </div>
-
-              <div>
-                <SettingHeader
-                  label="Background tint"
-                  value={
-                    <>
-                      {backgroundChromaLevel > 0 ? '+' : ''}{' '}
-                      {Math.round(backgroundChromaLevel * 10) / 10}
-                    </>
-                  }
-                  info={{
-                    title: 'Background tint',
-                    text: 'Amount of color in the grays: 0 follows the variant, −1 gives neutral grays, +1 doubles the tint inherited from the source color.',
-                  }}
-                />
-                <Slider
-                  valueFormatter={(value) => {
-                    return Math.round(value * 10) / 10;
-                  }}
-                  name="theme-builder-background-chroma-level"
-                  value={backgroundChromaLevel}
-                  min={-1}
-                  step={0.1}
-                  max={1}
-                  aria-label="Background tint"
-                  onChange={handleBackgroundChromaLevelChange}
-                />
-              </div>
-
-              <div>
-                <SettingHeader
-                  label="Contrast"
-                  value={
-                    <>
-                      {brightness > 0 ? '+' : ''}{' '}
-                      {Math.round(brightness * 10) / 10}
-                    </>
-                  }
-                  info={{
-                    title: 'Contrast',
-                    text: 'Lightness gap between text and backgrounds: 0 targets WCAG AA (4.5:1), +1 goes toward AAA (7:1), negative values relax the constraint.',
-                  }}
-                />
-                <Slider
-                  valueFormatter={(value) => {
-                    return Math.round(value * 10) / 10;
-                  }}
-                  name="brightness"
-                  value={brightness}
-                  min={-1}
-                  step={0.1}
-                  max={1}
-                  aria-label="Contrast"
-                  onChange={(v) => setBrightness(v)}
-                />
-              </div>
-            </>
-          }
-        />
-
-        <SettingsSection
-          id="palettes"
-          title="Palettes"
-          description="Steers the palettes derived from the source"
-          settings={
-            <>
-              <div className="flex flex-col gap-2">
-                {PALETTES.map(({ key, label }) => {
-                  const hex = getPaletteHex(key);
-                  const isOpen = activePalette === key;
-                  const isOverridden =
-                    $config.palettes?.[key] !== undefined &&
-                    !isDerivedPaletteOverride($config.palettes?.[key]);
-                  return (
-                    <div
-                      key={key}
-                      className="overflow-hidden rounded-2xl bg-surface-container-highest"
-                    >
-                      <Card
-                        interactive
-                        variant="filled"
-                        onClick={() => setActivePalette(isOpen ? null : key)}
-                        className="flex items-center gap-3 p-2 rounded-2xl"
-                      >
-                        <div
-                          className="size-10 rounded-full shadow-sm shrink-0 relative"
-                          style={{ background: `var(--color-${key})` }}
-                        >
-                          {isOverridden && (
-                            <div className="size-2.5 rounded-full bg-primary border-2 border-surface absolute -top-0.5 -right-0.5" />
-                          )}
-                        </div>
-                        <span className="text-title-medium flex-1">
-                          {label}
-                        </span>
-                        <RotatingChevron open={isOpen} />
-                      </Card>
-
-                      <Collapsible open={isOpen}>
-                        <div className="px-4 pt-4 pb-2">
-                          <ColorPicker paletteKey={key} />
-                        </div>
-                      </Collapsible>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          }
-        />
-      </div>
-
-      <div className="flex justify-end">
-        <Button
-          variant="outlined"
-          label="Export theme.config.ts"
-          onClick={handleExport}
-        />
-      </div>
-    </>
-  );
-};
-
-export default ThemePicker;

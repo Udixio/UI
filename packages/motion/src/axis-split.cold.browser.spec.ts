@@ -21,6 +21,7 @@ import {
   watchLoads,
 } from './test-utils/module-loads.js';
 import { planTiming } from './timing-plan.js';
+import { until } from './test-utils/until.js';
 
 // The split per axis is cold in this file: nothing here imports its entry, which the page asks for when a split may become
 // possible. The loads are requests to the dev server, which the browser fails while watched (src/test-utils/module-loads.ts).
@@ -66,16 +67,6 @@ function element(): HTMLElement {
   el.style.height = '120px';
   root.append(el);
   return el;
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(
-  done: () => boolean | Promise<boolean>,
-  cap = 300,
-): Promise<boolean> {
-  for (let frame = 0; frame < cap && !(await done()); frame++)
-    await nextFrame();
-  return await done();
 }
 
 /** Resolves at the next animation frame, with its timestamp. The test's own frames are not the registry's: they use the captured function. */

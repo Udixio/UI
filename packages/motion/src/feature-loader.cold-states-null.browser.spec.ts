@@ -4,6 +4,7 @@ import { attach, type Attachment } from './attach.js';
 import { defineMotion } from './define-motion.js';
 import { statesModule } from './feature-loader.js';
 import { setStateTween, stateTween } from './player.js';
+import { until } from './test-utils/until.js';
 
 // The states entry loads once per browser file, and the first test that loads it is the only one that meets it cold: this file is
 // that test, so that the page choice is made before the load.
@@ -12,15 +13,6 @@ defineMotion('cold-null-lift', { keyframes: { scale: 1.04 } });
 
 let root: HTMLElement;
 let attachments: Attachment[];
-
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-}
 
 /** A new element in the page, sized so that the pointer can reach it. */
 function element(): HTMLElement {

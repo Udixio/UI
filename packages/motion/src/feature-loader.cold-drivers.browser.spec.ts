@@ -8,6 +8,7 @@ import {
   restoreLoads,
   watchLoads,
 } from './test-utils/module-loads.js';
+import { until } from './test-utils/until.js';
 
 // The drivers entry is cold in this file: nothing here imports it, and the tests run in order, the last one
 // loading the entry. The loads are requests the page makes to the dev server, so the browser fails them, as a lost network
@@ -26,15 +27,6 @@ const nextFrame = () =>
 /** Frames, `count` of them. */
 async function frames(count: number): Promise<void> {
   for (let i = 0; i < count; i++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-async function until(
-  done: () => boolean | Promise<boolean>,
-  cap = 240,
-): Promise<boolean> {
-  for (let i = 0; i < cap && !(await done()); i++) await nextFrame();
-  return await done();
 }
 
 /** A new element in the page. */

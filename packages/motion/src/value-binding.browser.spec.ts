@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { getMotionRuntime } from './runtime.js';
 import { defineValue } from './value.js';
 import { getValue, value, type ValueBinding } from './value-binding.js';
+import { until } from './test-utils/until.js';
 
 defineValue('bv-effects', {
   source: 'state',
@@ -36,12 +37,6 @@ const nextFrame = () =>
 const frames = async (count: number) => {
   for (let i = 0; i < count; i++) await nextFrame();
 };
-/** Frames until `done` holds, at most `cap` of them; returns whether it holds. */
-const until = async (done: () => boolean, cap = 240) => {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
-};
-
 /** The text written to the element under a variable name, as the stylesheet reads it: empty when nothing is written. */
 const raw = (el: HTMLElement, variable: string): string =>
   el.style.getPropertyValue(`--udx-motion-value-${variable}`).trim();

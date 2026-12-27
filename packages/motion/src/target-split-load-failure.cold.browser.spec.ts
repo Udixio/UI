@@ -8,6 +8,7 @@ import {
   restoreLoads,
   watchLoads,
 } from './test-utils/module-loads.js';
+import { until } from './test-utils/until.js';
 
 // The text entry is cold in this file, and its load fails on the network (`watchLoads`): an entry plays the element whole and makes
 // no split. Nothing is mocked: the failure is the request's.
@@ -31,16 +32,6 @@ afterEach(async () => {
   await restoreLoads(TEXT);
   vi.restoreAllMocks();
 });
-
-/** The next animation frame. */
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
-}
 
 /** Keeps an attachment the test made, so that it is detached after the test. */
 function attached<T extends Attachment>(attachment: T): T {

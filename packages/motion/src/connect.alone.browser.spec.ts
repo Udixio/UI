@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { connectMotion } from './connect.js';
+import { until as holds } from './test-utils/until.js';
 
 // The scanner is the only static import of this file (spec §3.1, §7.6). The attributes entry loads when the scanner meets its first
 // attribute, so a markup element is attached a few frames after the scan; a motion defined later is imported in the test, after the
@@ -8,13 +9,9 @@ import { connectMotion } from './connect.js';
 let disconnect: (() => void) | undefined;
 let host: HTMLElement | undefined;
 
-const nextFrame = () =>
-  new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
 /** Waits, frame by frame, until the condition holds: the scanner reads each change in the frames that follow. */
 async function until(condition: () => boolean): Promise<void> {
-  for (let frame = 0; frame < 90 && !condition(); frame++) await nextFrame();
-  expect(condition()).toBe(true);
+  expect(await holds(condition, 90)).toBe(true);
 }
 
 afterEach(() => {

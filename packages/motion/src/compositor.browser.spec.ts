@@ -17,6 +17,7 @@ import {
 } from './test-utils/compositor.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
+import { until } from './test-utils/until.js';
 
 /**
  * The compositor reader of spec section 3.10, calibrated on two controls (case K0), and the two facts of spec section 4.5 that need
@@ -338,17 +339,6 @@ describe.skipIf(!chromium)('the compositor reader', () => {
 /** The next animation frame. */
 const nextFrame = (): Promise<void> =>
   new Promise((resolve) => requestAnimationFrame(() => resolve()));
-
-/**
- * Frames until `done` holds, at most `cap` of them.
- * @param done - The condition.
- * @param cap - The most frames to wait.
- * @returns Whether the condition holds.
- */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let index = 0; index < cap && !done(); index++) await nextFrame();
-  return done();
-}
 
 /**
  * The translation an element shows, in px.

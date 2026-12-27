@@ -6,6 +6,7 @@ import './index.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import { defineTrigger } from './trigger.js';
 import { expectNoJump, sampleWithTwin } from './test-utils/no-jump.js';
+import { until } from './test-utils/until.js';
 
 // The first import of this file loads the engine, so every attachment binds in the call that makes it. The presence of each case
 // grows the scale of the element, the property the defined state lifts: the entry covers the state under it (spec §3.4).
@@ -72,12 +73,6 @@ const nextFrame = () =>
 /** Waits `count` frames. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** The scale an element shows now: `none` is the neutral 1. */

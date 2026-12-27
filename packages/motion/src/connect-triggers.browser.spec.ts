@@ -14,6 +14,7 @@ import { revert } from './scope-entry.js';
 import { defineTrigger } from './trigger.js';
 import { defineValue } from './value.js';
 import { getValue } from './value-binding.js';
+import { until as holds } from './test-utils/until.js';
 
 // The gestures module loads before the first test: the gesture attribute binds it at once.
 await loadGestures();
@@ -119,8 +120,7 @@ const nextFrame = () =>
 
 /** Waits, frame by frame, until the condition holds: the scanner reads each change in the frames that follow. */
 async function until(condition: () => boolean): Promise<void> {
-  for (let frame = 0; frame < 90 && !condition(); frame++) await nextFrame();
-  expect(condition()).toBe(true);
+  expect(await holds(condition, 90)).toBe(true);
 }
 
 /** The scale an element shows now: 1 where the stylesheet sets none. */

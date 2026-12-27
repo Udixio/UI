@@ -23,6 +23,7 @@ import { getSplit } from './text.js';
 import { resolveWaapiTiming } from './timing-plan.js';
 import { connectMotion } from './connect.js';
 import { holdStart } from './test-utils/hold-start.js';
+import { until } from './test-utils/until.js';
 
 // The target of an element (spec §3.10): a `stagger` on the element cascades the event plays of its presence and of its in-view, among
 // the elements that start with it in the same task, by visual rank. Hover, change and manual plays have no delay.
@@ -84,12 +85,6 @@ function column(count: number): HTMLElement[] {
 /** The next animation frame. */
 const nextFrame = () =>
   new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
-}
 
 /**
  * Records whether the element has sent `motion-start`: its play sends it when the play starts, and the hold made at attach sends nothing.

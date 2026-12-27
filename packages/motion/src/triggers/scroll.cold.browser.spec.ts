@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { attach, type Attachment } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import { driversModule } from '../feature-loader.js';
+import { until } from '../test-utils/until.js';
 
 // The scroll trigger with neither native timeline, bound through `attach` while the drivers entry is cold: nothing in this file loads the
 // entry before the attach of the test, so the first scroll binds the trigger with the measure alone (spec §7.2, S2).
@@ -15,11 +16,6 @@ const nextFrame = () =>
 
 async function frames(count: number): Promise<void> {
   for (let i = 0; i < count; i++) await nextFrame();
-}
-
-async function until(done: () => boolean, cap = 240): Promise<boolean> {
-  for (let i = 0; i < cap && !done(); i++) await nextFrame();
-  return done();
 }
 
 beforeEach(() => {

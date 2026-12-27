@@ -5,6 +5,7 @@ import { claimsOf } from '../claims.js';
 import { defineMotion } from '../define-motion.js';
 import '../index.js';
 import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
+import { until } from '../test-utils/until.js';
 
 // The first case of this file that binds a focus meets a cold states entry: the cases wait for it with `bound`.
 
@@ -67,12 +68,6 @@ const nextFrame = () =>
 /** Waits `count` frames. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** The scale an element shows now: 1 where the stylesheet sets none. */

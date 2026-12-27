@@ -24,6 +24,7 @@ import {
 } from './test-utils/sample-clock.js';
 // The split per axis is warm in this file: its entry is loaded before the first call.
 import './axis-split-entry.js';
+import { until } from './test-utils/until.js';
 
 // Two claims on the two axes of one property run side by side (spec §4.1, §4.2): a split. The cases are those of spec §7.2
 // (A1 to A4), and what a split must keep: a sought axis read in its task, no ticker left behind.
@@ -114,12 +115,6 @@ const nextFrame = (): Promise<number> =>
 /** Waits `count` animation frames. */
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame++) await nextFrame();
-}
-
-/** Frames until `done` holds, at most `cap` of them; resolves whether it holds. */
-async function until(done: () => boolean, cap = 300): Promise<boolean> {
-  for (let frame = 0; frame < cap && !done(); frame++) await nextFrame();
-  return done();
 }
 
 /** Frames until the trigger `name` of the element is bound, which waits for the states entry to land. */
@@ -296,8 +291,8 @@ describe('A1 to A4: two claims on the two axes of one property (spec §7.2)', ()
       const t = await nextFrame();
       x.push({ t, value: translateAt(el, 0, t) });
       xReference.push({ t, value: translateAt(twin, 0, t) });
-      y.push({ t, value: translatePx(el)[1] });
-      yReference.push({ t, value: translatePx(hovered)[1] });
+      y.push({ t, value: translateAt(el, 1, t) });
+      yReference.push({ t, value: translateAt(hovered, 1, t) });
     }
     await finished;
     expectNoJump(x, 'px', xReference);
@@ -1854,7 +1849,7 @@ describe('a state tween keeps its velocity across a split and a merge (spec §4.
       ended = true;
     });
     const ys: Sample[] = [];
-    for (let frame = 0; frame < 400 && !ended; frame++) {
+    while (!ended) {
       const t = await nextFrame();
       ys.push({ t, value: translatePx(el)[1] });
     }
