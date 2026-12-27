@@ -96,6 +96,19 @@ const untilNoTooltip = (page) =>
   );
 const setting = (page, name) =>
   page.getByRole('heading', { name, level: 2 }).getByRole('button');
+/** Opens a setting, and waits until it is open: what it holds moves until then, and a click may fall beside it. */
+const openSetting = async (page, name) => {
+  await setting(page, name).click();
+  await page
+    .locator('#section-customize')
+    .evaluate((settings) =>
+      Promise.allSettled(
+        settings
+          .getAnimations({ subtree: true })
+          .map(({ finished }) => finished),
+      ),
+    );
+};
 
 for (const name of browsers) {
   test(`the theme builder in ${name}`, async (t) => {
@@ -171,7 +184,7 @@ for (const name of browsers) {
       async () => {
         const context = await browser.newContext({ viewport: desktop });
         const { page, errors } = await open(context);
-        await setting(page, 'Palettes').click();
+        await openSetting(page, 'Palettes');
         await page.getByRole('button', { name: 'Add your own color' }).click();
         const field = page.getByLabel('Name', { exact: true });
         await field.fill('primary');
@@ -215,7 +228,7 @@ for (const name of browsers) {
         light: await container('light'),
         dark: await container('dark'),
       };
-      await setting(page, 'Roles').click();
+      await openSetting(page, 'Roles');
       await page
         .getByRole('button', { name: 'Primary container', exact: true })
         .click();
@@ -241,7 +254,7 @@ for (const name of browsers) {
     await t.test('a font changes the preview, not the site', async () => {
       const context = await browser.newContext({ viewport: desktop });
       const { page, errors } = await open(context);
-      await setting(page, 'Fonts').click();
+      await openSetting(page, 'Fonts');
       await page.getByRole('combobox', { name: 'Large texts' }).click();
       await page.getByRole('option', { name: 'Lora' }).click();
       await untilDraft(page, /font-expressive=lora/);
@@ -287,7 +300,7 @@ for (const name of browsers) {
       const context = await browser.newContext({ viewport: desktop });
       const { page, errors } = await open(context);
       await hexField(page).fill('#06F');
-      await setting(page, 'Contrast').click();
+      await openSetting(page, 'Contrast');
       await page.getByRole('slider', { name: 'Contrast', exact: true }).focus();
       await page.keyboard.press('ArrowRight');
       await untilDraft(page, /source=0066ff&contrast=0\.1/);
