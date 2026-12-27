@@ -8,7 +8,7 @@ import {
 } from '../attach.js';
 import { defineMotion } from '../define-motion.js';
 import { driversModule } from '../feature-loader.js';
-import { expectNoJump, sampleFrames } from '../test-utils/no-jump.js';
+import { expectNoJump, sampleWithTwin } from '../test-utils/no-jump.js';
 import { reserveMotion } from '../reservations.js';
 import { scrollTrigger } from './scroll.js';
 import { until } from '../test-utils/until.js';
@@ -608,11 +608,12 @@ it('S4: a hover over a scroll motion hands back to the driver without a jump', a
   const room = document.documentElement.scrollHeight - window.innerHeight;
   for (const y of positions(0, room, 5)) {
     window.scrollTo(0, y);
-    const [mine, reference] = await Promise.all([
-      sampleFrames(() => translateOf(el, 'y'), 3),
-      sampleFrames(() => translateOf(twin, 'y'), 3),
-    ]);
-    expectNoJump(mine, 'px', reference);
+    const { samples, reference } = await sampleWithTwin(
+      () => translateOf(el, 'y'),
+      () => translateOf(twin, 'y'),
+      3,
+    );
+    expectNoJump(samples, 'px', reference);
   }
   expect(el.getAnimations()).toHaveLength(twin.getAnimations().length);
 });

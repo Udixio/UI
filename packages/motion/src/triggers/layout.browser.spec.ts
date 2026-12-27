@@ -2765,11 +2765,18 @@ describe('the layout flies a card that holds a hover or a press', () => {
    * Gives each new animation of the card the start it has when no frame is dropped: the time of the frame it was made in, which is the time
    * of its mark. A browser starts an animation with the first frame it draws of it, so when a loaded machine drops that frame, the flight of
    * one run starts a frame after its mark, and the two runs of a case are compared a frame apart though both are right.
+   * The frame an animation was made in is the one before this one, or this one when the browser hands an input over at the head of a frame,
+   * before its callbacks: the mark of the input tells which.
    * @param s - The scene.
    * @param known - The animations met so far: the new ones are added.
-   * @param made - The time of the frame before, on the timeline.
+   * @param previous - The time of the frame before, on the timeline.
    */
-  function startOnTime(s: Scene, known: Set<Animation>, made: number): void {
+  function startOnTime(
+    s: Scene,
+    known: Set<Animation>,
+    previous: number,
+  ): void {
+    const made = Math.max(previous, ...[...s.marks.values()].map(({ t }) => t));
     for (const animation of s.card.getAnimations()) {
       if (known.has(animation)) continue;
       known.add(animation);
@@ -2780,6 +2787,23 @@ describe('the layout flies a card that holds a hover or a press', () => {
       )
         animation.startTime = made;
     }
+  }
+
+  /**
+   * Calls `startOnTime` in every frame, also in the ones an act spends waiting for an input: an animation such an act makes is then met in the
+   * frame after it was made, and never gets the time of a later one. Its callback runs before the one of the run in each frame.
+   * @param s - The scene.
+   * @returns Stops it.
+   */
+  function watchStarts(s: Scene): () => void {
+    const known = new Set(s.card.getAnimations());
+    let previous = now();
+    let request = requestAnimationFrame(function look() {
+      startOnTime(s, known, previous);
+      previous = now();
+      request = requestAnimationFrame(look);
+    });
+    return () => cancelAnimationFrame(request);
   }
 
   /**
@@ -2836,20 +2860,23 @@ describe('the layout flies a card that holds a hover or a press', () => {
   ): Promise<Run> {
     const samples: Frame[] = [];
     const between: Frame[] = [];
-    const known = new Set(s.card.getAnimations());
     let cued = false;
-    const end = performance.now() + count * FRAME_MS;
-    for (let frame = 0; frame < count || performance.now() < end; frame++) {
-      const previous = now();
-      await nextFrame();
-      startOnTime(s, known, previous);
-      if (readsBetween) between.push(...readBetween(s, previous, now()));
-      await acts.get(frame)?.();
-      if (cue !== undefined && !cued && cue.ready()) {
-        cued = true;
-        await cue.act();
+    const stopWatching = watchStarts(s);
+    try {
+      const end = performance.now() + count * FRAME_MS;
+      for (let frame = 0; frame < count || performance.now() < end; frame++) {
+        const previous = now();
+        await nextFrame();
+        if (readsBetween) between.push(...readBetween(s, previous, now()));
+        await acts.get(frame)?.();
+        if (cue !== undefined && !cued && cue.ready()) {
+          cued = true;
+          await cue.act();
+        }
+        samples.push(readCard(s.card, s.row));
       }
-      samples.push(readCard(s.card, s.row));
+    } finally {
+      stopWatching();
     }
     return { samples, between, marks: new Map(s.marks), events: [...s.events] };
   }
