@@ -289,7 +289,6 @@ export class DatePicker implements OnInit {
   protected readonly viewDate = signal<Date>(new Date());
   protected readonly focusedDate = signal<Date>(new Date());
   protected readonly viewMode = signal<'day' | 'year'>('day');
-  private shouldFocusDay = false;
 
   private readonly header =
     viewChild.required<ElementRef<HTMLDivElement>>('header');
@@ -299,7 +298,7 @@ export class DatePicker implements OnInit {
   private readonly weeksContainer =
     viewChild<ElementRef<HTMLDivElement>>('weeksContainer');
   private monthTransition?: ReturnType<typeof createMonthTransitionController>;
-  private previousViewDate = this.viewDate();
+  private previousViewDate?: Date;
 
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly valueState = createControllableState<DatePickerValue>({
@@ -405,16 +404,6 @@ export class DatePicker implements OnInit {
       });
     });
 
-    afterRenderEffect(() => {
-      // Reads focusedDate/viewDate so this reruns after keyboard navigation
-      // moves either signal; shouldFocusDay gates it to that trigger only.
-      const key = this.focusedDate().toDateString();
-      void this.viewDate();
-      if (!this.shouldFocusDay) return;
-      this.shouldFocusDay = false;
-      this.focusDayButton(key);
-    });
-
     afterRenderEffect((onCleanup) => {
       const container = this.weeksContainer()?.nativeElement;
       if (!container) return;
@@ -424,35 +413,18 @@ export class DatePicker implements OnInit {
     });
 
     afterRenderEffect(() => {
-      const current = this.viewDate();
-      const previous = this.previousViewDate;
-      this.previousViewDate = current;
-      const direction =
-        current.getTime() === previous.getTime()
-          ? 0
-          : current > previous
-            ? 1
-            : -1;
-      this.monthTransition?.play(direction);
+      this.viewDate();
+      this.playMonthChange();
     });
   }
 
-  private focusDayButton(key: string): void {
-    const grid = this.gridElement()?.nativeElement;
-    const target = grid?.querySelector<HTMLButtonElement>(`[data-date="${key}"]`);
-    if (target) {
-      target.focus();
-      return;
-    }
-    // A month change replaces every day button via @for; this component's
-    // own render hook can observe that swap one tick behind the signal
-    // write in some render/CD interleavings. Retry once the pending view
-    // update has definitely flushed.
-    setTimeout(() => {
-      this.gridElement()
-        ?.nativeElement?.querySelector<HTMLButtonElement>(`[data-date="${key}"]`)
-        ?.focus();
-    });
+  /** Slides the grid in from the side the displayed month is on. The first month is shown at rest, and a month already shown is left as it is. */
+  private playMonthChange(): void {
+    const current = this.viewDate();
+    const previous = this.previousViewDate;
+    if (current.getTime() === previous?.getTime()) return;
+    this.previousViewDate = current;
+    this.monthTransition?.play(!previous ? 0 : current > previous ? 1 : -1);
   }
 
   ngOnInit(): void {
@@ -464,9 +436,6 @@ export class DatePicker implements OnInit {
     const initialViewDate = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     this.viewDate.set(initialViewDate);
     this.focusedDate.set(anchor);
-    // Matches the real initial month so the first transition effect run
-    // computes direction 0 instead of replaying an animation on mount.
-    this.previousViewDate = initialViewDate;
   }
 
   protected toggleViewMode(): void {
@@ -528,8 +497,11 @@ export class DatePicker implements OnInit {
     this.goToDate(next);
   }
 
+  /**
+   * Moves the focus to a day, in the task of the key or the click that asks for it: a focus moved at a later render would be taken back
+   * from someone who has already gone on, with Tab for instance, and a second arrow pressed before it would start from the old day.
+   */
   private goToDate(next: Date): void {
-    this.shouldFocusDay = true;
     this.focusedDate.set(next);
     const view = this.viewDate();
     if (
@@ -538,6 +510,14 @@ export class DatePicker implements OnInit {
     ) {
       this.viewDate.set(new Date(next.getFullYear(), next.getMonth(), 1));
     }
+    // The buttons of another month are not there before the view is refreshed, and its slide starts with them.
+    this.changeDetector.detectChanges();
+    this.playMonthChange();
+    this.gridElement()
+      ?.nativeElement.querySelector<HTMLButtonElement>(
+        `[data-date="${next.toDateString()}"]`,
+      )
+      ?.focus();
   }
 
   protected isTodayDate(date: Date): boolean {

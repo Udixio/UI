@@ -32,7 +32,7 @@
   import { createControllableState } from '../utils/create-controllable-state.svelte';
   import { getLocale } from '../locale/locale-context.svelte';
   import { createStyle } from '../utils/create-style.svelte';
-  import { onMount, untrack } from 'svelte';
+  import { flushSync, onMount, untrack } from 'svelte';
   import type { SvelteDatePickerProps } from './date-picker.types';
 
   const extractAnchorDate = (value: DatePickerValue | undefined): Date | null => {
@@ -81,8 +81,6 @@
   let viewDate = $state(new Date(anchor.getFullYear(), anchor.getMonth(), 1));
   let focusedDate = $state(anchor);
   let viewMode = $state<'day' | 'year'>('day');
-  // Reactive: the effect that moves the focus runs again when a key asks for it.
-  let shouldFocusDay = $state(false);
   let grid: HTMLDivElement | undefined = $state();
   let header: HTMLDivElement | undefined = $state();
   let yearsContainer: HTMLDivElement | undefined = $state();
@@ -150,21 +148,20 @@
     return () => controller.destroy();
   });
 
-  $effect(() => {
-    if (!shouldFocusDay || !grid) return;
-    shouldFocusDay = false;
-    const key = focusedDate.toDateString();
-    requestAnimationFrame(() => grid?.querySelector<HTMLButtonElement>(`[data-date="${key}"]`)?.focus());
-  });
-
   $effect(() => () => monthController?.destroy());
 
+  /**
+   * Moves the focus to a day, in the task of the key or the click that asks for it: a focus moved at a later frame would be taken back
+   * from someone who has already gone on, with Tab for instance, and a second arrow pressed before it would start from the old day.
+   */
   const goToDate = (next: Date) => {
-    shouldFocusDay = true;
     focusedDate = next;
     if (next.getFullYear() !== viewDate.getFullYear() || next.getMonth() !== viewDate.getMonth()) {
       viewDate = new Date(next.getFullYear(), next.getMonth(), 1);
     }
+    // The buttons of another month are not there before the pending changes are flushed.
+    flushSync();
+    grid?.querySelector<HTMLButtonElement>(`[data-date="${next.toDateString()}"]`)?.focus();
   };
   const selectDate = (date: Date) => {
     if (isDateDisabled(date, { minDate, maxDate, shouldDisableDate })) return;
