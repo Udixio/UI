@@ -41,7 +41,12 @@ export interface DynamicThemeRuntimeOptions {
   config: Readonly<ConfigInterface>;
   loadTheme?: boolean;
   throttleDelay?: number;
-  createWorker?: () => DynamicThemeWorker | null;
+  /**
+   * Called at the first change that follows the first theme, never before. The changes are computed on the main thread
+   * until the worker is there.
+   */
+  createWorker?: () =>
+    DynamicThemeWorker | null | Promise<DynamicThemeWorker | null>;
   getCss: (api: API) => string;
   createWorkerMessage?: (
     id: number,
@@ -64,6 +69,7 @@ type ThemeChange = Partial<ContextOptions> & {
 export class DynamicThemeRuntime {
   private api: API | null = null;
   private worker: DynamicThemeWorker | null = null;
+  private workerRequested = false;
   private generation = 0;
   private changeGeneration = 0;
   private lastAppliedId = 0;
@@ -127,20 +133,33 @@ export class DynamicThemeRuntime {
     if (this.destroyed) return;
 
     this.api = api;
-    try {
-      this.worker = this.options.createWorker?.() ?? null;
-    } catch {
-      // A missing or blocked worker falls back to the same main-thread runtime.
-      this.worker = null;
-    }
-
-    if (this.worker) {
-      this.worker.onmessage = (event) => this.handleWorkerMessage(event.data);
-      this.worker.onerror = () => this.handleWorkerFailure();
-      this.worker.onmessageerror = () => this.handleWorkerFailure();
-    }
-
     this.applyConfig(this.currentConfig, this.throttleDelay);
+  }
+
+  /**
+   * Asks for the worker once, at the first change: its script holds a second copy of the theme engine, which a page that
+   * keeps its theme has no use for.
+   */
+  private async requestWorker(): Promise<void> {
+    if (this.workerRequested) return;
+    this.workerRequested = true;
+
+    let worker: DynamicThemeWorker | null = null;
+    try {
+      worker = (await this.options.createWorker?.()) ?? null;
+    } catch {
+      // A missing or blocked worker leaves the generation on the main thread.
+    }
+    if (!worker) return;
+    if (this.destroyed) {
+      worker.terminate();
+      return;
+    }
+
+    worker.onmessage = (event) => this.handleWorkerMessage(event.data);
+    worker.onerror = () => this.handleWorkerFailure();
+    worker.onmessageerror = () => this.handleWorkerFailure();
+    this.worker = worker;
   }
 
   private applyConfig(
@@ -276,6 +295,7 @@ export class DynamicThemeRuntime {
     if ('palettes' in context) api.palettes.sync(palettes);
     if ('colors' in context) api.colors.syncConfiguredColors(colors);
 
+    if (this.firstLoadDone) void this.requestWorker();
     if (
       !this.worker ||
       !this.firstLoadDone ||

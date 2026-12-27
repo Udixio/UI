@@ -112,8 +112,7 @@ describe('ThemeProvider', () => {
     expect(initialConfig.variant?.name).toBe(
       UDIXIO_THEME_PROVIDER_REFERENCE.variant,
     );
-    expect(ThemeProviderWorkerMock.instances).toHaveLength(1);
-    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(0);
+    expect(ThemeProviderWorkerMock.instances).toHaveLength(0);
 
     rerender(
       <ThemeProvider
@@ -128,8 +127,25 @@ describe('ThemeProvider', () => {
       expect(readThemeCssColors(css)).toEqual(expectedThemeCssColors('red'));
     });
 
-    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(1);
     expect(onLoad).toHaveBeenCalledTimes(2);
+
+    // The first change started the worker, which computes the next ones.
+    await waitFor(() =>
+      expect(ThemeProviderWorkerMock.instances).toHaveLength(1),
+    );
+    rerender(
+      <ThemeProvider
+        config={initialConfig}
+        throttleDelay={0}
+        onLoad={onLoad}
+      />,
+    );
+    await waitFor(() => {
+      const css = container.querySelector('style')?.textContent ?? '';
+      expect(readThemeCssColors(css)).toEqual(expectedThemeCssColors('purple'));
+    });
+    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(1);
+    expect(onLoad).toHaveBeenCalledTimes(3);
     unmount();
     expect(ThemeProviderWorkerMock.instances[0].terminated).toBe(true);
   });

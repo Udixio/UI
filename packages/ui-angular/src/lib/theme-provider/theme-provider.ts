@@ -14,9 +14,9 @@ import {
 import type { OnDestroy } from '@angular/core';
 import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import {
-  createDynamicThemeWorker,
   createDynamicThemeWorkerMessage,
   DynamicThemeRuntime,
+  loadDynamicThemeWorker,
   TailwindPlugin,
 } from '@udixio/tailwind';
 import type { API, ConfigInterface } from '@udixio/theme';
@@ -95,7 +95,7 @@ export class ThemeProvider implements OnDestroy {
         config,
         loadTheme: this.loadTheme(),
         throttleDelay,
-        createWorker: createDynamicThemeWorker,
+        createWorker: loadDynamicThemeWorker,
         createWorkerMessage: createDynamicThemeWorkerMessage,
         getCss: (api) =>
           api.plugins.getPlugin(TailwindPlugin).getInstance().outputCss,

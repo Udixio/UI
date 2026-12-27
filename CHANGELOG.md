@@ -4,6 +4,16 @@ The stable releases of Udixio UI, summed up for the people who use it. Each pack
 
 What a version number promises is written in [Versioning and support](https://ui.udixio.fr/get-started/versioning).
 
+## Unreleased
+
+### Changed
+
+- **ThemeProvider** downloads its worker, about 30 KB compressed, at the first change of theme instead of with the page. The changes made before it is there are computed on the main thread.
+
+### Deprecated
+
+- `createDynamicThemeWorker()` of `@udixio/tailwind`: use `loadDynamicThemeWorker()`, which says when the worker is ready.
+
 ## 6.0.0 and 1.0.0 (2026-12-23): the first stable version
 
 `@udixio/ui-react`, `@udixio/theme` and `@udixio/tailwind` 6.0. `@udixio/ui-angular`, `@udixio/ui-svelte`, `@udixio/core`, `@udixio/motion`, `@udixio/mcp` and the `@udixio/icons-*` packages 1.0.

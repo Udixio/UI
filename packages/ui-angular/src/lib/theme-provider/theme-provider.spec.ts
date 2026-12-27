@@ -17,8 +17,8 @@ describe('ThemeProvider (Angular)', () => {
   beforeEach(async () => {
     ThemeProviderWorkerMock.reset();
     jest
-      .spyOn(Tailwind, 'createDynamicThemeWorker')
-      .mockImplementation(() => new ThemeProviderWorkerMock());
+      .spyOn(Tailwind, 'loadDynamicThemeWorker')
+      .mockImplementation(async () => new ThemeProviderWorkerMock());
     Object.defineProperty(globalThis, 'Worker', {
       configurable: true,
       writable: true,
@@ -75,8 +75,7 @@ describe('ThemeProvider (Angular)', () => {
     expect(fixture.componentInstance.config().variant?.name).toBe(
       UDIXIO_THEME_PROVIDER_REFERENCE.variant,
     );
-    expect(ThemeProviderWorkerMock.instances).toHaveLength(1);
-    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(0);
+    expect(ThemeProviderWorkerMock.instances).toHaveLength(0);
     expect(loaded).toHaveBeenCalledTimes(1);
 
     fixture.componentRef.setInput(
@@ -93,8 +92,19 @@ describe('ThemeProvider (Angular)', () => {
     expect(readThemeCssColors(updatedCss)).toEqual(
       expectedThemeCssColors('red'),
     );
-    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(1);
     expect(loaded).toHaveBeenCalledTimes(2);
+
+    // The first change started the worker, which computes the next ones.
+    fixture.componentRef.setInput(
+      'config',
+      createUdixioProviderConfig(
+        UDIXIO_THEME_PROVIDER_REFERENCE.cases.purpleLight,
+      ),
+    );
+    fixture.detectChanges();
+    await waitForThemeCss(readCss, expectedThemeCssColors('purple'));
+    expect(ThemeProviderWorkerMock.instances[0].messages).toHaveLength(1);
+    expect(loaded).toHaveBeenCalledTimes(3);
 
     fixture.destroy();
     expect(ThemeProviderWorkerMock.instances[0].terminated).toBe(true);

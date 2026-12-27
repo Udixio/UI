@@ -11,7 +11,15 @@
  * does for a consumer, and not to the sources vitest would substitute.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { isAbsolute, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -46,12 +54,17 @@ async function packagesReachedBy(entry: string): Promise<string[]> {
       },
     },
   })) as Rollup.RollupOutput[];
-  const chunk = result[0].output[0];
-  // rolldown leaves external dynamic imports out of `dynamicImports`
-  const dynamic = [...chunk.code.matchAll(/\bimport\(\s*["']([^"'./][^"']*)["']\s*\)/g)].map(
-    (m) => m[1],
-  );
-  return [...new Set([...chunk.imports, ...chunk.dynamicImports, ...dynamic])].sort();
+  const chunks = result[0].output.filter((file) => file.type === 'chunk');
+  const own = new Set(chunks.map(({ fileName }) => fileName));
+  const reached = chunks.flatMap(({ code, imports, dynamicImports }) => [
+    ...imports,
+    ...dynamicImports,
+    // rolldown leaves external dynamic imports out of `dynamicImports`
+    ...[...code.matchAll(/\bimport\(\s*["']([^"'./][^"']*)["']\s*\)/g)].map(
+      (match) => match[1],
+    ),
+  ]);
+  return [...new Set(reached)].filter((id) => !own.has(id)).sort();
 }
 
 beforeAll(async () => {
@@ -93,6 +106,20 @@ describe.each(['browser.js', 'vite.browser.js'])('dist/%s', (entry) => {
 });
 
 describe('dist/browser.js', () => {
+  it('leaves the theme worker, a second copy of the engine, in a chunk of its own', () => {
+    const chunk = readdirSync(out).find((file) =>
+      /^dynamic-theme-worker\.inline.*\.js$/.test(file),
+    );
+    expect(chunk).toBeDefined();
+    const entry = readFileSync(join(out, 'browser.js'), 'utf8');
+    expect(entry).toMatch(
+      new RegExp(
+        `import\\(["'\`]\\./${chunk!.replaceAll('.', '\\.')}["'\`]\\)`,
+      ),
+    );
+    expect(statSync(join(out, chunk!)).size).toBeGreaterThan(entry.length);
+  });
+
   it('generates the static theme CSS under --conditions=browser', () => {
     const dir = mkdtempSync(join(out, 'run-'));
     writeFileSync(

@@ -1,8 +1,8 @@
 <script lang="ts">
   import {
-    createDynamicThemeWorker,
     createDynamicThemeWorkerMessage,
     DynamicThemeRuntime,
+    loadDynamicThemeWorker,
     TailwindPlugin,
   } from '@udixio/tailwind';
   import { untrack } from 'svelte';
@@ -26,7 +26,7 @@
       config: initial.config,
       throttleDelay: initial.throttleDelay,
       loadTheme: initial.loadTheme,
-      createWorker: createDynamicThemeWorker,
+      createWorker: loadDynamicThemeWorker,
       createWorkerMessage: createDynamicThemeWorkerMessage,
       getCss: (api) =>
         api.plugins.getPlugin(TailwindPlugin).getInstance().outputCss,
